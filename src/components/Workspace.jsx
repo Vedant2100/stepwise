@@ -68,7 +68,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   return (
     <div className={`ws${open ? ' open' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
-        <button className="btn ghost sm" onClick={onClose}>Back to chat</button>
+        <button className="btn ghost sm" onClick={onClose}>Back</button>
         {it.mode === 'review' && <span className="chip">Review</span>}
         <span className="title"><b>{concept.name}</b><small>{track.title}</small></span>
         <nav className="env-tabs" aria-label="Practice this concept as">

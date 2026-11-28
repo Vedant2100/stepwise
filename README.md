@@ -22,13 +22,13 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 
 ## Features
 
-- **Chat-first teacher** (ported from Straight Shot): one conversation is the whole interface. Type an objective, paste notes or a request (the model decides which a long paste is; if a request mentions things that aren't there, like a resume, Stepwise asks for them first) or attach a `.txt`/`.md` file; say “next”, “skip”, “switch to code”, “how am I doing?” or ask about the exercise. A model-based router picks the action, and its choice is validated before anything runs. Starting an exercise opens a full-screen workspace for its task type; “← Chat” minimises it without losing your work.
+- **One next step, not a chat thread:** the app opens on the single step that matters now (a due review first, then the next unlocked concept) with its workspace type, Start or Resume, the goal's step strip and today's count. Below it is one input that takes anything: a goal, notes, links, a file, a question, or a change (“less theory”, “make it a recruiter screen”). A model-based router picks the action, validated before anything runs. Only what came back from your last action shows above the step, so a plan change shows as a short added/removed list instead of a new message. The full session log is behind **History**. Starting a step opens a full-screen workspace for its task type; Back keeps your work.
 - **Objective → concept plan:** the model proposes 3–12 concepts in prerequisite order, each with a task type. The plan is validated before use: unknown types are dropped, and prerequisites may only point to earlier concepts, so the graph can't loop.
 - **Shared cache, so the model isn't paid twice:** plans and exercises don't depend on who asks, so `/api/llm` stores them in Vercel's Runtime Cache under a hash of model, prompt and variant, and serves them to every later user (30-day TTL). Repeat practice on a concept rotates through 3 variants. If a cached exercise fails verification, the retry bypasses the cache and replaces it. Gradings and chat depend on your own words and are never cached. No database needed.
 - **Any material:** paste notes or a link, or attach (or drop, or paste) a PDF, Word file or photo. Links are fetched with Anthropic's web fetch tool on the server (cached per URL for a day); PDFs and Word files are read in the browser at no cost; images are turned into notes by the model. Material the learner provides is treated as the source of truth: the model may not contradict it or invent facts about them.
-- **Reading lists:** a file, paste or message that's mostly links is read as a reading list (up to 10 links): every post is fetched, the app says which couldn't be opened, each post is digested into key points tied to exact quotes (invented quotes are dropped), and a flowchart in the chat shows a reading order, the main ideas of each post and which posts build on which. Each exercise is grounded in the post its concept came from.
+- **Reading lists:** a file, paste or message that's mostly links is read as a reading list (up to 10 links): every post is fetched, the app says which couldn't be opened, each post is digested into key points tied to exact quotes (invented quotes are dropped), and a flowchart above the next step shows a reading order, the main ideas of each post and which posts build on which. Each exercise is grounded in the post its concept came from.
 - **Change the climb by asking:** “I don't want to practice code, this is a recruiter screen” rewrites the plan. Concepts that stay keep their progress.
-- **Chat that remembers:** recent messages go with each turn, the instructions and objectives sit in a cached system prompt, and replies greet back and offer next steps as buttons.
+- **Context without a thread:** recent exchanges still go with each request, the instructions and objectives sit in a cached system prompt, and answers to questions offer next steps as buttons.
 - **Workspaces up front:** a tab strip in every workspace, and a nudge to try another one when you missed last time, sit idle, or are on an easy streak.
 - **Daily climb:** a ring for today's goal (due reviews plus one new step), a streak worked out from your history (so it syncs), a badge when the day is done, and an optional daily reminder in the phone apps. Missing a day only makes the next set a little bigger.
 - **Starter climbs:** five ready-made objectives whose plans and first exercises are pre-generated into the shared cache (`scripts/warm.mjs`, run by the *Warm starter climbs* workflow). Cached replies are served without the access code, so a first-time visitor can start one immediately; anything that reaches the model still needs the code.
@@ -125,9 +125,9 @@ src/
 │   ├── starters.js    ready-made climbs
 │   ├── reminder.js    daily reminder in the phone apps
 │   └── storage.js     localStorage, import/export validation
-├── App.jsx            the teacher: feed state and actions
+├── App.jsx            the teacher: actions, the focus screen and the session log
 ├── envs/              the ten workspaces, including the interview room
-└── components/        Sidebar, Workspace, FeedItem, Composer, Progress, Settings, sign-in, sharing, Icons, Md
+└── components/        Sidebar, NowCard, HistorySheet, Workspace, FeedItem, Composer, Progress, Settings, sign-in, sharing, Icons, Md
 api/                   serverless functions: llm (model proxy and shared cache), ingest, auth, data, share
 server/                accounts, sessions, sync and the Redis store behind them
 scripts/               live check against the real model, starter-climb pre-generation
@@ -137,6 +137,6 @@ android/, ios/         Capacitor apps
 
 ## Lineage
 
-Stepwise builds on Straight Shot (Study Loop), which already picked a teaching method per kind of material. From it, Stepwise reuses its chat-first interface and look, the test harness, the verify-tests-against-a-reference idea, the code-runner design (worker, timeout and restart), SM-2 scheduling and the guardrails. What changes: Straight Shot has the model generate a whole custom workspace per subject, while Stepwise keeps a fixed set of tested workspaces and generates only their content. It also replaces the free-text learner note with a per-concept mastery model and a prerequisite graph, and replaces the single 100 KB HTML file with a tested React app.
+Stepwise builds on Straight Shot (Study Loop), which already picked a teaching method per kind of material. From it, Stepwise reuses its look, the test harness, the verify-tests-against-a-reference idea, the code-runner design (worker, timeout and restart), SM-2 scheduling and the guardrails. What changes: Straight Shot has the model generate a whole custom workspace per subject, while Stepwise keeps a fixed set of tested workspaces and generates only their content. It also replaces the free-text learner note with a per-concept mastery model and a prerequisite graph, and replaces the single 100 KB HTML file with a tested React app.
 
 See [THESIS.md](THESIS.md) for the reasoning and [AI_USAGE.md](AI_USAGE.md) for how AI tools were used.

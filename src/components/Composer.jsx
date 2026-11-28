@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { STARTERS, STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, hasOpen, hasTracks, onNext, onProgress, sourceMax, centered }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, hasTracks, sourceMax, centered }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [reading, setReading] = useState('')
@@ -48,12 +48,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, h
         </div>
       )}
       {error && <div className="pkg">{error}</div>}
-      {hasTracks && (
-        <div className="quick">
-          <button type="button" className="pick" onClick={onNext} disabled={busy}>{hasOpen ? 'Skip this one' : 'Next exercise'}</button>
-          <button type="button" className="pick" onClick={onProgress}>How am I doing?</button>
-        </div>
-      )}
       <div className="cbar">
         <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes or an image" aria-label="Attach notes">+</button>
         <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" hidden onChange={(e) => { if (e.target.files[0]) attach(e.target.files[0]); e.target.value = '' }} />
@@ -62,7 +56,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, h
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={innerWidth < 600 ? (hasTracks ? 'Ask, or say “next”' : 'Name a goal') : hasTracks ? 'Ask a question, say “next”, or name something new to learn' : 'e.g. Understand how transformers use attention'}
+          placeholder={innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention'}
           onChange={(e) => {
             setText(e.target.value)
             e.target.style.height = 'auto'
@@ -71,7 +65,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, h
           onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && submit(e)}
           aria-label="Message"
         />
-        <button className="btn" disabled={busy || reading || !text.trim()}>{hasTracks ? 'Send' : 'Start'}</button>
+        <button className="btn" disabled={busy || reading || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
       </div>
       {!hasTracks && centered && (
         <div className="examples">

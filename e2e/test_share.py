@@ -16,10 +16,10 @@ def page(b, seed=None, size={'width': 1280, 'height': 860}):
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     me = page(b, data); me.goto(BASE + '/')
-    expect(me.get_by_text('Welcome back. 1 review due, about 2 min.')).to_be_visible()
-    expect(me.get_by_role('button', name='Review now')).to_be_visible()
+    expect(me.locator('.now-label')).to_have_text('Review')
+    expect(me.locator('.now-card').get_by_role('button', name='Start')).to_be_visible()
     me.wait_for_timeout(1000); me.screenshot(path=f'{OUT}/m1-welcome.png')
-    print('1. fading-review nudge with Review now')
+    print('1. a due review is the next step on the focus screen')
 
     # Finish an exercise on "Ordering" (0.9): pass -> mastered + unlock Paying
     me.locator('.side details.fold summary').first.click(); me.locator('.stair', has_text='Ordering').click(); 
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     them.wait_for_timeout(1000); them.screenshot(path=f'{OUT}/m4-shared.png', full_page=True)
     them.get_by_role('button', name='Start this climb').click()
     expect(them.locator('.ws.open')).to_have_count(1)
-    them.get_by_role('button', name='Back to chat').click()
+    them.get_by_role('button', name='Back', exact=True).click()
     them.get_by_role('button', name='Show sidebar').click()
     expect(them.locator('.goal')).to_have_text('Order food in Spanish0/4')
     print('4. visitor opened the link, started a fresh copy at the bottom (notes not included)')

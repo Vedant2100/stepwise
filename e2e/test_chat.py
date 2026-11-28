@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     expect(page.get_by_text('85/100 on Attention as a weighted sum')).to_be_visible()
     print('2. explain-back graded point by point, workspace closes, score reported')
 
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Code sandbox', timeout=120000)
     expect(ws().get_by_text('1 disagreeing test(s) removed')).to_be_visible()
     ws().get_by_role('button', name='Run tests').click()
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     ws().get_by_role('button', name=re.compile('Record 100')).click()
     print('3. code sandbox: real Python, the bad generated test dropped')
 
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Retrieval drill')
     ws().get_by_label('Your answer').fill('1/sqrt(d_k)'); ws().get_by_label('Your answer').press('Enter')
     ws().get_by_label('Your answer').fill('normalize'); ws().get_by_role('button', name='Check').click()
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     ws().get_by_role('button', name='Record it').click()
     print('4. retrieval drill')
 
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Retrieval drill')
     expect(ws().locator('.nudge')).to_contain_text('Not clicking yet?')
     expect(ws().locator('.env-tabs .tab')).to_have_count(3)
@@ -109,14 +109,19 @@ with sync_playwright() as pw:
     ws().get_by_role('button', name='Keep going').click()
     expect(ws().locator('.nudge')).to_have_count(0)
     print('4b. after a miss, the retry offers other workspaces; tabs show the alternatives')
-    ws().get_by_role('button', name='Back to chat').click()
+    ws().get_by_role('button', name='Back', exact=True).click()
     send('switch to steps please')
     expect(ws().locator('.tab.on')).to_have_text('Step workspace')
-    expect(page.locator('.launch').nth(-2)).to_contain_text('Switched to another workspace')
-    ws().get_by_role('button', name='Back to chat').click()
+    ws().get_by_role('button', name='Back', exact=True).click()
+    page.get_by_role('button', name='History').click()
+    expect(page.locator('.history-card .launch').nth(-2)).to_contain_text('Switched to another workspace')
+    page.get_by_role('button', name='Close history').click()
+    expect(page.locator('.now-card')).to_contain_text('In progress')
+    page.get_by_role('button', name='Resume').click()
+    ws().get_by_role('button', name='Back', exact=True).click()
     send('what is a softmax?')
     expect(page.get_by_text('Think about turning scores')).to_be_visible()
-    page.get_by_role('button', name='Open', exact=True).last.click()
+    page.get_by_role('button', name='Resume').click()
     for k, a in enumerate(['exp gives 1,1', '0.5 each']):
         ws().get_by_label('Current step').fill(a); ws().get_by_role('button', name='Check step').click()
         expect(ws().get_by_text(f'{k + 1} of 2 steps')).to_be_visible()
@@ -142,17 +147,20 @@ with sync_playwright() as pw:
     last = histories[-1]
     assert last and last[-1]['role'] == 'assistant' and any('how am i doing' in m['content'] for m in last), last
     reply.get_by_role('button', name='How am I doing?').click()
-    expect(page.locator('details.tr')).to_have_count(2)
+    expect(page.locator('details.tr')).to_have_count(1)
     print('6b. greeting answered with suggestion buttons; recent conversation sent as history')
 
     send('btw I dont wanna practice code, recruiter screen')
     expect(page.get_by_text('Updated climb: Attention, recruiter screen')).to_be_visible()
+    expect(page.locator('.plan-diff')).to_contain_text('Added Pitch your background')
+    expect(page.locator('.plan-diff')).to_contain_text('Removed Softmax by hand')
     t = json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'][0]
     assert [c['id'] for c in t['concepts']] == ['weighted-sum', 'pitch'], t['concepts']
     assert t['concepts'][0]['attempts'] == 1 and t['concepts'][0]['pL'] > 0.1, t['concepts'][0]
     print('6c. asking to change the climb rewrites it; kept concepts keep their progress')
     page.reload()
-    expect(page.get_by_text('Welcome back.', exact=True)).to_be_visible()
+    expect(page.locator('.now-card')).to_be_visible()
+    expect(page.locator('.feed.notice')).to_have_count(0)
     t = json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'][0]
     log = [(l['conceptId'], l['env'], l['defaultEnv'], l['score']) for l in t['log']]
     assert [x[0] for x in log][:4] == ['weighted-sum', 'impl', 'terms', 'terms'] and log[-1][1] == 'steps' and log[-1][2] == 'drill', log

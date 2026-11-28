@@ -23,6 +23,7 @@
 - **Reading lists and Read & retain:** my test showed the climb quizzing me on a list of blog links (which entry number had which title) instead of the posts themselves. The fix reads every link, digests each post with checked quotes, maps the list as a flowchart in the chat, and adds a workspace for absorbing material: read, paraphrase, recall, connect.
 - **Mobile apps:** set up Capacitor 8 for Android and iOS with app icons and microphone permissions, and a GitHub Actions workflow that builds both (an APK, and an iOS simulator app on a macOS runner).
 - **Look:** built an optional liquid-glass look and iterated on it from screenshots.
+- **Dropping the chat thread:** late on I decided the chat interface had turned Stepwise into a generic chat app, the thing it was meant to replace (a thread just records the chaos in your head). With the agent I moved the thread behind a History button and made the main screen the single next step, with one input for anything new and plan changes shown as added/removed. The planner, workspaces and router didn't change; only the main surface did.
 - **Testing:** unit tests for the core logic, and browser tests (now in `e2e/`, run in CI when app code changes) through every workspace, the chat router, accounts across two browsers, sharing, the interview room and Stop, with the model mocked and real Python via Pyodide. Pre-generation of the starter climbs runs the same prompts and Python checks against production.
 
 ## Limitations and issues

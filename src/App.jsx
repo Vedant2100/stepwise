@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
+import HistorySheet from './components/HistorySheet.jsx'
+import NowCard from './components/NowCard.jsx'
 import Sidebar from './components/Sidebar.jsx'
-import { Mark, PanelIcon } from './components/Icons.jsx'
+import { HistoryIcon, Mark, PanelIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
@@ -29,22 +31,14 @@ const item = (kind, props) => ({ id: ++seq, kind, ...props })
 const listJoin = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-function greeting(tracks, now) {
-  if (!tracks.length) return { text: 'What do you want to learn?' }
-  const due = tracks.flatMap((t) => t.concepts).filter((c) => c.review && c.review.due <= now).length
-  if (due) {
-    return {
-      text: `Welcome back. ${due === 1 ? '1 review' : `${due} reviews`} due, about ${due * 2} min.`,
-      next: true,
-      nextLabel: 'Review now',
-    }
-  }
-  return { text: 'Welcome back.' }
-}
-
 export default function App() {
   const [data, setData] = useState(load)
-  const [feed, setFeed] = useState(() => [item('t', greeting(data.tracks, Date.now()))])
+  // The feed is the session's log, shown under History. The main screen only shows what came back since your last action.
+  const [feed, setFeed] = useState([])
+  const [since, setSince] = useState(0)
+  const mark = () => setSince(seq)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
   const pending = useRef(null)
@@ -71,7 +65,6 @@ export default function App() {
   }, [look])
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
-  const end = useRef(null)
   const account = useAccount(data, dataRef, setData)
   const [authOpen, setAuthOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -95,9 +88,6 @@ export default function App() {
     else delete document.documentElement.dataset.theme
     localStorage.setItem('stepwise.theme', theme)
   }, [theme])
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [feed.length, busy])
 
   const push = (...items) => setFeed((f) => [...f, ...items])
   const say = (text, extra) => push(item('t', { text, ...extra }))
@@ -171,7 +161,7 @@ export default function App() {
     const have = dataRef.current.tracks.find((t) => t.objective === snap.objective && t.title === snap.title)
     if (have) {
       setActiveId(have.id)
-      return say(`You already have **${have.title}**. Press Next to keep climbing.`, { next: true })
+      return say(`You already have **${have.title}**.`)
     }
     const track = copyClimb(snap)
     run('Thinking', async () => {
@@ -197,8 +187,11 @@ export default function App() {
         if (track.interview) plan = asInterview(plan)
       }
       const updated = { ...track, ...(format && { interview: format }), title: plan.title, concepts: mergePlan(track.concepts, plan.concepts) }
+      const had = new Set(track.concepts.map((c) => c.id))
+      const has = new Set(updated.concepts.map((c) => c.id))
+      const diff = { added: updated.concepts.filter((c) => !had.has(c.id)).map((c) => c.name), removed: track.concepts.filter((c) => !has.has(c.id)).map((c) => c.name) }
       changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
-      push(item('plan', { trackId: track.id, revised: true }))
+      push(item('plan', { trackId: track.id, revised: true, diff }))
       await start(updated, nextStep(updated.concepts, Date.now()))
     })
   }
@@ -228,6 +221,7 @@ export default function App() {
   }
 
   async function next(focusId = activeId) {
+    mark()
     const open = openExercise()
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     const pick = pickNext(focusId)
@@ -267,6 +261,7 @@ export default function App() {
     retire(it.id)
     patch(it.id, { done: 'finished', score })
     setOpenWs(null)
+    mark()
     const unlocked = updated.concepts.filter((c) => !isMastered(c) && c.prereqs.includes(after.id) && c.prereqs.every((p) => isMastered(updated.concepts.find((x) => x.id === p))))
     const mastered = isMastered(after) && !isMastered(before)
     say(
@@ -275,7 +270,6 @@ export default function App() {
         (score < PASS && after.misses < STUCK ? ' Another try next, from a new angle.' : '') +
         (after.misses >= STUCK ? ' Moving on for now; it comes back later.' : ''),
       {
-        next: true,
         gain: { from: Math.round(before.pL * 100), to: Math.round(after.pL * 100) },
         badges: [
           ...(mastered ? [{ kind: 'mastered', text: `Mastered ${before.name}` }] : []),
@@ -318,6 +312,7 @@ export default function App() {
 
   async function send(text, resent) {
     const again = () => send(text, true)
+    if (!resent) mark()
     if (!resent) push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text }))
     const waiting = pending.current
     if (waiting) {
@@ -410,12 +405,14 @@ export default function App() {
   async function practice(track, concept) {
     setSideOpen(false)
     setActiveId(track.id)
+    mark()
     const open = openExercise()
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     await run('Thinking', () => start(track, { concept, mode: isMastered(concept) ? 'review' : 'learn' }))
   }
 
   function startStarter(s) {
+    mark()
     push(item('me', { text: s }))
     learn(s)
   }
@@ -423,12 +420,24 @@ export default function App() {
   function newObjective() {
     setSideOpen(false)
     setActiveId(null)
-    if (feed.length > 1) say('What do you want to be able to do next? Paste or attach notes if you want me to teach only from them.')
+    mark()
+    if (dataRef.current.tracks.length) say('What do you want to be able to do next? Paste or attach notes if you want me to teach only from them.')
+    document.querySelector('.composer textarea')?.focus()
   }
 
-  const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, changeTracks, push, say, openWorkspace: setOpenWs, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const active = data.tracks.find((t) => t.id === activeId)
-  const hero = feed.length === 1 && !busy && !data.tracks.length
+  const hero = !data.tracks.length && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const open = openExercise()
+  const openStep = open && (() => {
+    const t = data.tracks.find((x) => x.id === open.trackId)
+    const c = t?.concepts.find((x) => x.id === open.conceptId)
+    return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
+  })()
+  const picked = !openStep && data.tracks.length ? pickNext(activeId) : null
+  const pick = picked && { ...picked, env: envFor(picked.step.concept.type) }
+  const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise')
+  const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
     <Composer
@@ -437,10 +446,7 @@ export default function App() {
       setSource={setSource}
       onSend={send}
       onStarter={startStarter}
-      hasOpen={Boolean(openExercise())}
       hasTracks={data.tracks.length > 0}
-      onNext={() => next()}
-      onProgress={() => push(item('progress'))}
       sourceMax={SOURCE_MAX}
       centered={hero}
     />
@@ -464,6 +470,7 @@ export default function App() {
       )}
       {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
+      {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
         tracks={data.tracks}
         activeId={activeId}
@@ -499,29 +506,48 @@ export default function App() {
         ) : (
           <>
             <header className="main-head">
-              {active && (
-                <div>
-                  <h1>{active.title}</h1>
-                  {active.objective.trim().toLowerCase() !== active.title.trim().toLowerCase() && <p>{active.objective}</p>}
+              <div>
+                {active && (
+                  <>
+                    <h1>{active.title}</h1>
+                    {active.objective.trim().toLowerCase() !== active.title.trim().toLowerCase() && <p>{active.objective}</p>}
+                  </>
+                )}
+              </div>
+              <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
+            </header>
+            <div className="wrap now">
+              {(notice.some((x) => x.kind !== 'me') || busy) && (
+                <div className="feed notice" aria-live="polite">
+                  {echo && <p className="echo">{echo.text}</p>}
+                  {notice.filter((x) => x.kind !== 'me').map((it) => (
+                    <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />
+                  ))}
+                  {busy && (
+                    <div className="msg t">
+                      <Avatar />
+                      <div className="body row" style={{ margin: 0 }}>
+                        <span className="dots">{busy}</span>
+                        <button className="btn ghost sm" onClick={stopAll}>Stop</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </header>
-            <div className="wrap">
-              <main className="feed" aria-live="polite">
-                {feed.map((it) => (
-                  <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />
-                ))}
-                {busy && (
-                  <div className="msg t">
-                    <Avatar />
-                    <div className="body row" style={{ margin: 0 }}>
-                      <span className="dots">{busy}</span>
-                      <button className="btn ghost sm" onClick={stopAll}>Stop</button>
-                    </div>
-                  </div>
-                )}
-                <div ref={end} />
-              </main>
+              {data.tracks.length > 0 && !busy && (
+                <NowCard
+                  open={openStep}
+                  pick={pick}
+                  track={active}
+                  day={today(data.tracks, Date.now())}
+                  nextReview={nextReviewAt(data.tracks.flatMap((t) => t.concepts))}
+                  busy={Boolean(busy)}
+                  onResume={() => setOpenWs(openStep.id)}
+                  onStart={() => next(pick.track.id)}
+                  onSkip={() => next()}
+                  onProgress={() => { mark(); push(item('progress')) }}
+                />
+              )}
             </div>
             {composer}
           </>

@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     expect(p.get_by_text('85/100 on Multi-head attention')).to_be_visible()
     print('2b. Read & retain: invented excerpt dropped; read, recall, connect; recall weighted (40/60) -> 85')
     p.get_by_role('button', name='Reading map').click()
-    expect(p.locator('.rmap')).to_have_count(2); p.locator('.rmap').last.scroll_into_view_if_needed(); p.screenshot(path='e2e/out/reading-map.png')
+    expect(p.locator('.notice .rmap')).to_have_count(1); p.locator('.rmap').last.scroll_into_view_if_needed(); p.screenshot(path='e2e/out/reading-map.png')
     print('3. the map reopens from the sidebar')
     b.close()
 check_errors(errors)

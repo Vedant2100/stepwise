@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     # second device: phone-sized, signs in, gets laptop progress
     pctx, phone = setup(b, 'phone', {'width': 390, 'height': 844})
     send(phone, 'Phone goal'); expect(phone.locator('.ws.open')).to_have_count(1)
-    phone.get_by_role('button', name='Back to chat').click()
+    phone.get_by_role('button', name='Back', exact=True).click()
     phone.get_by_role('button', name='Show sidebar').click(); phone.get_by_role('button', name='Sign in to sync').click()
     dlg = phone.get_by_role('dialog')
     dlg.get_by_label('Username').fill(USER); dlg.get_by_label('Password').fill('wrong password')
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     data = json.loads(laptop.evaluate("localStorage.getItem('stepwise.v1')"))
     assert all('updatedAt' in t for t in data['tracks'])
     laptop.locator('.goal', has_text='Phone goal').click()
-    laptop.get_by_role('button', name='How am I doing?').click()
+    laptop.get_by_role('button', name='All progress').click()
     laptop.once('dialog', lambda d: d.accept())
     laptop.locator('details.tr', has_text='Phone goal').locator('summary').click()
     laptop.locator('details.tr', has_text='Phone goal').get_by_role('button', name='Delete').click()

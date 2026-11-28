@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Continue').click()
     expect(p.get_by_text('Hello there.')).to_be_visible()
     expect(p.locator('.msg').get_by_label('Access code')).to_have_count(0)
-    expect(p.locator('.msg.me')).to_have_count(1)
+    expect(p.locator('.echo')).to_have_text('hi')
     assert [c for c, _ in calls] == ['', 'nope', 'good'], calls
     assert len({prompt for _, prompt in calls}) == 1
     print('access code entered in chat; the held message went through once'); b.close()

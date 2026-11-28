@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     print('explain: rubric checklist + source passage, closes to chat with score')
 
     # steps: first step accepted locally (no model call)
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Step workspace')
     n0 = len(calls)
     ws().get_by_label('Current step').fill('$e^{0} = 1$'.replace('{0}', '0'))
@@ -76,14 +76,14 @@ with sync_playwright() as pw:
     ws().get_by_label('Current step').press('Control+Enter')
     expect(ws().get_by_text('Step 2', exact=True)).to_be_visible()
     assert len(calls) == n0, 'exact step should not call the model'
-    ws().get_by_role('button', name='Back to chat').click(); expect(ws()).to_have_count(0)
-    page.get_by_role('button', name='Open', exact=True).last.click(); expect(ws()).to_have_count(1)
+    ws().get_by_role('button', name='Back', exact=True).click(); expect(ws()).to_have_count(0)
+    page.get_by_role('button', name='Resume').click(); expect(ws()).to_have_count(1)
     ws().get_by_label('Current step').fill('each is one half'); ws().get_by_role('button', name='Check step').click()
     shot('steps'); record().click()
     print('steps: math preview, local check without model call, minimise and reopen keeps state')
 
     # code IDE: rerun as you type
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Code sandbox', timeout=120000)
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().get_by_text('0/2', exact=False).first).to_be_visible(timeout=120000)
@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     print('code IDE: three panes, reran tests as I typed, console output')
 
     # drill with keyboard
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Retrieval drill')
     ws().get_by_label('Your answer').fill('1/sqrt(d_k)'); ws().get_by_label('Your answer').press('Enter')
     ws().get_by_label('Your answer').press('Enter')   # blank: flip
@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     print('drill: exact answer auto-counted, blank Enter flips, key 2 = had it')
 
     # simulation in sandbox
-    page.get_by_role('button', name='Next exercise').last.click()
+    page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_text('Simulation')
     frame = ws().frame_locator('iframe.sim')
     expect(frame.locator('svg rect')).to_have_count(3)

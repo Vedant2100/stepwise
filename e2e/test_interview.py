@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     assert names[:2] == ['Tell me about yourself', 'Walk me through a project'] and all(c['type'] == 'interview' for c in t['concepts']) and t['interview'] == 'recruiter', names
     expect(p.locator('.ws.open .tab.on')).to_have_text('Interview room')
     print('4b. no round named -> technical; "recruiter side" switches to the seeded recruiter screen, all in the interview room')
-    p.get_by_role('button', name='Back to chat').click()
+    p.get_by_role('button', name='Back', exact=True).click()
     p.get_by_role('button', name='Hide sidebar').click(); expect(p.locator('.side')).to_be_hidden()
     p.reload(); expect(p.locator('.side')).to_be_hidden()
     p.get_by_role('button', name='Show sidebar').click(); expect(p.locator('.side')).to_be_visible()

@@ -663,3 +663,43 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .msg .access input { flex: 1; min-width: 0; }
 /* the access code is hidden as you type, but isn't a password field, so browsers don't offer to save it as your login */
 input.secret { -webkit-text-security: disc; text-security: disc; }
+
+/* Focus screen: one next step, what just came back above it, the session log behind History */
+.main-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.main-head > div { min-width: 0; }
+.history-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.wrap.now { display: flex; flex-direction: column; gap: 20px; }
+.notice { gap: 14px; }
+.echo { margin: 0 0 -4px; color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.echo::before { content: 'You: '; font-weight: 700; }
+.now-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+  padding: clamp(22px, 4vw, 36px); max-width: 640px; width: 100%;
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--pine) 70%, transparent);
+}
+.now-label { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: light-dark(var(--pine-2), var(--gold)); }
+.now-card h2 { font: 800 clamp(24px, 3.4vw, 34px)/1.12 var(--display); letter-spacing: -0.02em; margin: 0 0 10px; text-wrap: balance; }
+.now-env { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 22px; color: var(--mute); font-weight: 600; }
+.now-env svg { width: 18px; height: 18px; }
+.now-goal { font-weight: 400; }
+.now-goal::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin: 0 8px 3px 0; opacity: .6; }
+.now-card .row { margin: 0; }
+.now-steps { display: flex; align-items: center; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); }
+.now-steps ol { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; }
+.now-steps li { flex: 1; max-width: 40px; height: 6px; border-radius: 99px; background: var(--line); }
+.now-steps li.tried { background: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.now-steps li.done { background: var(--pine-2); }
+.now-steps li.cur { background: var(--gold); }
+.now-day { display: flex; gap: 14px; margin: 10px 0 0; font-size: 13.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.plan-diff { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.plan-diff .add::before { content: '+ '; color: var(--leaf); font-weight: 700; }
+.plan-diff .del { color: var(--mute); text-decoration: line-through; }
+.plan-diff .del::before { content: '− '; text-decoration: none; display: inline-block; font-weight: 700; }
+.history-card { width: min(760px, 100%); }
+.history-card .feed { padding-top: 12px; }
+@media (max-width: 900px) {
+  .main-head { padding-top: 14px; }
+  .history-btn { padding-inline: 10px; }
+}
+.linkish { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkish:hover { color: var(--ink); }

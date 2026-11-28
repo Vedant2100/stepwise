@@ -79,6 +79,12 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
       return (
         <Teacher wide>
           <p>{it.revised ? 'Updated climb' : 'Your climb'}: <b>{track.title}</b></p>
+          {it.diff && (it.diff.added.length > 0 || it.diff.removed.length > 0) && (
+            <ul className="plan-diff">
+              {it.diff.added.map((n) => <li key={`+${n}`} className="add">Added {n}</li>)}
+              {it.diff.removed.map((n) => <li key={`-${n}`} className="del">Removed {n}</li>)}
+            </ul>
+          )}
           <div className="plan-card">
             <div className="plan-envs">
               {[...new Set(track.concepts.map((c) => envFor(c.type)))].map((env) => {
