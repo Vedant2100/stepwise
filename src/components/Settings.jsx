@@ -15,7 +15,7 @@ function Choice({ label, value, options, onChange }) {
   )
 }
 
-export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, look, setLook, onSignIn, focus, onClose }) {
+export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
   const [code, setCode] = useState(localStorage.getItem(ACCESS_KEY) ?? '')
   const [saved, setSaved] = useState(false)
   const [message, setMessage] = useState('')
@@ -100,7 +100,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         <section>
           <h2>Appearance</h2>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
-          <div className="setting"><span>Look</span><Choice label="Look" value={look} onChange={setLook} options={[['solid', 'Solid'], ['glass', 'Liquid glass']]} /></div>
         </section>
 
         {canRemind && (

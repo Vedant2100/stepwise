@@ -38,6 +38,11 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envFor(concept.type)
+  // On narrow screens the tab row scrolls; keep the active workspace in view.
+  const tabsRef = useRef(null)
+  useEffect(() => {
+    tabsRef.current?.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [it.env])
   const tabs = [...new Set([it.env, recommended, ...alternativesFor(it.env, [track])])].slice(0, 4)
   const more = Object.keys(ENVIRONMENTS).filter((k) => !tabs.includes(k))
   const [nudge, setNudge] = useState(null)
@@ -72,7 +77,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         <button className="btn ghost sm" onClick={onClose}>Back</button>
         {it.mode === 'review' && <span className="chip">Review</span>}
         <span className="title"><b>{concept.name}</b><small>{track.title}</small></span>
-        <nav className="env-tabs" aria-label="Practice this concept as">
+        <nav className="env-tabs" ref={tabsRef} aria-label="Practice this concept as">
           {tabs.map((k) => {
             const Icon = EnvIcon[k]
             return (

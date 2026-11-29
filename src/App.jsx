@@ -58,11 +58,8 @@ export default function App() {
   const hideSide = () => (narrow() ? setSideOpen(false) : setSideHidden(true))
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
-  const [look, setLook] = useState(() => localStorage.getItem('stepwise.look') ?? 'solid')
-  useEffect(() => {
-    document.documentElement.dataset.look = look
-    localStorage.setItem('stepwise.look', look)
-  }, [look])
+  // The old "Liquid glass" look was retired with the redesign.
+  useEffect(() => localStorage.removeItem('stepwise.look'), [])
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)
@@ -461,8 +458,6 @@ export default function App() {
           account={account}
           theme={theme}
           setTheme={setTheme}
-          look={look}
-          setLook={setLook}
           focus={settingsOpen}
           onSignIn={(mode) => setAuthOpen(mode)}
           onClose={closeSettings}

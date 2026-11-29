@@ -455,54 +455,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .iv-clock .live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brick); margin-right: 6px; }
 @media (prefers-reduced-motion: no-preference) { .iv-clock .live::before { animation: blink 1.2s ease-in-out infinite; } }
 @keyframes blink { 50% { opacity: .25; } }
-
-/* liquid glass look */
-:root[data-look='glass'] {
-  --field:
-    radial-gradient(40% 45% at 10% 6%, light-dark(#8cc7b2, #1d5446) 0%, transparent 100%),
-    radial-gradient(34% 40% at 94% 14%, light-dark(#a9d3c4, #17483c) 0%, transparent 100%),
-    radial-gradient(45% 50% at 70% 96%, light-dark(#b5d6c9, #123a32) 0%, transparent 100%),
-    light-dark(#e3ebe7, #08110f);
-  --surface: light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.07));
-  --raised: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06));
-  --line: transparent;
-  --glass: blur(16px) saturate(190%) brightness(light-dark(1.06, 0.92));
-  --edge: linear-gradient(135deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.15) 35%, rgb(255 255 255 / 0.05) 60%, rgb(255 255 255 / 0.6));
-  --glow:
-    inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -1px 2px rgb(255 255 255 / 0.18),
-    inset 0 0 24px rgb(255 255 255 / light-dark(0.25, 0.04)), 0 24px 60px -30px rgb(4 24 18 / 0.55);
-}
-:root[data-look='glass'] body, :root[data-look='glass'] .ws { background: var(--field); background-attachment: fixed; }
-:root[data-look='glass'] :is(.card, .pane, .launch, .cbar, .auth-card, .pick, .tr, .res, .btn.ghost, .att, .side, .ws-head, .msg.me, .state, .sortitem, .bucket) {
-  border-color: transparent;
-  -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); box-shadow: var(--glow);
-}
-/* the sidebar keeps its own positioning (sticky on desktop, a fixed drawer on phones) */
-:root[data-look='glass'] :is(.card, .pane, .launch, .cbar, .auth-card, .pick, .tr, .res, .btn.ghost, .att, .ws-head, .msg.me, .state, .sortitem, .bucket) { position: relative; }
-:root[data-look='glass'] :is(.card, .pane, .launch, .cbar, .auth-card, .pick, .tr, .btn.ghost, .side, .msg.me)::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
-  background: var(--edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-}
-:root[data-look='glass'] .app { padding: 12px; gap: 12px; box-sizing: border-box; }
-:root[data-look='glass'] .main { min-height: calc(100dvh - 24px); }
-:root[data-look='glass'] .side { top: 12px; height: calc(100dvh - 24px); border-radius: 28px; background: light-dark(rgb(18 58 50 / 0.78), rgb(18 58 50 / 0.4)); }
-:root[data-look='glass'] .ws-head { margin: 10px 10px 0; border-radius: 22px; background: light-dark(rgb(18 58 50 / 0.6), rgb(18 58 50 / 0.4)); }
-:root[data-look='glass'] .cbar { border-radius: 999px; padding: 8px; }
-:root[data-look='glass'] .composer { background: none; }
-:root[data-look='glass'] .launch, :root[data-look='glass'] .pane, :root[data-look='glass'] .card { border-radius: 26px; }
-:root[data-look='glass'] .msg.me { background: light-dark(rgb(29 84 70 / 0.7), rgb(29 84 70 / 0.5)); }
-:root[data-look='glass'] .btn:not(.ghost) { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.45), 0 8px 20px -10px rgb(4 24 18 / 0.6); }
-:root[data-look='glass'] .launch.open { box-shadow: var(--glow), 0 0 0 2px var(--gold); }
-:root[data-look='glass'] .cbar textarea { background: transparent; border-color: transparent; }
-:root[data-look='glass'] input, :root[data-look='glass'] textarea { background: light-dark(rgb(255 255 255 / 0.5), rgb(0 0 0 / 0.2)); border-color: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)); }
-@media (max-width: 900px) {
-  :root[data-look='glass'] .app { padding: 0; }
-  :root[data-look='glass'] .main { min-height: 100dvh; }
-  :root[data-look='glass'] .side { top: 0; height: 100dvh; border-radius: 0 28px 28px 0; background: light-dark(#123a32, #10261f); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-look='glass'] { --surface: light-dark(#ffffff, #14221e); --raised: light-dark(#f6f8f6, #1a2b26); --glass: none; }
-}
 .side .btn[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
 
 /* ready-made climbs */
@@ -538,7 +490,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .plan-list li::marker { color: var(--mute); font: 500 13px var(--display); }
 .plan-list li svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 6px; color: var(--mute); }
 .plan-list .warn { display: block; }
-:root[data-look='glass'] .composer { background: linear-gradient(transparent, light-dark(rgb(227 235 231 / 0.94), rgb(8 17 15 / 0.94)) 32%); }
 
 /* sidebar footer and settings */
 .side .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #ffffff22; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
@@ -559,8 +510,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .choice { display: inline-flex; padding: 3px; border-radius: 6px; background: var(--raised); border: 1.5px solid var(--line); }
 .choice button { border: 0; background: none; color: var(--mute); font: 500 14px var(--body); padding: 6px 14px; border-radius: 6px; cursor: pointer; }
 .choice button.on { background: var(--primary); color: var(--on-primary); }
-:root[data-look='glass'] .bar, :root[data-look='glass'] .settings-card section { border-color: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.12)); }
-:root[data-look='glass'] .bar { background: light-dark(rgb(18 58 50 / 0.12), rgb(255 255 255 / 0.12)); }
 .settings-card form.row { flex-direction: row; align-items: center; }
 .gain span { white-space: nowrap; }
 .settings-card .row { align-items: center; margin: 0; }
@@ -568,7 +517,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .card-head h1 { margin: 0; }
 .card-head .icon-btn { color: var(--mute); }
 .settings-card section h2 { color: var(--ink); }
-:root[data-look='glass'] .auth-card { background: light-dark(rgb(255 255 255 / 0.86), rgb(20 34 30 / 0.86)); }
 
 /* workspace tabs and the switch nudge */
 .env-tabs { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 3px; border-radius: 6px; background: #ffffff12; overflow-x: auto; scrollbar-width: none; }
@@ -592,7 +540,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .nudge .row { margin: 0; flex-wrap: wrap; }
 .nudge .btn svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: no-preference) { .nudge { animation: rise .35s cubic-bezier(.2, .8, .2, 1); } }
-:root[data-look='glass'] .nudge, :root[data-look='glass'] .more .menu { background: light-dark(rgb(255 255 255 / 0.8), rgb(20 34 30 / 0.85)); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
 @media (max-width: 900px) { .env-tabs { margin-left: 0; width: 100%; } }
 
 /* today's climb */
@@ -658,7 +605,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 }
 .app.side-hidden .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
 .app.side-hidden .topbar-brand { display: inline-flex; align-items: center; gap: 8px; font: 500 17px var(--display); }
-:root[data-look='glass'] .topbar { background: transparent; -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
 
 /* inline access code */
 .msg .access { margin-top: 10px; max-width: 360px; }

@@ -89,7 +89,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
             ))}
           </ol>
         ) : (
-          <p className="why">Write the whole thing on the right, one step per line. Each step gets graded, not just the answer.</p>
+          <p className="why">Write your solution one step per line. Each step gets graded, not just the answer.</p>
         )}
       </section>
 
