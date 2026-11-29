@@ -4,7 +4,7 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import NowCard from './components/NowCard.jsx'
 import Sidebar from './components/Sidebar.jsx'
-import { HistoryIcon, Mark, PanelIcon } from './components/Icons.jsx'
+import { HistoryIcon, MapIcon, Mark, PanelIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
@@ -479,16 +479,12 @@ export default function App() {
         onClose={() => setSideOpen(false)}
         onHide={hideSide}
         onNew={newObjective}
-        onPick={practice}
         onSettings={() => { setSideOpen(false); setSettingsOpen('top') }}
         account={account}
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
-        onShare={(t) => { setSideOpen(false); setSharing(t) }}
         dark={dark}
         busy={Boolean(busy)}
         onStarter={(s) => { setSideOpen(false); startStarter(s) }}
-        onToday={() => { setSideOpen(false); next() }}
-        onMap={(t) => { setSideOpen(false); push(item('map', { map: t.map })) }}
       />
       <div className="main">
         <div className="topbar">
@@ -514,7 +510,11 @@ export default function App() {
                   </>
                 )}
               </div>
-              <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
+              <div className="head-actions">
+                {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}><MapIcon /> Reading map</button>}
+                {active && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
+                <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
+              </div>
             </header>
             <div className="wrap now">
               {(notice.some((x) => x.kind !== 'me') || busy) && (
@@ -546,6 +546,7 @@ export default function App() {
                   onStart={() => next(pick.track.id)}
                   onSkip={() => next()}
                   onProgress={() => { mark(); push(item('progress')) }}
+                  onPick={practice}
                 />
               )}
             </div>

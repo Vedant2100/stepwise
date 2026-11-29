@@ -43,9 +43,7 @@ with sync_playwright() as pw:
     shot = lambda n: page.screenshot(path=f'{OUT}/n-{n}.png')
     def open_concept(name):
         if ws().count(): ws().get_by_role('button', name='Back', exact=True).click()
-        fold = page.locator('.side details.fold').first
-        if fold.get_attribute('open') is None: fold.locator('summary').click()
-        page.locator('.side .stair', has_text=name).click()
+        page.locator('.steps-list .stair', has_text=name).click()
 
     # read & debug (first concept opens automatically)
     expect(ws().locator('.tab.on')).to_have_text('Read & debug', timeout=120000)

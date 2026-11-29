@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from '../components/Icons.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Md from '../components/Md.jsx'
 import { checkCell, resetNotebook, runCell } from '../lib/runner.js'
@@ -69,7 +70,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
         <ol className="steps">
           {tasks.map((t, i) => (
             <li key={i}>
-              <b className={status[i] ? (status[i].ok ? 'good' : 'bad') : ''}>{status[i] ? (status[i].ok ? '✓' : '✗') : i + 1}</b>
+              <b className={status[i] ? (status[i].ok ? 'good' : 'bad') : ''}>{status[i] ? (status[i].ok ? <CheckIcon /> : <CrossIcon />) : i + 1}</b>
               <div className="grow">
                 <Md>{t.ask}</Md>
                 {status[i] && !status[i].ok && <pre className="bad">{status[i].err}</pre>}

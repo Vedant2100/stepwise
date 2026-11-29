@@ -1,58 +1,87 @@
 import { isMastered } from '../lib/learner.js'
-import { ENVIRONMENTS } from '../lib/planner.js'
+import { ENVIRONMENTS, envFor } from '../lib/planner.js'
 import { EnvIcon } from './Icons.jsx'
+import Staircase from './Staircase.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-// The one thing to do now: the step that's open, or the next one the planner picked.
-export default function NowCard({ open, pick, track, day, nextReview, busy, onResume, onStart, onSkip, onProgress }) {
+// The focus screen: the one step to do now beside the climb it belongs to, then every step of that climb.
+export default function NowCard({ open, pick, track, day, nextReview, busy, onResume, onStart, onSkip, onProgress, onPick }) {
   const shown = open ?? (pick && { env: pick.env, concept: pick.step.concept, mode: pick.step.mode, track: pick.track })
   const goal = shown?.track ?? track
+  const current = shown?.concept.id
+  const mastered = goal ? goal.concepts.filter(isMastered).length : 0
+  const Icon = shown && EnvIcon[shown.env]
   return (
-    <section className="now-card" aria-label="Next step">
-      {shown ? (
-        <>
-          <p className="now-label">{open ? 'In progress' : shown.mode === 'review' ? 'Review' : 'Next'}</p>
-          <h2>{shown.concept.name}</h2>
-          <p className="now-env">
-            {(() => { const Icon = EnvIcon[shown.env]; return <Icon /> })()}
-            {ENVIRONMENTS[shown.env].label}
-            {goal && goal !== track && <span className="now-goal">{goal.title}</span>}
-          </p>
-          <div className="row">
-            {open
-              ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
-              : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
-            {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
+    <>
+      <section className="now-card" aria-label="Next step">
+        <div className="now-main">
+          {shown ? (
+            <>
+              <p className="now-label">{open ? 'In progress' : shown.mode === 'review' ? 'Review' : 'Next'}</p>
+              <h2>{shown.concept.name}</h2>
+              <p className="now-env">
+                <Icon />
+                {ENVIRONMENTS[shown.env].label}
+                {goal && goal !== track && <span className="now-goal">{goal.title}</span>}
+              </p>
+              <div className="row">
+                {open
+                  ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
+                  : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
+                {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="now-label">All caught up</p>
+              <h2>Everything is mastered</h2>
+              {nextReview && <p className="why">Next review on {fmtDate(nextReview)}. Add something new below.</p>}
+            </>
+          )}
+        </div>
+        {goal && (
+          <div className="now-climb">
+            <Staircase concepts={goal.concepts} here={current} onPick={(c) => onPick(goal, c)} />
+            <p>{mastered} of {goal.concepts.length} mastered</p>
           </div>
-        </>
-      ) : (
-        <>
-          <p className="now-label">All caught up</p>
-          <h2>Everything is mastered.</h2>
-          {nextReview && <p className="why">Next review on {fmtDate(nextReview)}. Add something new below.</p>}
-        </>
-      )}
-      {goal && <Steps track={goal} current={shown?.concept.id} />}
+        )}
+      </section>
+
+      {goal && <Steps track={goal} current={current} onPick={(c) => onPick(goal, c)} busy={busy} />}
+
       <p className="now-day">
-        Today {day.done}/{day.goal}
+        <span>Today {Math.min(day.done, day.goal)} of {day.goal}</span>
         {day.streak > 0 && <span>{day.streak}-day streak</span>}
         <button className="linkish" onClick={onProgress}>All progress</button>
       </p>
-    </section>
+    </>
   )
 }
 
-function Steps({ track, current }) {
-  const mastered = track.concepts.filter(isMastered).length
+function Steps({ track, current, onPick, busy }) {
+  const done = (id) => isMastered(track.concepts.find((c) => c.id === id))
+  const now = Date.now()
   return (
-    <div className="now-steps">
-      <ol aria-label={`${track.title}: ${mastered} of ${track.concepts.length} mastered`}>
-        {track.concepts.map((c) => (
-          <li key={c.id} title={c.name} className={c.id === current ? 'cur' : isMastered(c) ? 'done' : c.attempts ? 'tried' : ''} />
-        ))}
+    <section className="steps-list" aria-label={`Steps in ${track.title}`}>
+      <h3>Steps</h3>
+      <ol>
+        {track.concepts.map((c) => {
+          const locked = !c.prereqs.every(done)
+          const due = c.review && c.review.due <= now
+          const state = c.id === current ? 'here' : isMastered(c) ? 'done' : locked ? 'locked' : ''
+          return (
+            <li key={c.id}>
+              <button className={`stair ${state}`} onClick={() => onPick(c)} disabled={busy} title={locked ? 'Needs its prerequisites first' : `Practice ${c.name}`}>
+                <span className="dot" aria-hidden="true" />
+                <span className="name">{c.name}</span>
+                <span className="env">{ENVIRONMENTS[envFor(c.type)].label}</span>
+                <span className="pct">{due ? 'Review due' : state === 'done' ? 'Mastered' : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`}</span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
-      <span>{mastered} of {track.concepts.length} mastered</span>
-    </div>
+    </section>
   )
 }

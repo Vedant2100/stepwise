@@ -3,7 +3,7 @@ import { ENVIRONMENTS, envFor } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import { PENDING_KEY, fetchClimb } from '../lib/share.js'
 import { Mark } from './Icons.jsx'
-import { Staircase } from './Sidebar.jsx'
+import Staircase from './Staircase.jsx'
 
 const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 

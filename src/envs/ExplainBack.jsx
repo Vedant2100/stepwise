@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from '../components/Icons.jsx'
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
@@ -40,7 +41,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
             const p = result?.points[k]
             return (
               <li key={k}>
-                <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? '✓' : '✗') : k + 1}</b>
+                <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
                 <div className="grow">
                   {result ? point : <span className="why">Revealed after you answer</span>}
                   {p?.note && <div className="why">{p.note}</div>}

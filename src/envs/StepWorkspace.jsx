@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from '../components/Icons.jsx'
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
@@ -53,7 +54,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
             <li key={k}>
               <b>Step {k + 1}</b>
               <div className="grow"><Md>{d.answer}</Md></div>
-              <span className={d.credit === 1 ? 'good' : 'why'}>{d.credit === 1 ? '✓' : d.credit > 0 ? '✓ with help' : 'shown'}</span>
+              <span className={d.credit === 1 ? 'good' : 'why'}>{d.credit === 1 ? <CheckIcon /> : d.credit > 0 ? 'With help' : 'Shown'}</span>
             </li>
           ))}
         </ol>

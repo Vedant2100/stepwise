@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     print('1. a due review is the next step on the focus screen')
 
     # Finish an exercise on "Ordering" (0.9): pass -> mastered + unlock Paying
-    me.locator('.side details.fold summary').first.click(); me.locator('.stair', has_text='Ordering').click(); 
+    me.locator('.steps-list .stair', has_text='Ordering').click(); 
     expect(me.locator('.ws.open')).to_have_count(1)
     me.get_by_label('Your answer').fill('a'); me.get_by_label('Your answer').press('Enter')
     me.get_by_role('button', name='Record it').click()
@@ -30,8 +30,8 @@ with sync_playwright() as pw:
     expect(me.locator('.badge.unlocked')).to_have_text('↑ Unlocked Paying')
     expect(me.locator('.gain')).to_be_visible()
     me.wait_for_timeout(1200); me.screenshot(path=f'{OUT}/m2-badges.png')
-    expect(me.locator('.today')).to_contain_text('Today 1/3')
-    expect(me.locator('.today')).to_contain_text('1-day streak')
+    expect(me.locator('.now-day')).to_contain_text('Today 1 of 3')
+    expect(me.locator('.now-day')).to_contain_text('1-day streak')
     print('2. progress bar + Mastered and Unlocked badges; today ring 1 of 3, streak started')
 
     me.get_by_role('button', name='Share').click()
