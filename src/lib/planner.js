@@ -4,7 +4,8 @@ export const TASK_TYPES = ['concept', 'procedure', 'skill', 'recall', 'intuition
 
 export const ENVIRONMENTS = {
   explain: { label: 'Explain it back', for: 'concept' },
-  steps: { label: 'Step workspace', for: 'procedure' },
+  work: { label: 'Work it out', for: 'procedure' },
+  steps: { label: 'Step workspace' }, // offered as an alternative to Work it out
   code: { label: 'Code sandbox', for: 'skill' },
   drill: { label: 'Retrieval drill', for: 'recall' },
   sim: { label: 'Simulation', for: 'intuition' },
@@ -17,9 +18,9 @@ export const ENVIRONMENTS = {
 }
 
 const ALTERNATIVES = {
-  explain: ['drill', 'interview'], steps: ['explain', 'sort'], code: ['readcode', 'trace'], drill: ['absorb', 'explain'],
-  sim: ['explain', 'drill'], readcode: ['code', 'trace'], sort: ['drill', 'explain'], notebook: ['code', 'sim'],
-  trace: ['code', 'readcode'], interview: ['explain', 'drill'], absorb: ['drill', 'explain'],
+  explain: ['work', 'drill'], work: ['steps', 'explain'], steps: ['work', 'sort'], code: ['work', 'readcode'], drill: ['absorb', 'explain'],
+  sim: ['explain', 'drill'], readcode: ['code', 'trace'], sort: ['drill', 'explain'], notebook: ['code', 'work'],
+  trace: ['work', 'code'], interview: ['explain', 'drill'], absorb: ['drill', 'explain'],
 }
 export function alternativesFor(env, tracks) {
   const used = new Set(tracks.flatMap((t) => t.log.map((l) => l.env)))

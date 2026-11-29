@@ -9,6 +9,7 @@ const nonEmpty = (a) => Array.isArray(a) && a.length > 0
 
 export const VALID = {
   explain: (x) => typeof x.question === 'string' && nonEmpty(x.rubric),
+  work: (x) => typeof x.problem === 'string' && x.problem.trim() && nonEmpty(x.reference) && x.reference.every((r) => typeof r === 'string'),
   steps: (x) => typeof x.problem === 'string' && nonEmpty(x.steps) && x.steps.every((s) => typeof s.expected === 'string'),
   code: (x) => typeof x.reference === 'string' && nonEmpty(x.tests) && x.tests.every((t) => typeof t.code === 'string'),
   drill: (x) => nonEmpty(x.cards) && x.cards.every((c) => typeof c.front === 'string' && typeof c.back === 'string'),

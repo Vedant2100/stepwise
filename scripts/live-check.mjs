@@ -5,7 +5,8 @@ import { parseJSON } from '../src/lib/llm.js'
 import { validatePlan } from '../src/lib/plan.js'
 import { envFor } from '../src/lib/planner.js'
 import { VALID } from '../src/lib/exercise.js'
-import { adjustPrompt, checkStepPrompt, digestPrompt, exercisePrompt, gradeExplainPrompt, planPrompt, system } from '../src/lib/prompts.js'
+import { normalizeGrading } from '../src/lib/work.js'
+import { adjustPrompt, checkReasonPrompt, checkStepPrompt, gradeWorkPrompt, digestPrompt, exercisePrompt, gradeExplainPrompt, planPrompt, system } from '../src/lib/prompts.js'
 import { normalizeRoute, routePrompt, routeSystem } from '../src/lib/router.js'
 import { sameStep } from '../src/lib/stepcheck.js'
 import { verifyNotebook, verifyReadCode, verifyTrace } from '../src/lib/verify.js'
@@ -125,6 +126,26 @@ for (const { objective, source } of OBJECTIVES) {
         console.log(`    weak=${weak.score} (${met(weak)}/${ex.rubric.length} points), model answer=${strong.score} (${met(strong)}/${ex.rubric.length} points)`)
         if (!(strong.score >= 70 && weak.score < 50)) issues.push(`explain grading not discriminating: weak=${weak.score}, strong=${strong.score}`)
         if ((strong.points ?? []).length !== ex.rubric.length) issues.push(`grader returned ${(strong.points ?? []).length} point verdicts for ${ex.rubric.length} rubric points`)
+      }
+    }
+    if (env === 'work') {
+      console.log(`    problem: ${ex.problem.slice(0, 120)}; ${ex.reference.length} reference steps`)
+      const right = await step('grade the reference route', async () => normalizeGrading(await ask(system(track), gradeWorkPrompt(ex, [], ex.reference)), ex.reference.length))
+      const broken = [ex.reference[0], 'So the result is 42, because the numbers cancel out.', ...ex.reference.slice(2)]
+      const wrong = await step('grade a route that goes wrong at step 2', async () => normalizeGrading(await ask(system(track), gradeWorkPrompt(ex, [], broken)), broken.length))
+      if (right && wrong) {
+        console.log(`    reference: ${right.steps.map((x) => x.grade).join(', ')} complete=${right.complete}; broken: fork at ${wrong.fork === null ? 'none' : wrong.fork + 1}, hint="${wrong.hint.slice(0, 80)}", fix="${wrong.fix.slice(0, 80)}", ${wrong.options.length} options`)
+        if (right.fork !== null) issues.push(`work: the reference route was marked wrong at step ${right.fork + 1}`)
+        if (wrong.fork !== 1) issues.push(`work: the wrong step 2 was not caught as the fork (got ${wrong.fork})`)
+        if (wrong.fork !== null && !wrong.fix) issues.push('work: no fix for the wrong step')
+        if (wrong.fork !== null && wrong.fix) {
+          const good = await step('a real reason for the fix is accepted', () => ask(system(track), checkReasonPrompt(ex, [ex.reference[0]], wrong.fix, `Because ${ex.reference[1]}`)))
+          const bad = await step('a non-reason is rejected', () => ask(system(track), checkReasonPrompt(ex, [ex.reference[0]], wrong.fix, 'because that is the answer')))
+          if (good && bad) {
+            console.log(`    reason checks: real=${good.ok}, non-reason=${bad.ok}`)
+            if (good.ok !== true || bad.ok !== false) issues.push(`work: reason check not discriminating (real=${good.ok}, non-reason=${bad.ok})`)
+          }
+        }
       }
     }
     if (env === 'steps') {

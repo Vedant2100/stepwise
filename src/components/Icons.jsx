@@ -6,6 +6,7 @@ const svg = (children, size = 22) => (
 
 export const EnvIcon = {
   explain: () => svg(<><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>),
+  work: () => svg(<><path d="M4 20l4-1L19 8l-3-3L5 16z" /><path d="M14 7l3 3" /><path d="M13 20h7" /></>),
   steps: () => svg(<><path d="M4 20h5v-5h5v-5h6" /><path d="M17 4h3v3" /></>),
   code: () => svg(<><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /><path d="m13.5 5-3 14" /></>),
   drill: () => svg(<><rect x="3" y="7" width="13" height="13" rx="2" /><path d="M8 4h11a2 2 0 0 1 2 2v11" /></>),

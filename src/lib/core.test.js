@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeGrading, splitSteps, workScore } from './work.js'
 import { BKT, MASTERED, recordAttempt, schedule, updateMastery } from './learner.js'
 import { TASK_TYPES, envFor, nextStep } from './planner.js'
 import { validatePlan } from './plan.js'
@@ -35,7 +36,7 @@ describe('learner model', () => {
 
 describe('planner', () => {
   it('maps each task type to one environment', () => {
-    expect(TASK_TYPES.map(envFor)).toEqual(['explain', 'steps', 'code', 'drill', 'sim', 'readcode', 'sort', 'notebook', 'trace', 'interview', 'absorb'])
+    expect(TASK_TYPES.map(envFor)).toEqual(['explain', 'work', 'code', 'drill', 'sim', 'readcode', 'sort', 'notebook', 'trace', 'interview', 'absorb'])
   })
 
   it('only offers concepts whose prerequisites are mastered', () => {
@@ -272,5 +273,28 @@ describe('interview formats', async () => {
     const meta = asInterview({ title: 't', concepts: [{ id: 'm', name: 'Interview room environment and format' }, { id: 'b', name: 'Your background' }] })
     expect(meta.concepts.map((c) => c.id)).toEqual(['b'])
     expect(interviewFormat('focus on my background and motivation for warehouse fleets')).toBe('recruiter')
+  })
+})
+
+describe('work it out', () => {
+  it('splits an attempt into steps and drops list markers', () => {
+    expect(splitSteps('1. write the loss\n\n2) differentiate\n- set to zero')).toEqual(['write the loss', 'differentiate', 'set to zero'])
+  })
+  it('puts the fork at the first wrong step and leaves later steps unchecked', () => {
+    const g = normalizeGrading({ steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'inaccuracy' }, { n: 3, grade: 'blunder', note: 'sign' }, { n: 4, grade: 'good' }], fork: 1, hint: 'check the sign', fix: 'x = -b', options: [{ step: 'x = -b', verdict: 'best' }], complete: true }, 4)
+    expect(g.fork).toBe(2)
+    expect(g.steps.map((s) => s.grade)).toEqual(['good', 'inaccuracy', 'blunder', 'unchecked'])
+    expect(g.complete).toBe(false)
+    expect(g.hint).toBe('check the sign')
+  })
+  it('treats missing or unknown grades as not yet passing', () => {
+    const g = normalizeGrading({ steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'great' }] }, 3)
+    expect(g.fork).toBe(1)
+    expect(g.steps[1].grade).toBe('mistake')
+  })
+  it('scores unaided steps above hinted ones above shown ones', () => {
+    expect(workScore([{ grade: 'good' }, { grade: 'brilliant' }])).toBe(100)
+    expect(workScore([{ grade: 'good' }, { grade: 'good', hinted: true }])).toBe(85)
+    expect(workScore([{ grade: 'good' }, { grade: 'fixed', reasoned: true }])).toBe(68)
   })
 })

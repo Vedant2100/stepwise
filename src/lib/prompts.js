@@ -66,6 +66,7 @@ export function sourceFor(track, concept) {
 const SHAPES = {
   absorb: `a read-and-retain session over the material for this concept. Split it into 3-5 short chunks in reading order. Copy each excerpt exactly from the SOURCE (1-4 sentences); if there is no SOURCE, write a short, clear passage instead. Return: {"chunks":[{"excerpt":"","key":"the takeaway in one sentence","cue":"a question that makes the learner recall the takeaway without seeing the excerpt"}],"connect":"one question that links these ideas to each other or to what the learner already knows"}`,
   explain: `an explain-it-back question. Return: {"question":"","rubric":["3–5 key points a full answer must contain"],"reference":"model answer, markdown"}`,
+  work: `a problem the learner works out on their own from start to finish: a derivation, calculation, proof sketch, design or plan, whatever practices this concept. Return: {"problem":"markdown: the task and everything given","reference":["one valid expert solution as 3-8 short steps; hidden from the learner and used only for grading"],"answer":"the final result in a few words"}`,
   steps: `a worked problem the learner solves one step at a time. Return: {"problem":"markdown","steps":[{"expected":"what this step should produce","hint":"a nudge, not the answer"}]} with 3–7 steps`,
   code: `a Python coding exercise using only the standard library. Return: {"brief":"task, markdown, with the function signature","starter":"starter code with the signature and a pass body","reference":"full correct solution","hints":["2–3 nudges, mildest first"],"tests":[{"name":"short name","code":"assert statements calling the function"}]} with 4–8 tests including edge cases`,
   drill: `a retrieval drill. Return: {"cards":[{"front":"prompt","back":"short exact answer"}]} with 4–8 cards`,
@@ -105,3 +106,21 @@ Steps completed so far: ${JSON.stringify(done)}
 Step ${index + 1} should produce: ${exercise.steps[index].expected}
 Learner's step: """${answer}"""
 Is the learner's step correct and equivalent in substance to the expected step? Accept different notation, wording, rounding, or a shorter answer that gives the key result; reject only if it is wrong or answers a different step. Return: {"ok":true|false,"feedback":"one sentence; if wrong, say what is off without giving the answer"}`
+
+export const gradeWorkPrompt = (exercise, accepted, steps) => `Grade the learner's own attempt one step at a time, the way a coach grades each move of a chess game.
+PROBLEM: ${exercise.problem}
+REFERENCE SOLUTION (hidden from the learner; one valid route, accept any other correct route): ${exercise.reference.map((r, i) => `\n${i + 1}. ${r}`).join('')}
+FINAL ANSWER: ${exercise.answer ?? ''}
+STEPS ALREADY ACCEPTED: ${accepted.length ? accepted.map((a, i) => `\n${i + 1}. ${a}`).join('') : 'none'}
+THE LEARNER'S NEW STEPS, continuing from there (numbered from 1): ${steps.map((t, i) => `\n${i + 1}. """${t}"""`).join('')}
+Grade each new step: "brilliant" (correct and more insightful than needed), "good" (correct), "inaccuracy" (correct but sloppy, unjustified or roundabout), "mistake" (wrong, but the route can recover), "blunder" (wrong in a way that derails what follows). A step that only restates the problem is "good". Different notation, wording or rounding is fine.
+"fork" is the number of the first new step graded mistake or blunder, or null if there is none.
+If there is a fork: "hint" nudges toward fixing that step without giving it away; "fix" is the correct version of that step, continuing from the learner's own steps before it (not a jump to the reference's wording); "options" lists 2-4 plausible next steps at that point, including the right one, each with a verdict (best, ok or weak) and a few words on why, so the learner sees what an expert weighs there.
+"complete" is true only when the accepted steps plus the correct new steps fully reach the final answer.
+Return: {"steps":[{"n":1,"grade":"good","note":"one short line on what is good or what is off, without giving away the fix"}],"fork":null,"hint":"","fix":"","options":[{"step":"","verdict":"best","why":""}],"complete":false}`
+
+export const checkReasonPrompt = (exercise, accepted, fix, reason) => `PROBLEM: ${exercise.problem}
+STEPS SO FAR: ${accepted.map((a, i) => `\n${i + 1}. ${a}`).join('')}
+THE NEXT STEP (shown to the learner after they got stuck): ${fix}
+The learner explains in their own words why this is the right next step: """${reason}"""
+Does their explanation show they understand why this step is right (not just restate it)? Be fair: short and informal is fine. Return: {"ok":true|false,"feedback":"one sentence: what they got, or what their reason misses"}`

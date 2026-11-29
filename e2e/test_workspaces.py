@@ -14,6 +14,7 @@ PLAN = {"title": "Attention", "concepts": [
   C("temp", "Temperature intuition", "intuition", "Temperature sharpens or flattens the softmax")]}
 EX = {
   "explain-it-back question": {"question": "Why is attention a weighted sum?", "rubric": ["values are mixed", "weights sum to 1"], "reference": "Because..."},
+  "works out on their own": {"problem": "Compute $\\mathrm{softmax}([0, \\ln 3])$", "reference": ["exponentiate: [1, 3]", "sum: 4", "divide: [0.25, 0.75]"], "answer": "[0.25, 0.75]"},
   "worked problem": {"problem": "Compute $\\mathrm{softmax}([0,0])$", "steps": [{"expected": "$e^0 = 1$", "hint": "exponentiate"}, {"expected": "[0.5, 0.5]", "hint": "normalise"}]},
   "Python coding exercise": {"brief": "Write `softmax(xs)`.", "starter": "def softmax(xs):\n    pass\n", "hints": ["use math.exp", "divide by the sum"],
      "reference": "import math\ndef softmax(xs):\n    e = [math.exp(x) for x in xs]\n    return [v / sum(e) for v in e]\n",
@@ -24,7 +25,7 @@ EX = {
      "compute": "const s=[2,1,0.5].map(x=>Math.exp(x/p.t)); const z=s.reduce((a,b)=>a+b,0); try{fetch('https://example.com')}catch(e){} return {labels:['a','b','c'], values:s.map(v=>v/z)}",
      "questions": [{"ask": "What happens as temperature goes to 0.1?", "answer": "The largest score takes almost all the weight."}]},
 }
-calls = []
+calls, grades = [], []
 def llm(route):
     p = json.loads(route.request.post_data)["prompt"]; calls.append(p[:25])
     if route_reply(p): return route.fulfill(json={"text": json.dumps(route_reply(p))})
@@ -32,6 +33,15 @@ def llm(route):
     elif "Break the objective" in p: reply = PLAN
     elif "Grade strictly" in p: reply = {"score": 85, "verdict": "Half there.", "points": [{"met": True, "note": "good"}, {"met": False, "note": "never said they sum to one"}]}
     elif "Is the learner's step correct" in p: reply = {"ok": True, "feedback": ""}
+    elif "Grade the learner's own attempt" in p:
+        grades.append(p)
+        first = "STEPS ALREADY ACCEPTED: none" in p
+        if len(grades) <= 2:
+            reply = {"steps": ([{"n": 1, "grade": "good", "note": "right"}] if first else []) + [{"n": 2 if first else 1, "grade": "blunder", "note": "you divided before adding"}, {"n": 3 if first else 2, "grade": "good"}],
+                     "fork": 2 if first else 1, "hint": "Add the exponentials first.", "fix": "sum: 1 + 3 = 4",
+                     "options": [{"step": "sum: 1 + 3 = 4", "verdict": "best", "why": "the normaliser"}, {"step": "divide by 3", "verdict": "weak", "why": "that is the max, not the sum"}], "complete": False}
+        else: reply = {"steps": [{"n": 1, "grade": "brilliant", "note": "clean"}], "fork": None, "complete": True}
+    elif "Does their explanation" in p: reply = {"ok": True, "feedback": "Yes: the weights must sum to one."}
     else: reply = next(v for k, v in EX.items() if k in p)
     route.fulfill(json={"text": json.dumps(reply)})
 def cdn(route):
@@ -67,8 +77,33 @@ with sync_playwright() as pw:
     expect(ws()).to_have_count(0); expect(page.get_by_text('85/100 on Attention as a weighted sum')).to_be_visible()
     print('explain: rubric checklist + source passage, closes to chat with score')
 
-    # steps: first step accepted locally (no model call)
+    # work it out: the whole attempt graded step by step; hint, then the fix with a reason, then continue
     page.get_by_role('button', name='Start', exact=True).click()
+    expect(ws().locator('.tab.on')).to_have_text('Work it out')
+    attempt = ws().get_by_label('Your attempt')
+    attempt.fill('1. exponentiate: [1, 3]\n2. divide by 3\n3. answer [0.33, 1]')
+    ws().get_by_role('button', name='Grade my steps').click()
+    expect(ws().locator('.work-step .grade')).to_have_text(['Good', 'Blunder', 'Not checked'])
+    expect(ws().get_by_text('Add the exponentials first.')).to_be_visible()
+    expect(ws().get_by_role('button', name='Show the fix')).to_have_count(0)
+    expect(attempt).to_have_value('divide by 3\nanswer [0.33, 1]')
+    shot('work-fork')
+    ws().get_by_role('button', name='Grade my steps').click()
+    expect(ws().get_by_role('button', name='Show the fix')).to_be_visible()
+    ws().get_by_role('button', name='Show the fix').click()
+    expect(ws().locator('.work-options li')).to_have_count(2)
+    ws().get_by_label('Why is this the right step? In your own words.').fill('the weights have to add up to one')
+    ws().get_by_role('button', name='Check my reason').click()
+    expect(ws().get_by_label('Your attempt')).to_be_visible()
+    expect(ws().get_by_text('Continue from step 3')).to_be_visible()
+    assert 'STEPS ALREADY ACCEPTED: \n1. exponentiate: [1, 3]' in grades[-1], grades[-1][:400]
+    ws().get_by_label('Your attempt').fill('divide: [0.25, 0.75]')
+    ws().get_by_role('button', name='Grade my steps').click()
+    expect(ws().locator('.work-step .grade')).to_have_text(['Good', 'Shown', 'Brilliant'])
+    expect(ws().locator('.score')).to_contain_text('78')
+    assert 'sum: 1 + 3 = 4' in grades[-1], 'the shown step is part of the accepted route'
+    shot('work-done')
+    ws().get_by_role('button', name='Step workspace').click()
     expect(ws().locator('.tab.on')).to_have_text('Step workspace')
     n0 = len(calls)
     ws().get_by_label('Current step').fill('$e^{0} = 1$'.replace('{0}', '0'))
@@ -80,7 +115,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Resume').click(); expect(ws()).to_have_count(1)
     ws().get_by_label('Current step').fill('each is one half'); ws().get_by_role('button', name='Check step').click()
     shot('steps'); record().click()
-    print('steps: math preview, local check without model call, minimise and reopen keeps state')
+    print('work it out: every step graded, hint at the wrong step, fix + reason, continue from there (78); step workspace still checks locally')
 
     # code IDE: rerun as you type
     page.get_by_role('button', name='Start', exact=True).click()

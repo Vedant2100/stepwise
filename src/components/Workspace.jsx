@@ -4,6 +4,7 @@ import { EnvIcon } from './Icons.jsx'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
+import WorkItOut from '../envs/WorkItOut.jsx'
 import SimWorkspace from '../envs/Simulation.jsx'
 
 const CodeWorkspace = lazy(() => import('../envs/CodeSandbox.jsx'))
@@ -14,7 +15,7 @@ const SortWorkspace = lazy(() => import('../envs/SortWorkspace.jsx'))
 const InterviewRoom = lazy(() => import('../envs/InterviewRoom.jsx'))
 const ReadRetain = lazy(() => import('../envs/ReadRetain.jsx'))
 const ENV_COMPONENTS = {
-  explain: ExplainWorkspace, steps: StepWorkspace, code: CodeWorkspace, drill: DrillWorkspace, sim: SimWorkspace,
+  explain: ExplainWorkspace, work: WorkItOut, steps: StepWorkspace, code: CodeWorkspace, drill: DrillWorkspace, sim: SimWorkspace,
   readcode: ReadCodeWorkspace, sort: SortWorkspace, notebook: NotebookWorkspace, trace: TracerWorkspace, interview: InterviewRoom, absorb: ReadRetain,
 }
 
