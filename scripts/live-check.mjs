@@ -139,7 +139,8 @@ for (const { objective, source } of OBJECTIVES) {
         if (wrong.fork !== 1) issues.push(`work: the wrong step 2 was not caught as the fork (got ${wrong.fork})`)
         if (wrong.fork !== null && !wrong.fix) issues.push('work: no fix for the wrong step')
         if (wrong.fork !== null && wrong.fix) {
-          const good = await step('a real reason for the fix is accepted', () => ask(system(track), checkReasonPrompt(ex, [ex.reference[0]], wrong.fix, `Because ${ex.reference[1]}`)))
+          const why = await step('a learner-style reason is written', () => ask(system(track), `Problem: ${ex.problem}\nNext step: ${wrong.fix}\nWrite, as a student would, one informal sentence on WHY this is the right next step (the reason, not the step itself). Return {"reason":""}`))
+          const good = why && await step('a real reason for the fix is accepted', () => ask(system(track), checkReasonPrompt(ex, [ex.reference[0]], wrong.fix, why.reason)))
           const bad = await step('a non-reason is rejected', () => ask(system(track), checkReasonPrompt(ex, [ex.reference[0]], wrong.fix, 'because that is the answer')))
           if (good && bad) {
             console.log(`    reason checks: real=${good.ok}, non-reason=${bad.ok}`)

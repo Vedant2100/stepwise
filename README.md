@@ -5,7 +5,7 @@ Give it an objective, like "understand and implement attention" or "learn Spanis
 | Task type | Environment | What you do |
 |---|---|---|
 | Concept | **Explain it back** | Explain the idea; it's graded against a rubric, with what you missed |
-| Procedure | **Step workspace** | Work a problem one step at a time; each step is checked |
+| Procedure | **Work it out** | You write the whole solution; every step of it is graded (Brilliant to Blunder). At the first wrong step you get a hint and redo it from there; still stuck, you see the fix and explain why it's right, then continue. The guided **Step workspace** is offered as an alternative |
 | Skill | **Code sandbox** | Write Python in the browser against tests that were checked against a reference solution |
 | Recall | **Retrieval drill** | Answer cards from memory |
 | Intuition | **Simulation** | Move sliders on a live model, then predict-and-check |
@@ -24,6 +24,7 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 
 - **One next step, not a chat thread:** the app opens on the single step that matters now (a due review first, then the next unlocked concept) with its workspace type, Start or Resume, the goal's step strip and today's count. Below it is one input that takes anything: a goal, notes, links, a file, a question, or a change (“less theory”, “make it a recruiter screen”). A model-based router picks the action, validated before anything runs. Only what came back from your last action shows above the step, so a plan change shows as a short added/removed list instead of a new message. The full session log is behind **History**. Starting a step opens a full-screen workspace for its task type; Back keeps your work.
 - **Objective → concept plan:** the model proposes 3–12 concepts in prerequisite order, each with a task type. The plan is validated before use: unknown types are dropped, and prerequisites may only point to earlier concepts, so the graph can't loop.
+- **Why Work it out works this way:** reading the AI's output is like supervised fine-tuning (dense feedback, but on someone else's path), and struggling alone is like RL (your own path, but only a pass/fail at the end). Work it out copies on-policy distillation: you produce the attempt and a stronger model grades every step of it, then corrects you at the step where you went wrong (as in DAgger) instead of showing a whole solution.
 - **Shared cache, so the model isn't paid twice:** plans and exercises don't depend on who asks, so `/api/llm` stores them in Vercel's Runtime Cache under a hash of model, prompt and variant, and serves them to every later user (30-day TTL). Repeat practice on a concept rotates through 3 variants. If a cached exercise fails verification, the retry bypasses the cache and replaces it. Gradings and chat depend on your own words and are never cached. No database needed.
 - **Any material:** paste notes or a link, or attach (or drop, or paste) a PDF, Word file or photo. Links are fetched with Anthropic's web fetch tool on the server (cached per URL for a day); PDFs and Word files are read in the browser at no cost; images are turned into notes by the model. Material the learner provides is treated as the source of truth: the model may not contradict it or invent facts about them.
 - **Reading lists:** a file, paste or message that's mostly links is read as a reading list (up to 10 links): every post is fetched, the app says which couldn't be opened, each post is digested into key points tied to exact quotes (invented quotes are dropped), and a flowchart above the next step shows a reading order, the main ideas of each post and which posts build on which. Each exercise is grounded in the post its concept came from.
@@ -53,7 +54,7 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 - **Guardrails against over-relying on help:** hints come one at a time; a step can only be revealed after a wrong try; the code solution unlocks only after a run, and revealing it caps the score at 50.
 - **Progress:** mastery bars, prerequisite locks, review dates and recent practice per objective.
 - **Data:** saved in your browser; export to and import from JSON, with the file's structure checked on import.
-- **Design:** an ascent. A pine sidebar lists your objectives and draws each climb as a staircase: every concept is a step, marigold fills it with mastery, and a flag marks what's next. Bricolage Grotesque for headings, Atkinson Hyperlegible Next for reading, JetBrains Mono for code, all self-hosted. Light and dark themes; responsive down to phones.
+- **Design:** an ascent. A pine sidebar lists your objectives and draws each climb as a staircase: every concept is a step, marigold fills it with mastery, and a flag marks what's next. IBM Plex Sans for everything and IBM Plex Mono for code, self-hosted; small radii and hairline borders instead of shadows. Light and dark themes; responsive down to phones.
 
 ## Setup
 

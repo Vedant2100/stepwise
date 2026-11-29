@@ -129,7 +129,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       )}
       {!tracks.length && (
         <div className="empty-climb">
-          <Staircase concepts={[0.15, 0.3, 0.45, 0.6, 0.75].map((v, i) => ({ id: String(i), name: '', pL: 0 }))} onPick={() => {}} />
           <p>Your goals appear here.</p>
 
         </div>
@@ -141,7 +140,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             <span><b>{account.username}</b><small>{SYNC_LABEL[account.status]}</small></span>
           </button>
         ) : (
-          <button className="btn gold xs" onClick={onAccount}>Sign in to sync</button>
+          <button className="btn ghost xs" onClick={onAccount}>Sign in to sync</button>
         )}
         <button className="icon-btn" onClick={onSettings} aria-label="Settings" title="Settings"><GearIcon /></button>
       </div>

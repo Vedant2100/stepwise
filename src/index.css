@@ -5,23 +5,23 @@
   --pine-2: #1d5446;
   --gold: #f0a81c;
   --gold-soft: light-dark(#fdf0d2, #3a3018);
-  --bg: light-dark(#ebefec, #0d1714);
+  --bg: light-dark(#f3f5f4, #0e1513);
   --surface: light-dark(#ffffff, #14221e);
   --raised: light-dark(#f6f8f6, #1a2b26);
   --ink: light-dark(#1a2522, #e4ece8);
   --mute: light-dark(#5b6b66, #93a7a0);
-  --line: light-dark(#d5ddd9, #27403a);
+  --line: light-dark(#dde3e0, #24332e);
   --brick: light-dark(#b8432f, #f08a72);
   --leaf: light-dark(#2b7a4b, #6fd49a);
   --focus: light-dark(#1d5446, #f0a81c);
   --primary: light-dark(var(--pine), var(--gold));
   --on-primary: light-dark(#ffffff, #14221e);
-  --display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
-  --body: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
-  --r-lg: 18px;
-  --r-md: 12px;
-  --r-sm: 8px;
+  --display: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --body: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --r-lg: 10px;
+  --r-md: 8px;
+  --r-sm: 6px;
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -730,3 +730,60 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 .work-ref { margin: 10px 0 14px; }
 .work-ref summary { cursor: pointer; font-weight: 600; }
 .work-hint { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 14%, transparent); }
+
+
+/* ── Professional pass: quieter type, tighter shapes, hairlines instead of shadows ──
+   One family (IBM Plex Sans, Plex Mono for code). Weights 400/500/600 only. Controls 6px radius,
+   panels 10px, pills kept only for small status tags. The one loud thing is the next step. */
+body { font-size: 15px; line-height: 1.55; font-feature-settings: "ss02"; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.012em; line-height: 1.2; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+summary { font-weight: 600; }
+textarea, input, select { font-size: 15px; border-width: 1px; border-radius: var(--r-md); padding: 9px 12px; }
+:focus-visible { outline-width: 2px; }
+.btn { font: 600 14px var(--body); min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border-width: 1px; letter-spacing: 0; }
+.btn.sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.btn:active:not(:disabled) { transform: none; }
+.pick { min-height: 32px; padding: 0 12px; border-radius: var(--r-sm); border-width: 1px; font: 500 14px var(--body); }
+.kbd { font-weight: 500; }
+
+@media (min-width: 901px) { .app { grid-template-columns: 264px minmax(0, 1fr); } }
+.side { gap: 18px; padding: 18px 14px 14px; }
+.brand { font: 600 16px var(--display); letter-spacing: -0.01em; }
+.goal { padding: 8px 10px; border-radius: var(--r-sm); }
+.goal span { font-weight: 500; font-size: 14px; }
+.goal small, .stair .name small { font-size: 12px; }
+.stair .name { font-size: 13.5px; }
+.stair.here .name { font-weight: 600; }
+
+.main-head { padding-top: 28px; }
+.main-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.012em; font-variation-settings: normal; }
+.main-head p { font-size: 14px; margin-top: 2px; }
+.hero h1 { font-size: clamp(32px, 4.2vw, 44px); font-weight: 600; letter-spacing: -0.022em; line-height: 1.1; font-variation-settings: normal; }
+.hero p { font-size: 16px; }
+
+.msg { line-height: 1.55; }
+.msg.me { border-radius: 10px; padding: 8px 12px; }
+.avatar { width: 26px; height: 26px; border-radius: 6px; }
+.msg.t { grid-template-columns: 26px minmax(0, 1fr); }
+.launch { border-width: 1px; border-radius: var(--r-lg); }
+
+.now-card { border-width: 1px; border-radius: var(--r-lg); box-shadow: none; padding: clamp(20px, 3vw, 28px); }
+.now-label { font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
+.now-card h2 { font: 600 clamp(22px, 2.6vw, 28px)/1.2 var(--display); letter-spacing: -0.018em; margin-bottom: 8px; }
+.now-env { font-weight: 500; font-size: 14px; margin-bottom: 20px; }
+.now-steps li { height: 4px; border-radius: 2px; max-width: 48px; }
+.now-steps { margin-top: 22px; padding-top: 16px; }
+
+.card, .pane, .res, .work-step, .work-fork, .work-fix, .auth-card { border-width: 1px; }
+.work-step { border-radius: var(--r-md); }
+.work-step .grade, .iv-tag { border-radius: 4px; font-weight: 600; font-size: 12px; }
+.score { font-weight: 600; letter-spacing: -0.02em; }
+
+.cbar { border-width: 1px; border-radius: 12px; box-shadow: 0 1px 2px color-mix(in srgb, var(--pine) 8%, transparent); }
+.composer { background: linear-gradient(transparent, var(--bg) 40%); }
+.today { border-radius: var(--r-lg); padding: 8px 10px; gap: 10px; }
+.today .ring { width: 34px; height: 34px; }
+.empty-climb p { color: #a9c2b8; font-size: 13.5px; margin: 4px 10px; }
+.side-foot .btn.ghost { color: #e7efe9; border-color: #ffffff33; }
