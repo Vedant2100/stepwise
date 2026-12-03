@@ -32,6 +32,7 @@ export default function Progress({ tracks, actions, busy }) {
         </ul>
         <div className="row">
           <button className="btn sm" onClick={() => actions.next(t.id)} disabled={busy}>Practice this</button>
+          <button className="btn ghost sm" onClick={() => confirm(`Reset your progress on "${t.title}"? Every step starts over.`) && actions.reset(t.id)}>Reset progress</button>
           <button className="btn ghost sm danger" onClick={() => confirm(`Delete "${t.title}" and its progress?`) && actions.remove(t.id)}>Delete</button>
         </div>
       </details>

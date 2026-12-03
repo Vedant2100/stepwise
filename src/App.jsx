@@ -6,6 +6,7 @@ import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS } from './lib/starters.js'
+import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import { HistoryIcon, MapIcon, Mark, PanelIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
@@ -13,8 +14,8 @@ import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
 import ShareDialog from './components/ShareDialog.jsx'
 import { PENDING_KEY, copyClimb } from './lib/share.js'
-import { makeExercise } from './lib/exercise.js'
-import { PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
+import { makeExercise, verified } from './lib/exercise.js'
+import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
@@ -217,7 +218,11 @@ export default function App() {
   // `replaces`: the workspace that stays open (showing a loading state) until this one is ready, then swaps in place.
   async function start(track, step, env = envFor(step.concept.type), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
-    const exercise = await makeExercise(env, step.concept, track, step.mode)
+    // A demo climb's first exercise for each step is hand-written, so it opens instantly with no model call.
+    const seeded = track.seeded?.[step.concept.id]
+    const exercise = seeded && env === envFor(step.concept.type) && !step.concept.attempts
+      ? await verified(env, seeded)
+      : await makeExercise(env, step.concept, track, step.mode)
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
     if (replaces) patch(replaces.id, { done: replaces.why })
@@ -246,7 +251,7 @@ export default function App() {
     await run('Thinking', () => start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' }))
   }
 
-  function finish(it, score) {
+  function finish(it, score, note = '') {
     const now = Date.now()
     const track = dataRef.current.tracks.find((t) => t.id === it.trackId)
     const before = track.concepts.find((c) => c.id === it.conceptId)
@@ -254,7 +259,7 @@ export default function App() {
     const updated = {
       ...track,
       concepts: track.concepts.map((c) => (c.id === after.id ? after : c)),
-      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started }],
+      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
     }
     const dayBefore = today(dataRef.current.tracks, now)
     changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
@@ -280,6 +285,14 @@ export default function App() {
         ],
       },
     )
+  }
+
+  // Starts a climb over: every step back to the beginning, its history and reviews cleared.
+  function reset(trackId) {
+    changeTracks((ts) => ts.map((t) => (t.id === trackId ? { ...t, log: [], concepts: t.concepts.map((c) => ({ ...c, pL: BKT.init, attempts: 0, misses: 0, review: null })) } : t)))
+    setFeed((f) => f.map((x) => (x.trackId === trackId && x.kind === 'exercise' && !x.done ? { ...x, done: 'skipped' } : x)))
+    setOpenWs(null)
+    say('Progress reset.')
   }
 
   function remove(trackId) {
@@ -418,6 +431,15 @@ export default function App() {
 
   function startStarter(s) {
     mark()
+    if (DEMOS[s]) {
+      const track = demoTrack(s)
+      return run('Thinking', async () => {
+        changeTracks((ts) => [track, ...ts])
+        setActiveId(track.id)
+        push(item('plan', { trackId: track.id }))
+        await start(track, nextStep(track.concepts, Date.now()))
+      })
+    }
     push(item('me', { text: s }))
     learn(s)
   }
@@ -449,7 +471,7 @@ export default function App() {
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
-  const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const active = data.tracks.find((t) => t.id === activeId)
   const hero = (!data.tracks.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
   const have = new Set(data.tracks.map((t) => t.objective.trim().toLowerCase()))
@@ -472,6 +494,7 @@ export default function App() {
       setSource={setSource}
       onSend={send}
       onStarter={startStarter}
+      onCancel={adding && hero ? () => setAdding(false) : null}
       starters={hero ? starters : []}
       hasTracks={data.tracks.length > 0}
       sourceMax={SOURCE_MAX}
@@ -523,7 +546,6 @@ export default function App() {
           <>
             <div className="hero">
               <h1>{data.tracks.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
-              {adding && <p><button className="linkish" onClick={() => setAdding(false)}>Cancel</button></p>}
             </div>
             {composer}
           </>
@@ -593,7 +615,7 @@ export default function App() {
           onSwitch={switchEnv}
           onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
           onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
-          onDone={(score) => finish(x, score)}
+          onDone={(score, note) => finish(x, score, note)}
         />
       ))}
     </div>

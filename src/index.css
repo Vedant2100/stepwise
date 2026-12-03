@@ -18,9 +18,9 @@
   --focus: light-dark(#1d5446, #a1a1a6);
   --primary: light-dark(var(--pine), #ededed);
   --on-primary: light-dark(#ffffff, #141415);
-  --display: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
-  --body: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --display: "Geist Variable", system-ui, sans-serif;
+  --body: "Geist Variable", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
   --r-lg: 10px;
   --r-md: 8px;
   --r-sm: 6px;
@@ -681,7 +681,7 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 
 
 /* ── Professional pass: quieter type, tighter shapes, hairlines instead of shadows ──
-   One family (IBM Plex Sans, Plex Mono for code). Weights 400/500/600 only. Controls 6px radius,
+   One family (Geist, Geist Mono for code). Weights 400/500/600 only. Controls 6px radius,
    panels 10px, pills kept only for small status tags. The one loud thing is the next step. */
 body { font-size: 15px; line-height: 1.55; font-feature-settings: "ss02"; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.012em; line-height: 1.2; }

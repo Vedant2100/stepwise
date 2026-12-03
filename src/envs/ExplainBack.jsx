@@ -81,7 +81,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
             <div className="score">{result.score}<small> /100</small></div>
             <p><b>{result.verdict}</b></p>
             <details><summary>Model answer</summary><Md>{exercise.reference}</Md></details>
-            <button className="btn" onClick={() => onDone(result.score)}>Record it</button>
+            <button className="btn" onClick={() => onDone(result.score, (result.points ?? []).map((p, n) => (p.met ? '' : exercise.rubric[n] ?? p.note)).filter(Boolean).join('; '))}>Record it</button>
           </div>
         )}
       </section>

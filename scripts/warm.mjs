@@ -7,6 +7,7 @@ import { envFor } from '../src/lib/planner.js'
 import { VALID, VARIANTS } from '../src/lib/exercise.js'
 import { exercisePrompt, planPrompt, system } from '../src/lib/prompts.js'
 import { STARTERS, WARM_LEVELS } from '../src/lib/starters.js'
+import { DEMOS } from '../src/lib/demos.js'
 import { verifyNotebook, verifyReadCode, verifyTrace } from '../src/lib/verify.js'
 
 const { URL, CODE = '' } = process.env
@@ -59,7 +60,7 @@ async function warmExercise(env, concept, track) {
   }
 }
 
-for (const raw of STARTERS) {
+for (const raw of STARTERS.filter((s) => !DEMOS[s])) {
   const objective = raw.replace(/\s+/g, ' ').trim()
   const plan = validatePlan(await ask(system({ source: '' }), planPrompt(objective, ''), { variant: 0 }), '')
   const track = { objective, source: '', ...plan }

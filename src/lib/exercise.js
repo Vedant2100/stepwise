@@ -41,6 +41,11 @@ async function attempt(env, concept, track, mode, fresh) {
     if (chunks.length < 2) throw new Error('The excerpts didn’t match your material. Try again.')
     return { ...exercise, chunks }
   }
+  return verified(env, exercise)
+}
+
+// Runs the code in an exercise so trace steps, snippet outputs and agreeing tests come from a real run.
+export function verified(env, exercise) {
   const verify = { code: verifyCode, readcode: verifyReadCode, trace: verifyTrace, notebook: verifyNotebook }[env]
   return verify ? verify(exercise) : exercise
 }

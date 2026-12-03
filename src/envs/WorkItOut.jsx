@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
@@ -16,6 +16,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
   const [reason, setReason] = useState('')
   const [reasonNote, setReasonNote] = useState(null) // {ok, feedback}
   const [done, setDone] = useState(false)
+  const slips = useRef([]) // what went wrong at each fork, so the next exercise can aim at it
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 
@@ -35,6 +36,8 @@ export default function WorkItOut({ exercise, track, onDone }) {
       setAccepted(next)
       setGraded({ lines, ...g })
       if (g.fork !== null) {
+        const why = g.steps[g.fork]?.note
+        slips.current.push(why ? `${lines[g.fork]} (${why})` : lines[g.fork])
         setTries(forkAt === next.length ? tries + 1 : 1)
         setForkAt(next.length)
         setDraft(lines.slice(g.fork).join('\n'))
@@ -99,7 +102,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
               <summary>Compare with an expert route</summary>
               <ol>{exercise.reference.map((r, i) => <li key={i}><Md>{r}</Md></li>)}</ol>
             </details>
-            <button className="btn" onClick={() => onDone(score)}>Record it</button>
+            <button className="btn" onClick={() => onDone(score, slips.current.slice(0, 3).join('; '))}>Record it</button>
           </div>
         )}
         {!done && fork !== null && (

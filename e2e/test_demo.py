@@ -1,0 +1,72 @@
+import json
+from playwright.sync_api import sync_playwright, expect
+from _env import BASE, LAUNCH, OUT, PYO, check_errors
+
+# The demo climb is hand-written: it opens every one of its workspaces without a single model call.
+# Then: Reset progress starts a climb over, and Cancel / Escape close the new-goal screen.
+STEPS = [
+    ('Feel the learning rate', 'Simulation'),
+    ('Derive the gradient of mean squared error', 'Work it out'),
+    ('The update rule, by heart', 'Retrieval drill'),
+    ('Code one gradient step', 'Code sandbox'),
+    ('Trace descent on a parabola', 'Algorithm tracer'),
+    ('Find the bug in a training loop', 'Read & debug'),
+    ('Put a training step in order', 'Sort & sequence'),
+    ('Debug a diverging run, out loud', 'Interview room'),
+]
+
+calls = []
+def cdn(route):
+    f = PYO / route.request.url.split('/full/')[1].split('?')[0]
+    if not f.exists(): return route.fulfill(status=404, body='')
+    ct = {'.wasm': 'application/wasm', '.json': 'application/json', '.zip': 'application/zip'}.get(f.suffix, 'text/javascript')
+    route.fulfill(body=f.read_bytes(), headers={'content-type': ct, 'access-control-allow-origin': '*'})
+errors = []
+with sync_playwright() as pw:
+    b = pw.chromium.launch(**LAUNCH)
+    p = b.new_page(viewport={'width': 1280, 'height': 820})
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
+    p.route('**/api/llm', lambda r: (calls.append(r.request.post_data), r.fulfill(status=500, json={"error": "no model calls expected"})))
+    p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
+    p.goto(BASE + '/')
+
+    p.get_by_role('button', name='Gradient descent, from scratch').click()
+    ws = p.locator('.ws.open')
+    expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Simulation', timeout=20000)
+    expect(ws.locator('.step-menu .title small')).to_contain_text('step 1 of 8')
+    p.screenshot(path=f'{OUT}/demo-sim.png')
+    print('1. the demo opens straight into its first workspace')
+
+    for name, env in STEPS[1:]:
+        ws.get_by_label('Jump to another step').click()
+        ws.locator('.step-menu .step-list button', has_text=name).click()
+        try:
+            expect(ws.locator('.step-menu .title b')).to_have_text(name, timeout=60000)
+        except AssertionError:
+            p.screenshot(path=f'{OUT}/demo-fail.png'); print(p.locator('body').inner_text()[-1500:]); raise
+        expect(ws.locator('.tab.on')).to_have_attribute('aria-label', env)
+        p.screenshot(path=f'{OUT}/demo-{env.split()[0].lower()}.png')
+    print('2. every step opens in its own workspace')
+    expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Interview room')
+    assert not calls, f'{len(calls)} model calls'
+    print('3. no model calls')
+
+    ws.get_by_role('button', name='Back', exact=True).click()
+    p.once('dialog', lambda d: d.accept())
+    p.get_by_role('button', name='All progress').click()
+    p.locator('details summary').first.click()
+    p.get_by_role('button', name='Reset progress').click()
+    expect(p.get_by_text('Progress reset.')).to_be_visible()
+    print('4. Reset progress starts a climb over')
+
+    p.get_by_role('button', name='+ New goal').click()
+    expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
+    p.get_by_role('button', name='Cancel').click()
+    expect(p.get_by_role('heading', name='What do you want to learn next?')).to_have_count(0)
+    p.get_by_role('button', name='+ New goal').click()
+    p.get_by_label('Message').press('Escape')
+    expect(p.get_by_role('heading', name='What do you want to learn next?')).to_have_count(0)
+    print('5. Cancel and Escape close the new-goal screen')
+    b.close()
+check_errors(errors)

@@ -31,6 +31,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const [result, setResult] = useState(null)
   const [scores, setScores] = useState([])
   const [history, setHistory] = useState([])
+  const weak = useRef([])
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off')
   const [listening, setListening] = useState(false)
   const [error, setError] = useState('')
@@ -100,6 +101,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       const score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)))
       const res = { ...r, score, took, missing: Array.isArray(r.missing) ? r.missing : [] }
       setResult(res)
+      if (res.weak) weak.current.push(res.weak)
       setHistory((h) => [...h, { ask: asked, followup, score }])
       if (!followup) setScores((s) => [...s, score])
       setPhase('graded')
@@ -132,7 +134,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
               <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}{h.ask}</div></li>
             ))}
           </ul>
-          <button className="btn" onClick={() => onDone(avg)}>Record it</button>
+          <button className="btn" onClick={() => onDone(avg, weak.current.slice(-2).join(' '))}>Record it</button>
         </section>
       </div>
     )

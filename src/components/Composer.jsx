@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, starters, hasTracks, sourceMax, centered }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, sourceMax, centered }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [reading, setReading] = useState('')
@@ -62,9 +62,10 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, s
             e.target.style.height = 'auto'
             e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
           }}
-          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && submit(e)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e); if (e.key === 'Escape' && onCancel) onCancel() }}
           aria-label="Message"
         />
+        {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         <button className="btn" disabled={busy || reading || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
       </div>
       {centered && starters.length > 0 && (

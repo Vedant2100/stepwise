@@ -381,3 +381,37 @@ describe('ask', () => {
     expect(h.at(-1)).toEqual({ role: 'assistant', content: 'a6' })
   })
 })
+
+describe('demo climbs', async () => {
+  const { DEMOS, demoTrack } = await import('./demos.js')
+  const { VALID } = await import('./exercise.js')
+  const { pastBlock } = await import('./prompts.js')
+  const gd = DEMOS['Gradient descent, from scratch']
+
+  it('uses a different workspace for every step', () => {
+    const envs = gd.concepts.map((c) => envFor(c.type))
+    expect(new Set(envs).size).toBe(gd.concepts.length)
+  })
+
+  it('has a valid hand-written exercise for every step', () => {
+    for (const c of gd.concepts) expect(VALID[envFor(c.type)](gd.exercises[c.id]), c.id).toBe(true)
+  })
+
+  it('passes the same plan checks as a generated climb', () => {
+    expect(validatePlan({ title: gd.title, concepts: gd.concepts }, '').concepts).toHaveLength(gd.concepts.length)
+  })
+
+  it('starts a fresh track at the first step', () => {
+    const t = demoTrack(gd.title, 1)
+    expect(nextStep(t.concepts, 1).concept.id).toBe('gd-lr')
+    expect(t.concepts.every((c) => c.pL === BKT.init && c.attempts === 0)).toBe(true)
+  })
+
+  it('tells the next exercise what went wrong before', () => {
+    const track = { log: [{ conceptId: 'a', env: 'work', score: 40, note: 'dropped the 2' }, { conceptId: 'b', env: 'drill', score: 90 }] }
+    const block = pastBlock(track, { id: 'a' })
+    expect(block).toContain('Work it out: 40/100; went wrong: dropped the 2')
+    expect(block).not.toContain('Retrieval drill')
+    expect(pastBlock(track, { id: 'c' })).toBe('')
+  })
+})

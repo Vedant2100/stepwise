@@ -69,7 +69,7 @@ Stepwise doesn't extend the course's mood-tracker base; it's a separate app buil
 - **Guardrails against over-relying on help:** hints come one at a time; a step can only be revealed after a wrong try; the code solution unlocks only after a run, and revealing it caps the score at 50.
 - **Progress:** mastery bars, prerequisite locks, review dates and recent practice per objective.
 - **Data:** saved in your browser; export to and import from JSON, with the file's structure checked on import.
-- **Design:** a trail log. Graphite surfaces, pine for the one primary action, and marigold only where it means progress: the climb drawn next to the next step, and the blaze marking where you are. IBM Plex Sans (400/500) with Plex Mono for code, a 4px grid, hairlines instead of shadows. The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0): audit the AI-UI tells, set a direction, then fix spacing, color, icons, copy, type and layout in that order. Light and dark themes; responsive down to phones.
+- **Design:** a trail log. Graphite surfaces, pine for the one primary action, and marigold only where it means progress: the climb drawn next to the next step, and the blaze marking where you are. Geist (400/500) with Geist Mono for code, a 4px grid, hairlines instead of shadows. The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0): audit the AI-UI tells, set a direction, then fix spacing, color, icons, copy, type and layout in that order. Light and dark themes; responsive down to phones.
 
 ## Setup
 
