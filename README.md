@@ -20,9 +20,22 @@ A learner model tracks how well you know each concept and picks what comes next.
 
 CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://github.com/Vedant2100/straightshot), my earlier single-file tutor; see [Lineage](#lineage).
 
+## CS205 submission
+
+| Requirement | Where |
+|---|---|
+| Code on GitHub, @FYYFU as collaborator | this repo |
+| AI usage summary | [AI_USAGE.md](AI_USAGE.md) |
+| Live demo | https://stepwise-topaz-nine.vercel.app (bonus: deployed) |
+| Android app | *Mobile apps* workflow → `stepwise-android` artifact (bonus) |
+| iOS app | *Mobile apps* workflow → `stepwise-ios-simulator` artifact (bonus) |
+| Security | API key only on the server (`.env`, never committed); model calls gated by an access code; scrypt password hashes, HttpOnly cookies, rate limits; generated code runs sandboxed; `npm audit` clean in CI |
+
+Stepwise doesn't extend the course's mood-tracker base; it's a separate app built the same way (with an AI coding agent), so the rubric's feature depth and breadth apply to the features below.
+
 ## Features
 
-- **One next step, not a chat thread:** the app opens on the single step that matters now (a due review first, then the next unlocked concept) with its workspace type, Start or Resume, the goal's step strip and today's count. Below it is one input that takes anything: a goal, notes, links, a file, a question, or a change (“less theory”, “make it a recruiter screen”). A model-based router picks the action, validated before anything runs. Only what came back from your last action shows above the step, so a plan change shows as a short added/removed list instead of a new message. The full session log is behind **History**. Starting a step opens a full-screen workspace for its task type; Back keeps your work.
+- **One next step, not a chat thread:** the app opens on the single step that matters now (a due review first, then the next unlocked concept) with its workspace type and Start or Resume, the climb drawn beside it, every step of the goal listed below, and today's count. Below it is one input that takes anything: a goal, notes, links, a file, a question, or a change (“less theory”, “make it a recruiter screen”). A model-based router picks the action, validated before anything runs. Only what came back from your last action shows above the step, so a plan change shows as a short added/removed list instead of a new message. The full session log is behind **History**. Starting a step opens a full-screen workspace for its task type; Back keeps your work.
 - **Objective → concept plan:** the model proposes 3–12 concepts in prerequisite order, each with a task type. The plan is validated before use: unknown types are dropped, and prerequisites may only point to earlier concepts, so the graph can't loop.
 - **Why Work it out works this way:** reading the AI's output is like supervised fine-tuning (dense feedback, but on someone else's path), and struggling alone is like RL (your own path, but only a pass/fail at the end). Work it out copies on-policy distillation: you produce the attempt and a stronger model grades every step of it, then corrects you at the step where you went wrong (as in DAgger) instead of showing a whole solution.
 - **Shared cache, so the model isn't paid twice:** plans and exercises don't depend on who asks, so `/api/llm` stores them in Vercel's Runtime Cache under a hash of model, prompt and variant, and serves them to every later user (30-day TTL). Repeat practice on a concept rotates through 3 variants. If a cached exercise fails verification, the retry bypasses the cache and replaces it. Gradings and chat depend on your own words and are never cached. No database needed.
@@ -31,7 +44,7 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 - **Change the climb by asking:** “I don't want to practice code, this is a recruiter screen” rewrites the plan. Concepts that stay keep their progress.
 - **Context without a thread:** recent exchanges still go with each request, the instructions and objectives sit in a cached system prompt, and answers to questions offer next steps as buttons.
 - **Workspaces up front:** a tab strip in every workspace, and a nudge to try another one when you missed last time, sit idle, or are on an easy streak.
-- **Daily climb:** a ring for today's goal (due reviews plus one new step), a streak worked out from your history (so it syncs), a badge when the day is done, and an optional daily reminder in the phone apps. Missing a day only makes the next set a little bigger.
+- **Daily climb:** a count for today's goal (due reviews plus one new step), a streak worked out from your history (so it syncs), a badge when the day is done, and an optional daily reminder in the phone apps. Missing a day only makes the next set a little bigger.
 - **Starter climbs:** five ready-made objectives whose plans and first exercises are pre-generated into the shared cache (`scripts/warm.mjs`, run by the *Warm starter climbs* workflow). Cached replies are served without the access code, so a first-time visitor can start one immediately; anything that reaches the model still needs the code.
 - **Accounts and sync:** optional username/password accounts (scrypt hashes, HttpOnly session cookie, rate-limited sign-in) with progress stored in Upstash Redis. Each objective carries an `updatedAt`, deletions leave tombstones, and saves use a versioned compare-and-set, so two devices merge per objective instead of overwriting each other.
 - **Shareable climbs:** a public read-only page (`/c/<id>`) showing a climb's concepts and progress, with “Start this climb” to begin your own copy. Only the plan and progress are published, never notes, answers or the username.
