@@ -3,8 +3,9 @@ import { ask } from '../lib/llm.js'
 import { gradeInterviewPrompt, system } from '../lib/prompts.js'
 import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
+import { canDictate, createDictation } from '../lib/dictation.js'
 
-const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -33,8 +34,11 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off')
   const [listening, setListening] = useState(false)
   const [error, setError] = useState('')
-  const rec = useRef(null)
+  const [micStatus, setMicStatus] = useState('')
+  const dictation = useRef(null)
   const base = useRef('')
+  const latest = useRef('')
+  useEffect(() => { latest.current = answer }, [answer])
   const started = useRef(0)
 
   const done = i >= exercise.questions.length
@@ -44,7 +48,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
 
   useEffect(() => localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'), [voice])
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { window.speechSynthesis?.cancel(); rec.current?.abort() }, [])
+  useEffect(() => () => { window.speechSynthesis?.cancel(); dictation.current?.stop() }, [])
   useEffect(() => {
     if (phase !== 'answering') return
     const t = setInterval(() => setElapsed((Date.now() - started.current) / 1000), 250)
@@ -53,26 +57,26 @@ export default function InterviewRoom({ exercise, track, onDone }) {
 
   function listen() {
     if (!SR) return
-    const r = new SR()
-    r.continuous = true
-    r.interimResults = true
-    r.lang = navigator.language || 'en-US'
-    base.current = answer ? `${answer.trimEnd()} ` : ''
-    r.onresult = (e) => {
-      let finals = '', interim = ''
-      for (let k = 0; k < e.results.length; k++) (e.results[k].isFinal ? (finals += e.results[k][0].transcript) : (interim += e.results[k][0].transcript))
-      setAnswer(base.current + finals + interim)
-    }
-    r.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('The microphone is blocked, so type your answer instead.')
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') setError('Speech recognition stopped. Keep going by typing, or press Speak again.')
-    }
-    r.onend = () => { setListening(false); rec.current = null }
-    rec.current = r
-    r.start()
+    setError('')
+    base.current = answer.trim()
+    const d = createDictation({
+      lang: navigator.language || 'en-US',
+      onText: (t) => { latest.current = [base.current, t].filter(Boolean).join(' '); setAnswer(latest.current) },
+      onStatus: setMicStatus,
+      onError: (m) => { setError(m); setListening(false) },
+    })
+    dictation.current = d
+    d.start()
     setListening(true)
   }
-  const stopListening = () => rec.current?.stop()
+  // Resolves once everything said so far has been written down.
+  async function stopListening() {
+    const d = dictation.current
+    dictation.current = null
+    setListening(false)
+    if (d) await d.stop()
+    setMicStatus('')
+  }
 
   function begin() {
     window.speechSynthesis?.cancel()
@@ -85,10 +89,12 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   }
 
   async function finish() {
-    stopListening()
     const took = Math.round((Date.now() - started.current) / 1000)
     setElapsed(took)
     setPhase('grading')
+    await stopListening()
+    const answer = latest.current
+    if (!answer.trim()) { setPhase('answering'); return setError('Nothing was heard. Speak again or type your answer.') }
     try {
       const r = await ask(system(track), gradeInterviewPrompt(asked, q.strong, answer, target, took))
       const score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)))
@@ -160,7 +166,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
             <div className={`iv-clock${over ? ' over' : ''}`} role="timer" aria-label={`${mmss(elapsed)} of ${mmss(target)}`}>
               <div className="bar"><i style={{ width: `${Math.min(100, (elapsed / target) * 100)}%` }} /></div>
               <span>{mmss(elapsed)} / {mmss(target)}</span>
-              {listening && <span className="live">Listening</span>}
+              {(listening || micStatus) && <span className="live">{micStatus || 'Listening'}</span>}
             </div>
             <textarea
               style={{ minHeight: 160, maxHeight: '40vh' }}
@@ -174,11 +180,11 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         )}
         {phase === 'answering' && (
           <div className="row">
-            <button className="btn" onClick={finish} disabled={!answer.trim()}>Done answering</button>
+            <button className="btn" onClick={finish} disabled={!answer.trim() && !listening}>Done answering</button>
             {SR && (listening ? <button className="btn ghost" onClick={stopListening}>Pause mic</button> : <button className="btn ghost" onClick={listen}>Speak</button>)}
           </div>
         )}
-        {phase === 'grading' && <p className="why">Reviewing your answer…</p>}
+        {phase === 'grading' && <p className="why">{micStatus || 'Reviewing your answer…'}</p>}
         {error && <p className="bad" role="alert">{error}</p>}
 
         {phase === 'graded' && result && (

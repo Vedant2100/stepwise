@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeGrading, splitSteps, workScore } from './work.js'
+import { RATE, downsample, makeSegmenter } from './dictation.js'
 import { BKT, MASTERED, recordAttempt, schedule, updateMastery } from './learner.js'
 import { TASK_TYPES, envFor, nextStep } from './planner.js'
 import { validatePlan } from './plan.js'
@@ -296,5 +297,38 @@ describe('work it out', () => {
     expect(workScore([{ grade: 'good' }, { grade: 'brilliant' }])).toBe(100)
     expect(workScore([{ grade: 'good' }, { grade: 'good', hinted: true }])).toBe(85)
     expect(workScore([{ grade: 'good' }, { grade: 'fixed', reasoned: true }])).toBe(68)
+  })
+})
+
+describe('dictation on the device', () => {
+  const tone = (secs, amp = 0.2) => Float32Array.from({ length: Math.round(secs * RATE) }, (_, i) => amp * Math.sin(i / 5))
+  const silence = (secs) => new Float32Array(Math.round(secs * RATE))
+  const feed = (seg, audio) => {
+    const out = []
+    for (let i = 0; i < audio.length; i += 4096) { const p = seg.push(audio.slice(i, i + 4096)); if (p) out.push(p) }
+    return out
+  }
+  it('cuts at a pause once there is enough speech', () => {
+    const seg = makeSegmenter()
+    const audio = new Float32Array([...tone(4), ...silence(0.8), ...tone(1)])
+    const pieces = feed(seg, audio)
+    expect(pieces).toHaveLength(1)
+    expect(pieces[0].length / RATE).toBeGreaterThan(4)
+    expect(seg.flush().length / RATE).toBeGreaterThan(0.9)
+  })
+  it('cuts long speech without pauses at the maximum length', () => {
+    const pieces = feed(makeSegmenter(), tone(25))
+    expect(pieces.length).toBe(2)
+    expect(pieces.every((p) => p.length / RATE <= 12.3)).toBe(true)
+  })
+  it('drops pieces that are only silence', () => {
+    const seg = makeSegmenter()
+    expect(feed(seg, silence(14))).toEqual([])
+    expect(seg.flush()).toBeNull()
+  })
+  it('downsamples 48 kHz audio to 16 kHz', () => {
+    const out = downsample(new Float32Array(48000).fill(0.5), 48000)
+    expect(out.length).toBe(16000)
+    expect(out[100]).toBeCloseTo(0.5)
   })
 })
