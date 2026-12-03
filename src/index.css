@@ -1011,3 +1011,21 @@ b, strong { font-weight: 600; }
 .demo-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 12px; border-radius: 10px; background: #141617; border: 1px solid var(--line); }
 .hero .watch { margin: 4px 0 8px; }
 .hero .watch svg { width: 14px; height: 14px; }
+
+/* sidebar: new goal, today, steps and progress */
+.side-new { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 500 15px var(--body); cursor: pointer; }
+.side-new span { font-size: 20px; line-height: 1; color: var(--ink-2); width: 18px; text-align: center; }
+.side-new:hover { border-color: var(--ink-2); }
+.side-today { padding: 2px 4px; display: flex; flex-direction: column; gap: 8px; }
+.side-today-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.side-today-row b { font-weight: 500; }
+.side-today-row span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.side-today-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.side-today-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.side-today small { font-size: 13px; color: var(--ink-2); }
+.side-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 15px var(--body); cursor: pointer; text-align: left; }
+.side-item svg { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
+.side-item:hover { background: var(--raised); }
+.side-label { margin: 0 10px 6px; font-size: 13px; color: var(--mute); }
+.side .goal span { font-size: 15px; }
+.side-link { font-size: 14px; }

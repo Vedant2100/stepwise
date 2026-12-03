@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { isMastered } from '../lib/learner.js'
-import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon, PlayIcon } from './Icons.jsx'
+import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon, PlayIcon, MapIcon } from './Icons.jsx'
 
 const SHOWN = 4
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, onWatch, dark }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, onWatch, onProgress, day, dark }) {
   const [allGoals, setAllGoals] = useState(false)
   const shown = allGoals || tracks.length <= SHOWN ? tracks : [...tracks.slice(0, SHOWN), ...tracks.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
@@ -16,8 +16,20 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         <button className="brand" onClick={onNew}><Mark /> Stepwise</button>
         <button className="icon-btn" onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar"><PanelIcon /></button>
       </div>
+      <button className="side-new" onClick={onNew}><span aria-hidden="true">+</span> New goal</button>
+      {tracks.length > 0 && day && (
+        <div className="side-today" aria-label={`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps`}>
+          <div className="side-today-row"><b>Today</b><span>{Math.min(day.done, day.goal)} of {day.goal}</span></div>
+          <div className="side-today-bar"><i style={{ width: `${(Math.min(day.done, day.goal) / day.goal) * 100}%` }} /></div>
+          {day.streak > 0 && <small>{day.streak}-day streak</small>}
+        </div>
+      )}
+      {tracks.length > 0 && (
+        <button className="side-item" onClick={onProgress}><MapIcon /> Steps and progress</button>
+      )}
       {tracks.length > 0 && (
         <div>
+          <p className="side-label">Goals</p>
           <div className="goals">
             {shown.map((t) => {
               const done = t.concepts.filter(isMastered).length
@@ -34,7 +46,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           {tracks.length > SHOWN && (
             <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${tracks.length}`}</button>
           )}
-          <button className="link side-link" onClick={onNew}>+ New goal</button>
         </div>
       )}
       {!tracks.length && (

@@ -545,6 +545,8 @@ export default function App() {
         busy={Boolean(busy)}
         onToggleTheme={() => setTheme(dark ? 'light' : 'dark')}
         onWatch={() => setWatching(true)}
+        onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
+        day={today(data.tracks, Date.now())}
       />
       <div className="main">
         <div className="topbar">
@@ -598,13 +600,11 @@ export default function App() {
                   open={openStep}
                   pick={pick}
                   track={active}
-                  day={today(data.tracks, Date.now())}
                   nextReview={nextReviewAt(data.tracks.flatMap((t) => t.concepts))}
                   busy={Boolean(busy)}
                   onResume={() => setOpenWs(openStep.id)}
                   onStart={() => next(pick.track.id)}
                   onSkip={() => next()}
-                  onProgress={() => setProgressOpen(true)}
                   onPick={practice}
                   onReps={(t) => setRepsFor(t.id)}
                 />
