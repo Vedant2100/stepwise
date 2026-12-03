@@ -27,6 +27,7 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 | Code on GitHub, @FYYFU as collaborator | this repo |
 | AI usage summary | [AI_USAGE.md](AI_USAGE.md) |
 | Live demo | https://stepwise-topaz-nine.vercel.app (bonus: deployed) |
+| Demo video (66 s) | [public/demo.mp4](public/demo.mp4), also on the site: the play button in the sidebar, or https://stepwise-topaz-nine.vercel.app/#demo |
 | Android app | *Mobile apps* workflow → `stepwise-android` artifact (bonus) |
 | iOS app | *Mobile apps* workflow → `stepwise-ios-simulator` artifact (bonus) |
 | Security | API key only on the server (`.env`, never committed); model calls gated by an access code; scrypt password hashes, HttpOnly cookies, rate limits; generated code runs sandboxed; `npm audit` clean in CI |

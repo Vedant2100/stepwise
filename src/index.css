@@ -1005,3 +1005,9 @@ b, strong { font-weight: 600; }
 .pg-steps li.is-done .pg-state { color: var(--ink); }
 .pg-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 2px 16px; }
 @media (max-width: 600px) { .pg-step { grid-template-columns: minmax(0, 1fr) auto; } .pg-env { display: none; } }
+
+/* demo video */
+.demo-card { width: min(1040px, 100%); }
+.demo-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 12px; border-radius: 10px; background: #141617; border: 1px solid var(--line); }
+.hero .watch { margin: 4px 0 8px; }
+.hero .watch svg { width: 14px; height: 14px; }

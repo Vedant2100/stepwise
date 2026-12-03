@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { isMastered } from '../lib/learner.js'
-import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon } from './Icons.jsx'
+import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon, PlayIcon } from './Icons.jsx'
 
 const SHOWN = 4
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, dark }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, onWatch, dark }) {
   const [allGoals, setAllGoals] = useState(false)
   const shown = allGoals || tracks.length <= SHOWN ? tracks : [...tracks.slice(0, SHOWN), ...tracks.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
@@ -52,6 +52,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <button className="btn ghost xs" onClick={onAccount}>Sign in to sync</button>
         )}
         <span className="foot-icons">
+          <button className="icon-btn" onClick={onWatch} aria-label="Watch the demo" title="Watch the demo"><PlayIcon /></button>
           <button className="icon-btn" onClick={onToggleTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? <SunIcon /> : <MoonIcon />}</button>
           <button className="icon-btn" onClick={onSettings} aria-label="Settings" title="Settings"><GearIcon /></button>
         </span>

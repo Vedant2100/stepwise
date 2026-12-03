@@ -31,6 +31,17 @@ with sync_playwright() as pw:
     p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.goto(BASE + '/')
 
+    p.get_by_role('button', name='Watch the 1-minute demo').click()
+    v = p.get_by_role('dialog', name='Stepwise in a minute').locator('video')
+    expect(v).to_have_attribute('src', '/demo.mp4')
+    p.wait_for_function("document.querySelector('.demo-video').readyState >= 1", timeout=20000)
+    assert p.evaluate("document.querySelector('.demo-video').duration") > 60
+    p.get_by_role('button', name='Close video').click()
+    p.get_by_role('button', name='Watch the demo').click()
+    expect(p.locator('.demo-video')).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(p.locator('.demo-video')).to_have_count(0)
+    print('0. the demo video plays from the start screen and the sidebar')
     p.get_by_role('button', name='Gradient descent, from scratch').click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Simulation', timeout=20000)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
+import DemoVideo from './components/DemoVideo.jsx'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
@@ -9,7 +10,7 @@ import { updateQuick } from './lib/reps.js'
 import { STARTERS } from './lib/starters.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
-import { HistoryIcon, MapIcon, Mark, PanelIcon, ShareIcon } from './components/Icons.jsx'
+import { HistoryIcon, MapIcon, Mark, PanelIcon, PlayIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
@@ -45,6 +46,8 @@ export default function App() {
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
+  const [watching, setWatching] = useState(() => location.hash === '#demo')
+  const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
@@ -524,6 +527,7 @@ export default function App() {
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
+      {watching && <DemoVideo onClose={closeVideo} />}
       {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
@@ -540,6 +544,7 @@ export default function App() {
         dark={dark}
         busy={Boolean(busy)}
         onToggleTheme={() => setTheme(dark ? 'light' : 'dark')}
+        onWatch={() => setWatching(true)}
       />
       <div className="main">
         <div className="topbar">
@@ -550,6 +555,7 @@ export default function App() {
           <>
             <div className="hero">
               <h1>{data.tracks.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              {!data.tracks.length && <button className="btn ghost sm watch" onClick={() => setWatching(true)}><PlayIcon /> Watch the 1-minute demo</button>}
             </div>
             {composer}
           </>

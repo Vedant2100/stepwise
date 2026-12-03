@@ -313,5 +313,33 @@ console.log('\n## Quick reps and Ask')
   }
 }
 
+console.log('\nExpert-quality questions')
+{
+  const { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview } = await import('../src/lib/interviews.js')
+  const objective = 'Binary search, well enough for interviews'
+  const plan = await step('Plan technical interview prep', async () => asInterview(validatePlan(await ask(system({ source: '' }), planPrompt(objective, '') + TECHNICAL_NOTE + INTERVIEW_NOTE), ''), true))
+  if (plan) {
+    const types = [...new Set(plan.concepts.map((c) => c.type))]
+    console.log(`    ${plan.concepts.map((c) => `${c.name} (${c.type})`).join('; ')}`)
+    if (types.length < 3) issues.push(`technical prep: only ${types.join(', ')}; should mix workspaces`)
+    if (plan.concepts.at(-1).type !== 'interview') issues.push('technical prep: does not end in the interview room')
+    const track = { objective, source: '', ...plan }
+    const c = plan.concepts.at(-1)
+    const x = await step('Interview questions are short and pointed', () => ask(system(track), exercisePrompt('interview', { ...c, pL: 0.4 }, track, 'learn')))
+    if (x) {
+      for (const q of x.questions) console.log(`    Q: ${q.ask}`)
+      const long = x.questions.filter((q) => q.ask.split(/\s+/).length > 30)
+      const preamble = x.questions.filter((q) => /^(suppose|imagine|let'?s say|say I)/i.test(q.ask.trim()))
+      if (long.length) issues.push(`interview: ${long.length} question(s) over 30 words`)
+      if (preamble.length) issues.push(`interview: ${preamble.length} question(s) open with a set-up preamble`)
+    }
+    const explain = await step('Explain-back question is one pointed ask', () => ask(system(track), exercisePrompt('explain', { ...plan.concepts[0], pL: 0.4 }, track, 'learn')))
+    if (explain) {
+      console.log(`    Q: ${explain.question}`)
+      if (explain.question.split(/\s+/).length > 40) issues.push('explain: question over 40 words')
+    }
+  }
+}
+
 console.log(`\n${calls} model calls. ${issues.length ? `${issues.length} issue(s):\n- ${issues.join('\n- ')}` : 'No issues.'}`)
 process.exitCode = issues.length ? 1 : 0
