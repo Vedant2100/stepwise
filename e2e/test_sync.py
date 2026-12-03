@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     data = json.loads(laptop.evaluate("localStorage.getItem('stepwise.v1')"))
     assert all('updatedAt' in t for t in data['tracks'])
     laptop.locator('.goal', has_text='Phone goal').click()
-    laptop.get_by_role('button', name='All progress').click()
+    laptop.get_by_role('button', name='Steps and progress').click()
     laptop.once('dialog', lambda d: d.accept())
     laptop.locator('details.pg-climb', has_text='Phone goal').get_by_role('button', name='Delete').click()
     laptop.keyboard.press('Escape')

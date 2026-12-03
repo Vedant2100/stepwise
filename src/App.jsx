@@ -524,7 +524,7 @@ export default function App() {
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
-      {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} />}
+      {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
         tracks={data.tracks}

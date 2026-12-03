@@ -23,7 +23,9 @@ with sync_playwright() as pw:
     # slow model replies (in the page, so the test thread stays free) to see the loading state
     p.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/llm') ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o)")
     p.goto(BASE + '/')
-    expect(p.locator('.steps-list .env svg')).to_have_count(2)
+    p.get_by_role('button', name='Steps and progress').click()
+    expect(p.get_by_role('dialog').locator('.pg-env svg')).to_have_count(2)
+    p.get_by_role('button', name='Close steps and progress').click()
     print('1. every step in the climb shows its workspace icon')
 
     p.get_by_role('button', name='Start', exact=True).click()

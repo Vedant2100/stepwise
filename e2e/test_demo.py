@@ -54,9 +54,9 @@ with sync_playwright() as pw:
 
     ws.get_by_role('button', name='Back', exact=True).click()
     p.once('dialog', lambda d: d.accept())
-    p.get_by_role('button', name='All progress').click()
-    sheet = p.get_by_role('dialog', name='Progress')
-    expect(sheet.locator('.pg-steps li')).to_have_count(8)
+    p.get_by_role('button', name='Steps and progress').click()
+    sheet = p.get_by_role('dialog', name='Steps and progress')
+    expect(sheet.locator('.pg-step')).to_have_count(8)
     expect(sheet.locator('.pg-env svg')).to_have_count(8)
     p.wait_for_timeout(600); p.screenshot(path=f'{OUT}/progress-sheet.png')
     sheet.get_by_role('button', name='Reset progress').click()

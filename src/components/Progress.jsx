@@ -5,7 +5,7 @@ import { EnvIcon } from './Icons.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-function Climb({ t, actions, busy, onClose, open }) {
+function Climb({ t, actions, busy, onClose, open, onPick }) {
   const done = t.concepts.filter(isMastered).length
   return (
     <details className="pg-climb" open={open}>
@@ -22,9 +22,11 @@ function Climb({ t, actions, busy, onClose, open }) {
           const state = isMastered(c) ? (c.review ? `Review ${fmtDate(c.review.due)}` : 'Mastered') : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`
           return (
             <li key={c.id} className={isMastered(c) ? 'is-done' : locked ? 'is-locked' : ''}>
-              <span className="pg-name">{c.name}</span>
-              <span className="pg-env">{Icon && <Icon />}{ENVIRONMENTS[env].label}</span>
-              <span className="pg-state">{state}</span>
+              <button className="pg-step" disabled={busy || !onPick} onClick={() => { onClose(); onPick(t, c) }} title={`Practice ${c.name}`}>
+                <span className="pg-name">{c.name}</span>
+                <span className="pg-env">{Icon && <Icon />}{ENVIRONMENTS[env].label}</span>
+                <span className="pg-state">{state}</span>
+              </button>
             </li>
           )
         })}
@@ -39,7 +41,7 @@ function Climb({ t, actions, busy, onClose, open }) {
 }
 
 // All climbs in one sheet: what is mastered, what is next, and when reviews come back.
-export function ProgressSheet({ tracks, activeId, actions, busy, onClose }) {
+export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick }) {
   const close = useRef(null)
   useEffect(() => {
     close.current?.focus()
@@ -51,13 +53,13 @@ export function ProgressSheet({ tracks, activeId, actions, busy, onClose }) {
     <div className="auth settings" role="dialog" onClick={(e) => e.target === e.currentTarget && onClose()} aria-modal="true" aria-labelledby="progress-title">
       <div className="auth-card settings-card history-card">
         <div className="card-head">
-          <h1 id="progress-title">Progress</h1>
-          <button ref={close} className="icon-btn" onClick={onClose} aria-label="Close progress" title="Close (Esc)">
+          <h1 id="progress-title">Steps and progress</h1>
+          <button ref={close} className="icon-btn" onClick={onClose} aria-label="Close steps and progress" title="Close (Esc)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
         {tracks.length
-          ? <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={onClose} open={t.id === activeId} />)}</div>
+          ? <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={onClose} open={t.id === activeId} onPick={onPick} />)}</div>
           : <p className="why">No climbs yet.</p>}
       </div>
     </div>
