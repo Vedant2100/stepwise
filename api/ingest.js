@@ -36,8 +36,8 @@ async function fetchPage(url, env, store) {
   const data = await anthropic(env, {
     max_tokens: 64,
     tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 20000 }],
-    tool_choice: { type: 'any' },
-    messages: [{ role: 'user', content: `Fetch ${url} and then reply with just the word done.` }],
+    // Newer models don't accept a forced tool_choice, so the prompt asks for the fetch instead.
+    messages: [{ role: 'user', content: `Use the web_fetch tool to fetch ${url}. Do not answer from memory. After fetching, reply with just the word done.` }],
   }, 'web-fetch-2025-09-10')
   const result = data.content.find((c) => c.type === 'web_fetch_tool_result')?.content
   if (!result) throw Object.assign(new Error('That page couldn’t be fetched.'), { status: 422 })
