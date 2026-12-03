@@ -13,7 +13,29 @@ describe('ingest', () => {
     expect((await handleIngest({ url: 'not a url' }, 'c', env, createStore({}))).status).toBe(400)
   })
 
-  it('returns the fetched page text and caches it per URL', async () => {
+  it('reads a plain page directly, without the model, and caches it', async () => {
+    const html = `<html><head><title>Post</title><script>x()</script></head><body><nav>menu</nav><article><h1>Big idea</h1><p>${'Real words. '.repeat(60)}</p><p>Second &amp; last.</p></article></body></html>`
+    const fetch = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }), text: async () => html }))
+    vi.stubGlobal('fetch', fetch)
+    const store = createStore({})
+    const a = await handleIngest({ url: 'https://blog.example/post' }, 'c', env, store)
+    await handleIngest({ url: 'https://blog.example/post' }, 'c', env, store)
+    expect(a.data.title).toBe('Post')
+    expect(a.data.text).toContain('Big idea')
+    expect(a.data.text).toContain('Second & last.')
+    expect(a.data.text).not.toMatch(/menu|x\(\)/)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls[0][0]).toBe('https://blog.example/post')
+  })
+
+  it('refuses private addresses', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    for (const url of ['http://localhost:3000/x', 'http://127.0.0.1/', 'http://192.168.1.4/admin', 'http://169.254.169.254/latest']) {
+      expect((await handleIngest({ url }, 'c', env, createStore({}))).status).toBe(400)
+    }
+  })
+
+  it('falls back to the model fetch tool when the direct read fails, and caches it per URL', async () => {
     const fetch = reply([{ type: 'web_fetch_tool_result', content: { type: 'web_fetch_result', url: 'https://a.com/x', content: { type: 'document', title: 'X', source: { type: 'text', media_type: 'text/plain', data: 'page text' } } } }])
     vi.stubGlobal('fetch', fetch)
     const store = createStore({})
@@ -21,8 +43,8 @@ describe('ingest', () => {
     const b = await handleIngest({ url: 'https://a.com/x' }, 'c', env, store)
     expect(a.data).toEqual({ title: 'X', text: 'page text' })
     expect(b.data).toEqual(a.data)
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(JSON.parse(fetch.mock.calls[0][1].body).tools[0].type).toBe('web_fetch_20250910')
+    expect(fetch).toHaveBeenCalledTimes(2) // the direct read (which fails here), then the model
+    expect(JSON.parse(fetch.mock.calls[1][1].body).tools[0].type).toBe('web_fetch_20250910')
   })
 
   it('explains fetch errors and rejects unsupported images', async () => {

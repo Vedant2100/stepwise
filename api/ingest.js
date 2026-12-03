@@ -29,12 +29,43 @@ async function anthropic(env, body, beta) {
   return data
 }
 
+// Plain pages are fetched directly; the model's fetch tool is the fallback for pages that need it.
+const PRIVATE = /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|\[?f[cd][0-9a-f]{2}:)/i
+const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+export function htmlToText(html) {
+  const title = decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').trim())
+  const main = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html
+  const text = decode(main
+    .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(br|\/p|\/h[1-6]|\/li|\/div|\/pre|\/blockquote|\/tr)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' '))
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim()
+  return { title, text }
+}
+
+async function fetchDirect(url) {
+  if (PRIVATE.test(new URL(url).hostname)) throw Object.assign(new Error('That link points to a private address.'), { status: 400 })
+  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
+  if (!res.ok) return null
+  const type = res.headers.get('content-type') ?? ''
+  if (type.includes('pdf')) return { title: url, pdf: Buffer.from(await res.arrayBuffer()).toString('base64') }
+  if (!type.includes('html') && !type.includes('text/plain')) return null
+  const body = await res.text()
+  const page = type.includes('html') ? htmlToText(body) : { title: url, text: body }
+  return page.text.length >= 500 ? { title: page.title || url, text: page.text } : null
+}
+
 async function fetchPage(url, env, store) {
   const key = createHash('sha256').update(url).digest('hex')
   const hit = await store.get(key).catch(() => null)
   if (hit) return hit
+  const direct = await fetchDirect(url).catch((e) => { if (e.status === 400) throw e; return null })
+  if (direct) {
+    await store.set(key, direct, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
+    return direct
+  }
   const data = await anthropic(env, {
-    max_tokens: 64,
+    max_tokens: 1024,
     tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 20000 }],
     // Newer models don't accept a forced tool_choice, so the prompt asks for the fetch instead.
     messages: [{ role: 'user', content: `Use the web_fetch tool to fetch ${url}. Do not answer from memory. After fetching, reply with just the word done.` }],
