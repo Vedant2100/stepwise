@@ -88,16 +88,13 @@ export default function WorkItOut({ exercise, track, onDone }) {
               <Step key={`f${j}`} n={accepted.length + j + 1} step={{ text: t, ...graded.steps[fork + j] }} />
             ))}
           </ol>
-        ) : (
-          <p className="why">Write your solution one step per line. Each step gets graded, not just the answer.</p>
-        )}
+        ) : null}
       </section>
 
       <section className="pane">
         {done && (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{score}<small> /100</small></div>
-            <p className="why">Full credit for steps you found yourself, less after a hint, little once a step was shown.</p>
             <details className="work-ref">
               <summary>Compare with an expert route</summary>
               <ol>{exercise.reference.map((r, i) => <li key={i}><Md>{r}</Md></li>)}</ol>
@@ -113,7 +110,6 @@ export default function WorkItOut({ exercise, track, onDone }) {
             {!showFix && tries >= 2 && graded.fix && (
               <button className="btn ghost sm" onClick={() => setShowFix(true)}>Show the fix</button>
             )}
-            {!showFix && tries < 2 && <p className="why">Redo it from this step. Your earlier steps stay.</p>}
           </div>
         )}
 

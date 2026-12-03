@@ -46,7 +46,6 @@ export default function SimWorkspace({ exercise, onDone }) {
             {!shown ? (
               <div className="row" style={{ margin: 0 }}>
                 <button className="btn" onClick={() => setShown(true)} disabled={!guess.trim()}>Check</button>
-                <span className="why">Try it on the sliders, then check.</span>
               </div>
             ) : (
               <>

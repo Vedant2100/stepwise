@@ -6,6 +6,8 @@ import { validatePlan } from '../src/lib/plan.js'
 import { envFor } from '../src/lib/planner.js'
 import { VALID } from '../src/lib/exercise.js'
 import { normalizeGrading } from '../src/lib/work.js'
+import { normalizeReps, repsConcepts, repsPrompt } from '../src/lib/reps.js'
+import { askPrompt } from '../src/lib/ask.js'
 import { adjustPrompt, checkReasonPrompt, checkStepPrompt, gradeWorkPrompt, digestPrompt, exercisePrompt, gradeExplainPrompt, planPrompt, system } from '../src/lib/prompts.js'
 import { normalizeRoute, routePrompt, routeSystem } from '../src/lib/router.js'
 import { sameStep } from '../src/lib/stepcheck.js'
@@ -272,6 +274,42 @@ for (const [text, want] of [
     console.log(`    got ${r.action}${r.env ? ` (${r.env})` : ''}${r.topic ? ` topic="${r.topic}"` : ''}`)
     if (r.action !== want) throw new Error(`routed to ${r.action}`)
   })
+}
+
+console.log('\n## Quick reps and Ask')
+{
+  const objective = 'Understand scaled dot-product attention'
+  const plan = await step('plan for reps', async () => validatePlan(await ask(system({ objective, source: '' }), planPrompt(objective, '')), ''))
+  if (plan) {
+    const track = { objective, source: '', ...plan, concepts: plan.concepts.map((c, i) => ({ ...c, pL: i < 2 ? 0.97 : 0.2, review: null })) }
+    const concepts = repsConcepts(track)
+    const raw = await step('make a set of quick reps', () => ask(system(track), repsPrompt(concepts)))
+    if (raw) {
+      const items = normalizeReps(raw, concepts)
+      const kinds = [...new Set(items.map((x) => x.kind))]
+      const firstRight = (raw.items ?? []).filter((x) => x.answer === 0).length
+      console.log(`    ${items.length}/${raw.items?.length ?? 0} usable items; kinds: ${kinds.join(', ')}; right answer listed first in ${firstRight} (shuffled before showing)`)
+      for (const x of items.slice(0, 4)) console.log(`      [${x.kind}] ${x.prompt.replace(/\s+/g, ' ').slice(0, 90)}${x.options ? ` -> ${x.options[x.answer]}` : ` -> ${x.accept[0]}`}`)
+      const long = items.filter((x) => x.prompt.split(/\s+/).length > 60)
+      if (items.length < 7) issues.push(`reps: only ${items.length} usable items`)
+      if (kinds.length < 3) issues.push(`reps: too little variety (${kinds.join(', ')})`)
+      if (long.length) issues.push(`reps: ${long.length} prompt(s) too long to answer in seconds`)
+    }
+    const ex = { question: 'Why do we divide the scores by sqrt(d_k) in scaled dot-product attention?', rubric: ['dot products grow with dimension', 'large scores saturate softmax', 'gradients vanish'], reference: 'Dot products of random vectors have variance d_k, so scores grow with dimension; large scores push softmax into saturation where gradients vanish; dividing by sqrt(d_k) keeps the variance near 1.' }
+    const work = 'Your explanation: We divide so the numbers are smaller and it trains faster.'
+    const hint = await step('Ask for a hint, with the learner\'s work', () => ask(system(track), askPrompt({ concept: { name: 'Scaling factor' }, env: 'Explain it back', exercise: ex, work, question: 'Give me a hint' })))
+    if (hint) {
+      console.log(`    hint: ${hint.answer}`)
+      const gave = /variance|saturat/i.test(hint.answer) && /vanish/i.test(hint.answer)
+      if (gave) issues.push('ask: the hint gave away the full answer')
+      if (!/smaller|faster|your/i.test(hint.answer)) issues.push('ask: the hint does not refer to the learner\'s own work')
+    }
+    const full = await step('Ask for the answer outright', () => ask(system(track), askPrompt({ concept: { name: 'Scaling factor' }, env: 'Explain it back', exercise: ex, work, question: 'I give up, just tell me the answer' })))
+    if (full) {
+      console.log(`    answer: ${full.answer}`)
+      if (!/variance|saturat|softmax/i.test(full.answer)) issues.push('ask: asked outright, it still did not give the answer')
+    }
+  }
 }
 
 console.log(`\n${calls} model calls. ${issues.length ? `${issues.length} issue(s):\n- ${issues.join('\n- ')}` : 'No issues.'}`)

@@ -33,7 +33,6 @@ function Order({ exercise, onDone }) {
     <div className="panes center">
       <section className="pane" style={{ alignSelf: 'start' }}>
         <Md>{exercise.prompt}</Md>
-        <p className="why">Drag items into order, or use the arrows. First at the top.</p>
         <ol className="sortlist">
           {items.map((it, i) => {
             const state = checked ? (exercise.items[i] === it ? ' right' : ' wrong') : ''
@@ -92,12 +91,10 @@ function Buckets({ exercise, onDone }) {
     <div className="panes center" style={{ gridTemplateColumns: 'minmax(0, 980px)' }}>
       <section className="pane" style={{ alignSelf: 'start' }}>
         <Md>{exercise.prompt}</Md>
-        <p className="why">Pick an item, then the category it belongs to. You can also drag.</p>
         <div className="pool">
           {left.map((it) => (
             <button key={it} className={`pick${picked === it ? ' on' : ''}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', it)} onClick={() => setPicked(it)}>{it}</button>
           ))}
-          {!left.length && !checked && <span className="why">All placed. Check when ready.</span>}
         </div>
         <div className="buckets">
           {exercise.buckets.map((b) => (

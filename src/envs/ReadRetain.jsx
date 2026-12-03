@@ -88,7 +88,6 @@ export default function ReadRetain({ exercise, onDone }) {
         {phase === 'done' && (
           <div className="res">
             <div className="score">{score}<small> /100</small></div>
-            <p className="why">Recall counts more than reading: {Math.round(avg(recall) * 100)}% recalled, {Math.round(avg(read) * 100)}% understood on first read.</p>
             <button className="btn" onClick={() => onDone(score)}>Record it</button>
           </div>
         )}

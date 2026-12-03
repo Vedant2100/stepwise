@@ -1,12 +1,12 @@
 import { isMastered } from '../lib/learner.js'
 import { ENVIRONMENTS, envFor } from '../lib/planner.js'
-import { EnvIcon } from './Icons.jsx'
+import { BoltIcon, EnvIcon } from './Icons.jsx'
 import Staircase from './Staircase.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 // The focus screen: the one step to do now beside the climb it belongs to, then every step of that climb.
-export default function NowCard({ open, pick, track, day, nextReview, busy, onResume, onStart, onSkip, onProgress, onPick }) {
+export default function NowCard({ open, pick, track, day, nextReview, busy, onResume, onStart, onSkip, onProgress, onPick, onReps }) {
   const shown = open ?? (pick && { env: pick.env, concept: pick.step.concept, mode: pick.step.mode, track: pick.track })
   const goal = shown?.track ?? track
   const current = shown?.concept.id
@@ -30,13 +30,15 @@ export default function NowCard({ open, pick, track, day, nextReview, busy, onRe
                   ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
                   : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
                 {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
+                {goal && <button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}><BoltIcon /> Quick reps</button>}
               </div>
             </>
           ) : (
             <>
               <p className="now-label">All caught up</p>
               <h2>Everything is mastered</h2>
-              {nextReview && <p className="why">Next review on {fmtDate(nextReview)}. Add something new below.</p>}
+              {nextReview && <p className="why">Next review on {fmtDate(nextReview)}</p>}
+              {goal && <div className="row"><button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}><BoltIcon /> Quick reps</button></div>}
             </>
           )}
         </div>

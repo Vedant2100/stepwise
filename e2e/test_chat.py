@@ -82,7 +82,6 @@ with sync_playwright() as pw:
 
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
-    expect(ws().get_by_text('1 disagreeing test(s) removed')).to_be_visible()
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().get_by_text('0/2')).to_be_visible(timeout=120000)
     ws().locator('.cm-content').click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')

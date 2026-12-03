@@ -30,7 +30,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (system.length + prompt.length + history.reduce((n, m) => n + m.content.length, 0) > MAX_CHARS) {
     return { status: 413, data: { error: `Request too long (max ${MAX_CHARS} characters).` } }
   }
-  const model = env.STEPWISE_MODEL || 'claude-haiku-5-5'
+  const model = env.STEPWISE_MODEL || 'claude-sonnet-5-5'
   const variant = Number.isInteger(share?.variant) ? Math.min(Math.max(share.variant, 0), 9) : 0
   const key = share ? createHash('sha256').update(JSON.stringify([model, system, prompt, variant])).digest('hex') : null
   if (key && !share.fresh) {

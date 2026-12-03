@@ -43,6 +43,8 @@ Stepwise doesn't extend the course's mood-tracker base; it's a separate app buil
 - **Reading lists:** a file, paste or message that's mostly links is read as a reading list (up to 10 links): every post is fetched, the app says which couldn't be opened, each post is digested into key points tied to exact quotes (invented quotes are dropped), and a flowchart above the next step shows a reading order, the main ideas of each post and which posts build on which. Each exercise is grounded in the post its concept came from.
 - **Change the climb by asking:** “I don't want to practice code, this is a recruiter screen” rewrites the plan. Concepts that stay keep their progress.
 - **Context without a thread:** recent exchanges still go with each request, the instructions and objectives sit in a cached system prompt, and answers to questions offer next steps as buttons.
+- **Quick reps:** a stream of 10-second items (predict, which explanation is right, spot the bug, next step, one-word recall) you answer with a tap or a word. Feedback is instant, a run counter builds, the next set loads while you play, and every answer nudges mastery (less than a worked answer does); a miss on a mastered concept brings it back for review.
+- **Ask, inside every workspace:** a tutor panel that sees the exercise and your work on screen (typed answers, code, graded steps) and answers with the smallest hint that gets you moving, or the answer if you ask for it outright. The stuck nudge offers it too.
 - **Workspaces up front:** an icon rail down the left of every workspace (best fits first) switches the kind of practice in place, with a loading state instead of a trip back to the main screen; the title opens a menu to jump to any step of the climb; and a nudge to try another one when you missed last time, sit idle, or are on an easy streak.
 - **Daily climb:** a count for today's goal (due reviews plus one new step), a streak worked out from your history (so it syncs), a badge when the day is done, and an optional daily reminder in the phone apps. Missing a day only makes the next set a little bigger.
 - **Starter climbs:** five ready-made objectives, shown on the first screen and under **+ New goal**, whose plans and first exercises are pre-generated into the shared cache (`scripts/warm.mjs`, run by the *Warm starter climbs* workflow). Cached replies are served without the access code, so a first-time visitor can start one immediately; anything that reaches the model still needs the code.
@@ -102,7 +104,7 @@ Secrets live in GitHub (Settings → Secrets → Actions) alongside `VERCEL_TOKE
 |---|---|---|
 | `ANTHROPIC_API_KEY` | yes | Used only on the server, by `/api/llm` and `/api/ingest` |
 | `STEPWISE_ACCESS_CODE` | recommended | If set, users enter it under Settings before the app calls the model, so strangers can't spend your key |
-| `STEPWISE_MODEL` | no | Model id; defaults to `claude-haiku-5-5`, the cheapest API model |
+| `STEPWISE_MODEL` | no | Model id; defaults to `claude-sonnet-5-5` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | for accounts | Upstash Redis, added by connecting the Upstash integration in Vercel. Without them, accounts live in memory (local development only) |
 
 ## Mobile apps

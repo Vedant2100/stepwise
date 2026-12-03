@@ -85,14 +85,13 @@ export default function NotebookWorkspace({ exercise, onDone }) {
           <button className="btn" onClick={checkAll} disabled={checking || !setupOut}>{checking ? 'Checking…' : 'Check my work'}</button>
           {Object.keys(status).length > 0 && <button className="btn ghost" onClick={() => onDone(score)}>Record {score}/100</button>}
         </div>
-        {exercise.dropped > 0 && <p className="why">{exercise.dropped} task(s) whose checks didn’t pass on their own solution were removed.</p>}
       </section>
 
       <section className="pane">
         <div className="cell setup">
           <p className="label">Setup (already run)</p>
           <CodeView value={exercise.setup} />
-          {setupOut ? <Output out={setupOut} /> : <p className="why dots">Starting Python and loading the data libraries. The first time can take a minute</p>}
+          {setupOut ? <Output out={setupOut} /> : <p className="why dots">Starting Python</p>}
         </div>
         {cells.map((c, i) => (
           <div key={c.id} className="cell">

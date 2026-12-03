@@ -22,7 +22,7 @@ async function anthropic(env, body, beta) {
       'anthropic-version': '2023-06-01',
       ...(beta && { 'anthropic-beta': beta }),
     },
-    body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-haiku-5-5', ...body }),
+    body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-sonnet-5-5', ...body }),
   })
   const data = await res.json()
   if (!res.ok) throw Object.assign(new Error(data.error?.message || 'Model request failed.'), { status: 502 })

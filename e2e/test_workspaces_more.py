@@ -78,7 +78,6 @@ with sync_playwright() as pw:
     # notebook
     open_concept('Summary statistics'); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Data notebook')
     expect(ws().get_by_text('Broken check')).to_have_count(0)        # its check failed on its own solution
-    expect(ws().get_by_text('1 task(s) whose checks')).to_be_visible()
     cell = ws().locator('.cell').nth(1).locator('.cm-content')
     cell.click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
     page.keyboard.insert_text("avg = sum(scores) / len(scores)\nprint('mean is', avg)\navg * 2"); page.keyboard.press('Shift+Enter')

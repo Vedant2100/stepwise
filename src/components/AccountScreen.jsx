@@ -47,14 +47,12 @@ export default function AccountScreen({ account, mode: initial = 'login', onClos
           <>
             <h1 id="auth-title">Signed in as {account.username}</h1>
             <p className="why">{SYNC_LABEL[account.status] ?? ''}</p>
-            <p>Signing out removes your progress from this browser. It stays in your account.</p>
             {error && <p className="bad" role="alert">{error}</p>}
             <button ref={first} className="btn ghost wide" disabled={busy} onClick={() => run(account.signOut)}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </>
         ) : (
           <form onSubmit={submit} noValidate>
             <h1 id="auth-title">{register ? 'Create your account' : 'Sign in'}</h1>
-            <p className="why">{register ? 'Your progress in this browser comes with you.' : 'Pick up your climbs on any device.'}</p>
             <label>
               <span>Username</span>
               <input ref={first} value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
@@ -62,7 +60,6 @@ export default function AccountScreen({ account, mode: initial = 'login', onClos
             <label>
               <span>Password</span>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={register ? 'new-password' : 'current-password'} />
-              {register && <small className="why">At least 8 characters.</small>}
             </label>
             {error && <p className="bad" role="alert">{error}</p>}
             <button className="btn wide" disabled={busy}>{busy ? 'One moment…' : register ? 'Create account' : 'Sign in'}</button>

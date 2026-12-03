@@ -157,7 +157,6 @@ export default function InterviewRoom({ exercise, track, onDone }) {
               <button className="btn" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
               {voice && window.speechSynthesis && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
             </div>
-            <p className="why iv-hint">Aim for about {mmss(target)}.{SR ? '' : ' Type your answer; this browser can’t take dictation.'}</p>
           </>
         )}
 

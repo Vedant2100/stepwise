@@ -35,7 +35,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
       <section className="pane">
         <p className="label">Question</p>
         <Md>{exercise.question}</Md>
-        <p className="label">A full answer covers {exercise.rubric.length} points</p>
+        <p className="label">{exercise.rubric.length === 1 ? "1 point to cover" : `${exercise.rubric.length} points to cover`}</p>
         <ul className="steps">
           {exercise.rubric.map((point, k) => {
             const p = result?.points[k]
@@ -43,7 +43,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
               <li key={k}>
                 <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
                 <div className="grow">
-                  {result ? point : <span className="why">Revealed after you answer</span>}
+                  {result ? point : <span className="why">…</span>}
                   {p?.note && <div className="why">{p.note}</div>}
                 </div>
               </li>

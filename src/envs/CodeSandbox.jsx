@@ -75,7 +75,6 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
         </div>
         <div className="tbar">
           <button className="btn sm" title="⌘/Ctrl + Enter" onClick={run} disabled={busy}>{busy ? (runs ? 'Running…' : 'Loading Python…') : 'Run tests'}</button>
-          <span className="why">{runs ? 'reruns as you type' : 'first run loads Python (a few seconds)'}</span>
         </div>
       </section>
 
@@ -84,7 +83,6 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
         <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`} style={{ fontSize: 26 }}>
           {passed}/{total} <small>passing</small>
         </p>
-        <p className="why">Checked against a hidden reference solution{exercise.dropped ? `; ${exercise.dropped} disagreeing test(s) removed` : ''}.</p>
         {error && <p className="bad">{error}</p>}
         {result?.setup && <pre className="bad">{result.setup}</pre>}
         <div className="tests">

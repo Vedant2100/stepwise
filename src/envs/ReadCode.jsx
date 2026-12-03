@@ -37,7 +37,7 @@ export default function ReadCodeWorkspace({ exercise, onDone, active }) {
   if (!predicting && debug) {
     return (
       <div className="stack">
-        <p className="why">Predictions: {Math.round(predictScore * 100)}%. Now fix the bug so every test passes.</p>
+        <p className="why">Predictions: {Math.round(predictScore * 100)}%</p>
         <CodeWorkspace
           exercise={{ brief: debug.brief, starter: debug.buggy, reference: debug.reference, tests: debug.tests, hints: [] }}
           active={active}

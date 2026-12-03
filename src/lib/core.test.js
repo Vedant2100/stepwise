@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeGrading, splitSteps, workScore } from './work.js'
 import { RATE, downsample, makeSegmenter } from './dictation.js'
+import { normalizeReps, recallCorrect, repsConcepts, updateQuick } from './reps.js'
+import { askHistory } from './ask.js'
 import { BKT, MASTERED, recordAttempt, schedule, updateMastery } from './learner.js'
 import { TASK_TYPES, envFor, nextStep } from './planner.js'
 import { validatePlan } from './plan.js'
@@ -330,5 +332,52 @@ describe('dictation on the device', () => {
     const out = downsample(new Float32Array(48000).fill(0.5), 48000)
     expect(out.length).toBe(16000)
     expect(out[100]).toBeCloseTo(0.5)
+  })
+})
+
+describe('quick reps', () => {
+  const C = (id, pL, extra = {}) => ({ id, name: id, summary: '', prereqs: [], pL, attempts: 0, misses: 0, review: null, ...extra })
+  it('covers due reviews first, then what you are learning, then mastered concepts', () => {
+    const now = 1000
+    const t = { concepts: [C('m', 0.97, { review: { due: 5000 } }), C('l', 0.4), C('d', 0.96, { review: { due: 10 } }), C('x', 0.1, { prereqs: ['l'] })] }
+    expect(repsConcepts(t, now).map((c) => c.id)).toEqual(['d', 'l', 'm'])
+  })
+  it('keeps well-formed items and shuffles options while tracking the answer', () => {
+    const raw = { items: [
+      { concept: 'a', kind: 'why', prompt: 'Why?', options: ['right', 'wrong', 'also wrong'], answer: 0, why: 'because' },
+      { concept: 'a', kind: 'recall', prompt: 'Name it', accept: ['softmax'], why: '' },
+      { concept: 'zzz', kind: 'why', prompt: 'x', options: ['a', 'b'], answer: 0 },
+      { concept: 'a', kind: 'why', prompt: 'x', options: ['a'], answer: 0 },
+      { concept: 'a', kind: 'bug', prompt: 'x', options: ['a', 'b'], answer: 5 },
+      { concept: 'a', kind: 'recall', prompt: 'x', accept: [] },
+    ] }
+    const seq = [0.9, 0.1, 0.5]
+    let k = 0
+    const items = normalizeReps(raw, [{ id: 'a' }], () => seq[k++ % 3])
+    expect(items).toHaveLength(2)
+    expect(items[0].options[items[0].answer]).toBe('right')
+  })
+  it('accepts a recalled answer despite case, punctuation and filler', () => {
+    expect(recallCorrect('Softmax!', ['softmax'])).toBe(true)
+    expect(recallCorrect('it is the softmax function', ['softmax'])).toBe(true)
+    expect(recallCorrect('1/sqrt(d_k)', ['1/sqrt(d_k)'])).toBe(true)
+    expect(recallCorrect('relu', ['softmax'])).toBe(false)
+    expect(recallCorrect('', ['softmax'])).toBe(false)
+  })
+  it('moves mastery less than a worked answer does', () => {
+    const up = updateQuick(0.5, true)
+    expect(up).toBeGreaterThan(0.5)
+    expect(up).toBeLessThan(0.8)
+    expect(updateQuick(0.5, false)).toBeLessThan(0.5)
+  })
+})
+
+describe('ask', () => {
+  it('sends at most the last five exchanges as alternating turns', () => {
+    const thread = Array.from({ length: 7 }, (_, i) => ({ q: `q${i}`, a: `a${i}` }))
+    const h = askHistory(thread)
+    expect(h).toHaveLength(10)
+    expect(h[0]).toEqual({ role: 'user', content: 'q2' })
+    expect(h.at(-1)).toEqual({ role: 'assistant', content: 'a6' })
   })
 })

@@ -3,6 +3,8 @@ import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import NowCard from './components/NowCard.jsx'
+import QuickReps from './components/QuickReps.jsx'
+import { updateQuick } from './lib/reps.js'
 import { STARTERS } from './lib/starters.js'
 import Sidebar from './components/Sidebar.jsx'
 import { HistoryIcon, MapIcon, Mark, PanelIcon, ShareIcon } from './components/Icons.jsx'
@@ -40,6 +42,7 @@ export default function App() {
   const [adding, setAdding] = useState(false) // "+ New goal": the first-run screen again, with the ready-made climbs
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
@@ -419,6 +422,26 @@ export default function App() {
     learn(s)
   }
 
+  // A finished set of quick reps nudges mastery (a tap is weaker evidence than a worked answer),
+  // brings a missed mastered concept back for review, and counts toward today.
+  function finishReps(trackId, results) {
+    const now = Date.now()
+    changeTracks((ts) => ts.map((t) => {
+      if (t.id !== trackId) return t
+      const byConcept = new Map()
+      for (const r of results) byConcept.set(r.concept, [...(byConcept.get(r.concept) ?? []), r])
+      const concepts = t.concepts.map((c) => {
+        const rs = byConcept.get(c.id)
+        if (!rs) return c
+        const pL = rs.reduce((p, r) => updateQuick(p, r.correct), c.pL)
+        const missed = rs.some((r) => !r.correct)
+        return { ...c, pL, review: missed && c.review ? { ...c.review, due: now } : c.review }
+      })
+      const log = [...byConcept].map(([conceptId, rs]) => ({ conceptId, env: 'reps', defaultEnv: 'reps', mode: 'reps', score: Math.round((rs.filter((r) => r.correct).length / rs.length) * 100), at: now, ms: 0 }))
+      return { ...t, concepts, log: [...t.log, ...log] }
+    }))
+  }
+
   function newObjective() {
     setSideOpen(false)
     mark()
@@ -439,7 +462,7 @@ export default function App() {
   })()
   const picked = !openStep && data.tracks.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envFor(picked.step.concept.type) }
-  const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise')
+  const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
   const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
@@ -472,6 +495,9 @@ export default function App() {
       )}
       {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
+      {repsFor && data.tracks.some((t) => t.id === repsFor) && (
+        <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
+      )}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
         tracks={data.tracks}
@@ -497,7 +523,7 @@ export default function App() {
           <>
             <div className="hero">
               <h1>{data.tracks.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
-              <p>Name a goal, paste notes, or drop in links.{adding && <> <button className="linkish" onClick={() => setAdding(false)}>Cancel</button></>}</p>
+              {adding && <p><button className="linkish" onClick={() => setAdding(false)}>Cancel</button></p>}
             </div>
             {composer}
           </>
@@ -508,7 +534,6 @@ export default function App() {
                 {active && (
                   <>
                     <h1>{active.title}</h1>
-                    {active.objective.trim().toLowerCase() !== active.title.trim().toLowerCase() && <p>{active.objective}</p>}
                   </>
                 )}
               </div>
@@ -549,6 +574,7 @@ export default function App() {
                   onSkip={() => next()}
                   onProgress={() => { mark(); push(item('progress')) }}
                   onPick={practice}
+                  onReps={(t) => setRepsFor(t.id)}
                 />
               )}
             </div>
@@ -566,6 +592,7 @@ export default function App() {
           onClose={() => setOpenWs(null)}
           onSwitch={switchEnv}
           onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
+          onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
           onDone={(score) => finish(x, score)}
         />
       ))}
