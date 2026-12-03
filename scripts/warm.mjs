@@ -7,7 +7,9 @@ import { envFor } from '../src/lib/planner.js'
 import { VALID, VARIANTS } from '../src/lib/exercise.js'
 import { exercisePrompt, planPrompt, system } from '../src/lib/prompts.js'
 import { STARTERS, WARM_LEVELS } from '../src/lib/starters.js'
-import { DEMOS } from '../src/lib/demos.js'
+import { DEMOS, demoTrack } from '../src/lib/demos.js'
+import { REPS_VARIANTS, normalizeReps, repsConcepts, repsPrompt } from '../src/lib/reps.js'
+import { BKT } from '../src/lib/learner.js'
 import { verifyNotebook, verifyReadCode, verifyTrace } from '../src/lib/verify.js'
 
 const { URL, CODE = '' } = process.env
@@ -60,6 +62,23 @@ async function warmExercise(env, concept, track) {
   }
 }
 
+// Quick reps for a goal that was just started: every variant, so repeat sets are instant too.
+async function warmReps(track) {
+  const concepts = repsConcepts(track, Date.now())
+  if (!concepts.length) return
+  await Promise.all(Array.from({ length: REPS_VARIANTS }, async (_, variant) => {
+    try {
+      const x = await ask(system(track), repsPrompt(concepts), { variant })
+      if (normalizeReps(x, concepts).length < 5) throw new Error('too few items')
+    } catch (e) { failed++; console.log(`  ! reps v${variant}: ${e.message}`) }
+  }))
+}
+
+for (const raw of STARTERS.filter((s) => DEMOS[s])) {
+  console.log(`${raw}: hand-written; warming quick reps`)
+  await warmReps(demoTrack(raw))
+}
+
 for (const raw of STARTERS.filter((s) => !DEMOS[s])) {
   const objective = raw.replace(/\s+/g, ' ').trim()
   const plan = validatePlan(await ask(system({ source: '' }), planPrompt(objective, ''), { variant: 0 }), '')
@@ -67,6 +86,7 @@ for (const raw of STARTERS.filter((s) => !DEMOS[s])) {
   console.log(`${plan.title}: ${plan.concepts.length} concepts`)
   const jobs = plan.concepts.flatMap((c) => WARM_LEVELS.flatMap(({ pL, attempts }) => attempts.map((a) => () => warmExercise(envFor(c.type), { ...c, pL, attempts: a }, track))))
   for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((j) => j()))
+  await warmReps({ ...track, concepts: plan.concepts.map((c) => ({ ...c, pL: BKT.init, attempts: 0, misses: 0, review: null })) })
 }
 console.log(`\n${calls} requests: ${stored} newly stored, ${cached} already cached, ${failed} failed`)
 if (failed > calls * 0.2) process.exit(1)

@@ -2,6 +2,20 @@
 // Effortless on purpose, but every item still makes you retrieve or predict, never just read.
 import { isMastered } from './learner.js'
 
+// Sets come from the shared cache. Each new set for a goal takes the next variant, so a repeat set is
+// different but still instant once someone has seen it.
+export const REPS_VARIANTS = 4
+const SEEN = 'stepwise.reps'
+export function repsVariant(trackId) {
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN) || '{}')
+    const v = seen[trackId] ?? 0
+    seen[trackId] = (v + 1) % REPS_VARIANTS
+    localStorage.setItem(SEEN, JSON.stringify(seen))
+    return v
+  } catch { return 0 }
+}
+
 export const SET_SIZE = 10
 const KINDS = ['predict', 'why', 'bug', 'next', 'recall']
 
