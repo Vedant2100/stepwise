@@ -50,6 +50,46 @@ async function fetchPage(url, env, store) {
   return out
 }
 
+// "Catch me up on X": search the web for what matters in a field, so the learner doesn't need to
+// know the sources first. Only links that really came back from the search are kept.
+const DISCOVER_TTL = 60 * 60 * 12
+export function pickSources(data, max = 8) {
+  const found = new Map()
+  for (const block of data.content ?? []) {
+    if (block.type !== 'web_search_tool_result' || !Array.isArray(block.content)) continue
+    for (const r of block.content) if (r?.url) found.set(r.url, r.title || r.url)
+  }
+  const text = (data.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('')
+  let raw
+  try { raw = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch { raw = {} }
+  const items = (Array.isArray(raw.items) ? raw.items : [])
+    .filter((x) => typeof x?.url === 'string' && found.has(x.url) && typeof x.why === 'string')
+    .map((x) => ({ url: x.url, title: typeof x.title === 'string' && x.title.trim() ? x.title.trim() : found.get(x.url), why: x.why.trim(), kind: x.kind === 'foundation' ? 'foundation' : 'recent', date: typeof x.date === 'string' ? x.date : '' }))
+  const seen = new Set()
+  return { field: typeof raw.field === 'string' ? raw.field : '', items: items.filter((x) => !seen.has(x.url) && seen.add(x.url)).slice(0, max) }
+}
+
+async function discover(topic, env, store) {
+  const today = new Date().toISOString().slice(0, 10)
+  const key = createHash('sha256').update(`discover:${today}:${topic.toLowerCase()}`).digest('hex')
+  const hit = await store.get(key).catch(() => null)
+  if (hit) return hit
+  const data = await anthropic(env, {
+    max_tokens: 2500,
+    tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }],
+    messages: [{
+      role: 'user',
+      content: `Today is ${today}. A learner wants to catch up on: "${topic}". They don't know the field's sources yet.
+Use web_search to find what is worth reading: 2–3 foundations (the posts or papers everything else builds on) and 4–5 of the most important recent pieces (the last few months, from labs, researchers and well-regarded blogs, not news coverage or SEO listicles). Prefer pages that are readable articles or arXiv abstracts.
+Then reply with JSON only: {"field":"the field in a few words","items":[{"url":"exactly as found","title":"","kind":"foundation"|"recent","date":"YYYY-MM or empty","why":"one sentence: what it adds and why it matters now"}]}. Order foundations first, then recent from most to least important.`,
+    }],
+  })
+  const out = pickSources(data)
+  if (out.items.length < 3) throw Object.assign(new Error('Couldn’t find enough good sources on that. Try naming the field more specifically.'), { status: 422 })
+  await store.set(key, out, { ttl: DISCOVER_TTL, name: 'stepwise discover' }).catch(() => {})
+  return out
+}
+
 async function readImage(image, env) {
   const data = await anthropic(env, {
     max_tokens: 3000,
@@ -73,12 +113,17 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }
       return { status: 200, data: await fetchPage(url.href, env, store) }
     }
+    if (typeof body?.discover === 'string') {
+      const topic = body.discover.replace(/\s+/g, ' ').trim().slice(0, 300)
+      if (topic.length < 3) return { status: 400, data: { error: 'Name a field to catch up on.' } }
+      return { status: 200, data: await discover(topic, env, store) }
+    }
     const image = body?.image
     if (image && IMAGE_TYPES.includes(image.mediaType) && typeof image.data === 'string') {
       if (image.data.length * 0.75 > MAX_IMAGE_BYTES) return { status: 413, data: { error: 'That image is over 3 MB.' } }
       return { status: 200, data: await readImage(image, env) }
     }
-    return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
+    return { status: 400, data: { error: 'Send a url, a field to discover, or an image as { mediaType, data }.' } }
   } catch (e) {
     return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message } }
   }

@@ -2,6 +2,7 @@ import { ENVIRONMENTS } from './planner.js'
 
 export const ACTIONS = {
   learn: 'they want to learn something new ("topic" = their objective, with every detail they gave)',
+  discover: 'they want to catch up on or keep up with a field, ask what is new or worth reading, or do not know what to read ("topic" = the field)',
   adjust: 'they say how their practice should be different: a different focus or kind of interview, too technical or not technical enough, no code, more or less of something, drop or add topics (e.g. "make it recruiter side", "this is too technical", "focus on behavioral"). This changes the whole climb, even while an exercise is open ("topic" = the change, in their words)',
   next: 'move on / give me something to practice',
   skip: 'skip the current exercise',

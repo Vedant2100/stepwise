@@ -39,3 +39,28 @@ describe('ingest', () => {
     expect(r.data).toEqual({ title: 'board.png', text: '# Notes' })
   })
 })
+
+describe('discover', () => {
+  const search = { type: 'web_search_tool_result', content: [{ url: 'https://a.com/foundation', title: 'A' }, { url: 'https://b.com/new', title: 'B' }, { url: 'https://c.com/newer', title: 'C' }] }
+  const answer = (items) => ({ type: 'text', text: JSON.stringify({ field: 'RL for LLMs', items }) })
+
+  it('keeps only links that came back from the search, foundations first', async () => {
+    vi.stubGlobal('fetch', reply([search, answer([
+      { url: 'https://a.com/foundation', kind: 'foundation', why: 'Where it starts.' },
+      { url: 'https://made-up.com/x', kind: 'recent', why: 'Invented.' },
+      { url: 'https://b.com/new', kind: 'recent', why: 'New result.' },
+      { url: 'https://c.com/newer', kind: 'recent', why: 'Newer result.' },
+      { url: 'https://c.com/newer', kind: 'recent', why: 'Duplicate.' },
+    ])]))
+    const r = await handleIngest({ discover: 'catch me up on RL for LLMs' }, 'c', env, createStore({}))
+    expect(r.status).toBe(200)
+    expect(r.data.items.map((x) => x.url)).toEqual(['https://a.com/foundation', 'https://b.com/new', 'https://c.com/newer'])
+    expect(r.data.items[0].kind).toBe('foundation')
+  })
+
+  it('says so when too few real sources are found', async () => {
+    vi.stubGlobal('fetch', reply([search, answer([{ url: 'https://made-up.com/x', why: 'Invented.' }])]))
+    const r = await handleIngest({ discover: 'something obscure' }, 'c', env, createStore({}))
+    expect(r.status).toBe(422)
+  })
+})

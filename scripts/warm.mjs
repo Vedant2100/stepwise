@@ -6,7 +6,7 @@ import { validatePlan } from '../src/lib/plan.js'
 import { envFor } from '../src/lib/planner.js'
 import { VALID, VARIANTS } from '../src/lib/exercise.js'
 import { exercisePrompt, planPrompt, system } from '../src/lib/prompts.js'
-import { STARTERS, WARM_LEVELS } from '../src/lib/starters.js'
+import { STARTERS, WARM_LEVELS, isCatchUp } from '../src/lib/starters.js'
 import { DEMOS, demoTrack } from '../src/lib/demos.js'
 import { REPS_VARIANTS, normalizeReps, repsConcepts, repsPrompt } from '../src/lib/reps.js'
 import { BKT } from '../src/lib/learner.js'
@@ -79,7 +79,7 @@ for (const raw of STARTERS.filter((s) => DEMOS[s])) {
   await warmReps(demoTrack(raw))
 }
 
-for (const raw of STARTERS.filter((s) => !DEMOS[s])) {
+for (const raw of STARTERS.filter((s) => !DEMOS[s] && !isCatchUp(s))) {
   const objective = raw.replace(/\s+/g, ' ').trim()
   const plan = validatePlan(await ask(system({ source: '' }), planPrompt(objective, ''), { variant: 0 }), '')
   const track = { objective, source: '', ...plan }

@@ -7,7 +7,7 @@ import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
-import { STARTERS } from './lib/starters.js'
+import { STARTERS, catchUpTopic, isCatchUp } from './lib/starters.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import { HistoryIcon, MapIcon, Mark, PanelIcon, PlayIcon, ShareIcon } from './components/Icons.jsx'
@@ -22,7 +22,7 @@ import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
-import { URL_RE, readLink } from './lib/ingest.js'
+import { URL_RE, discoverSources, readLink } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, readList } from './lib/readinglist.js'
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
@@ -331,6 +331,27 @@ export default function App() {
     return list
   }
 
+  // The step before a climb: find what's worth reading in a field, say why each piece matters,
+  // read them, and plan the climb from what they actually say.
+  async function catchUp(topic, again) {
+    setBusy(`Finding what matters in ${topic}`)
+    let found
+    try {
+      found = await discoverSources(topic)
+    } catch (e) {
+      setBusy('')
+      if (e.status === 401) return needCode(again)
+      return say(e.message, { err: !e.stopped })
+    }
+    setBusy('')
+    const field = found.field || topic
+    const lines = found.items.map((x) => `- ${x.kind === 'foundation' ? 'Foundation' : 'New'}: [${x.title}](${x.url})${x.date ? ` (${x.date})` : ''}. ${x.why}`)
+    say(`What matters in **${field}**, foundations first:\n\n${lines.join('\n')}\n\nReading them now.`)
+    const list = await readingList(found.items.map((x) => x.url), again)
+    if (!list) return
+    return learn(`Catch me up on ${field}: the foundations and what's new`, list)
+  }
+
   async function send(text, resent) {
     const again = () => send(text, true)
     if (!resent) mark()
@@ -397,6 +418,7 @@ export default function App() {
     }
 
     if (source) return learn(text, source)
+    if (isCatchUp(text) && catchUpTopic(text).length > 2) return catchUp(catchUpTopic(text), again)
 
     let r
     setBusy('Thinking')
@@ -416,6 +438,7 @@ export default function App() {
     if (r.say || r.suggest.length) say(r.say, { suggest: r.suggest })
     if (r.action === 'learn') return learn(r.topic || text, null)
     if (r.action === 'adjust') return adjust(r.topic || text)
+    if (r.action === 'discover') return catchUp(r.topic || text, again)
     if (r.action === 'next' || r.action === 'skip') return next()
     if (r.action === 'focus') return next(r.trackId ?? activeId)
     if (r.action === 'switch' && r.env) return switchEnv(r.env)
@@ -447,6 +470,7 @@ export default function App() {
       })
     }
     push(item('me', { text: s }))
+    if (isCatchUp(s)) return catchUp(catchUpTopic(s), () => startStarter(s))
     learn(s)
   }
 

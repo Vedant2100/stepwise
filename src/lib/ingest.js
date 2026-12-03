@@ -54,3 +54,6 @@ export async function readLink(url) {
   if (page.pdf) return { title: page.title, text: await pdfText(Uint8Array.from(atob(page.pdf), (c) => c.charCodeAt(0))) }
   return page
 }
+
+// Finds what's worth reading in a field: foundations first, then the most important recent work.
+export const discoverSources = (topic) => post({ discover: topic })
