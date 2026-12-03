@@ -1029,3 +1029,12 @@ b, strong { font-weight: 600; }
 .side-label { margin: 0 10px 6px; font-size: 13px; color: var(--mute); }
 .side .goal span { font-size: 15px; }
 .side-link { font-size: 14px; }
+
+/* ingest: one post, idea by idea */
+.ingest-phase { font-size: 14px; color: var(--mute); min-width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
+.reps-progress li.read { background: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.ingest-quote { margin: 8px 0 16px; padding: 14px 20px; border-left: 4px solid var(--gold); background: var(--gold-soft); border-radius: 0 8px 8px 0; font-size: 18px; line-height: 1.55; color: var(--ink); }
+.ingest-quote p { margin: 0; }
+.ingest-takeaway { font-size: 16px; color: var(--ink-2); margin: 0 0 16px; }
+.ingest-notes { text-align: left; margin: 8px 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: var(--ink-2); }
+.ingest-notes b { color: var(--ink); font-weight: 500; }

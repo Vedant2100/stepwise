@@ -417,3 +417,30 @@ describe('demo climbs', async () => {
     expect(pastBlock(track, { id: 'c' })).toBe('')
   })
 })
+
+describe('ingestion engine', async () => {
+  const { normalizeIngest, ingestedTrack } = await import('./ingestion.js')
+  const text = 'Attention lets every token look at every other token. Scores are scaled by the square root of the key size. Heads attend to different relationships.'
+  const q = { ask: 'Why?', options: ['a', 'b', 'c'], answer: 2 }
+  const raw = { title: 'T', ideas: [
+    { name: 'All pairs', excerpt: 'Attention lets every token look at every other token.', takeaway: 't1', predict: q, recall: q },
+    { name: 'Invented', excerpt: 'This sentence never appears in the post anywhere.', takeaway: 't2', predict: q, recall: q },
+    { name: 'Scaling', excerpt: 'Scores are scaled by the square root of the key size.', takeaway: 't3', predict: q, recall: { ...q, answer: 9 } },
+    { name: 'Heads', excerpt: 'Heads attend to different relationships.', takeaway: 't4', predict: q, recall: q },
+  ] }
+
+  it('keeps only ideas quoted from the post, with valid questions, answers tracked through the shuffle', () => {
+    const out = normalizeIngest(raw, text, () => 0.9)
+    expect(out.ideas.map((x) => x.name)).toEqual(['All pairs', 'Heads'])
+    for (const x of out.ideas) expect(x.predict.options[x.predict.answer]).toBe('c')
+  })
+
+  it('turns the pass into a grounded climb; recalled ideas start higher', () => {
+    const { ideas } = normalizeIngest(raw, text)
+    const t = ingestedTrack({ title: 'T', url: 'u', text, ideas, results: [{ predicted: true, recalled: true }, { predicted: false, recalled: false }] }, 1)
+    expect(t.concepts.map((c) => c.type)).toEqual(['absorb', 'absorb'])
+    expect(t.concepts[1].prereqs).toEqual([t.concepts[0].id])
+    expect(t.concepts[0].pL).toBeGreaterThan(t.concepts[1].pL)
+    expect(t.source).toContain('square root')
+  })
+})

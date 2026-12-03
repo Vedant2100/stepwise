@@ -49,10 +49,9 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     msg = p.get_by_label('Message')
     msg.fill('https://en.wikipedia.org/wiki/Softmax_function'); msg.press('Enter')
-    expect(p.get_by_text('I read Softmax - Wikipedia')).to_be_visible()
-    expect(p.locator('.pkg')).to_contain_text('Softmax - Wikipedia')
-    print('1. a link on its own is fetched and attached; asks what to do with it')
-    p.locator('.pkg').get_by_role('button', name='Remove').click()
+    expect(p.get_by_role('dialog', name='Take in: Softmax - Wikipedia')).to_be_visible()
+    p.get_by_role('button', name='Stop').click()
+    print('1. a link on its own is fetched and opens the ingest pass')
 
     p.locator('input[type=file]').set_input_files({'name': 'notes.pdf', 'mimeType': 'application/pdf', 'buffer': PDF})
     expect(p.locator('.pkg', has_text='attached')).to_contain_text('notes.pdf')

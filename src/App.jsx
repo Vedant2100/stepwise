@@ -3,6 +3,8 @@ import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import DemoVideo from './components/DemoVideo.jsx'
+import IngestFlow from './components/IngestFlow.jsx'
+import { ingestedTrack } from './lib/ingestion.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
@@ -46,6 +48,7 @@ export default function App() {
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
+  const [ingesting, setIngesting] = useState(null) // a post being taken in, idea by idea
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -392,8 +395,8 @@ export default function App() {
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
-      setSource(doc)
-      return say(`I read **${page.title}**. What do you want to be able to do with it?`)
+      // No goal given: the point is to take the post in, so walk through it idea by idea.
+      return setIngesting({ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) })
     }
     if (!source && text.length > PASTE_AS_SOURCE) {
       let read
@@ -405,10 +408,7 @@ export default function App() {
         return e.status === 401 ? needCode(again) : say(e.message, { err: !e.stopped })
       }
       setBusy('')
-      if (read.kind !== 'request' || !read.objective) {
-        setSource({ name: 'Pasted text', text: text.slice(0, SOURCE_MAX) })
-        return say('Got it, I’ll treat that as source material and teach only what it supports. What do you want to be able to do with it?')
-      }
+      if (read.kind !== 'request' || !read.objective) return setIngesting({ title: 'Pasted post', url: '', text: text.slice(0, SOURCE_MAX) })
       const missing = (Array.isArray(read.missing) ? read.missing : []).filter((m) => typeof m === 'string' && m.trim()).slice(0, 5)
       if (missing.length) {
         pending.current = { objective: read.objective, context: text }
@@ -476,6 +476,14 @@ export default function App() {
 
   // A finished set of quick reps nudges mastery (a tap is weaker evidence than a worked answer),
   // brings a missed mastered concept back for review, and counts toward today.
+  function finishIngest(done) {
+    const track = ingestedTrack(done)
+    changeTracks((ts) => [track, ...ts])
+    setActiveId(track.id)
+    const recalled = done.results.filter((r) => r?.recalled).length
+    say(`Took in **${done.title}**: recalled ${recalled} of ${done.ideas.length} ideas. They’re now a climb, with reviews scheduled.`)
+  }
+
   function finishReps(trackId, results) {
     const now = Date.now()
     changeTracks((ts) => ts.map((t) => {
@@ -552,6 +560,7 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
+      {ingesting && <IngestFlow page={ingesting} onClose={() => setIngesting(null)} onDone={finishIngest} />}
       {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar

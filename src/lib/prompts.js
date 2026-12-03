@@ -78,7 +78,7 @@ const SHAPES = {
   sim: `an interactive simulation the learner explores with sliders, then predict-and-check questions. "compute" is the BODY of a plain JavaScript function of one argument p (an object of the parameter values) that returns {"labels":[strings],"values":[finite numbers]} (at most 24 bars). Use only Math and plain JS: no DOM, network, or globals. Return: {"intro":"one or two sentences, markdown","params":[{"name":"jsIdentifier","label":"","min":0,"max":1,"step":0.1,"value":0.5}],"compute":"...","chart":"what the bars show","questions":[{"ask":"a prediction to make by moving a slider","answer":"what actually happens and why"}]} with 1–4 params and 2–4 questions`,
 }
 
-const ENV_NAMES = { explain: 'Explain it back', work: 'Work it out', steps: 'Step workspace', code: 'Code sandbox', drill: 'Retrieval drill', sim: 'Simulation', readcode: 'Read & debug', sort: 'Sort & sequence', notebook: 'Data notebook', trace: 'Algorithm tracer', interview: 'Interview room', absorb: 'Read & retain' }
+const ENV_NAMES = { explain: 'Explain it back', work: 'Work it out', steps: 'Step workspace', code: 'Code sandbox', drill: 'Retrieval drill', sim: 'Simulation', readcode: 'Read & debug', sort: 'Sort & sequence', notebook: 'Data notebook', trace: 'Algorithm tracer', interview: 'Interview room', absorb: 'Read & retain', ingest: 'Ingest pass' }
 
 // The learner's last few attempts at this concept, so a retry or a review aims at what they got wrong.
 export function pastBlock(track, concept) {

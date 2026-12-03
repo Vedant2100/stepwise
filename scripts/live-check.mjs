@@ -341,5 +341,19 @@ console.log('\nExpert-quality questions')
   }
 }
 
+console.log('\nIngestion engine')
+{
+  const { ingestPrompt, normalizeIngest, MIN_IDEAS } = await import('../src/lib/ingestion.js')
+  const post = `Scaled dot-product attention computes a weighted sum of value vectors. The weights come from the dot products of a query with every key, passed through a softmax so they sum to one. When the key dimension is large, dot products grow large in magnitude, which pushes the softmax into regions where it has extremely small gradients. To counteract this, the dot products are scaled by one over the square root of the key dimension. Multi-head attention runs several attention functions in parallel on learned projections of the queries, keys and values. This lets the model jointly attend to information from different representation subspaces at different positions. Because attention itself has no notion of order, positional encodings are added to the input embeddings so the model can use the order of the sequence. The original Transformer used fixed sinusoidal encodings, which may let the model extrapolate to sequence lengths longer than those seen in training.`
+  const raw = await step('Pull the key ideas out of a post', () => ask(system(), ingestPrompt('Attention, explained', post), { variant: 0 }))
+  if (raw) {
+    const out = normalizeIngest(raw, post)
+    for (const x of out.ideas) console.log(`    ${x.name}: ${x.predict.ask}`)
+    const dropped = (raw.ideas?.length ?? 0) - out.ideas.length
+    if (out.ideas.length < MIN_IDEAS) issues.push(`ingest: only ${out.ideas.length} ideas survived (${dropped} dropped for quotes not in the post or bad questions)`)
+    if (out.ideas.some((x) => x.predict.ask.split(/\s+/).length > 30)) issues.push('ingest: a guess-first question is too long to answer in seconds')
+  }
+}
+
 console.log(`\n${calls} model calls. ${issues.length ? `${issues.length} issue(s):\n- ${issues.join('\n- ')}` : 'No issues.'}`)
 process.exitCode = issues.length ? 1 : 0
