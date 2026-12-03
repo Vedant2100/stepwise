@@ -75,7 +75,7 @@ function Steps({ track, current, onPick, busy }) {
               <button className={`stair ${state}`} onClick={() => onPick(c)} disabled={busy} title={locked ? 'Needs its prerequisites first' : `Practice ${c.name}`}>
                 <span className="dot" aria-hidden="true" />
                 <span className="name">{c.name}</span>
-                <span className="env">{ENVIRONMENTS[envFor(c.type)].label}</span>
+                <span className="env">{(() => { const Icon = EnvIcon[envFor(c.type)]; return <Icon /> })()}{ENVIRONMENTS[envFor(c.type)].label}</span>
                 <span className="pct">{due ? 'Review due' : state === 'done' ? 'Mastered' : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`}</span>
               </button>
             </li>

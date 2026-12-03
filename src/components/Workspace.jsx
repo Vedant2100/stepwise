@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { ENVIRONMENTS, alternativesFor, envFor } from '../lib/planner.js'
+import { isMastered } from '../lib/learner.js'
 import { EnvIcon } from './Icons.jsx'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
@@ -34,21 +35,18 @@ const NUDGE = {
   bored: 'On a roll. Mix it up with a different kind of practice.',
 }
 
-export default function Workspace({ it, track, open, busy, onClose, onSwitch, onDone }) {
+export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envFor(concept.type)
-  // On narrow screens the tab row scrolls; keep the active workspace in view.
-  const tabsRef = useRef(null)
-  useEffect(() => {
-    tabsRef.current?.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [it.env])
-  const tabs = [...new Set([it.env, recommended, ...alternativesFor(it.env, [track])])].slice(0, 4)
-  const more = Object.keys(ENVIRONMENTS).filter((k) => !tabs.includes(k))
+  // The rail: this concept's best fits first, then every other workspace.
+  const suggested = [...new Set([it.env, recommended, ...alternativesFor(it.env, [track])])].slice(0, 4)
+  const rest = Object.keys(ENVIRONMENTS).filter((k) => !suggested.includes(k))
   const [nudge, setNudge] = useState(null)
-  const [pending, setPending] = useState(null)
+  const [pending, setPending] = useState(null) // {env} or {concept} while the replacement is being built
   const seen = useRef(false)
   const idle = useRef(null)
+  const stepMenu = useRef(null)
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
@@ -65,44 +63,76 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
 
   function pick(env) {
     if (env === it.env || busy) return
-    setPending(env)
+    setPending({ env })
     setNudge(null)
     onSwitch(env)
   }
+  function jump(c) {
+    if (stepMenu.current) stepMenu.current.open = false
+    if (c.id === concept.id || busy) return
+    setPending({ concept: c, env: envFor(c.type) })
+    setNudge(null)
+    onPickStep(c)
+  }
 
+  const loading = pending && busy
+  const LoadingIcon = loading && EnvIcon[pending.env]
+  const index = track.concepts.findIndex((c) => c.id === concept.id)
   const suggestions = alternativesFor(it.env, [track]).slice(0, 2)
+  const railButton = (k) => {
+    const Icon = EnvIcon[k]
+    const label = ENVIRONMENTS[k].label
+    return (
+      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)} data-tip={k === recommended ? `${label} (recommended)` : label}>
+        <Icon />{k === recommended && k !== it.env && <i className="rec" aria-hidden="true" />}
+      </button>
+    )
+  }
   return (
-    <div className={`ws${open ? ' open' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div className={`ws${open ? ' open' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
-        {it.mode === 'review' && <span className="chip">Review</span>}
-        <span className="title"><b>{concept.name}</b><small>{track.title}</small></span>
-        <nav className="env-tabs" ref={tabsRef} aria-label="Practice this concept as">
-          {tabs.map((k) => {
-            const Icon = EnvIcon[k]
-            return (
-              <button key={k} className={`tab${k === it.env ? ' on' : ''}${k === pending && busy ? ' loading' : ''}`} aria-current={k === it.env} disabled={busy && k !== it.env} onClick={() => pick(k)} title={k === recommended ? 'Recommended for this concept' : `Practice as ${ENVIRONMENTS[k].label.toLowerCase()}`}>
-                <Icon /> {ENVIRONMENTS[k].label}{k === recommended && k !== it.env && <i className="rec" aria-label="recommended" />}
-              </button>
-            )
-          })}
-          <details className="more">
-            <summary aria-label="More workspaces">More</summary>
-            <div className="menu">
-              {more.map((k) => {
-                const Icon = EnvIcon[k]
-                return <button key={k} disabled={busy} onClick={(e) => { e.currentTarget.closest('details').open = false; pick(k) }}><Icon /> {ENVIRONMENTS[k].label}</button>
-              })}
-            </div>
-          </details>
-        </nav>
+        <details className="step-menu" ref={stepMenu}>
+          <summary aria-label="Jump to another step">
+            <span className="title"><b>{concept.name}</b><small>{it.mode === 'review' ? 'Review, ' : ''}step {index + 1} of {track.concepts.length} in {track.title}</small></span>
+            <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <ol className="step-list">
+            {track.concepts.map((c, n) => {
+              const Icon = EnvIcon[envFor(c.type)]
+              return (
+                <li key={c.id}>
+                  <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
+                    <span className="n">{n + 1}</span><Icon /><span className="grow">{c.name}</span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </details>
+        <span className="ws-env-name">{ENVIRONMENTS[it.env].label}</span>
       </header>
-      <div className="ws-body">
-        <Suspense fallback={<p className="why">Loading the editor…</p>}>
-          <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
-        </Suspense>
+      <div className="ws-main">
+        <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
+          {suggested.map(railButton)}
+          <hr />
+          {rest.map(railButton)}
+        </nav>
+        <div className="ws-body">
+          {loading ? (
+            <div className="ws-loading" role="status">
+              <LoadingIcon />
+              <p>Building {ENVIRONMENTS[pending.env].label.toLowerCase()} for “{(pending.concept ?? concept).name}”</p>
+              <div className="skeleton"><i /><i /><i /></div>
+            </div>
+          ) : (
+            <Suspense fallback={<p className="why">Loading the editor…</p>}>
+              <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+            </Suspense>
+          )}
+        </div>
       </div>
-      {nudge && open && (
+      {nudge && open && !loading && (
         <aside className="nudge" role="status">
           <p>{NUDGE[nudge]}</p>
           <div className="row">

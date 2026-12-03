@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     assert len(t['pages']) == 3 and len(t['map']['steps']) == 3
     print('2. invented quotes dropped; the plan sees every post; the exercise is grounded in its own post')
     ws = p.locator('.ws.open')
-    expect(ws.locator('.tab.on')).to_have_text('Read & retain')
+    expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Read & retain')
     expect(ws.get_by_text('Part 1 of 2')).to_be_visible()
     for take in ['heads look at different things', 'outputs get joined and projected']:
         ws.get_by_label('Your takeaway').fill(take); ws.get_by_role('button', name='Compare').click()

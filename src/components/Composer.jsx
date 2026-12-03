@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 
-import { STARTERS, STARTER_LABELS } from '../lib/starters.js'
+import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, hasTracks, sourceMax, centered }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, starters, hasTracks, sourceMax, centered }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [reading, setReading] = useState('')
@@ -67,9 +67,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, h
         />
         <button className="btn" disabled={busy || reading || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
       </div>
-      {!hasTracks && centered && (
-        <div className="examples">
-          {STARTERS.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
+      {centered && starters.length > 0 && (
+        <div className="examples" aria-label="Ready-made climbs">
+          {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
         </div>
       )}
     </form>

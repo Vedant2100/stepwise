@@ -3,6 +3,7 @@ import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import NowCard from './components/NowCard.jsx'
+import { STARTERS } from './lib/starters.js'
 import Sidebar from './components/Sidebar.jsx'
 import { HistoryIcon, MapIcon, Mark, PanelIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
@@ -36,7 +37,8 @@ export default function App() {
   // The feed is the session's log, shown under History. The main screen only shows what came back since your last action.
   const [feed, setFeed] = useState([])
   const [since, setSince] = useState(0)
-  const mark = () => setSince(seq)
+  const [adding, setAdding] = useState(false) // "+ New goal": the first-run screen again, with the ready-made climbs
+  const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
@@ -209,11 +211,13 @@ export default function App() {
     return null
   }
 
-  async function start(track, step, env = envFor(step.concept.type)) {
+  // `replaces`: the workspace that stays open (showing a loading state) until this one is ready, then swaps in place.
+  async function start(track, step, env = envFor(step.concept.type), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
     const exercise = await makeExercise(env, step.concept, track, step.mode)
-    const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now() })
+    const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
+    if (replaces) patch(replaces.id, { done: replaces.why })
     setOpenWs(it.id)
   }
 
@@ -236,9 +240,7 @@ export default function App() {
     if (!open) return say('There’s no exercise open to switch.')
     const track = dataRef.current.tracks.find((t) => t.id === open.trackId)
     const concept = track.concepts.find((c) => c.id === open.conceptId)
-    retire(open.id)
-    patch(open.id, { done: 'switched' })
-    await run('Thinking', () => start(track, { concept, mode: open.mode }, env))
+    await run('Thinking', () => start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' }))
   }
 
   function finish(it, score) {
@@ -404,8 +406,11 @@ export default function App() {
     setActiveId(track.id)
     mark()
     const open = openExercise()
+    const step = { concept, mode: isMastered(concept) ? 'review' : 'learn' }
+    // From inside a workspace, the new step replaces it in place; from the main screen, it opens fresh.
+    if (open && openWs === open.id) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
-    await run('Thinking', () => start(track, { concept, mode: isMastered(concept) ? 'review' : 'learn' }))
+    await run('Thinking', () => start(track, step))
   }
 
   function startStarter(s) {
@@ -416,15 +421,16 @@ export default function App() {
 
   function newObjective() {
     setSideOpen(false)
-    setActiveId(null)
     mark()
-    if (dataRef.current.tracks.length) say('What do you want to be able to do next? Paste or attach notes if you want me to teach only from them.')
-    document.querySelector('.composer textarea')?.focus()
+    setAdding(true)
+    setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
   const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const active = data.tracks.find((t) => t.id === activeId)
-  const hero = !data.tracks.length && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const hero = (!data.tracks.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const have = new Set(data.tracks.map((t) => t.objective.trim().toLowerCase()))
+  const starters = STARTERS.filter((s) => !have.has(s.toLowerCase()))
   const open = openExercise()
   const openStep = open && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
@@ -443,6 +449,7 @@ export default function App() {
       setSource={setSource}
       onSend={send}
       onStarter={startStarter}
+      starters={hero ? starters : []}
       hasTracks={data.tracks.length > 0}
       sourceMax={SOURCE_MAX}
       centered={hero}
@@ -479,7 +486,7 @@ export default function App() {
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
         dark={dark}
         busy={Boolean(busy)}
-        onStarter={(s) => { setSideOpen(false); startStarter(s) }}
+        onToggleTheme={() => setTheme(dark ? 'light' : 'dark')}
       />
       <div className="main">
         <div className="topbar">
@@ -489,8 +496,8 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>What do you want to learn?</h1>
-              <p>Name a goal, paste notes, or drop in links.</p>
+              <h1>{data.tracks.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              <p>Name a goal, paste notes, or drop in links.{adding && <> <button className="linkish" onClick={() => setAdding(false)}>Cancel</button></>}</p>
             </div>
             {composer}
           </>
@@ -558,6 +565,7 @@ export default function App() {
           busy={Boolean(busy)}
           onClose={() => setOpenWs(null)}
           onSwitch={switchEnv}
+          onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
           onDone={(score) => finish(x, score)}
         />
       ))}

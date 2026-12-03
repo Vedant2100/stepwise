@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import { isMastered } from '../lib/learner.js'
-import { GearIcon, Mark, PanelIcon } from './Icons.jsx'
-import { STARTERS, STARTER_LABELS } from '../lib/starters.js'
+import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon } from './Icons.jsx'
 
 const SHOWN = 4
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onStarter, busy }) {
-  const have = new Set(tracks.map((t) => t.objective.toLowerCase()))
-  const starters = STARTERS.filter((s) => !have.has(s.toLowerCase()))
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, dark }) {
   const [allGoals, setAllGoals] = useState(false)
   const shown = allGoals || tracks.length <= SHOWN ? tracks : [...tracks.slice(0, SHOWN), ...tracks.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
@@ -40,18 +37,9 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <button className="link side-link" onClick={onNew}>+ New goal</button>
         </div>
       )}
-      {tracks.length > 0 && starters.length > 0 && (
-        <details className="fold">
-          <summary>Ready-made climbs</summary>
-          <div className="starters">
-            {starters.map((s) => <button key={s} onClick={() => onStarter(s)} disabled={busy} title={s}>{STARTER_LABELS[s]}</button>)}
-          </div>
-        </details>
-      )}
       {!tracks.length && (
         <div className="empty-climb">
           <p>Your goals appear here</p>
-
         </div>
       )}
       <div className="side-foot">
@@ -63,7 +51,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         ) : (
           <button className="btn ghost xs" onClick={onAccount}>Sign in to sync</button>
         )}
-        <button className="icon-btn" onClick={onSettings} aria-label="Settings" title="Settings"><GearIcon /></button>
+        <span className="foot-icons">
+          <button className="icon-btn" onClick={onToggleTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? <SunIcon /> : <MoonIcon />}</button>
+          <button className="icon-btn" onClick={onSettings} aria-label="Settings" title="Settings"><GearIcon /></button>
+        </span>
       </div>
     </aside>
     </>
