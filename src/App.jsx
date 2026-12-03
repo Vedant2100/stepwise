@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
+import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
@@ -43,6 +44,8 @@ export default function App() {
   const [adding, setAdding] = useState(false) // "+ New goal": the first-run screen again, with the ready-made climbs
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [progressOpen, setProgressOpen] = useState(false)
+  const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
@@ -135,7 +138,7 @@ export default function App() {
 
   async function planFor(objective, text, context, interview) {
     const plan = validatePlan(await ask(system({ source: text, context }), planPrompt(objective, text, context) + (interview ? TECHNICAL_NOTE + INTERVIEW_NOTE : ''), { variant: 0 }), text)
-    return interview ? asInterview(plan) : plan
+    return interview ? asInterview(plan, interview === 'technical') : plan
   }
 
   async function learn(objective, src, context = '') {
@@ -187,7 +190,7 @@ export default function App() {
       else if (format === 'technical') plan = await planFor(track.objective, track.source, track.context, 'technical')
       else {
         plan = validatePlan(await ask(system(track), adjustPrompt(track, change) + (track.interview ? INTERVIEW_NOTE : '')), track.source)
-        if (track.interview) plan = asInterview(plan)
+        if (track.interview) plan = asInterview(plan, track.interview === 'technical')
       }
       const updated = { ...track, ...(format && { interview: format }), title: plan.title, concepts: mergePlan(track.concepts, plan.concepts) }
       const had = new Set(track.concepts.map((c) => c.id))
@@ -413,7 +416,7 @@ export default function App() {
     if (r.action === 'next' || r.action === 'skip') return next()
     if (r.action === 'focus') return next(r.trackId ?? activeId)
     if (r.action === 'switch' && r.env) return switchEnv(r.env)
-    if (r.action === 'progress') return push(item('progress'))
+    if (r.action === 'progress') return setProgressOpen(true)
     if (r.action === 'delete' && r.trackId) return push(item('confirmDelete', { trackId: r.trackId }))
   }
 
@@ -471,7 +474,7 @@ export default function App() {
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
-  const actions = { newObjective, progress: () => push(item('progress')), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const active = data.tracks.find((t) => t.id === activeId)
   const hero = (!data.tracks.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
   const have = new Set(data.tracks.map((t) => t.objective.trim().toLowerCase()))
@@ -521,6 +524,7 @@ export default function App() {
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
+      {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
         tracks={data.tracks}
@@ -594,7 +598,7 @@ export default function App() {
                   onResume={() => setOpenWs(openStep.id)}
                   onStart={() => next(pick.track.id)}
                   onSkip={() => next()}
-                  onProgress={() => { mark(); push(item('progress')) }}
+                  onProgress={() => setProgressOpen(true)}
                   onPick={practice}
                   onReps={(t) => setRepsFor(t.id)}
                 />

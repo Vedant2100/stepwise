@@ -43,14 +43,18 @@ export function seededPlan(format) {
   }
 }
 
-export const TECHNICAL_NOTE = '\nThis is technical interview preparation. Make every concept a technical area the interviewer will probe for this role, named as something the learner must explain or work through out loud.'
+export const TECHNICAL_NOTE = '\nThis is technical interview preparation. Make every concept a technical area the interviewer will probe for this role. Give each the type that practices it best (skill for writing code, algorithm for tracing, reading for spotting bugs, recall for facts, procedure for derivations), and end with one or two concepts of type interview that the candidate explains out loud.'
 
 // Every concept is something the interviewer asks the candidate. Never the practice tool, the "interview room", or how interviews work.
 export const INTERVIEW_NOTE = '\nEvery concept is a question or topic the interviewer will put to the candidate in this round (about the candidate, their work, the role, or the field). Never make a concept about this practice app, the "interview room", the interview format, or how the interview process works.'
 
 const META = /interview (room|environment|format|process|structure|logistics)|practice (room|environment|session)|\benvironment and format\b/i
 
-export const asInterview = (plan) => {
+// Recruiter and behavioral rounds are all spoken. Technical prep keeps the practice that fits each
+// concept (coding, tracing, debugging) and ends out loud in the interview room.
+export const asInterview = (plan, mixed = false) => {
   const kept = plan.concepts.filter((c) => !META.test(`${c.name} ${c.summary ?? ''}`))
-  return { ...plan, concepts: (kept.length ? kept : plan.concepts).map((c) => ({ ...c, type: 'interview' })) }
+  const concepts = kept.length ? kept : plan.concepts
+  if (!mixed) return { ...plan, concepts: concepts.map((c) => ({ ...c, type: 'interview' })) }
+  return { ...plan, concepts: concepts.map((c, i) => (i === concepts.length - 1 ? { ...c, type: 'interview' } : c)) }
 }

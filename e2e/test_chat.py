@@ -128,14 +128,18 @@ with sync_playwright() as pw:
     print('5. switch via chat -> step workspace; a question is answered while it is open')
 
     send('how am i doing')
-    expect(page.locator('details.tr')).to_have_count(1)
+    expect(page.get_by_role('dialog', name='Progress').locator('details.pg-climb')).to_have_count(1)
+    page.get_by_role('button', name='Close progress').click()
+    expect(page.get_by_role('dialog', name='Progress')).to_have_count(0)
+    if page.locator('.ws.open').count(): page.locator('.ws.open').get_by_role('button', name='Back', exact=True).click()
     page.get_by_role('button', name='Settings').click()
     page.get_by_role('radio', name='Dark').click(); page.wait_for_timeout(400)
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    page.locator('details.tr summary').last.click()
+    page.get_by_role('button', name='All progress').click()
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
+    page.keyboard.press('Escape')
     print('6. progress card + dark mode')
 
     send('hi there')
@@ -146,7 +150,8 @@ with sync_playwright() as pw:
     last = histories[-1]
     assert last and last[-1]['role'] == 'assistant' and any('how am i doing' in m['content'] for m in last), last
     reply.get_by_role('button', name='How am I doing?').click()
-    expect(page.locator('details.tr')).to_have_count(1)
+    expect(page.get_by_role('dialog', name='Progress').locator('details.pg-climb')).to_have_count(1)
+    page.get_by_role('button', name='Close progress').click()
     print('6b. greeting answered with suggestion buttons; recent conversation sent as history')
 
     send('btw I dont wanna practice code, recruiter screen')

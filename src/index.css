@@ -981,3 +981,23 @@ b, strong { font-weight: 600; }
   .reps-card { padding: 20px; }
 }
 .reps-option p, .reps-option .md { margin: 0; }
+
+/* progress sheet: one hairline list of climbs, each opening to its steps */
+.pg { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 8px; }
+.pg-climb { border-bottom: 1px solid var(--line); }
+.pg-climb > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: baseline; padding: 14px 2px; }
+.pg-climb > summary::-webkit-details-marker { display: none; }
+.pg-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-count { color: var(--mute); font-variant-numeric: tabular-nums; font-size: 14px; }
+.pg-bar { grid-column: 1 / -1; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.pg-bar i { display: block; height: 100%; background: var(--gold); }
+.pg-steps { list-style: none; margin: 0 0 4px; padding: 0; }
+.pg-steps li { display: grid; grid-template-columns: minmax(0, 1fr) 170px 96px; gap: 12px; align-items: center; padding: 8px 2px; font-size: 14px; border-top: 1px solid var(--line); }
+.pg-steps li.is-locked .pg-name { color: var(--mute); }
+.pg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-env { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); }
+.pg-env svg { width: 15px; height: 15px; flex: none; }
+.pg-state { text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; }
+.pg-steps li.is-done .pg-state { color: var(--ink); }
+.pg-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 2px 16px; }
+@media (max-width: 600px) { .pg-steps li { grid-template-columns: minmax(0, 1fr) auto; } .pg-env { display: none; } }

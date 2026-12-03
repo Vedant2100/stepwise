@@ -238,15 +238,16 @@ await step('interview plans follow the app: technical by default, recruiter seed
   const context = 'MS Robotics student. Experience: KUKA and Yaskawa robot programming, PLC ladder logic, EtherCAT, CAN, ROS2 and MoveIt2, C++ and Python. Interviewing for a robotics field engineer role at a warehouse robotics company.'
   const objective = 'Prepare for my robotics field engineer interview'
   const META = /interview (room|environment|format|process|structure)|practice (room|environment|session)|screen structure/i
-  const plan = asInterview(validatePlan(await ask(system({ source: '', context }), planPrompt(objective, '', context) + TECHNICAL_NOTE + INTERVIEW_NOTE), ''))
+  const plan = asInterview(validatePlan(await ask(system({ source: '', context }), planPrompt(objective, '', context) + TECHNICAL_NOTE + INTERVIEW_NOTE), ''), true)
   console.log(`    technical: ${plan.concepts.map((c) => c.name).join('; ')}`)
   if (plan.concepts.some((c) => META.test(c.name))) throw new Error('meta concept in the technical plan')
+  if (new Set(plan.concepts.map((c) => c.type)).size < 3) throw new Error('technical prep should mix workspaces, not only the interview room')
   if (plan.concepts.some((c) => /pitch|motivation|tell me about yourself/i.test(c.name))) throw new Error('recruiter concepts in the default technical plan')
   for (const request of ['This is a recruiter screen. Only my background, pitch and motivation.', 'make it recruiter side only, not technical', 'focus on my background and motivation for warehouse fleets']) {
     if (interviewFormat(request) !== 'recruiter') throw new Error(`"${request}" should switch to the seeded recruiter round`)
   }
   const track = { objective, source: '', context, interview: 'technical', ...plan }
-  const revised = asInterview(validatePlan(await ask(system(track), adjustPrompt(track, 'more on diagnosing fleet failures in the field, less theory') + INTERVIEW_NOTE), ''))
+  const revised = asInterview(validatePlan(await ask(system(track), adjustPrompt(track, 'more on diagnosing fleet failures in the field, less theory') + INTERVIEW_NOTE), ''), true)
   console.log(`    adjusted: ${revised.concepts.map((c) => c.name).join('; ')}`)
   if (revised.concepts.some((c) => META.test(c.name))) throw new Error('meta concept after an adjust')
 })
