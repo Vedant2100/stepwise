@@ -1173,3 +1173,10 @@ b, strong { font-weight: 600; }
 .side-read-x { opacity: 0; width: 28px; height: 28px; font-size: 18px; }
 .side-read:hover .side-read-x, .side-read-x:focus-visible { opacity: 1; }
 @media (hover: none) { .side-read-x { opacity: .6; } }
+/* phones: keep the workspace header on one line, and the new-climb summary short */
+@media (max-width: 640px) {
+  .ws-head { flex-wrap: nowrap; padding: 10px 12px; gap: 8px; }
+  .ws-head .step-menu { flex: 1; }
+  .ws-head .step-menu .title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plan-card .plan-envs { display: none; }
+}
