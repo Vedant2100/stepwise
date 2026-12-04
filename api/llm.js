@@ -22,7 +22,7 @@ function conversation(history, prompt) {
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
 
 export async function callLLM(body, accessCode, env = process.env, store = cache) {
-  const { system, prompt, cache: share, history = [], model: pick } = body ?? {}
+  const { system, prompt, cache: share, history = [], model: pick, long } = body ?? {}
   if (typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) {
     return { status: 400, data: { error: 'system and prompt must be strings.' } }
   }
@@ -35,7 +35,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   }
   const model = modelFor(pick, env)
   const variant = Number.isInteger(share?.variant) ? Math.min(Math.max(share.variant, 0), 9) : 0
-  const key = share ? createHash('sha256').update(JSON.stringify([model, system, prompt, variant])).digest('hex') : null
+  const key = share ? createHash('sha256').update(JSON.stringify([model, system, prompt, variant, ...(long ? ['long'] : [])])).digest('hex') : null
   if (key && !share.fresh) {
     const hit = await store.get(key).catch(() => null)
     if (typeof hit === 'string') return { status: 200, data: { text: hit, cached: true } }
@@ -56,7 +56,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     },
     body: JSON.stringify({
       model,
-      max_tokens: 4096,
+      max_tokens: long ? 12000 : 4096, // reading a long post into ideas, questions and bubbles needs room
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       messages: conversation(history, prompt),
     }),
@@ -64,7 +64,8 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   const data = await res.json()
   if (!res.ok) return { status: 502, data: { error: data.error?.message || 'Model request failed.' } }
   const text = data.content.map((c) => c.text ?? '').join('')
-  if (key) await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})
+  // A reply cut off at the token limit is never cached, so the next try gets a fresh one.
+  if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})
   return { status: 200, data: { text, cached: false } }
 }
 

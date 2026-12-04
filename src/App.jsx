@@ -15,7 +15,8 @@ import { updateQuick } from './lib/reps.js'
 import { STARTERS, isLinkStarter } from './lib/starters.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
-import { HistoryIcon, MapIcon, Mark, PanelIcon, PlayIcon, ShareIcon } from './components/Icons.jsx'
+import TopBar from './components/TopBar.jsx'
+import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
@@ -72,11 +73,16 @@ export default function App() {
     setClosing(id)
     setTimeout(() => setClosing((c) => (c === id ? null : c)), 400)
   }
-  const [sideHidden, setSideHidden] = useState(() => localStorage.getItem('stepwise.sideHidden') === '1')
-  useEffect(() => localStorage.setItem('stepwise.sideHidden', sideHidden ? '1' : '0'), [sideHidden])
-  const narrow = () => matchMedia('(max-width: 900px)').matches
-  const showSide = () => (narrow() ? setSideOpen(true) : setSideHidden(false))
-  const hideSide = () => (narrow() ? setSideOpen(false) : setSideHidden(true))
+  const [barHidden, setBarHidden] = useState(() => localStorage.getItem('stepwise.barHidden') === '1')
+  useEffect(() => localStorage.setItem('stepwise.barHidden', barHidden ? '1' : '0'), [barHidden])
+  useEffect(() => {
+    if (!sideOpen) return
+    const esc = (e) => e.key === 'Escape' && setSideOpen(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [sideOpen])
+  // Home: back to the main screen from anywhere, with every sheet and panel closed.
+  const goHome = () => { setSideOpen(false); setAdding(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null) }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
   // The old "Liquid glass" look was retired with the redesign.
@@ -683,7 +689,7 @@ export default function App() {
   )
 
   return (
-    <div className={`app${sideHidden ? ' side-hidden' : ''}`}>
+    <div className={`app bar-app${barHidden ? ' bar-hidden' : ''}`}>
       {settingsOpen && (
         <SettingsScreen
           data={data}
@@ -705,32 +711,35 @@ export default function App() {
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
+      <TopBar
+        hidden={barHidden}
+        setHidden={setBarHidden}
+        onHome={goHome}
+        onNew={() => { setSideOpen(false); newObjective() }}
+        onGoals={() => setSideOpen(!sideOpen)}
+        goalsOpen={sideOpen}
+        onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
+        onWatch={() => setWatching(true)}
+        onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
+        dark={dark}
+        onSettings={() => { setSideOpen(false); setSettingsOpen('top') }}
+        day={today(goals, Date.now())}
+        hasGoals={goals.length > 0}
+      />
       <Sidebar
         tracks={goals}
         readings={readings}
         onOpenReading={openReading}
         onRemoveReading={(id) => changeTracks((ts) => ts.filter((t) => t.id !== id))}
         activeId={activeId}
-        setActiveId={(id) => { setActiveId(id); setSideOpen(false) }}
+        setActiveId={(id) => { setActiveId(id); setAdding(false); setSideOpen(false) }}
         open={sideOpen}
         onClose={() => setSideOpen(false)}
-        onHide={hideSide}
-        onNew={newObjective}
-        onSettings={() => { setSideOpen(false); setSettingsOpen('top') }}
         account={account}
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
-        dark={dark}
-        busy={Boolean(busy)}
-        onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
-        onWatch={() => setWatching(true)}
-        onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
         day={today(goals, Date.now())}
       />
       <div className="main">
-        <div className="topbar">
-          <button className="icon-btn" onClick={showSide} aria-label="Show sidebar" title="Show sidebar"><PanelIcon /></button>
-          <span className="topbar-brand"><Mark size={24} /> Stepwise</span>
-        </div>
         {hero ? (
           <>
             <div className="hero">

@@ -30,13 +30,15 @@ export function escapeStrays(body) {
 export function parseJSON(text) {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
-  if (start < 0 || end < start) throw new Error('The model did not return JSON.')
-  const body = text.slice(start, end + 1)
+  if (start < 0) throw new Error('The model did not return JSON.')
+  const body = text.slice(start, end > start ? end + 1 : undefined)
   try {
     return JSON.parse(body)
   } catch (e) {
     try { return JSON.parse(escapeStrays(body)) } catch { /* try a general repair */ }
-    try { return JSON.parse(jsonrepair(escapeStrays(body))) } catch { throw e }
+    try { return JSON.parse(jsonrepair(escapeStrays(body))) } catch { /* maybe cut off mid-way */ }
+    // A reply cut off mid-way: close what was open and keep the complete parts.
+    try { return JSON.parse(jsonrepair(escapeStrays(text.slice(start)))) } catch { throw e }
   }
 }
 
@@ -59,7 +61,7 @@ async function askOnce(system, prompt, share, history) {
     const res = await fetch('/api/llm', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
-      body: JSON.stringify({ system, prompt, cache: share, history, model: localStorage.getItem(MODEL_KEY) || 'sonnet' }),
+      body: JSON.stringify({ system, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, history, model: localStorage.getItem(MODEL_KEY) || 'sonnet', long: Boolean(share?.long) }),
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json()

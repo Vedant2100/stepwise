@@ -1,3 +1,4 @@
+import re
 import json, time
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors
@@ -48,8 +49,8 @@ with sync_playwright() as pw:
     print('3. the step menu jumps to another step in place')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name='Switch to', exact=False).first.click()
-    print('4. theme toggles from beside Settings')
+    p.get_by_role('button', name=re.compile(r'^(Light|Dark) mode$')).click()
+    print('4. theme toggles from the top bar')
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.locator('.climb-hero')).not_to_have_count(0)

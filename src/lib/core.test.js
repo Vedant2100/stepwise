@@ -474,3 +474,12 @@ describe('reading preferences sync', () => {
     expect(validPrefs({ at: 1, font: 'comic', size: 90, theme: 'neon' })).toEqual({ at: 1 })
   })
 })
+
+describe('a reply cut off at the token limit', () => {
+  it('keeps the complete parts instead of failing', async () => {
+    const { parseJSON } = await import('./llm.js')
+    const out = parseJSON('{"title":"Agents","ideas":[{"name":"Planning","excerpt":"Agents plan."},{"name":"Mem')
+    expect(out.title).toBe('Agents')
+    expect(out.ideas[0]).toEqual({ name: 'Planning', excerpt: 'Agents plan.' })
+  })
+})

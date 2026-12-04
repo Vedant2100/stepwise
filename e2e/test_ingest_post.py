@@ -83,6 +83,7 @@ with sync_playwright() as pw:
 
     # reopening from Reading costs no model call
     n = len(calls)
+    p.get_by_role('button', name='Goals and reading').click()
     p.locator('.side-read-open', has_text='Attention, briefly').click()
     expect(p.locator('.skim-dot')).to_have_count(3)
     assert len(calls) == n, 'reopening a saved post called the model'

@@ -25,6 +25,24 @@ function Options({ q, picked, onPick }) {
 // The post itself, read in order. Right before each key passage you guess what it will say; once you
 // answer, the passage is highlighted and the text continues. At the end you recall every idea.
 // (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
+// While the post is being read: an honest estimate from its length, never claiming to be done.
+function ReadingProgress({ title, words, since }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
+  const expected = 12 + words / 120 // seconds, roughly: longer posts take longer
+  const t = (now - since) / 1000
+  const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / (expected / 2)))))
+  const phase = pct < 25 ? 'Reading the post' : pct < 60 ? 'Finding its key ideas' : pct < 85 ? 'Writing your questions' : 'Almost there'
+  return (
+    <div className="read-progress">
+      <p className="read-progress-title">{title}</p>
+      <div className="read-progress-row"><span>{phase}</span><b>{pct}%</b></div>
+      <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Reading the post"><i style={{ width: `${pct}%` }} /></div>
+      <p className="read-progress-note">{words.toLocaleString()} words</p>
+    </div>
+  )
+}
+
 export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onGlosses, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
@@ -56,7 +74,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       // Saved before speech bubbles existed: write them once (cached), then keep them with the post.
       if (!page.saved.glosses) {
         const hl = page.saved.highlights ?? []
-        ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { variant: 0 })
+        ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { variant: 0, long: true })
           .then((raw) => {
             const g = Array.isArray(raw?.glosses) ? raw.glosses.map(cleanGloss) : []
             const ideasG = placed.ideas.map((x, k) => ({ ...x, gloss: g[k] ?? '' }))
@@ -69,7 +87,16 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       }
       return
     }
-    ask(system(), ingestPrompt(page.title, page.text), { variant: 0 })
+    extract()
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Finding the post's ideas: one model call. A failure offers Try again, which asks afresh.
+  const [tries, setTries] = useState(0)
+  const [startedAt, setStartedAt] = useState(() => Date.now())
+  function extract(again = false) {
+    setError('')
+    setStartedAt(Date.now())
+    ask(system(), ingestPrompt(page.title, page.text), { variant: again ? 1 + (tries % 8) : 0, long: true, ...(again && { fresh: true }) })
       .then((raw) => {
         const out = normalizeIngest(raw, page.text)
         const placed = placeIdeas(page.text, out.ideas)
@@ -80,8 +107,8 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         setExtra({ flow: out.flow, highlights: out.highlights, glosses: out.glosses })
         onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights, glosses: out.glosses })
       })
-      .catch((e) => setError(e.message))
-  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+      .catch((e) => { if (!e.stopped) setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete.' : e.message) })
+  }
 
   const all = ideas?.length ?? 0
   // Remembering a post turns it into its own climb (saved as you go). You've just skimmed it, so it
@@ -188,14 +215,16 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         <main className="ingest-main" ref={card}>
           {error && (
             <div className="reps-stage"><div className="reps-card">
-              <p className="bad">{error}</p>
-              <div className="row"><button className="btn" onClick={() => onClose(more ? 'next' : 'stop')}>{more ? 'Skip to the next post' : 'Close'}</button></div>
+              <p className="bad">{/^Couldn/.test(error) ? error : `Couldn’t read this post. ${error}`}</p>
+              <div className="row">
+                <button className="btn" onClick={() => { setTries((n) => n + 1); extract(true) }} autoFocus>Try again</button>
+                <button className="btn ghost" onClick={() => onClose(more ? 'next' : 'stop')}>{more ? 'Skip to the next post' : 'Close'}</button>
+              </div>
             </div></div>
           )}
           {!error && !ideas && (
             <div className="reps-stage"><div className="reps-card loading" role="status">
-              <p className="why">Reading “{page.title}” for its key ideas</p>
-              <div className="skeleton"><i /><i /><i /></div>
+              <ReadingProgress title={page.title} words={(page.text.match(/\S+/g) ?? []).length} since={startedAt} />
             </div></div>
           )}
 

@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     them.get_by_role('button', name='Start this climb').click()
     expect(them.locator('.ws.open')).to_have_count(1)
     them.get_by_role('button', name='Back', exact=True).click()
-    them.get_by_role('button', name='Show sidebar').click()
+    them.get_by_role('button', name='Goals and reading').click()
     expect(them.locator('.goal')).to_have_text('Order food in Spanish0/4')
     print('4. visitor opened the link, started a fresh copy at the bottom (notes not included)')
     them.reload(); expect(them.locator('.goal')).to_have_count(1)
