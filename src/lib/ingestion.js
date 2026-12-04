@@ -16,11 +16,12 @@ For each idea:
 - "excerpt": 1–3 consecutive sentences copied EXACTLY from the post that answer it.
 - "takeaway": the idea in one plain sentence.
 - "recall": a different question that checks they kept the idea (applied, not word matching). 3–4 short options.
-Keep every question and option short enough to answer in seconds.
+Every question must stand on its own for someone who has NOT read the material: put a "setup" of 1–2 short sentences first that gives the situation and a concrete example, and briefly says what any name, system or term in the question is (e.g. not "MemRSI's manager…" but "MemRSI is a memory agent whose manager model rewrites its own training setup from logs of its mistakes."). Then the question itself in at most 20 words.
+Keep options short enough to answer in seconds.
 Also, for skimming:
 - "flow": how the ideas connect, as links between idea numbers (0-based, in your order): "from" leads to, enables, causes or is refined by "to"; "label" is 2–4 words (e.g. "causes", "fixed by", "generalizes to"). Only real links stated or clearly implied by the post.
 - "highlights": up to 8 more sentences worth reading when skimming (evidence, a key number, a definition), each copied EXACTLY from the post.
-Return JSON only: {"title":"short title of the post","ideas":[{"name":"2–6 words","predict":{"ask":"","options":[""],"answer":0},"excerpt":"","takeaway":"","recall":{"ask":"","options":[""],"answer":0}}],"flow":[{"from":0,"to":1,"label":""}],"highlights":[""]}`
+Return JSON only: {"title":"short title of the post","ideas":[{"name":"2–6 words","predict":{"setup":"","ask":"","options":[""],"answer":0},"excerpt":"","takeaway":"","recall":{"setup":"","ask":"","options":[""],"answer":0}}],"flow":[{"from":0,"to":1,"label":""}],"highlights":[""]}`
 
 const norm = (s) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9]+/g, ' ').trim()
 const okQuestion = (q) => q && typeof q.ask === 'string' && q.ask.trim() && Array.isArray(q.options) && q.options.length >= 2 && q.options.every((o) => typeof o === 'string' && o.trim()) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
@@ -28,7 +29,7 @@ const okQuestion = (q) => q && typeof q.ask === 'string' && q.ask.trim() && Arra
 // Shuffles options so the answer isn't always first, keeping track of where it went.
 function shuffle(q, rand) {
   const order = q.options.map((_, i) => i).sort(() => rand() - 0.5)
-  return { ask: q.ask.trim(), options: order.map((i) => q.options[i].trim()), answer: order.indexOf(q.answer) }
+  return { setup: typeof q.setup === 'string' ? q.setup.trim() : '', ask: q.ask.trim(), options: order.map((i) => q.options[i].trim()), answer: order.indexOf(q.answer) }
 }
 
 // Keeps only ideas whose excerpt really appears in the post, so everything shown is the author's words.

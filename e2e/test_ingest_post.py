@@ -41,15 +41,15 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-progress li')).to_have_count(3)
     print('1. the post is read for its ideas; the one whose quote is not in the post is dropped (3 of 4 kept)')
 
-    # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest dimmed
+    # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest hazed
     expect(d.locator('.skim-text .key:not(.soft)')).to_have_count(3)
     expect(d.locator('.skim-text .key.soft')).to_have_count(1)
-    expect(d.get_by_text('A short intro paragraph')).to_have_count(0)  # no key line in it: folded away
-    expect(d.locator('.skim-folded')).to_have_count(1)
-    expect(d.locator('.skim-head')).to_contain_text('You read')
+    intro = d.locator('p.hazy', has_text='A short intro paragraph')  # no key line in it: stays, soft and blurred
+    expect(intro).to_have_count(1)
+    expect(d.locator('.skim-head')).to_contain_text('% of the post')
     expect(d.locator('.im-node')).to_have_count(3)
-    d.locator('.skim-folded').click()
-    expect(d.get_by_text('A short intro paragraph')).to_be_visible()
+    intro.click()
+    expect(d.locator('p.hazy')).to_have_count(0)
     expect(d.locator('.skim-dot')).to_have_count(3)
     expect(d.locator('.skim-link')).to_have_text(['needs idea 1', 'enables idea 2'])
     d.locator('.skim-dot').nth(2).click()

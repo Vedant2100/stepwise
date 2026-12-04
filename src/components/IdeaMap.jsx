@@ -1,59 +1,100 @@
 // The post in one picture: its main ideas laid out left to right by what builds on what, with the
-// post's own links between them. Click an idea to jump to it.
-const W = 156
-const H = 52
-const GX = 104
-const GY = 18
+// post's own links between them as labelled arrows. Click an idea to jump to it.
+const W = 172
+const H = 58
+const GX = 168
+const GY = 22
+const PILL = 7 // px per character, roughly, for a label pill
+const MAX = 24
+
+const short = (s) => (s.length > MAX ? s.slice(0, MAX - 1).trimEnd() + '…' : s)
 
 export default function IdeaMap({ ideas, links, active, onPick }) {
-  // Depth: how many links lead into an idea along the longest chain; ideas with no links stay in order.
+  // Column: the longest chain of links leading into an idea. Ideas with no links stay in reading order.
   const depth = ideas.map(() => 0)
   for (let pass = 0; pass < ideas.length; pass++) for (const l of links) if (l.a < l.b) depth[l.b] = Math.max(depth[l.b], depth[l.a] + 1)
   if (!links.length) ideas.forEach((_, k) => { depth[k] = Math.floor(k / 3) })
   const cols = Math.max(...depth) + 1
   const rows = Array.from({ length: cols }, (_, c) => ideas.map((_, k) => k).filter((k) => depth[k] === c))
+  // Order each column by where its sources sit, so arrows cross as little as possible.
+  const slot = []
+  rows.forEach((ks, c) => {
+    if (c > 0) {
+      const at = (k) => { const src = links.filter((l) => l.b === k && depth[l.a] < c).map((l) => slot[l.a]); return src.length ? src.reduce((s, v) => s + v, 0) / src.length : k }
+      ks.sort((x, y) => at(x) - at(y))
+    }
+    ks.forEach((k, r) => { slot[k] = r })
+  })
+  const tallest = Math.max(...rows.map((ks) => ks.length))
   const pos = []
-  rows.forEach((ks, c) => ks.forEach((k, r) => { pos[k] = { x: c * (W + GX), y: r * (H + GY) } }))
+  rows.forEach((ks, c) => {
+    const off = ((tallest - ks.length) * (H + GY)) / 2 // centre short columns
+    ks.forEach((k, r) => { pos[k] = { x: c * (W + GX), y: off + r * (H + GY) } })
+  })
   const width = cols * W + (cols - 1) * GX
-  const height = Math.max(...rows.map((ks) => ks.length)) * (H + GY) - GY
+  const height = tallest * (H + GY) - GY
+
+  // Spread the arrows leaving or entering one side of a box so they don't stack on one point.
+  const fwd = links.filter((l) => depth[l.b] > depth[l.a])
+  const port = (k, side) => {
+    const mine = fwd.filter((l) => (side === 'out' ? l.a : l.b) === k).sort((p, q) => (side === 'out' ? pos[p.b].y - pos[q.b].y : pos[p.a].y - pos[q.a].y))
+    return (l) => pos[k].y + (H * (mine.indexOf(l) + 1)) / (mine.length + 1)
+  }
+  const edges = fwd.map((l) => {
+    const x1 = pos[l.a].x + W
+    const y1 = port(l.a, 'out')(l)
+    const x2 = pos[l.b].x
+    const y2 = port(l.b, 'in')(l)
+    const mx = (x1 + x2) / 2
+    return { l, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}`, lx: mx, ly: (y1 + y2) / 2, text: short(l.label || '') }
+  })
+  // Nudge label pills in the same gap apart vertically.
+  const sorted = [...edges].filter((e) => e.text).sort((p, q) => p.lx - q.lx || p.ly - q.ly)
+  for (let i = 1; i < sorted.length; i++) {
+    const p = sorted[i - 1]
+    const q = sorted[i]
+    if (Math.abs(p.lx - q.lx) < 1 && q.ly - p.ly < 24) q.ly = p.ly + 24
+  }
 
   return (
     <figure className="idea-map">
       <div className="idea-map-scroll">
-        <svg viewBox={`-2 -2 ${width + 4} ${height + 4}`} width={width + 4} height={height + 4} role="img" aria-label={`How the ${ideas.length} main ideas connect`}>
+        <svg viewBox={`-2 -14 ${width + 4} ${height + 28}`} width={width + 4} height={height + 28} role="img" aria-label={`How the ${ideas.length} main ideas connect`}>
           <defs>
-            <marker id="im-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" className="im-head" /></marker>
+            <marker id="im-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" className="im-head" /></marker>
           </defs>
-          {links.map((l, n) => {
-            const a = pos[l.a]
-            const b = pos[l.b]
-            const back = b.x <= a.x
-            const x1 = back ? a.x + W / 2 : a.x + W
-            const y1 = back ? a.y + H : a.y + H / 2
-            const x2 = back ? b.x + W / 2 : b.x
-            const y2 = back ? b.y : b.y + H / 2
-            const mx = (x1 + x2) / 2
-            const d = back ? `M${x1} ${y1} C${x1} ${y1 + 14} ${x2} ${y2 - 14} ${x2} ${y2}` : `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`
+          {edges.map((e, n) => (
+            <path key={n} className={`im-edge${e.l.a === active || e.l.b === active ? ' on' : ''}`} d={e.d} markerEnd="url(#im-arrow)" />
+          ))}
+          {edges.filter((e) => e.text).map((e, n) => {
+            const w = e.text.length * PILL * 0.86 + 16
             return (
-              <g key={n} className="im-edge">
-                <path d={d} markerEnd="url(#im-arrow)" />
-                {!back && <text x={x2 - 8} y={y2 - 7} textAnchor="end">{l.label}</text>}
+              <g key={n} className={`im-pill${e.l.a === active || e.l.b === active ? ' on' : ''}`} transform={`translate(${e.lx - w / 2} ${e.ly - 10})`}>
+                <title>{e.l.label}</title>
+                <rect width={w} height="20" rx="10" />
+                <text x={w / 2} y="13.5" textAnchor="middle">{e.text}</text>
               </g>
             )
           })}
           {ideas.map((x, k) => (
             <g key={k} className={`im-node${k === active ? ' on' : ''}`} transform={`translate(${pos[k].x} ${pos[k].y})`} onClick={() => onPick(k)} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(k)} aria-label={`Idea ${k + 1}: ${x.name}`}>
-              <rect width={W} height={H} rx="10" />
-              <circle cx="20" cy={H / 2} r="10" />
-              <text x="20" y={H / 2 + 4} textAnchor="middle" className="im-num">{k + 1}</text>
-              <foreignObject x="36" y="4" width={W - 42} height={H - 8}>
+              <rect width={W} height={H} rx="12" />
+              <text x="16" y="22" className="im-num">{String(k + 1).padStart(2, '0')}</text>
+              <foreignObject x="40" y="6" width={W - 50} height={H - 12}>
                 <div className="im-label">{x.name}</div>
               </foreignObject>
             </g>
           ))}
         </svg>
       </div>
-      <figcaption>The post in one picture: its main ideas and how they connect.</figcaption>
+      <ol className="im-list" aria-hidden="true">
+        {ideas.map((x, k) => (
+          <li key={k} className={k === active ? 'on' : ''} onClick={() => onPick(k)}>
+            <span className="im-num">{String(k + 1).padStart(2, '0')}</span>
+            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} · {String(l.a + 1).padStart(2, '0')}</small>)}</span>
+          </li>
+        ))}
+      </ol>
     </figure>
   )
 }

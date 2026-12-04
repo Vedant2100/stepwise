@@ -37,8 +37,9 @@ Kinds (use a mix, mostly the tap ones):
 - "bug": which line or step is wrong? (tap)
 - "next": what is the next step? (tap)
 - "recall": a term or number they must produce themselves, one to three words (typed or said, no options)
-Rules: a prompt is at most 40 words (a few lines of code is fine, in a fenced block). Tap items have 2-4 options, short, with plausible wrong ones that reveal a real misconception. "why" is one sentence shown after they answer, saying why the right answer is right. Never make an item about the app, the material's titles or links. Stick to the learner's material when there is some.
-Return: {"items":[{"concept":"id","kind":"predict","prompt":"","options":["",""],"answer":0,"accept":[],"why":""}]}`
+Every question must stand on its own for someone who has NOT read the material: put a "setup" of 1–2 short sentences first that gives the situation and a concrete example, and briefly says what any name, system or term in the question is (e.g. not "MemRSI's manager…" but "MemRSI is a memory agent whose manager model rewrites its own training setup from logs of its mistakes."). Then the question itself in at most 20 words. Recall items need a setup too.
+Rules: the prompt (setup excluded) is at most 25 words (a few lines of code is fine, in a fenced block). Tap items have 2-4 options, short, with plausible wrong ones that reveal a real misconception. "why" is one sentence shown after they answer, saying why the right answer is right. Never make an item about the app, the material's titles or links. Stick to the learner's material when there is some.
+Return: {"items":[{"concept":"id","kind":"predict","setup":"","prompt":"","options":["",""],"answer":0,"accept":[],"why":""}]}`
 
 // Keep only well-formed items, and shuffle options so the right one isn't always first.
 export function normalizeReps(raw, concepts, rand = Math.random) {
@@ -47,14 +48,15 @@ export function normalizeReps(raw, concepts, rand = Math.random) {
   return items.flatMap((x) => {
     if (!x || !ids.has(x.concept) || !KINDS.includes(x.kind) || typeof x.prompt !== 'string' || !x.prompt.trim()) return []
     const why = typeof x.why === 'string' ? x.why : ''
+    const setup = typeof x.setup === 'string' ? x.setup.trim() : ''
     if (x.kind === 'recall') {
       const accept = (Array.isArray(x.accept) ? x.accept : []).filter((a) => typeof a === 'string' && a.trim())
-      return accept.length ? [{ concept: x.concept, kind: 'recall', prompt: x.prompt, accept, why }] : []
+      return accept.length ? [{ concept: x.concept, kind: 'recall', setup, prompt: x.prompt, accept, why }] : []
     }
     const options = Array.isArray(x.options) ? x.options.filter((o) => typeof o === 'string' && o.trim()) : []
     if (options.length < 2 || options.length > 4 || options.length !== x.options.length || !Number.isInteger(x.answer) || !options[x.answer]) return []
     const order = options.map((_, i) => i).sort(() => rand() - 0.5)
-    return [{ concept: x.concept, kind: x.kind, prompt: x.prompt, options: order.map((i) => options[i]), answer: order.indexOf(x.answer), why }]
+    return [{ concept: x.concept, kind: x.kind, setup, prompt: x.prompt, options: order.map((i) => options[i]), answer: order.indexOf(x.answer), why }]
   }).slice(0, SET_SIZE)
 }
 

@@ -133,6 +133,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   const gateCard = (k) => (
     <div key={`q${k}`} className={`ingest-gate${guesses[k] !== undefined ? (results[k]?.predicted ? ' right' : ' wrong') : ''}`}>
       <p className="reps-kind">Guess first · {ideas[k].name}</p>
+      {ideas[k].predict.setup && <p className="q-setup">{ideas[k].predict.setup}</p>}
       <p className="ingest-ask">{ideas[k].predict.ask}</p>
       <Options q={ideas[k].predict} picked={guesses[k]} onPick={(n) => guess(k, n)} />
     </div>
@@ -205,6 +206,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
             <div className="reps-stage">
               <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
                 <p className="reps-kind">Recall · {ideas[i].name}</p>
+                {recallQ.setup && <p className="q-setup">{recallQ.setup}</p>}
                 <div className="reps-prompt"><Md>{recallQ.ask}</Md></div>
                 <Options q={recallQ} picked={answered ? chosen : undefined} onPick={recall} />
                 {answered && !correct && <div className="reps-why"><Md>{ideas[i].takeaway}</Md><button className="btn" onClick={next}>Next</button></div>}

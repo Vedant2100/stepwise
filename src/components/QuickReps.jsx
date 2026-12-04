@@ -127,6 +127,7 @@ export default function QuickReps({ track, onClose, onDone }) {
         {item && (
           <div key={i} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
             <p className="reps-kind">{KIND[item.kind]}</p>
+            {item.setup && <p className="q-setup">{item.setup}</p>}
             <div className="reps-prompt"><Md>{item.prompt}</Md></div>
             {item.kind === 'recall' ? (
               <form className="reps-recall" onSubmit={(e) => { e.preventDefault(); if (answered) advance(); else if (typed.trim()) answer(typed) }}>
