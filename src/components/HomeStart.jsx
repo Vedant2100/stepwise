@@ -1,18 +1,17 @@
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
-import { STARTER_LABELS, isCatchUp } from '../lib/starters.js'
+import { STARTER_LABELS } from '../lib/starters.js'
 import { EnvIcon, PlayIcon } from './Icons.jsx'
 
 const DEMO = 'Gradient descent, from scratch'
 const VERB = { sim: 'Play', work: 'Derive', drill: 'Recall', code: 'Code', trace: 'Trace', readcode: 'Debug', sort: 'Order', interview: 'Speak', explain: 'Explain', notebook: 'Analyse' }
 
-// The start screen: the demo climb drawn as a staircase, then quieter ways in.
-export default function HomeStart({ starters, busy, onStarter, onWatch, onPasteLink }) {
+// The start screen under the input: the demo climb drawn as a staircase, then the other ready-made climbs.
+export default function HomeStart({ starters, busy, onStarter, onWatch }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
-  const catchUp = starters.find(isCatchUp)
-  const rest = starters.filter((s) => s !== DEMO && s !== catchUp)
+  const rest = starters.filter((s) => s !== DEMO)
   return (
-    <section className="home" aria-label="Ways to start">
+    <section className="home" aria-label="Ready-made climbs">
       {demo && (
         <article className="climb-hero">
           <div className="climb-copy">
@@ -27,39 +26,26 @@ export default function HomeStart({ starters, busy, onStarter, onWatch, onPasteL
             {demo.concepts.map((c, i) => {
               const env = envFor(c.type)
               const Icon = EnvIcon[env]
-              return (
-                <li key={c.id} style={{ '--i': i }} title={c.name}>
-                  <Icon />
-                  <span>{VERB[env] || c.name}</span>
-                </li>
-              )
+              return <li key={c.id} style={{ '--i': i }} title={c.name}><Icon /><span>{VERB[env] || c.name}</span></li>
             })}
           </ol>
         </article>
       )}
-      <ul className="ways">
-        <li>
-          <button className="way" onClick={onPasteLink}>
-            <span className="way-icon"><EnvIcon.absorb /></span>
-            <span className="way-text"><b>Read a blog post</b><small>Main ideas first, then only the lines that carry them</small></span>
-            <span className="way-cta">Paste a link</span>
-          </button>
-        </li>
-        {catchUp && (
-          <li>
-            <button className="way" onClick={() => onStarter(catchUp)} disabled={busy}>
-              <span className="way-icon"><EnvIcon.steps /></span>
-              <span className="way-text"><b>Catch me up</b><small>The key and newest posts on {STARTER_LABELS[catchUp].replace(/^Catch me up: /, '')}</small></span>
-              <span className="way-cta">Start</span>
-            </button>
-          </li>
-        )}
-      </ul>
       {rest.length > 0 && (
-        <p className="home-more">
-          <span>More climbs</span>
-          {rest.map((s) => <button key={s} className="home-link" onClick={() => onStarter(s)} disabled={busy} title={s}>{STARTER_LABELS[s]}</button>)}
-        </p>
+        <div className="ready">
+          <h2>Ready-made climbs</h2>
+          <ul>
+            {rest.map((s) => (
+              <li key={s}>
+                <button onClick={() => onStarter(s)} disabled={busy} title={s}>
+                  <b>{STARTER_LABELS[s]}</b>
+                  <small>{s === STARTER_LABELS[s] ? '' : s}</small>
+                  <span className="ready-go">Start</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   )

@@ -56,4 +56,3 @@ export async function readLink(url) {
 }
 
 // Finds what's worth reading in a field: foundations first, then the most important recent work.
-export const discoverSources = (topic) => post({ discover: topic })
