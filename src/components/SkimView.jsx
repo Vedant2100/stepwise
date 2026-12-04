@@ -230,9 +230,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
         <div className={`skim-flow${turning ? ` turning ${turning}` : ''}`} ref={pageFlow} style={paged ? { transform: `translateX(${-page * pageW + drag}px)`, transition: drag ? 'none' : undefined } : undefined}>
         <header className="skim-head">
           <h1>{title}</h1>
-          <p>
-            {url && <><a href={url} target="_blank" rel="noreferrer">Original post</a><span aria-hidden="true"> · </span></>}
-            {!full && <><b title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post<span aria-hidden="true"> · </span></>}
+          <p className="skim-meta">
+            {url && <a href={url} target="_blank" rel="noreferrer">Original post</a>}
+            {!full && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
             <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>
           </p>
           <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />

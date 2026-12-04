@@ -318,7 +318,7 @@ export default function App() {
         badges: [
           ...(mastered ? [{ kind: 'mastered', text: `Mastered ${before.name}` }] : []),
           ...unlocked.map((c) => ({ kind: 'unlocked', text: `Unlocked ${c.name}` })),
-          ...(dayDone ? [{ kind: 'mastered', text: `Today’s climb done · ${dayAfter.streak}-day streak` }] : []),
+          ...(dayDone ? [{ kind: 'mastered', text: `Today’s climb done. ${dayAfter.streak}-day streak` }] : []),
         ],
       },
     )
@@ -602,6 +602,70 @@ export default function App() {
     setAdding(true)
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
+
+  // URLs: every screen has its own, so it can be linked, refreshed and reached with Back.
+  // /goal/:id, /goal/:id/step/:conceptId, /goal/:id/reps, /read/:id, /new, /progress, /history, /settings.
+  const openEx = openWs ? feed.find((x) => x.id === openWs) : null
+  const readId = ingesting ? ingestId() : null
+  const path = settingsOpen ? '/settings'
+    : historyOpen ? '/history'
+      : ingesting ? (readId ? `/read/${readId}` : '/read')
+        : repsFor ? `/goal/${repsFor}/reps`
+          : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
+            : progressOpen ? '/progress'
+              : adding ? '/new'
+                : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
+  const routing = useRef(location.pathname) // the URL being opened; the address isn't rewritten until the screen gets there
+  useEffect(() => {
+    if (routing.current) {
+      if (routing.current !== path) return
+      routing.current = null
+    }
+    const here = location.pathname
+    if (here === path) return
+    const quiet = (here === '/read' && path.startsWith('/read/')) || (here === '/' && path.startsWith('/goal/') && !feed.length)
+    history[quiet ? 'replaceState' : 'pushState'](null, '', path + location.hash)
+  }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function go(p) {
+    routing.current = p
+    const [top, id, sub, rest] = p.split('/').filter(Boolean).map(decodeURIComponent)
+    const tracks = dataRef.current.tracks
+    setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
+    setHistoryOpen(top === 'history')
+    setProgressOpen(top === 'progress')
+    setAdding(top === 'new')
+    if (top !== 'read' && ingesting) setIngesting(null)
+    if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
+    if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
+    const track = tracks.find((t) => t.id === id)
+    try {
+      if (top === 'read' && track) {
+        if (isReading(track)) openReading(track)
+        else setActiveId(track.id)
+      }
+      if (top === 'goal' && track && isGoal(track)) {
+        setActiveId(track.id)
+        if (sub === 'reps') setRepsFor(track.id)
+        if (sub === 'step') {
+          const concept = track.concepts.find((c) => c.id === rest)
+          const live = feed.find((x) => x.kind === 'exercise' && !x.done && x.trackId === track.id && x.conceptId === rest)
+          if (live) setOpenWs(live.id)
+          else if (concept) await practice(track, concept)
+        }
+      }
+    } finally {
+      setTimeout(() => { if (routing.current === p) routing.current = null }, 300) // a link that leads nowhere lets go
+    }
+  }
+  const goRef = useRef(go)
+  goRef.current = go
+  const booted = useRef(false)
+  useEffect(() => {
+    if (!booted.current) { booted.current = true; if (location.pathname !== '/') goRef.current(location.pathname); else routing.current = null }
+    const back = () => goRef.current(location.pathname)
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
 
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)

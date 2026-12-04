@@ -91,7 +91,7 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
         {ideas.map((x, k) => (
           <li key={k} className={k === active ? 'on' : ''} onClick={() => onPick(k)}>
             <span className="im-num">{String(k + 1).padStart(2, '0')}</span>
-            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} · {String(l.a + 1).padStart(2, '0')}</small>)}</span>
+            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} {String(l.a + 1).padStart(2, '0')}</small>)}</span>
           </li>
         ))}
       </ol>

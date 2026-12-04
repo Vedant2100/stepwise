@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     expect(d.locator('.skim-text .key.soft')).to_have_count(1)
     intro = d.locator('p.hazy', has_text='A short intro paragraph')  # no key line in it: stays, soft and blurred
     expect(intro).to_have_count(1)
-    expect(d.locator('.skim-head')).to_contain_text('% of the post')
+    expect(d.locator('.skim-meta')).to_contain_text('% of the post')
     expect(d.locator('.im-node')).to_have_count(3)
     intro.dblclick()
     expect(d.locator('p.hazy')).to_have_count(0)

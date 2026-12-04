@@ -12,7 +12,7 @@ export default function SharedClimb({ id }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchClimb(id).then((s) => { setSnap(s); document.title = `${s.title} · Stepwise` }, (e) => setError(e.message))
+    fetchClimb(id).then((s) => { setSnap(s); document.title = `${s.title} | Stepwise` }, (e) => setError(e.message))
   }, [id])
 
   function start() {

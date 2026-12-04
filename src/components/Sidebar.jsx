@@ -40,7 +40,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
               return (
                 <button key={t.id} className="goal" aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
                   <span>{t.title}</span>
-                  <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin ? `${new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ` : ''}{done}/{t.concepts.length}</small>
+                  <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
                   <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>
                 </button>
               )
@@ -58,7 +58,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             <div key={r.id} className="side-read">
               <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
                 <span>{r.title}</span>
-                <small>{r.reading.ideas.length} ideas · {STATUS[r.reading.status] ?? 'Read'}</small>
+                <small className="side-read-meta"><span>{r.reading.ideas.length} ideas</span><span>{STATUS[r.reading.status] ?? 'Read'}</span></small>
               </button>
               <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">×</button>
             </div>

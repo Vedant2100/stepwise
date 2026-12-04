@@ -136,7 +136,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
 
   const gateCard = (k) => (
     <div key={`q${k}`} className={`ingest-gate${guesses[k] !== undefined ? (results[k]?.predicted ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind">Guess first · {ideas[k].name}</p>
+      <p className="reps-kind"><span>Guess first</span><span>{ideas[k].name}</span></p>
       {ideas[k].predict.setup && <p className="q-setup">{ideas[k].predict.setup}</p>}
       <p className="ingest-ask">{ideas[k].predict.ask}</p>
       <Options q={ideas[k].predict} picked={guesses[k]} onPick={(n) => guess(k, n)} />
@@ -191,7 +191,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>
               <h1>{title}</h1>
-              <p className="ingest-src">{page.url && <><a href={page.url} target="_blank" rel="noreferrer">Original post</a> · </>}{all} key ideas, each with a quick guess first</p>
+              <p className="ingest-src">{page.url && <a href={page.url} target="_blank" rel="noreferrer">Original post</a>}<span>{all} key ideas, each with a quick guess first</span></p>
               {paras.slice(0, shownUpTo).map((text, idx) => (
                 <Fragment key={idx}>
                   {ideas.map((x, k) => (x.para === idx && k < gate ? gateCard(k) : null))}
@@ -210,7 +210,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {ideas && phase === 'recall' && (
             <div className="reps-stage" {...cardSwipe.handlers}>
               <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
-                <p className="reps-kind">Recall · {ideas[i].name}</p>
+                <p className="reps-kind"><span>Recall</span><span>{ideas[i].name}</span></p>
                 {recallQ.setup && <p className="q-setup">{recallQ.setup}</p>}
                 <div className="reps-prompt"><Md>{recallQ.ask}</Md></div>
                 <Options q={recallQ} picked={answered ? chosen : undefined} onPick={recall} />
