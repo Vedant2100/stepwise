@@ -38,7 +38,7 @@ function figure(tag, base) {
   const src = attr('data-src') || attr('src')
   const w = +attr('width') || 0
   if (!src || src.startsWith('data:') || /\.svg(\?|$)|pixel|tracking|avatar|logo|icon|emoji|gravatar/i.test(src) || (w && w < 120)) return ' '
-  try { return `\n\n![${decode(attr('alt')).replace(/[\[\]]/g, '')}](${new URL(src, base).href})\n\n` } catch { return ' ' }
+  try { return `\n\n![${decode(attr('alt')).replace(/[[\]]/g, '')}](${new URL(src, base).href})\n\n` } catch { return ' ' }
 }
 
 export function htmlToText(html, base = 'https://example.com/') {
