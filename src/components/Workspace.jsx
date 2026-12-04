@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { ENVIRONMENTS, alternativesFor, envFor } from '../lib/planner.js'
+import { ENVIRONMENTS, alternativesFor, envFor, topEnvs } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import AskPanel from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
@@ -40,8 +40,10 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envFor(concept.type)
-  // The rail: this concept's best fits first, then every other workspace.
-  const suggested = [...new Set([it.env, recommended, ...alternativesFor(it.env, [track])])].slice(0, 4)
+  // The rail: the three workspaces that suit this concept best (the model's picks), then every other one.
+  const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
+  const [tip, setTip] = useState(null)
+  const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
   const rest = Object.keys(ENVIRONMENTS).filter((k) => !suggested.includes(k))
   const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null) // {env} or {concept} while the replacement is being built
@@ -86,8 +88,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     const Icon = EnvIcon[k]
     const label = ENVIRONMENTS[k].label
     return (
-      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)} data-tip={k === recommended ? `${label} (recommended)` : label}>
-        <Icon />{k === recommended && k !== it.env && <i className="rec" aria-hidden="true" />}
+      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)}
+        onMouseEnter={(e) => showTip(e, label)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, label)} onBlur={() => setTip(null)}>
+        <Icon />
       </button>
     )
   }
@@ -120,10 +123,13 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
       </header>
       <div className={`ws-main${asking ? ' with-ask' : ''}`}>
         <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
-          {suggested.map(railButton)}
-          <hr />
+          <div className="rail-best" role="group" aria-label="Recommended for this step">
+            <span className="rail-best-label">Best</span>
+            {suggested.map(railButton)}
+          </div>
           {rest.map(railButton)}
         </nav>
+        {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}{suggested.includes(tip.text && Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].label === tip.text)) && <small>Recommended</small>}</span>}
         <div className="ws-body" ref={body}>
           {loading ? (
             <div className="ws-loading" role="status">

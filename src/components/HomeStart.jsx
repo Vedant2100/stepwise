@@ -1,6 +1,6 @@
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
-import { STARTER_LABELS } from '../lib/starters.js'
+import { STARTER_LABELS, isLinkStarter } from '../lib/starters.js'
 import { EnvIcon, PlayIcon } from './Icons.jsx'
 
 const DEMO = 'Gradient descent, from scratch'
@@ -39,7 +39,7 @@ export default function HomeStart({ starters, busy, onStarter, onWatch }) {
               <li key={s}>
                 <button onClick={() => onStarter(s)} disabled={busy} title={s}>
                   <b>{STARTER_LABELS[s]}</b>
-                  <small>{s === STARTER_LABELS[s] ? '' : s}</small>
+                  <small>{isLinkStarter(s) ? 'Lilian Weng’s blog, read in key lines' : s === STARTER_LABELS[s] ? '' : s}</small>
                   <span className="ready-go">Start</span>
                 </button>
               </li>

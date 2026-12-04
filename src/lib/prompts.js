@@ -39,8 +39,9 @@ Label each with ONE task type:
 - "absorb": taking in and remembering a lot of new information from the learner's material (posts, papers, notes); prefer it when the learner wants to learn from material they gave
 - "interview": answering interview questions out loud (telling their own background and stories, explaining why they want a role, explaining a technical topic clearly under time pressure)
 - "algorithm": tracing how a specific algorithm or data structure changes state step by step (sorting, searching, graph traversal, dynamic programming), and its complexity
+Also give each concept "envs": the 3 workspaces where it is best practiced, best first, from: explain (explain it back in words), work (work it out by hand), steps (solve step by step with hints), code (write code), drill (flashcards), sim (sliders on a small model), readcode (predict output and fix bugs), sort (order or categorize), notebook (explore data), trace (step through an algorithm), interview (answer out loud), absorb (read and retain material).
 ${source ? 'For each concept, copy a short exact quote (5–25 words) from the SOURCE that supports it.' : ''}
-Return: {"title":"short title","concepts":[{"id":"kebab-id","name":"","type":"concept|procedure|skill|recall|intuition|reading|ordering|data|algorithm|interview|absorb","summary":"one sentence","prereqs":["ids of earlier concepts"]${source ? ',"quote":"exact words from the source"' : ''}}]}`
+Return: {"title":"short title","concepts":[{"id":"kebab-id","name":"","type":"concept|procedure|skill|recall|intuition|reading|ordering|data|algorithm|interview|absorb","summary":"one sentence","envs":["best","second","third"],"prereqs":["ids of earlier concepts"]${source ? ',"quote":"exact words from the source"' : ''}}]}`
 
 export const adjustPrompt = (track, change) => `${planPrompt(track.objective, track.source, track.context)}
 

@@ -27,6 +27,13 @@ export function alternativesFor(env, tracks) {
   return [...ALTERNATIVES[env]].sort((a, b) => used.has(a) - used.has(b))
 }
 
+// The three workspaces a concept is best practiced in: its type's own workspace first, then the
+// model's picks for this concept, then the usual alternatives.
+export const topEnvs = (type, picked = []) => {
+  const own = Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === type)
+  return [...new Set([own, ...picked, ...(ALTERNATIVES[own] ?? [])].filter(Boolean))].slice(0, 3)
+}
+
 export const envFor = (type) => Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === type)
 
 const priority = (c) => {

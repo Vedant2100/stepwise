@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import TypeMenu from './TypeMenu.jsx'
 import useCardSwipe from '../lib/useCardSwipe.js'
-import { MIN_IDEAS, findExcerpt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
+import { MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
 import AskPanel from './AskPanel.jsx'
 import SkimView from './SkimView.jsx'
@@ -25,7 +25,7 @@ function Options({ q, picked, onPick }) {
 // The post itself, read in order. Right before each key passage you guess what it will say; once you
 // answer, the passage is highlighted and the text continues. At the end you recall every idea.
 // (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
-export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onProgress, onClose, onDone }) {
+export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onGlosses, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
   const [title, setTitle] = useState(page.title)
@@ -53,6 +53,20 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       setParas(placed.paras)
       setIdeas(placed.ideas)
       setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [], glosses: page.saved.glosses ?? {} })
+      // Saved before speech bubbles existed: write them once (cached), then keep them with the post.
+      if (!page.saved.glosses) {
+        const hl = page.saved.highlights ?? []
+        ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { variant: 0 })
+          .then((raw) => {
+            const g = Array.isArray(raw?.glosses) ? raw.glosses.map(cleanGloss) : []
+            const ideasG = placed.ideas.map((x, k) => ({ ...x, gloss: g[k] ?? '' }))
+            const glosses = Object.fromEntries(hl.map((h, k) => [h, g[page.saved.ideas.length + k] ?? '']).filter(([, v]) => v))
+            setIdeas(ideasG)
+            setExtra((e) => ({ ...e, glosses }))
+            onGlosses?.(page.saved.ideas.map((x, k) => ({ ...x, gloss: g[k] ?? '' })), glosses)
+          })
+          .catch(() => {}) // bubbles are a nicety; the post reads fine without them
+      }
       return
     }
     ask(system(), ingestPrompt(page.title, page.text), { variant: 0 })

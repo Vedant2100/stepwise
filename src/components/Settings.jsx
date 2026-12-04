@@ -84,7 +84,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           {account.username ? (
             <>
               <p>Signed in as <b>{account.username}</b>. <span className="why">{SYNC_LABEL[account.status] ?? ''}</span></p>
-              <button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
+              <div className="row"><button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button></div>
             </>
           ) : (
             <>
@@ -97,8 +97,12 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         </section>
 
         <section>
+          <h2>Model</h2>
+          <div className="setting"><span>Answers and exercises</span><Choice label="Model" value={model} onChange={(m) => { setModel(m); localStorage.setItem(MODEL_KEY, m) }} options={[['sonnet', 'Sonnet'], ['haiku', 'Haiku']]} /></div>
+        </section>
+
+        <section>
           <h2>Appearance</h2>
-          <div className="setting"><span>Model</span><Choice label="Model" value={model} onChange={(m) => { setModel(m); localStorage.setItem(MODEL_KEY, m) }} options={[['sonnet', 'Sonnet'], ['haiku', 'Haiku']]} /></div>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]} /></div>
         </section>
 

@@ -188,6 +188,17 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     const caption = raw.startsWith('_')
     const bullet = raw.startsWith('• ')
     const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : caption ? raw.slice(1) : raw
+    // Before the post really starts: its title again (often with its own link), the author's name,
+    // their handle, a bare link. The header already has the title and the original link, so in key
+    // lines mode these go; the full post keeps them.
+    const bare = (t) => t.replace(/https?:\/\/\S+/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+    const early = idx < Math.min(first, 8)
+    if (!full && early && !img) {
+      const t = text.trim()
+      const repeat = bare(t) && bare(title) && (bare(t).startsWith(bare(title)) || bare(title).startsWith(bare(t)))
+      const byline = /^@\w+$/.test(t) || /^https?:\/\/\S+$/.test(t) || (!heading && t.split(/\s+/).length <= 4 && !/[.!?:;,]/.test(t))
+      if (repeat || byline) return
+    }
     if (!img) total += words(text)
     const spans = heading || img || caption ? [] : marksIn(text, ideas, highlights)
     const here = ideas.map((x, k) => [x, k]).filter(([x]) => x.para === idx)

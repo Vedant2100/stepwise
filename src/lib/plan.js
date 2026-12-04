@@ -1,5 +1,5 @@
 import { BKT } from './learner.js'
-import { TASK_TYPES } from './planner.js'
+import { ENVIRONMENTS, TASK_TYPES, topEnvs } from './planner.js'
 
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -18,6 +18,7 @@ export function validatePlan(raw, source) {
       name: c.name.trim(),
       type: c.type,
       summary: typeof c.summary === 'string' ? c.summary : '',
+      envs: topEnvs(c.type, (Array.isArray(c.envs) ? c.envs : []).filter((e) => e in ENVIRONMENTS)),
       quote,
       grounded: source ? Boolean(quote) && norm(source).includes(norm(quote)) : null,
       prereqs: (Array.isArray(c.prereqs) ? c.prereqs : []).map((p) => slug(String(p))).filter((p) => earlier.has(p)),

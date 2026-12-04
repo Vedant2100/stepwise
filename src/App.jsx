@@ -12,7 +12,7 @@ import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
-import { STARTERS } from './lib/starters.js'
+import { STARTERS, isLinkStarter } from './lib/starters.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import { HistoryIcon, MapIcon, Mark, PanelIcon, PlayIcon, ShareIcon } from './components/Icons.jsx'
@@ -489,6 +489,7 @@ export default function App() {
         await start(track, nextStep(track.concepts, Date.now()))
       })
     }
+    if (isLinkStarter(s)) return send(s)
     push(item('me', { text: s }))
     learn(s)
   }
@@ -516,6 +517,10 @@ export default function App() {
     run.ids[ingesting.at] = item.id
     run.read += 1
     changeTracks((ts) => [item, ...ts])
+  }
+  function saveGlosses(ideas, glosses) {
+    const id = ingestId()
+    changeTracks((ts) => ts.map((t) => (t.id === id && t.reading ? { ...t, reading: { ...t.reading, ideas, glosses } } : t)))
   }
   function rememberPost() {
     const id = ingestId()
@@ -697,7 +702,7 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
-      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
+      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar

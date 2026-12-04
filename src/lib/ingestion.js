@@ -33,8 +33,18 @@ function shuffle(q, rand) {
   return { setup: typeof q.setup === 'string' ? q.setup.trim() : '', ask: q.ask.trim(), options: order.map((i) => q.options[i].trim()), answer: order.indexOf(q.answer) }
 }
 
+// For posts saved before speech bubbles existed: write the bubbles for their key lines only.
+export const glossPrompt = (title, text, ideas, highlights) => `POST: ${title}
+"""
+${text.slice(0, 40000)}
+"""
+Key lines a learner will read on their own, without the rest of the post:
+${[...ideas.map((x) => x.excerpt), ...highlights].map((t, i) => `${i}. ${t}`).join('\n')}
+For each line: if it leans on context the reader would not have from it alone (a "this", "it", an unnamed system, a term defined earlier), write one plain sentence of at most 18 words that says what it means on its own, naming the thing it refers to. Natural, not a summary of the post. Otherwise "".
+Return JSON only: {"glosses":["", ...]} with one entry per line, in order.`
+
 // A gloss is a short plain sentence that lets a key line stand on its own; anything else is dropped.
-const cleanGloss = (g) => (typeof g === 'string' && g.trim() && g.trim().split(/\s+/).length <= 30 ? g.trim() : '')
+export const cleanGloss = (g) => (typeof g === 'string' && g.trim() && g.trim().split(/\s+/).length <= 30 ? g.trim() : '')
 
 // Keeps only ideas whose excerpt really appears in the post, so everything shown is the author's words.
 export function normalizeIngest(raw, text, rand = Math.random) {
