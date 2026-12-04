@@ -4,7 +4,7 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import DemoVideo from './components/DemoVideo.jsx'
 import IngestFlow from './components/IngestFlow.jsx'
-import { ingestedTrack } from './lib/ingestion.js'
+import { addPost, ingestedTrack, withIngestResults } from './lib/ingestion.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
@@ -25,7 +25,10 @@ import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { URL_RE, discoverSources, readLink } from './lib/ingest.js'
-import { MAX_LINKS, findUrls, isReadingList, readList } from './lib/readinglist.js'
+import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
+
+// Links with a goal in words become a planned climb; links on their own are taken in, post by post.
+const wantsGoal = (text, urls) => !isReadingList(text) && urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim().split(' ').length >= 3
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
@@ -48,7 +51,7 @@ export default function App() {
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
-  const [ingesting, setIngesting] = useState(null) // a post being taken in, idea by idea
+  const [ingesting, setIngesting] = useState(null) // { pages, at, trackId }: posts being taken in, one after another
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -373,6 +376,19 @@ export default function App() {
       return learn(text, list)
     }
     const urls = source ? [] : findUrls(text)
+    if (urls.length >= 2 && !wantsGoal(text, urls)) {
+      setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} links`)
+      const { articles } = pickArticles(urls)
+      const tried = articles.slice(0, MAX_LINKS)
+      const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, SOURCE_MAX) }))))
+      setBusy('')
+      if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
+      const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
+      const failed = tried.filter((_, k) => got[k].status === 'rejected')
+      if (!pages.length) return say('None of those links could be opened. They may need a login or block automated access.', { err: true })
+      if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
+      return startIngest(pages)
+    }
     if (urls.length >= 2) {
       const list = await readingList(urls, again)
       if (!list) return
@@ -396,7 +412,7 @@ export default function App() {
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
       // No goal given: the point is to take the post in, so walk through it idea by idea.
-      return setIngesting({ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) })
+      return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
     }
     if (!source && text.length > PASTE_AS_SOURCE) {
       let read
@@ -408,7 +424,10 @@ export default function App() {
         return e.status === 401 ? needCode(again) : say(e.message, { err: !e.stopped })
       }
       setBusy('')
-      if (read.kind !== 'request' || !read.objective) return setIngesting({ title: 'Pasted post', url: '', text: text.slice(0, SOURCE_MAX) })
+      if (read.kind !== 'request' || !read.objective) {
+        setSource({ name: 'Pasted text', text: text.slice(0, SOURCE_MAX) })
+        return say('Got it, I’ll treat that as source material and teach only what it supports. What do you want to be able to do with it?')
+      }
       const missing = (Array.isArray(read.missing) ? read.missing : []).filter((m) => typeof m === 'string' && m.trim()).slice(0, 5)
       if (missing.length) {
         pending.current = { objective: read.objective, context: text }
@@ -476,12 +495,47 @@ export default function App() {
 
   // A finished set of quick reps nudges mastery (a tap is weaker evidence than a worked answer),
   // brings a missed mastered concept back for review, and counts toward today.
-  function finishIngest(done) {
-    const track = ingestedTrack(done)
-    changeTracks((ts) => [track, ...ts])
-    setActiveId(track.id)
-    const recalled = done.results.filter((r) => r?.recalled).length
-    say(`Took in **${done.title}**: recalled ${recalled} of ${done.ideas.length} ideas. They’re now a climb, with reviews scheduled.`)
+  // Ingesting saves as it goes: the climb exists as soon as the first post's ideas are found, so
+  // stopping early keeps what you took in. Several posts go into one climb, one after another.
+  const ingestRun = useRef(null)
+  function startIngest(pages) {
+    ingestRun.current = { trackId: null, recalled: 0, ideas: 0, posts: 0 }
+    setIngesting({ pages, at: 0 })
+  }
+  function ingestReady(post) {
+    const run = ingestRun.current
+    const { pages, at } = ingesting
+    const prefix = pages.length > 1 ? `p${at + 1}-` : ''
+    if (!run.trackId) {
+      const track = ingestedTrack({ ...post, results: [] }, Date.now(), prefix)
+      if (pages.length > 1) { track.title = `Reading: ${pages.length} posts`; track.objective = `Take in ${pages.length} posts` }
+      track.log = []
+      run.trackId = track.id
+      changeTracks((ts) => [track, ...ts])
+      setActiveId(track.id)
+    } else {
+      changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? addPost(t, post, prefix) : t)))
+    }
+    run.posts += 1
+    run.ideas += post.ideas.length
+  }
+  function ingestProgress(ideas, results) {
+    const run = ingestRun.current
+    if (!run?.trackId) return
+    const prefix = ingesting.pages.length > 1 ? `p${ingesting.at + 1}-` : ''
+    changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? withIngestResults(t, ideas, results, prefix) : t)))
+  }
+  function ingestDone(done) {
+    const run = ingestRun.current
+    run.recalled += done.results.filter((r) => r?.recalled).length
+    changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? { ...t, log: [...t.log, { conceptId: t.concepts[0].id, env: 'ingest', defaultEnv: 'ingest', mode: 'ingest', score: Math.round((done.results.filter((r) => r?.recalled).length / done.ideas.length) * 100), at: Date.now(), ms: 0 }] } : t)))
+  }
+  function closeIngest(reason) {
+    const run = ingestRun.current
+    const { pages, at } = ingesting
+    if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
+    setIngesting(null)
+    if (run?.trackId) say(`Saved to your climbs: ${run.posts} post${run.posts > 1 ? 's' : ''}, ${run.ideas} ideas${run.recalled ? `, ${run.recalled} recalled` : ''}. Reviews are scheduled.`)
   }
 
   function finishReps(trackId, results) {
@@ -560,7 +614,7 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
-      {ingesting && <IngestFlow page={ingesting} onClose={() => setIngesting(null)} onDone={finishIngest} />}
+      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar

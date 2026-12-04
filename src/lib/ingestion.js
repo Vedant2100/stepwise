@@ -41,13 +41,32 @@ export function normalizeIngest(raw, text, rand = Math.random) {
 
 const slug = (s, i) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea'}-${i + 1}`
 
+// What a guess or a recall says about mastery: nothing yet, a right guess, a right recall.
+const pLFor = (r = {}) => [r.predicted, r.recalled].filter((x) => x !== undefined).reduce((p, ok) => updateQuick(p, ok), BKT.init)
+
+// One step per idea of a post, chained in the post's order. `prefix` keeps ids apart across posts.
+export function ingestConcepts(ideas, results = [], prefix = '') {
+  const id = (x, i) => prefix + slug(x.name, i)
+  return ideas.map((x, i) => ({ id: id(x, i), name: x.name, type: 'absorb', summary: x.takeaway, prereqs: i ? [id(ideas[i - 1], i - 1)] : [], quote: x.excerpt, grounded: true, pL: pLFor(results[i]), attempts: 0, misses: 0, review: null }))
+}
+
+// Updates a post's steps as you go, so stopping early keeps what you took in.
+export function withIngestResults(track, ideas, results, prefix = '') {
+  const ids = new Map(ingestConcepts(ideas, results, prefix).map((c) => [c.id, c.pL]))
+  return { ...track, concepts: track.concepts.map((c) => (ids.has(c.id) ? { ...c, pL: Math.max(c.pL, ids.get(c.id)) } : c)) }
+}
+
+// Adds another post's ideas to a reading climb; its first idea follows the previous post's last.
+export function addPost(track, { title, url, text, ideas }, prefix) {
+  const added = ingestConcepts(ideas, [], prefix)
+  const last = track.concepts.at(-1)
+  if (last) added[0] = { ...added[0], prereqs: [last.id] }
+  return { ...track, concepts: [...track.concepts, ...added], source: `${track.source}\n\n## ${title}\n${url ?? ''}\n\n${text}`.slice(0, 120000) }
+}
+
 // The post becomes a climb: one step per idea, grounded in the post, already partly learned from the pass.
-export function ingestedTrack({ title, url, text, ideas, results }, now = Date.now()) {
-  const concepts = ideas.map((x, i) => {
-    const r = results[i] ?? {}
-    const pL = [r.predicted, r.recalled].reduce((p, ok) => updateQuick(p, Boolean(ok)), BKT.init)
-    return { id: slug(x.name, i), name: x.name, type: 'absorb', summary: x.takeaway, prereqs: i ? [slug(ideas[i - 1].name, i - 1)] : [], quote: x.excerpt, grounded: true, pL, attempts: 0, misses: 0, review: null }
-  })
+export function ingestedTrack({ title, url, text, ideas, results }, now = Date.now(), prefix = '') {
+  const concepts = ingestConcepts(ideas, results, prefix)
   const recalled = results.filter((r) => r.recalled).length
   return {
     id: crypto.randomUUID(),

@@ -22,7 +22,7 @@ function Options({ q, picked, onPick }) {
 // The post itself, read in order. Right before each key passage you guess what it will say; once you
 // answer, the passage is highlighted and the text continues. At the end you recall every idea.
 // (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
-export default function IngestFlow({ page, onClose, onDone }) {
+export default function IngestFlow({ page, label, more, onReady, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
   const [title, setTitle] = useState(page.title)
@@ -50,9 +50,10 @@ export default function IngestFlow({ page, onClose, onDone }) {
         if (out.title) setTitle(out.title)
         setParas(placed.paras)
         setIdeas(placed.ideas)
+        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas })
       })
       .catch((e) => setError(e.message))
-  }, [page])
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = ideas?.length ?? 0
   const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length // paragraphs before this are shown
@@ -87,6 +88,10 @@ export default function IngestFlow({ page, onClose, onDone }) {
   }
 
   useEffect(() => {
+    if (ideas && results.length) onProgress?.(ideas, results)
+  }, [results]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (phase !== 'done' || reported.current) return
     reported.current = true
     onDone({ title, url: page.url, text: page.text, ideas, results })
@@ -94,7 +99,7 @@ export default function IngestFlow({ page, onClose, onDone }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') return asking ? null : onClose()
+      if (e.key === 'Escape') return asking ? null : onClose('stop')
       if (e.target.closest?.('.ask-panel, input, textarea')) return
       const n = /^[1-4]$/.test(e.key) ? +e.key - 1 : -1
       if (phase === 'read' && ideas && gate < all && n >= 0 && n < ideas[gate].predict.options.length) guess(gate, n)
@@ -136,10 +141,11 @@ export default function IngestFlow({ page, onClose, onDone }) {
   return (
     <div className="reps ingest" role="dialog" aria-label={`Take in: ${title}`}>
       <header className="reps-head">
-        <button className="btn ghost sm" onClick={onClose}>{phase === 'done' ? 'Close' : 'Stop'}</button>
+        <button className="btn ghost sm" onClick={() => onClose('stop')}>{phase === 'done' ? 'Close' : 'Stop'}</button>
         <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>
           {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={ideas ? stepState(k) : ''} />)}
         </ol>
+        {label && <span className="ingest-phase">{label}</span>}
         {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
       </header>
 
@@ -148,7 +154,7 @@ export default function IngestFlow({ page, onClose, onDone }) {
           {error && (
             <div className="reps-stage"><div className="reps-card">
               <p className="bad">{error}</p>
-              <div className="row"><button className="btn" onClick={onClose}>Close</button></div>
+              <div className="row"><button className="btn" onClick={() => onClose(more ? 'next' : 'stop')}>{more ? 'Skip to the next post' : 'Close'}</button></div>
             </div></div>
           )}
           {!error && !ideas && (
@@ -195,7 +201,7 @@ export default function IngestFlow({ page, onClose, onDone }) {
                 <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
                 <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b>{x.name}.</b> {x.takeaway}</li>)}</ol>
                 <p className="why">Each idea is now a step in a climb, with reviews scheduled.</p>
-                <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
+                <div className="row"><button className="btn" onClick={() => onClose('next')} autoFocus>{more ? 'Next post' : 'Done'}</button></div>
               </div>
             </div>
           )}

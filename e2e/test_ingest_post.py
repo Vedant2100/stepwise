@@ -69,5 +69,25 @@ with sync_playwright() as pw:
     assert [c['type'] for c in t['concepts']] == ['absorb'] * 3 and 'square root' in t['source']
     assert t['concepts'][0]['pL'] > t['concepts'][1]['pL'], [c['pL'] for c in t['concepts']]
     print('4. the post becomes a climb grounded in it; what you recalled starts further up')
+
+    # several links on their own: taken in one after another, into one new climb; stopping keeps progress
+    p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
+    p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
+    d = p.locator('.ingest')
+    expect(d.locator('.ingest-phase')).to_have_text('Post 1 of 2')
+    for right in ['right 1', 'right 2', 'right 3']: d.locator('.ingest-gate').last.locator('.reps-option', has_text=right).click(); p.wait_for_timeout(600)
+    d.get_by_role('button', name='Recall them all').click()
+    for ans in ['yes 1', 'yes 2', 'yes 3']: d.locator('.reps-option', has_text=ans).click(); p.wait_for_timeout(800)
+    d.get_by_role('button', name='Next post').click()
+    expect(d.locator('.ingest-phase')).to_have_text('Post 2 of 2')
+    d.locator('.ingest-gate').last.locator('.reps-option', has_text='right 1').click(); p.wait_for_timeout(700)
+    d.get_by_role('button', name='Stop').click()
+    expect(p.get_by_text('Saved to your climbs: 2 posts, 6 ideas, 3 recalled')).to_be_visible()
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    t = next(t for t in data['tracks'] if t['title'] == 'Reading: 2 posts')
+    assert len(t['concepts']) == 6 and t['concepts'][3]['prereqs'] == [t['concepts'][2]['id']], [c['id'] for c in t['concepts']]
+    assert t['concepts'][3]['pL'] > t['concepts'][4]['pL']
+    assert len(data['tracks']) == 2
+    print('5. two links on their own: one new climb, post after post; stopping midway keeps what was taken in')
     b.close()
 check_errors(errors)
