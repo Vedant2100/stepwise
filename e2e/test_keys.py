@@ -17,7 +17,10 @@ with sync_playwright() as pw:
     p.keyboard.press('Backslash'); expect(p.locator('.topbar-glass')).to_be_visible()
     p.keyboard.press('g'); expect(p.locator('aside.side.open')).to_have_count(1)
     p.keyboard.press('ArrowDown'); p.keyboard.press('Escape'); expect(p.locator('aside.side.open')).to_have_count(0)
-    p.keyboard.press(','); expect(p).to_have_url(BASE + '/settings'); p.keyboard.press('Escape')
+    p.keyboard.press(','); expect(p).to_have_url(BASE + '/settings')
+    p.keyboard.press(','); expect(p).not_to_have_url(BASE + '/settings')
+    p.keyboard.press('p'); expect(p).to_have_url(BASE + '/progress')
+    p.keyboard.press('p'); expect(p).not_to_have_url(BASE + '/progress')
     p.keyboard.press('/'); expect(p.get_by_role('listbox', name='Commands')).to_be_visible()
     p.get_by_label('Message').fill('hg'); expect(p.locator('.topbar-glass')).to_be_visible()  # typing doesn't trigger keys
     p.get_by_label('Message').fill(''); p.locator('h1').first.click()
