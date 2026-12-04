@@ -4,9 +4,10 @@ from _env import BASE, LAUNCH, OUT, check_errors, route_reply
 
 # The ingestion engine: a post on its own is taken in idea by idea (guess, read the author's words,
 # recall at the end) and becomes a climb grounded in the post. Ideas whose quote isn't in the post are dropped.
-POST = ("Attention lets every token look at every other token. "
-        "Scores are scaled by the square root of the key size so softmax does not saturate. "
-        "Multiple heads let the model attend to different relationships at once. "
+POST = ("A short intro paragraph that sets the scene for the reader.\n\n"
+        "Attention lets every token look at every other token. That is the core move.\n\n"
+        "Scores are scaled by the square root of the key size so softmax does not saturate.\n\n"
+        "Multiple heads let the model attend to different relationships at once.\n\n"
         "Positional encodings tell the model where each token sits in the sequence.")
 def idea(name, excerpt, k):
     return {"name": name, "excerpt": excerpt, "takeaway": f"{name} in one line.",
@@ -39,16 +40,21 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-progress li')).to_have_count(3)
     print('1. the post is read for its ideas; the one whose quote is not in the post is dropped (3 of 4 kept)')
 
+    expect(d.locator('.ingest-reader > p', has_text='short intro')).to_be_visible()
+    expect(d.get_by_text('Scores are scaled')).to_have_count(0)
     for k, (right, quote) in enumerate([('right 1', 'every other token'), ('wrong 2a', 'square root'), ('right 3', 'Multiple heads')]):
-        expect(d.locator('.reps-kind')).to_contain_text('guess first')
-        d.locator('.reps-option', has_text=right).click()
-        expect(d.locator('.ingest-quote')).to_contain_text(quote)
-        if k == 1: p.screenshot(path=f'{OUT}/ingest-read.png')
-        d.get_by_role('button', name='Next idea' if k < 2 else 'Recall them all').click()
-    print('2. each idea: guess first, then the author words')
+        gate = d.locator('.ingest-gate').last
+        expect(gate).to_contain_text('Guess first')
+        assert d.locator('mark', has_text=quote).count() == 0  # the passage is not shown before the guess
+        gate.locator('.reps-option', has_text=right).click()
+        expect(d.locator('mark', has_text=quote)).to_be_visible()
+        if k == 1: p.wait_for_timeout(400); p.screenshot(path=f'{OUT}/ingest-read.png')
+    expect(d.get_by_text('Positional encodings tell')).to_be_visible()
+    d.get_by_role('button', name='Recall them all').click()
+    print('2. the post itself, in order; each key passage appears only after its guess, then highlighted')
 
     for k, ans in enumerate(['yes 1', 'no 2', 'yes 3']):
-        expect(d.locator('.reps-kind')).to_contain_text('recall')
+        expect(d.locator('.reps-kind')).to_contain_text('Recall')
         d.locator('.reps-option', has_text=ans).click()
         if ans.startswith('no'): d.get_by_role('button', name='Next').click()
     expect(d.locator('.reps-score')).to_have_text('2 of 3 recalled')

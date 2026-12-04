@@ -7,7 +7,7 @@ import Md from './Md.jsx'
 const SUGGESTED = ['Give me a hint', 'What am I missing?', 'Why is this right?']
 
 // A tutor beside the workspace who can see what you've done so far.
-export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked }) {
+export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked, suggested = SUGGESTED, placeholder = 'Ask about your work' }) {
   const [thread, setThread] = useState([]) // {q, a}
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,7 +53,7 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
       <div className="ask-thread">
         {thread.length === 0 && !busy && (
           <div className="ask-suggest">
-            {SUGGESTED.map((s) => <button key={s} className="pick" onClick={() => send(s)}>{s}</button>)}
+            {suggested.map((s) => <button key={s} className="pick" onClick={() => send(s)}>{s}</button>)}
           </div>
         )}
         {thread.map((t, i) => (
@@ -67,7 +67,7 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
         <div ref={end} />
       </div>
       <form className="ask-input" onSubmit={(e) => { e.preventDefault(); send(q) }}>
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about your work" aria-label="Your question" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label="Your question" />
         <button className="btn sm" disabled={!q.trim() || busy}>Ask</button>
       </form>
     </aside>

@@ -1,18 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
-import { MIN_IDEAS, ingestPrompt, normalizeIngest } from '../lib/ingestion.js'
+import { MIN_IDEAS, findExcerpt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
+import AskPanel from './AskPanel.jsx'
 
-// One post, taken in idea by idea: guess, read the author's words, then recall everything at the end.
+const ASK_POST = ['Explain this more simply', 'Why does this matter?', 'Give me an example']
+
+function Options({ q, picked, onPick }) {
+  return (
+    <div className="reps-options">
+      {q.options.map((o, n) => (
+        <button key={n} className={`reps-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}>
+          <span className="key">{n + 1}</span><Md>{o}</Md>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// The post itself, read in order. Right before each key passage you guess what it will say; once you
+// answer, the passage is highlighted and the text continues. At the end you recall every idea.
+// (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
 export default function IngestFlow({ page, onClose, onDone }) {
+  const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
   const [title, setTitle] = useState(page.title)
   const [error, setError] = useState('')
-  const [phase, setPhase] = useState('predict') // predict → read, per idea; then recall; then done
-  const [i, setI] = useState(0)
+  const [phase, setPhase] = useState('read') // read → recall → done
+  const [gate, setGate] = useState(0) // the idea whose guess is pending; ideas.length once all are answered
+  const [guesses, setGuesses] = useState([]) // option index per idea
+  const [i, setI] = useState(0) // recall position
   const [chosen, setChosen] = useState(null)
   const [results, setResults] = useState([]) // per idea: { predicted, recalled }
+  const [asking, setAsking] = useState(false)
+  const card = useRef(null)
+  const reader = useRef(null)
   const started = useRef(false)
   const reported = useRef(false)
 
@@ -22,39 +45,45 @@ export default function IngestFlow({ page, onClose, onDone }) {
     ask(system(), ingestPrompt(page.title, page.text), { variant: 0 })
       .then((raw) => {
         const out = normalizeIngest(raw, page.text)
-        if (out.ideas.length < MIN_IDEAS) throw new Error('Couldn’t pull enough clear ideas out of this post to walk you through it.')
+        const placed = placeIdeas(page.text, out.ideas)
+        if (placed.ideas.length < MIN_IDEAS) throw new Error('Couldn’t pull enough clear ideas out of this post to walk you through it.')
         if (out.title) setTitle(out.title)
-        setIdeas(out.ideas)
+        setParas(placed.paras)
+        setIdeas(placed.ideas)
       })
       .catch((e) => setError(e.message))
   }, [page])
 
-  const idea = ideas?.[i]
-  const q = idea && (phase === 'recall' ? idea.recall : idea.predict)
-  const answered = chosen !== null
-  const correct = answered && q && chosen === q.answer
+  const all = ideas?.length ?? 0
+  const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length // paragraphs before this are shown
 
-  function answer(k) {
-    if (answered) return
-    setChosen(k)
-    const ok = k === q.answer
-    setResults((rs) => {
-      const next = [...rs]
-      next[i] = { ...next[i], [phase === 'recall' ? 'recalled' : 'predicted']: ok }
-      return next
-    })
-    if (phase === 'predict') setTimeout(() => setPhase('read'), ok ? 500 : 900)
-    else if (ok) setTimeout(() => advance(), 700)
+  function guess(k, option) {
+    if (guesses[k] !== undefined) return
+    const ok = option === ideas[k].predict.answer
+    setGuesses((g) => { const n = [...g]; n[k] = option; return n })
+    setResults((rs) => { const n = [...rs]; n[k] = { ...n[k], predicted: ok }; return n })
+    setTimeout(() => {
+      setGate(k + 1)
+      setTimeout(() => reader.current?.querySelector(`[data-para="${ideas[k].para}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+    }, ok ? 450 : 900)
   }
 
-  function advance() {
+  const recallQ = ideas?.[i]?.recall
+  const answered = chosen !== null
+  const correct = answered && recallQ && chosen === recallQ.answer
+
+  function recall(k) {
+    if (answered) return
+    setChosen(k)
+    const ok = k === recallQ.answer
+    setResults((rs) => { const n = [...rs]; n[i] = { ...n[i], recalled: ok }; return n })
+    if (ok) setTimeout(next, 700)
+  }
+
+  function next() {
     setChosen(null)
-    if (phase === 'read') {
-      if (i + 1 < ideas.length) { setI(i + 1); setPhase('predict') } else { setI(0); setPhase('recall') }
-    } else if (phase === 'recall') {
-      if (i + 1 < ideas.length) setI(i + 1)
-      else setPhase('done')
-    }
+    if (i + 1 < all) setI(i + 1)
+    else setPhase('done')
   }
 
   useEffect(() => {
@@ -65,80 +94,125 @@ export default function IngestFlow({ page, onClose, onDone }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') return onClose()
-      if (q && !answered && (phase === 'predict' || phase === 'recall') && /^[1-4]$/.test(e.key) && +e.key <= q.options.length) answer(+e.key - 1)
-      else if ((phase === 'read' || (phase === 'recall' && answered)) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); advance() }
+      if (e.key === 'Escape') return asking ? null : onClose()
+      if (e.target.closest?.('.ask-panel, input, textarea')) return
+      const n = /^[1-4]$/.test(e.key) ? +e.key - 1 : -1
+      if (phase === 'read' && ideas && gate < all && n >= 0 && n < ideas[gate].predict.options.length) guess(gate, n)
+      else if (phase === 'recall' && !answered && n >= 0 && n < recallQ.options.length) recall(n)
+      else if (phase === 'recall' && answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const recalled = results.filter((r) => r?.recalled).length
   const stepState = (k) => {
-    if (phase === 'recall' || phase === 'done') return results[k]?.recalled ? 'ok' : k < i || phase === 'done' ? 'miss' : k === i ? 'cur' : 'read'
-    return k < i ? 'read' : k === i ? 'cur' : ''
+    if (phase === 'read') return k < gate ? 'read' : k === gate ? 'cur' : ''
+    return results[k]?.recalled ? 'ok' : k < i || phase === 'done' ? 'miss' : k === i ? 'cur' : 'read'
+  }
+  const focus = phase === 'read' ? ideas?.[Math.min(gate, all - 1)] : ideas?.[i]
+
+  const gateCard = (k) => (
+    <div key={`q${k}`} className={`ingest-gate${guesses[k] !== undefined ? (results[k]?.predicted ? ' right' : ' wrong') : ''}`}>
+      <p className="reps-kind">Guess first · {ideas[k].name}</p>
+      <p className="ingest-ask">{ideas[k].predict.ask}</p>
+      <Options q={ideas[k].predict} picked={guesses[k]} onPick={(n) => guess(k, n)} />
+    </div>
+  )
+
+  const paragraph = (text, idx) => {
+    const k = ideas.findIndex((x, n) => x.para === idx && n < gate)
+    if (k < 0) return <p key={`p${idx}`} data-para={idx}>{text}</p>
+    const span = findExcerpt(text, ideas[k].excerpt)
+    return (
+      <Fragment key={`p${idx}`}>
+        <p data-para={idx} className={span ? '' : 'ingest-mark-all'}>
+          {span ? <>{text.slice(0, span[0])}<mark>{text.slice(span[0], span[1])}</mark>{text.slice(span[1])}</> : text}
+        </p>
+        <p className="ingest-take"><b>{ideas[k].name}.</b> {ideas[k].takeaway}</p>
+      </Fragment>
+    )
   }
 
   return (
     <div className="reps ingest" role="dialog" aria-label={`Take in: ${title}`}>
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>{phase === 'done' ? 'Close' : 'Stop'}</button>
-        <ol className="reps-progress" aria-label={ideas ? `Idea ${Math.min(i + 1, ideas.length)} of ${ideas.length}` : 'Reading the post'}>
-          {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={stepState(k)} />)}
+        <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>
+          {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={ideas ? stepState(k) : ''} />)}
         </ol>
-        <span className="ingest-phase">{phase === 'recall' ? 'Recall' : phase === 'done' ? '' : ideas ? `Idea ${i + 1} of ${ideas.length}` : ''}</span>
+        {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
       </header>
 
-      <main className="reps-stage">
-        {error && (
-          <div className="reps-card">
-            <p className="bad">{error}</p>
-            <div className="row"><button className="btn" onClick={onClose}>Close</button></div>
-          </div>
-        )}
-        {!error && !ideas && (
-          <div className="reps-card loading" role="status">
-            <p className="why">Reading “{page.title}” for its key ideas</p>
-            <div className="skeleton"><i /><i /><i /></div>
-          </div>
-        )}
+      <div className="ingest-body">
+        <main className="ingest-main" ref={card}>
+          {error && (
+            <div className="reps-stage"><div className="reps-card">
+              <p className="bad">{error}</p>
+              <div className="row"><button className="btn" onClick={onClose}>Close</button></div>
+            </div></div>
+          )}
+          {!error && !ideas && (
+            <div className="reps-stage"><div className="reps-card loading" role="status">
+              <p className="why">Reading “{page.title}” for its key ideas</p>
+              <div className="skeleton"><i /><i /><i /></div>
+            </div></div>
+          )}
 
-        {idea && (phase === 'predict' || phase === 'recall') && (
-          <div key={`${phase}${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
-            <p className="reps-kind">{phase === 'predict' ? `${idea.name} · guess first` : `${idea.name} · recall`}</p>
-            <div className="reps-prompt"><Md>{q.ask}</Md></div>
-            <div className="reps-options">
-              {q.options.map((o, k) => (
-                <button key={k} className={`reps-option${answered && k === q.answer ? ' is-answer' : ''}${answered && k === chosen && k !== q.answer ? ' is-wrong' : ''}`} disabled={answered} onClick={() => answer(k)}>
-                  <span className="key">{k + 1}</span><Md>{o}</Md>
-                </button>
+          {ideas && phase === 'read' && (
+            <article className="ingest-reader" ref={reader}>
+              <h1>{title}</h1>
+              <p className="ingest-src">{page.url && <><a href={page.url} target="_blank" rel="noreferrer">Original post</a> · </>}{all} key ideas, each with a quick guess first</p>
+              {paras.slice(0, shownUpTo).map((text, idx) => (
+                <Fragment key={idx}>
+                  {ideas.map((x, k) => (x.para === idx && k < gate ? gateCard(k) : null))}
+                  {paragraph(text, idx)}
+                </Fragment>
               ))}
+              {gate < all && gateCard(gate)}
+              {gate >= all && (
+                <div className="ingest-end">
+                  <button className="btn" onClick={() => { setPhase('recall'); setI(0) }} autoFocus>Recall them all</button>
+                </div>
+              )}
+            </article>
+          )}
+
+          {ideas && phase === 'recall' && (
+            <div className="reps-stage">
+              <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
+                <p className="reps-kind">Recall · {ideas[i].name}</p>
+                <div className="reps-prompt"><Md>{recallQ.ask}</Md></div>
+                <Options q={recallQ} picked={answered ? chosen : undefined} onPick={recall} />
+                {answered && !correct && <div className="reps-why"><Md>{ideas[i].takeaway}</Md><button className="btn" onClick={next}>Next</button></div>}
+              </div>
             </div>
-            {phase === 'recall' && answered && !correct && (
-              <div className="reps-why"><Md>{idea.takeaway}</Md><button className="btn" onClick={advance}>Next</button></div>
-            )}
-          </div>
-        )}
+          )}
 
-        {idea && phase === 'read' && (
-          <div key={`read${i}`} className="reps-card ingest-read">
-            <p className="reps-kind">{results[i]?.predicted ? 'You guessed it. Here’s how the post says it' : 'Here’s what the post says'}</p>
-            <blockquote className="ingest-quote"><Md>{idea.excerpt}</Md></blockquote>
-            <p className="ingest-takeaway"><Md>{idea.takeaway}</Md></p>
-            <div className="row"><button className="btn" onClick={advance} autoFocus>{i + 1 < ideas.length ? 'Next idea' : 'Recall them all'}</button></div>
-          </div>
+          {phase === 'done' && (
+            <div className="reps-stage">
+              <div className="reps-card reps-end">
+                <p className="reps-kind">Post taken in</p>
+                <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
+                <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b>{x.name}.</b> {x.takeaway}</li>)}</ol>
+                <p className="why">Each idea is now a step in a climb, with reviews scheduled.</p>
+                <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
+              </div>
+            </div>
+          )}
+        </main>
+        {asking && ideas && (
+          <AskPanel
+            track={{ source: page.text }}
+            concept={{ name: phase === 'done' ? title : focus?.name ?? title }}
+            env="Reading a post"
+            exercise={{ post: title, idea: focus?.name, passage: focus?.excerpt }}
+            workRoot={card}
+            suggested={ASK_POST}
+            placeholder="Ask about this post"
+            onClose={() => setAsking(false)}
+          />
         )}
-
-        {phase === 'done' && (
-          <div className="reps-card reps-end">
-            <p className="reps-kind">Post taken in</p>
-            <p className="reps-score">{recalled} of {ideas.length} recalled</p>
-            <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b>{x.name}.</b> {x.takeaway}</li>)}</ol>
-            <p className="why">Each idea is now a step in a climb, with reviews scheduled.</p>
-            <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
-          </div>
-        )}
-      </main>
+      </div>
     </div>
   )
 }

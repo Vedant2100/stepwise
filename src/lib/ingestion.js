@@ -59,3 +59,23 @@ export function ingestedTrack({ title, url, text, ideas, results }, now = Date.n
     createdAt: now,
   }
 }
+
+// The post as paragraphs, with each idea placed where its passage is, so questions sit right before it.
+export function placeIdeas(text, ideas) {
+  let paras = text.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (paras.length < 3) paras = text.split(/\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const normed = paras.map(norm)
+  const at = ideas.map((x) => {
+    const head = norm(x.excerpt).split(' ').slice(0, 8).join(' ')
+    const i = normed.findIndex((p) => p.includes(head))
+    return i < 0 ? -1 : i
+  })
+  const placed = ideas.map((x, k) => ({ ...x, para: at[k] })).filter((x) => x.para >= 0).sort((a, b) => a.para - b.para)
+  return { paras, ideas: placed }
+}
+
+// Where the excerpt sits inside its paragraph, for highlighting; null when whitespace or quotes differ.
+export function findExcerpt(para, excerpt) {
+  const i = para.indexOf(excerpt.replace(/\s+/g, ' ').trim())
+  return i < 0 ? null : [i, i + excerpt.replace(/\s+/g, ' ').trim().length]
+}
