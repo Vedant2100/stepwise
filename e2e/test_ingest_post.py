@@ -44,7 +44,12 @@ with sync_playwright() as pw:
     # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest dimmed
     expect(d.locator('.skim-text .key:not(.soft)')).to_have_count(3)
     expect(d.locator('.skim-text .key.soft')).to_have_count(1)
-    expect(d.locator('.skim-row.faint', has_text='short intro')).to_have_count(1)
+    expect(d.get_by_text('A short intro paragraph')).to_have_count(0)  # no key line in it: folded away
+    expect(d.locator('.skim-folded')).to_have_count(1)
+    expect(d.locator('.skim-head')).to_contain_text('You read')
+    expect(d.locator('.im-node')).to_have_count(3)
+    d.locator('.skim-folded').click()
+    expect(d.get_by_text('A short intro paragraph')).to_be_visible()
     expect(d.locator('.skim-dot')).to_have_count(3)
     expect(d.locator('.skim-link')).to_have_text(['needs idea 1', 'enables idea 2'])
     d.locator('.skim-dot').nth(2).click()

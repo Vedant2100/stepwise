@@ -32,12 +32,23 @@ async function anthropic(env, body, beta) {
 // Plain pages are fetched directly; the model's fetch tool is the fallback for pages that need it.
 const PRIVATE = /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|\[?f[cd][0-9a-f]{2}:)/i
 const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
-export function htmlToText(html) {
+// A figure kept as its own block: "![alt](absolute url)". Tracking pixels, icons and data URIs are dropped.
+function figure(tag, base) {
+  const attr = (n) => tag.match(new RegExp(`${n}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1] ?? ''
+  const src = attr('data-src') || attr('src')
+  const w = +attr('width') || 0
+  if (!src || src.startsWith('data:') || /\.svg(\?|$)|pixel|tracking|avatar|logo|icon|emoji|gravatar/i.test(src) || (w && w < 120)) return ' '
+  try { return `\n\n![${decode(attr('alt')).replace(/[\[\]]/g, '')}](${new URL(src, base).href})\n\n` } catch { return ' ' }
+}
+
+export function htmlToText(html, base = 'https://example.com/') {
   const title = decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').trim())
   const main = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html
   const text = decode(main
     .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[\s\S]*?<\/\1>/gi, ' ')
     // Keep the post's shape for the reader: headings as "## ", list items as "• ", blocks apart.
+    .replace(/<img\b[^>]*>/gi, (tag) => figure(tag, base))
+    .replace(/<figcaption[^>]*>/gi, '\n\n_').replace(/<\/figcaption>/gi, '\n\n')
     .replace(/<h[1-4][^>]*>/gi, '\n\n## ').replace(/<\/h[1-4]>/gi, '\n\n')
     .replace(/<li[^>]*>/gi, '\n\n• ')
     .replace(/<(\/p|\/div|\/pre|\/blockquote|\/tr|\/ul|\/ol)[^>]*>/gi, '\n\n')
@@ -55,7 +66,7 @@ async function fetchDirect(url) {
   if (type.includes('pdf')) return { title: url, pdf: Buffer.from(await res.arrayBuffer()).toString('base64') }
   if (!type.includes('html') && !type.includes('text/plain')) return null
   const body = await res.text()
-  const page = type.includes('html') ? htmlToText(body) : { title: url, text: body }
+  const page = type.includes('html') ? htmlToText(body, res.url || url) : { title: url, text: body }
   return page.text.length >= 500 ? { title: page.title || url, text: page.text } : null
 }
 

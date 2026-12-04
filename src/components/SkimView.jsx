@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { marksIn } from '../lib/ingestion.js'
+import IdeaMap from './IdeaMap.jsx'
 
 // Skim the post itself. The key sentences stay in full ink and the rest goes soft, so the eye lands
 // on what matters. A spine runs down the left margin through each main idea, sidenotes in the right
@@ -9,6 +10,8 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
+  const [full, setFull] = useState(false) // focus shows only key sentences, headings and figures
+  const [opened, setOpened] = useState(() => new Set()) // paragraphs or folded runs opened by the reader
   const root = useRef(null)
   const end = useRef(null)
   const atEnd = useRef(false)
@@ -56,47 +59,101 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
   const first = Math.min(...ideas.map((x) => x.para))
   const last = Math.max(...ideas.map((x) => x.para))
   const jump = (k) => { setActive(k); root.current?.querySelector(`[data-idea="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  const open = (key) => setOpened((o) => new Set(o).add(key))
+  const words = (t) => (t.match(/\S+/g) ?? []).length
+
+  // Turn the post into blocks. In focus, a paragraph shows only its key sentences, and runs of
+  // paragraphs with nothing key in them fold into one line you can open.
+  const blocks = []
+  let shown = 0
+  let total = 0
+  paras.forEach((raw, idx) => {
+    const img = raw.match(/^!\[([^\]]*)\]\((\S+)\)$/)
+    const heading = raw.startsWith('## ')
+    const caption = raw.startsWith('_')
+    const bullet = raw.startsWith('• ')
+    const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : caption ? raw.slice(1) : raw
+    if (!img) total += words(text)
+    const spans = heading || img || caption ? [] : marksIn(text, ideas, highlights)
+    const here = ideas.map((x, k) => [x, k]).filter(([x]) => x.para === idx)
+    const keep = img || heading || caption || spans.length || here.length
+    if (!full && !keep && !opened.has(idx)) {
+      const prev = blocks.at(-1)
+      if (prev?.fold) { prev.idxs.push(idx); prev.words += words(text) } else blocks.push({ fold: true, idxs: [idx], words: words(text) })
+      return
+    }
+    const trimmed = !full && !opened.has(idx) && spans.length > 0
+    shown += img ? 0 : trimmed ? spans.reduce((n, sp) => n + words(text.slice(sp.start, sp.end)), 0) : words(text)
+    blocks.push({ idx, img, heading, caption, bullet, text, spans, here, trimmed })
+  })
+
+  const sentence = (b) => {
+    if (b.trimmed) {
+      const rest = words(b.text) - b.spans.reduce((n, sp) => n + words(b.text.slice(sp.start, sp.end)), 0)
+      return (
+        <p className={b.bullet ? 'bullet' : ''}>
+          {b.spans.map((sp, n) => <Fragment key={n}>{n > 0 && <span className="skim-gap"> … </span>}<span className={sp.idea >= 0 ? 'key' : 'key soft'}>{b.text.slice(sp.start, sp.end)}</span></Fragment>)}
+          {rest > 3 && <button className="skim-more" onClick={() => open(b.idx)}>+{rest} words</button>}
+        </p>
+      )
+    }
+    let at = 0
+    return (
+      <p className={b.bullet ? 'bullet' : ''}>
+        {b.spans.map((sp, n) => {
+          const before = b.text.slice(at, sp.start)
+          at = sp.end
+          return <Fragment key={n}>{before}<span className={sp.idea >= 0 ? 'key' : 'key soft'}>{b.text.slice(sp.start, sp.end)}</span></Fragment>
+        })}
+        {b.text.slice(at)}
+      </p>
+    )
+  }
 
   return (
     <div className="skim">
       <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
-      <article className="skim-reader" ref={root}>
+      <article className={`skim-reader${full ? ' full' : ''}`} ref={root}>
         <header className="skim-head">
           <h1>{title}</h1>
-          <p>{url && <><a href={url} target="_blank" rel="noreferrer">Original post</a><span aria-hidden="true"> · </span></>}{ideas.length} main ideas, marked along the left</p>
+          <p>
+            {url && <><a href={url} target="_blank" rel="noreferrer">Original post</a><span aria-hidden="true"> · </span></>}
+            {full ? `${total.toLocaleString()} words` : <>You read <b>{shown.toLocaleString()}</b> of {total.toLocaleString()} words</>}
+            <span aria-hidden="true"> · </span>
+            <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Focus on the key lines' : 'Show the full post'}</button>
+          </p>
+          <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />
         </header>
 
-        {paras.map((raw, idx) => {
-          const heading = raw.startsWith('## ')
-          const bullet = raw.startsWith('• ')
-          const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : raw
-          const spans = heading ? [] : marksIn(text, ideas, highlights)
-          const here = ideas.map((x, k) => [x, k]).filter(([x]) => x.para === idx)
-          const k = here[0]?.[1]
-          const onSpine = idx >= first && idx <= last
-          let at = 0
-          const body = heading ? <h2>{text}</h2> : (
-            <p className={bullet ? 'bullet' : ''}>
-              {spans.map((s, n) => {
-                const before = text.slice(at, s.start)
-                at = s.end
-                return <Fragment key={n}>{before}<span className={s.idea >= 0 ? 'key' : 'key soft'}>{text.slice(s.start, s.end)}</span></Fragment>
-              })}
-              {text.slice(at)}
-            </p>
-          )
-          return (
-            <div key={idx} className={`skim-row${spans.length || heading || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${here.length && !spans.some((s) => s.idea >= 0) ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
-              <div className={`skim-gutter${onSpine ? ' spine' : ''}${idx === first ? ' top' : ''}${idx === last ? ' bottom' : ''}`}>
-                {here.map(([, n]) => <button key={n} className="skim-dot" onClick={() => jump(n)} aria-label={`Idea ${n + 1}: ${ideas[n].name}`}>{n + 1}</button>)}
+        {blocks.map((b, n) => {
+          if (b.fold) {
+            return (
+              <div key={`f${n}`} className="skim-row fold">
+                <div className={`skim-gutter${b.idxs[0] > first && b.idxs[0] < last ? ' spine' : ''}`} />
+                <div className="skim-text"><button className="skim-folded" onClick={() => setOpened((o) => { const s = new Set(o); b.idxs.forEach((i) => s.add(i)); return s })}>⋯ {b.words} words of context</button></div>
+                <div className="skim-note" />
               </div>
-              <div className="skim-text">{body}</div>
+            )
+          }
+          const k = b.here[0]?.[1]
+          const onSpine = b.idx >= first && b.idx <= last
+          return (
+            <div key={b.idx} className={`skim-row${b.spans.length || b.heading || b.img || b.caption || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${b.here.length && !b.spans.some((sp) => sp.idea >= 0) ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
+              <div className={`skim-gutter${onSpine ? ' spine' : ''}${b.idx === first ? ' top' : ''}${b.idx === last ? ' bottom' : ''}`}>
+                {b.here.map(([, m]) => <button key={m} className="skim-dot" onClick={() => jump(m)} aria-label={`Idea ${m + 1}: ${ideas[m].name}`}>{m + 1}</button>)}
+              </div>
+              <div className="skim-text">
+                {b.img ? <figure className="skim-fig"><img src={b.img[2]} alt={b.img[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('.skim-row').style.display = 'none' }} /></figure>
+                  : b.heading ? <h2>{b.text}</h2>
+                    : b.caption ? <p className="skim-cap">{b.text}</p>
+                      : sentence(b)}
+              </div>
               <div className="skim-note">
-                {here.map(([x, n]) => (
-                  <div key={n}>
-                    {links.filter((l) => l.b === n).map((l, m) => <p key={m} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
+                {b.here.map(([x, m]) => (
+                  <div key={m}>
+                    {links.filter((l) => l.b === m).map((l, j) => <p key={j} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
                     <p className="skim-name">{x.name}</p>
-                    <p className="skim-why">{x.takeaway}</p>
+                    {m === active && <p className="skim-why">{x.takeaway}</p>}
                   </div>
                 ))}
               </div>

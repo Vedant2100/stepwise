@@ -1119,3 +1119,37 @@ b, strong { font-weight: 600; }
   .skim-row .skim-gutter { grid-row: span 2; }
   .skim-row .skim-text { grid-column: 2; }
 }
+/* focus: only the key lines, headings and figures; the rest folds */
+.skim-head p b { color: var(--ink); font-weight: 500; }
+.skim-toggle { all: unset; cursor: pointer; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.skim-toggle:focus-visible { outline: 2px solid var(--primary); }
+.skim-reader:not(.full) .skim-row .skim-text p { color: var(--ink); }
+.skim-gap { color: var(--mute); }
+.skim-more { all: unset; cursor: pointer; margin-left: 8px; font: 500 12px/1 var(--body); color: var(--mute); padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; vertical-align: 2px; white-space: nowrap; }
+.skim-more:hover { color: var(--ink); border-color: var(--ink-2); }
+.skim-row.fold .skim-text { padding-bottom: 18px; }
+.skim-folded { all: unset; cursor: pointer; font: 400 13px/1 var(--body); color: var(--mute); }
+.skim-folded:hover { color: var(--ink); }
+.skim-fig { margin: 4px 0 18px; }
+.skim-fig img { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.skim-text p.skim-cap { font: 400 14px/1.5 var(--body); color: var(--mute); margin-top: -8px; }
+/* the post in one picture */
+.idea-map { margin: 0 0 40px; }
+.idea-map-scroll { overflow-x: auto; padding: 4px 0 8px; }
+.idea-map figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+.im-node { cursor: pointer; }
+.im-node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; transition: stroke .2s; }
+.im-node:hover rect, .im-node:focus-visible rect { stroke: var(--ink-2); }
+.im-node:focus { outline: none; }
+.im-node.on rect { stroke: var(--gold); stroke-width: 2; }
+.im-node circle { fill: var(--bg); stroke: var(--gold); stroke-width: 2; }
+.im-node.on circle { fill: var(--gold); }
+.im-num { font: 600 10px var(--body); fill: var(--ink-2); }
+.im-node.on .im-num { fill: #1b1404; }
+.im-label { height: 100%; display: flex; align-items: center; font: 500 12.5px/1.25 var(--body); color: var(--ink); overflow: hidden; }
+.im-edge path { fill: none; stroke: color-mix(in srgb, var(--ink) 35%, var(--bg)); stroke-width: 1.5; }
+.im-head { fill: color-mix(in srgb, var(--ink) 35%, var(--bg)); }
+.im-edge text { font: 400 11px var(--body); fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.skim-head .idea-map { grid-column: 1 / -1; }
+.skim-head .idea-map figcaption { margin-left: calc(var(--gut) + 32px); }
+@media (max-width: 860px) { .skim-head .idea-map figcaption { margin-left: 0; } }

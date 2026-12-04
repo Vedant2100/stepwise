@@ -28,6 +28,16 @@ describe('ingest', () => {
     expect(fetch.mock.calls[0][0]).toBe('https://blog.example/post')
   })
 
+  it('keeps the post\'s figures and captions, drops icons and pixels', async () => {
+    const { htmlToText } = await import('./ingest.js')
+    const html = '<article><p>Intro.</p><figure><img src="/img/diagram.png" alt="The [model] diagram"><figcaption>Figure 1. The model.</figcaption></figure><img src="https://t.co/pixel.gif" width="1"><img src="/logo.svg"><img data-src="https://cdn.x/plot.jpg" src="data:image/gif;base64,AA"></article>'
+    const { text } = htmlToText(html, 'https://blog.example/post/')
+    expect(text).toContain('![The model diagram](https://blog.example/img/diagram.png)')
+    expect(text).toContain('_Figure 1. The model.')
+    expect(text).toContain('](https://cdn.x/plot.jpg)')
+    expect(text).not.toMatch(/pixel|logo|data:/)
+  })
+
   it('refuses private addresses', async () => {
     vi.stubGlobal('fetch', vi.fn())
     for (const url of ['http://localhost:3000/x', 'http://127.0.0.1/', 'http://192.168.1.4/admin', 'http://169.254.169.254/latest']) {
