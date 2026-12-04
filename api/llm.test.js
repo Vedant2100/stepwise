@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { callLLM } from './llm.js'
+import { callLLM, modelFor } from './llm.js'
 
 const env = { ANTHROPIC_API_KEY: 'test' }
 let n = 0
@@ -81,4 +81,11 @@ describe('conversation history', () => {
     expect((await callLLM({ system: 's', prompt: 'p', history: Array(13).fill({ role: 'user', content: 'x' }) }, '', env)).status).toBe(400)
     expect((await callLLM({ system: 's', prompt: 'p', cache: { variant: 0 }, history: [{ role: 'user', content: 'x' }] }, '', env)).status).toBe(400)
   })
+})
+
+it('the model setting picks Sonnet or Haiku, and nothing else', () => {
+  expect(modelFor('haiku', {})).toBe('claude-haiku-5-5')
+  expect(modelFor('sonnet', {})).toBe('claude-sonnet-5-5')
+  expect(modelFor('claude-opus-5-5', {})).toBe('claude-sonnet-5-5')
+  expect(modelFor(undefined, { STEPWISE_MODEL: 'x' })).toBe('x')
 })

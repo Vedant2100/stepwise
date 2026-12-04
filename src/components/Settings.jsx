@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ACCESS_KEY } from '../lib/llm.js'
+import { ACCESS_KEY, MODEL_KEY } from '../lib/llm.js'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, setReminder } from '../lib/reminder.js'
 
@@ -21,6 +21,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [remind, setRemind] = useState(localStorage.getItem(REMINDER_KEY) ?? '')
+  const [model, setModel] = useState(localStorage.getItem(MODEL_KEY) || 'sonnet')
   const codeRef = useRef(null)
   const backRef = useRef(null)
   const fileRef = useRef(null)
@@ -97,6 +98,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         <section>
           <h2>Appearance</h2>
+          <div className="setting"><span>Model</span><Choice label="Model" value={model} onChange={(m) => { setModel(m); localStorage.setItem(MODEL_KEY, m) }} options={[['sonnet', 'Sonnet'], ['haiku', 'Haiku']]} /></div>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
         </section>
 

@@ -18,8 +18,11 @@ function conversation(history, prompt) {
   return out
 }
 
+// The learner picks Sonnet (default) or Haiku in settings; anything else falls back to the default.
+export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
+
 export async function callLLM(body, accessCode, env = process.env, store = cache) {
-  const { system, prompt, cache: share, history = [] } = body ?? {}
+  const { system, prompt, cache: share, history = [], model: pick } = body ?? {}
   if (typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) {
     return { status: 400, data: { error: 'system and prompt must be strings.' } }
   }
@@ -30,7 +33,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (system.length + prompt.length + history.reduce((n, m) => n + m.content.length, 0) > MAX_CHARS) {
     return { status: 413, data: { error: `Request too long (max ${MAX_CHARS} characters).` } }
   }
-  const model = env.STEPWISE_MODEL || 'claude-sonnet-5-5'
+  const model = modelFor(pick, env)
   const variant = Number.isInteger(share?.variant) ? Math.min(Math.max(share.variant, 0), 9) : 0
   const key = share ? createHash('sha256').update(JSON.stringify([model, system, prompt, variant])).digest('hex') : null
   if (key && !share.fresh) {
