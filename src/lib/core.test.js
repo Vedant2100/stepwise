@@ -453,3 +453,12 @@ describe('ingestion engine', async () => {
     expect(t.source).toContain('square root')
   })
 })
+
+describe('parseJSON repair', () => {
+  it('repairs the slips models make in code-heavy replies', () => {
+    const raw = 'Here you go:\n{"tests":[{"name":"edge","code":"assert f("a") == 1"}],\n"hints":["one",]}'
+    expect(parseJSON(raw).tests[0].code).toContain('assert f(')
+    expect(parseJSON(raw).hints).toEqual(['one'])
+    expect(() => parseJSON('no json here')).toThrow('did not return JSON')
+  })
+})

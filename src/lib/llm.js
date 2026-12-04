@@ -1,12 +1,42 @@
+import { jsonrepair } from 'jsonrepair'
 export const ACCESS_KEY = 'stepwise.access'
 const TIMEOUT_MS = 90_000
 const inflight = new Set()
 
+// Inside a JSON string, a quote that isn't followed by , } ] or : must be part of the text (code like
+// assert f("a") == 1), so escape it; raw newlines and tabs in strings are escaped too.
+export function escapeStrays(body) {
+  let out = ''
+  let inStr = false
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]
+    if (inStr && c === '\\') { out += c + (body[i + 1] ?? ''); i++; continue }
+    if (c === '"') {
+      if (!inStr) { inStr = true; out += c; continue }
+      const rest = body.slice(i + 1).match(/^\s*(.)/)?.[1]
+      if (rest === undefined || ',}]:'.includes(rest)) { inStr = false; out += c } else out += '\\"'
+      continue
+    }
+    if (inStr && c === '\n') { out += '\\n'; continue }
+    if (inStr && c === '\t') { out += '\\t'; continue }
+    out += c
+  }
+  return out
+}
+
+// Model replies with code inside JSON strings sometimes slip (an unescaped quote or newline in a test).
+// Repair those before giving up; a reply that still isn't JSON is retried once by ask().
 export function parseJSON(text) {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
   if (start < 0 || end < start) throw new Error('The model did not return JSON.')
-  return JSON.parse(text.slice(start, end + 1))
+  const body = text.slice(start, end + 1)
+  try {
+    return JSON.parse(body)
+  } catch (e) {
+    try { return JSON.parse(escapeStrays(body)) } catch { /* try a general repair */ }
+    try { return JSON.parse(jsonrepair(escapeStrays(body))) } catch { throw e }
+  }
 }
 
 export const stopAll = () => inflight.forEach((c) => c.abort())
