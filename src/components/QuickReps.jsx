@@ -1,3 +1,4 @@
+import useCardSwipe from '../lib/useCardSwipe.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
@@ -13,9 +14,6 @@ async function makeSet(track) {
 }
 
 // A stream of 10-second items: tap, see right away, keep going. The next set loads while you play.
-// Swipe to the next card: left, like turning a page (or up).
-export const swipedOn = (from, to) => { const dx = to.clientX - from.x; const dy = to.clientY - from.y; return (dx < -60 && Math.abs(dx) > Math.abs(dy)) || (dy < -60 && Math.abs(dy) > Math.abs(dx)) }
-
 export default function QuickReps({ track, onClose, onDone }) {
   const [items, setItems] = useState(null)
   const [i, setI] = useState(0)
@@ -26,7 +24,6 @@ export default function QuickReps({ track, onClose, onDone }) {
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
   const next = useRef(null) // the prefetched next set
-  const touch = useRef(null)
   const recorded = useRef(false)
   const started = useRef(false)
   const latest = useRef(track) // the goal as of now (mastery changes after each set)
@@ -100,10 +97,10 @@ export default function QuickReps({ track, onClose, onDone }) {
   })
 
   const right = results.filter((r) => r.correct).length
+  const cardSwipe = useCardSwipe(advance, answered)
   return (
     <div className="reps" role="dialog" aria-label={`Quick reps: ${track.title}`}
-      onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
-      onTouchEnd={(e) => { if (answered && touch.current && swipedOn(touch.current, e.changedTouches[0])) advance() }}>
+>
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>Done</button>
         <ol className="reps-progress" aria-label={`Item ${Math.min(i + 1, SET_SIZE)} of ${items?.length ?? SET_SIZE}`}>
@@ -114,7 +111,7 @@ export default function QuickReps({ track, onClose, onDone }) {
         <span className={`combo${combo > 1 ? ' on' : ''}`} aria-live="polite">{combo > 1 ? `${combo} in a row` : ''}</span>
       </header>
 
-      <main className="reps-stage">
+      <main className="reps-stage" {...cardSwipe.handlers}>
         {error && (
           <div className="reps-card">
             <p className="bad">{error}</p>
@@ -128,7 +125,7 @@ export default function QuickReps({ track, onClose, onDone }) {
           </div>
         )}
         {item && (
-          <div key={i} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
+          <div key={i} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
             <p className="reps-kind">{KIND[item.kind]}</p>
             {item.setup && <p className="q-setup">{item.setup}</p>}
             <div className="reps-prompt"><Md>{item.prompt}</Md></div>

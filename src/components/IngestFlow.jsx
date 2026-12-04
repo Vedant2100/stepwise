@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import TypeMenu from './TypeMenu.jsx'
-import { swipedOn } from './QuickReps.jsx'
+import useCardSwipe from '../lib/useCardSwipe.js'
 import { MIN_IDEAS, findExcerpt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
 import AskPanel from './AskPanel.jsx'
@@ -41,7 +41,6 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   const [extra, setExtra] = useState({ flow: [], highlights: [] })
   const card = useRef(null)
   const reader = useRef(null)
-  const swipeFrom = useRef(null)
   const started = useRef(false)
   const reported = useRef(false)
 
@@ -88,6 +87,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
 
   const recallQ = ideas?.[i]?.recall
   const answered = chosen !== null
+  const cardSwipe = useCardSwipe(() => next(), answered)
   const correct = answered && recallQ && chosen === recallQ.answer
 
   function recall(k) {
@@ -207,8 +207,8 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
 
           {ideas && phase === 'recall' && (
-            <div className="reps-stage" onTouchStart={(e) => { swipeFrom.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }} onTouchEnd={(e) => { if (answered && swipeFrom.current && swipedOn(swipeFrom.current, e.changedTouches[0])) next() }}>
-              <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
+            <div className="reps-stage" {...cardSwipe.handlers}>
+              <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
                 <p className="reps-kind">Recall · {ideas[i].name}</p>
                 {recallQ.setup && <p className="q-setup">{recallQ.setup}</p>}
                 <div className="reps-prompt"><Md>{recallQ.ask}</Md></div>
