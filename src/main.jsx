@@ -5,6 +5,7 @@ import SharedClimb from './components/SharedClimb.jsx'
 import { shareId } from './lib/share.js'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/literata'
 import 'katex/dist/katex.min.css'
 import './index.css'
 

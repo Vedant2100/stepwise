@@ -1,28 +1,31 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { marksIn } from '../lib/ingestion.js'
 
-// Skim the post itself: every main idea and key sentence highlighted where it is, the rest dimmed,
-// and beside it a flow of how the ideas connect. The node for what you're reading lights up as you
-// scroll; clicking one jumps to its passage. Scrolling on past the end goes to the next post.
+// Skim the post itself. The key sentences stay in full ink and the rest goes soft, so the eye lands
+// on what matters. A spine runs down the left margin through each main idea, sidenotes in the right
+// margin name each idea and how it connects, and the idea you're reading lights up. Scroll on past
+// the end to go to the next post.
 export default function SkimView({ title, url, paras, ideas, flow, highlights, more, onStudy, onNext }) {
   const [active, setActive] = useState(0)
-  const [pulling, setPulling] = useState(0) // 0..1, how far past the end you've pushed
+  const [progress, setProgress] = useState(0)
+  const [pulling, setPulling] = useState(0)
   const root = useRef(null)
   const end = useRef(null)
   const atEnd = useRef(false)
   const pull = useRef(0)
   const touchY = useRef(null)
 
-  // Which idea is on screen.
   useEffect(() => {
-    const els = [...(root.current?.querySelectorAll('[data-idea]') ?? [])]
-    if (!els.length) return
+    const el = root.current
+    const els = [...(el?.querySelectorAll('[data-idea]') ?? [])]
     const io = new IntersectionObserver((entries) => {
       const seen = entries.filter((e) => e.isIntersecting).map((e) => +e.target.dataset.idea)
       if (seen.length) setActive(Math.min(...seen))
-    }, { root: root.current, rootMargin: '-30% 0px -55% 0px' })
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    }, { root: el, rootMargin: '-25% 0px -55% 0px' })
+    els.forEach((x) => io.observe(x))
+    const onScroll = () => setProgress(el.scrollHeight > el.clientHeight ? el.scrollTop / (el.scrollHeight - el.clientHeight) : 1)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => { io.disconnect(); el.removeEventListener('scroll', onScroll) }
   }, [ideas])
 
   // Past the end: keep scrolling (wheel, swipe or arrow keys) to go to the next post.
@@ -48,39 +51,59 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
     return () => { io.disconnect(); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', onStart); el.removeEventListener('touchmove', onMove); window.removeEventListener('keydown', onKey) }
   }, [more, onNext])
 
-  const jump = (k) => { setActive(k); root.current?.querySelector(`[data-idea="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const nameAt = new Map(ideas.map((x, k) => [x.name, k]))
   const links = flow.map((l) => ({ ...l, a: nameAt.get(l.from), b: nameAt.get(l.to) })).filter((l) => l.a !== undefined && l.b !== undefined)
-  const into = (k) => links.filter((l) => l.b === k && l.a !== k - 1)
-  const between = (k) => links.find((l) => l.a === k && l.b === k + 1)
+  const first = Math.min(...ideas.map((x) => x.para))
+  const last = Math.max(...ideas.map((x) => x.para))
+  const jump = (k) => { setActive(k); root.current?.querySelector(`[data-idea="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
 
   return (
     <div className="skim">
+      <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
       <article className="skim-reader" ref={root}>
-        <h1>{title}</h1>
-        <p className="ingest-src">{url && <><a href={url} target="_blank" rel="noreferrer">Original post</a> · </>}{ideas.length} main ideas highlighted</p>
-        {paras.map((text, idx) => {
-          const spans = marksIn(text, ideas, highlights)
-          const ideaHere = spans.find((s) => s.idea >= 0)
-          const lone = ideas.findIndex((x) => x.para === idx)
-          const tag = ideaHere ? ideaHere.idea : !spans.length && lone >= 0 ? lone : -1
+        <header className="skim-head">
+          <h1>{title}</h1>
+          <p>{url && <><a href={url} target="_blank" rel="noreferrer">Original post</a><span aria-hidden="true"> · </span></>}{ideas.length} main ideas, marked along the left</p>
+        </header>
+
+        {paras.map((raw, idx) => {
+          const heading = raw.startsWith('## ')
+          const bullet = raw.startsWith('• ')
+          const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : raw
+          const spans = heading ? [] : marksIn(text, ideas, highlights)
+          const here = ideas.map((x, k) => [x, k]).filter(([x]) => x.para === idx)
+          const k = here[0]?.[1]
+          const onSpine = idx >= first && idx <= last
           let at = 0
-          return (
-            <p key={idx} className={spans.length || tag >= 0 ? 'key' : 'dim'} {...(tag >= 0 && { 'data-idea': tag })}>
+          const body = heading ? <h2>{text}</h2> : (
+            <p className={bullet ? 'bullet' : ''}>
               {spans.map((s, n) => {
                 const before = text.slice(at, s.start)
                 at = s.end
-                return (
-                  <Fragment key={n}>
-                    {before}
-                    <mark className={s.idea >= 0 ? 'idea' : 'hl'}>{s.idea >= 0 && <span className="skim-num" aria-label={`Idea ${s.idea + 1}`}>{s.idea + 1}</span>}{text.slice(s.start, s.end)}</mark>
-                  </Fragment>
-                )
+                return <Fragment key={n}>{before}<span className={s.idea >= 0 ? 'key' : 'key soft'}>{text.slice(s.start, s.end)}</span></Fragment>
               })}
               {text.slice(at)}
             </p>
           )
+          return (
+            <div key={idx} className={`skim-row${spans.length || heading || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${here.length && !spans.some((s) => s.idea >= 0) ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
+              <div className={`skim-gutter${onSpine ? ' spine' : ''}${idx === first ? ' top' : ''}${idx === last ? ' bottom' : ''}`}>
+                {here.map(([, n]) => <button key={n} className="skim-dot" onClick={() => jump(n)} aria-label={`Idea ${n + 1}: ${ideas[n].name}`}>{n + 1}</button>)}
+              </div>
+              <div className="skim-text">{body}</div>
+              <div className="skim-note">
+                {here.map(([x, n]) => (
+                  <div key={n}>
+                    {links.filter((l) => l.b === n).map((l, m) => <p key={m} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
+                    <p className="skim-name">{x.name}</p>
+                    <p className="skim-why">{x.takeaway}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
         })}
+
         <div className="skim-end" ref={end}>
           <button className="btn" onClick={onStudy}>Take it in: guess first, then recall</button>
           {more && (
@@ -92,22 +115,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
           )}
         </div>
       </article>
-
-      <aside className="skim-flow" aria-label="How the ideas connect">
-        <p className="reps-kind">How it fits together</p>
-        <ol>
-          {ideas.map((x, k) => (
-            <li key={k}>
-              {into(k).map((l, n) => <p key={n} className="skim-in">from {l.a + 1}: {l.label}</p>)}
-              <button className={`skim-node${k === active ? ' on' : ''}`} onClick={() => jump(k)} aria-current={k === active}>
-                <span className="skim-num">{k + 1}</span>
-                <span><b>{x.name}</b><small>{x.takeaway}</small></span>
-              </button>
-              {k < ideas.length - 1 && <div className="skim-arrow"><span aria-hidden="true">↓</span>{between(k)?.label && <em>{between(k).label}</em>}</div>}
-            </li>
-          ))}
-        </ol>
-      </aside>
     </div>
   )
 }

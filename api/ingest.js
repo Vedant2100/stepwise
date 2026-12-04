@@ -37,9 +37,13 @@ export function htmlToText(html) {
   const main = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html
   const text = decode(main
     .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<(br|\/p|\/h[1-6]|\/li|\/div|\/pre|\/blockquote|\/tr)[^>]*>/gi, '\n')
+    // Keep the post's shape for the reader: headings as "## ", list items as "• ", blocks apart.
+    .replace(/<h[1-4][^>]*>/gi, '\n\n## ').replace(/<\/h[1-4]>/gi, '\n\n')
+    .replace(/<li[^>]*>/gi, '\n\n• ')
+    .replace(/<(\/p|\/div|\/pre|\/blockquote|\/tr|\/ul|\/ol)[^>]*>/gi, '\n\n')
+    .replace(/<br[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, ' '))
-    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim()
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').replace(/## \s*\n\n/g, '').trim()
   return { title, text }
 }
 
