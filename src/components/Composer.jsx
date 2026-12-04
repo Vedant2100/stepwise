@@ -1,3 +1,4 @@
+import { BOOK_MAX } from '../lib/book.js'
 import { useEffect, useRef, useState } from 'react'
 
 import { STARTER_LABELS } from '../lib/starters.js'
@@ -42,8 +43,8 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     setReading({ name: f.name || 'your image', pct: 0, where: '' })
     try {
       const doc = await readFile(f, (pct, where) => setReading({ name: f.name, pct, where }))
-      setSource({ name: doc.title, text: doc.text.slice(0, sourceMax) })
-      if (doc.text.length > sourceMax) setNote(`${doc.title} is long, so Stepwise uses its first ${sourceMax.toLocaleString()} characters (about ${Math.round((sourceMax / doc.text.length) * 100)}%). Attach the part you care about to use that instead.`)
+      setSource({ name: doc.title, text: doc.text.slice(0, BOOK_MAX), long: doc.text.length > sourceMax })
+      if (doc.text.length > BOOK_MAX) setNote(`${doc.title} is past the 300-page limit, so Stepwise uses its first ${Math.round((BOOK_MAX / doc.text.length) * 100)}%. Attach the part you care about to use that instead.`)
     } catch (e) {
       setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
     }

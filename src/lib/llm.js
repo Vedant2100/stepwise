@@ -63,7 +63,7 @@ async function askOnce(system, prompt, share, history) {
     const res = await fetch('/api/llm', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
-      body: JSON.stringify({ system, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, history, model: localStorage.getItem(MODEL_KEY) || 'sonnet', long: Boolean(share?.long) }),
+      body: JSON.stringify({ system, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, history, model: share?.model || localStorage.getItem(MODEL_KEY) || 'sonnet', long: Boolean(share?.long) }),
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))

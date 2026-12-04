@@ -1,4 +1,6 @@
+import { bookText, passagesFor } from './book.js'
 const SOURCE_LIMIT = 15_000
+const MAP_LIMIT = 30_000 // a long document's map can be up to twice a normal source
 
 export function system(track) {
   return [
@@ -11,7 +13,7 @@ export function system(track) {
   ].join('\n')
 }
 
-const sourceBlock = (source) => (source ? `\nSOURCE:\n<<<\n${source.slice(0, SOURCE_LIMIT)}\n>>>\n` : '')
+const sourceBlock = (source, limit = SOURCE_LIMIT) => (source ? `\nSOURCE:\n<<<\n${source.slice(0, limit)}\n>>>\n` : '')
 const contextBlock = (context) => (context ? `\nTHE LEARNER'S OWN MATERIAL (source of truth about them and their goal: use these facts exactly as given, never contradict them, and never invent facts about the learner such as experience, numbers, dates, names or companies; if something you need is missing, ask the learner instead of guessing):\n<<<\n${context.slice(0, SOURCE_LIMIT)}\n>>>\n` : '')
 export const readPastePrompt = (text) => `A learner pasted this message into a learning app:
 <<<
@@ -24,7 +26,7 @@ If it is a request, state their objective in one sentence, in their terms. Also 
 Return: {"kind":"notes|request","objective":"one sentence, or empty for notes","missing":["short names"]}`
 
 export const planPrompt = (objective, source, context) => `The learner's objective: "${objective}"
-${sourceBlock(source)}${contextBlock(context)}
+${sourceBlock(source, MAP_LIMIT)}${contextBlock(context)}
 Break the objective into 3–12 concepts the learner must master, ordered so every concept comes after its prerequisites.
 The objective sets the scope. Material about the learner tells you who they are; it doesn't add topics they didn't ask to practice. If the objective names a kind of interview or practice (for example a recruiter screen, behavioral questions, no coding), every concept must fit it.
 Label each with ONE task type:
@@ -58,6 +60,11 @@ Lay out a high-level map: the best order to read them, the 2-3 ideas to take fro
 Return: {"themes":["2-4 short themes the list covers"],"steps":[{"doc":0,"ideas":["2-3 short ideas"]}],"links":[{"from":0,"to":1,"why":"a few words"}]} where steps cover every post once in reading order and links only connect posts that genuinely build on each other.`
 
 export function sourceFor(track, concept) {
+  if (track.book) {
+    const text = bookText(track.id)
+    const got = text && concept && passagesFor(text, track.book.map, concept)
+    return got ? `${track.book.title}, the sections about this concept:\n\n${got}` : track.source
+  }
   if (!track.pages?.length || !concept?.quote) return track.source
   const q = concept.quote.toLowerCase().replace(/\s+/g, ' ')
   const page = track.pages.find((p) => p.text.toLowerCase().replace(/\s+/g, ' ').includes(q))

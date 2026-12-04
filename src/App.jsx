@@ -22,6 +22,7 @@ import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
 import ShareDialog from './components/ShareDialog.jsx'
+import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, STARTER_KEY, copyClimb, sendStat } from './lib/share.js'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
@@ -232,12 +233,31 @@ export default function App() {
     setBusy('')
   }
 
+  // A long document: map it (cheap, once), plan from the map, keep the full text on this device.
+  async function learnBook(objective, src) {
+    await run('Mapping', async () => {
+      const name = src.name || 'Your document'
+      const map = await buildMap(name, src.text, ask, (f) => setBusy(`Mapping ${name}, ${Math.round(f * 100)}%`))
+      setBusy('Planning')
+      const source = mapText(name, map)
+      const plan = await planFor(objective.replace(/\s+/g, ' ').trim(), source, '', null)
+      const id = crypto.randomUUID()
+      await saveBook(id, src.text)
+      const track = { id, objective: objective.replace(/\s+/g, ' ').trim(), source, book: { title: name, chars: src.text.length, map }, ...plan, log: [], createdAt: Date.now() }
+      changeTracks((ts) => [track, ...ts])
+      setActiveId(track.id)
+      push(item('plan', { trackId: track.id }))
+      await start(track, nextStep(track.concepts, Date.now()))
+    })
+  }
+
   async function planFor(objective, text, context, interview) {
     const plan = validatePlan(await ask(system({ source: text, context }), planPrompt(objective, text, context) + (interview ? TECHNICAL_NOTE + INTERVIEW_NOTE : ''), { variant: 0 }), text)
     return interview ? asInterview(plan, interview === 'technical') : plan
   }
 
   async function learn(objective, src, context = '') {
+    if (src?.long) return learnBook(objective, src)
     const text = (src?.text ?? '').slice(0, SOURCE_MAX)
     const have = !text && !context && sameGoal(objective)
     if (have) { setActiveId(have.id); setAdding(false); return say('You already have this goal, so I opened it.') }
@@ -256,6 +276,9 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
   }
+
+  // Full texts of long documents live on this device; load them so steps get their passages.
+  useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A featured climb picked on the Climbs page starts here.
   useEffect(() => {
