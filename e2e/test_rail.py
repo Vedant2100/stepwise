@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     print('4. theme toggles from beside Settings')
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
-    expect(p.locator('.examples .pick')).not_to_have_count(0)
+    expect(p.locator('.climb-hero')).not_to_have_count(0)
     expect(p.locator('.side').get_by_text('Ready-made climbs')).to_have_count(0)
     p.get_by_role('button', name='Cancel').click()
     expect(p.locator('.now-card')).to_be_visible()

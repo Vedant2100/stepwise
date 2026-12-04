@@ -3,6 +3,7 @@ import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import DemoVideo from './components/DemoVideo.jsx'
+import HomeStart from './components/HomeStart.jsx'
 import IngestFlow from './components/IngestFlow.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { addedTo, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
@@ -53,6 +54,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null) // { pages, at, trackId }: posts being taken in, one after another
+  const [linkHint, setLinkHint] = useState(false)
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -607,7 +609,8 @@ export default function App() {
       onSend={send}
       onStarter={startStarter}
       onCancel={adding && hero ? () => setAdding(false) : null}
-      starters={hero ? starters : []}
+      starters={[]}
+      placeholder={hero && linkHint ? 'Paste a link to a blog post' : undefined}
       hasTracks={goals.length > 0}
       sourceMax={SOURCE_MAX}
       centered={hero}
@@ -667,9 +670,9 @@ export default function App() {
           <>
             <div className="hero">
               <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
-              {!goals.length && <button className="btn ghost sm watch" onClick={() => setWatching(true)}><PlayIcon /> Watch the 1-minute demo</button>}
             </div>
             {composer}
+            <HomeStart starters={starters} busy={Boolean(busy)} onStarter={startStarter} onWatch={() => setWatching(true)} onPasteLink={() => { setLinkHint(true); setTimeout(() => document.querySelector('.composer textarea')?.focus()) }} />
           </>
         ) : (
           <>

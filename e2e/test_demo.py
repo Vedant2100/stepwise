@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.goto(BASE + '/')
 
-    p.get_by_role('button', name='Watch the 1-minute demo').click()
+    p.locator('.climb-hero').get_by_role('button', name='Watch 1 min').click()
     v = p.get_by_role('dialog', name='Stepwise in a minute').locator('video')
     expect(v).to_have_attribute('src', '/demo.mp4')
     p.wait_for_function("document.querySelector('.demo-video').readyState >= 1", timeout=20000)
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     expect(p.locator('.demo-video')).to_have_count(0)
     print('0. the demo video plays from the start screen and the sidebar')
-    p.get_by_role('button', name='Gradient descent, from scratch').click()
+    p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Simulation', timeout=20000)
     expect(ws.locator('.step-menu .title small')).to_contain_text('step 1 of 8')

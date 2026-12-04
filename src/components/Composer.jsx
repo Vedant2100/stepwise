@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, sourceMax, centered }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [reading, setReading] = useState('')
@@ -56,7 +56,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention'}
+          placeholder={placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             e.target.style.height = 'auto'
