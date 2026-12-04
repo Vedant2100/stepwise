@@ -7,7 +7,7 @@ export const READING_TEXT_MAX = 20000 // keeps synced data well under its size l
 export const isReading = (t) => t?.kind === 'reading'
 export const isGoal = (t) => !isReading(t)
 
-export function readingItem({ title, url, text, ideas, flow = [], highlights = [] }, now = Date.now()) {
+export function readingItem({ title, url, text, ideas, flow = [], highlights = [], glosses = {} }, now = Date.now()) {
   return {
     id: crypto.randomUUID(),
     kind: 'reading',
@@ -17,7 +17,7 @@ export function readingItem({ title, url, text, ideas, flow = [], highlights = [
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: url || '', ideas: ideas.map(({ src, ...x }) => x), flow, highlights, status: 'read', goalId: null }, // eslint-disable-line no-unused-vars
+    reading: { url: url || '', ideas: ideas.map(({ src, ...x }) => x), flow, highlights, glosses, status: 'read', goalId: null }, // eslint-disable-line no-unused-vars
   }
 }
 

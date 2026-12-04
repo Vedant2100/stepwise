@@ -60,18 +60,7 @@ with sync_playwright() as pw:
     assert [t.get('kind') for t in data['tracks']] == ['reading'] and data['tracks'][0]['concepts'] == []
     print('1c. skimming files the post under Reading; no climb is made')
     d.get_by_role('button', name='Remember it', exact=True).first.click()
-    expect(d.locator('.ingest-reader > p', has_text='short intro')).to_be_visible()
-    expect(d.get_by_text('Scores are scaled')).to_have_count(0)
-    for k, (right, quote) in enumerate([('right 1', 'every other token'), ('wrong 2a', 'square root'), ('right 3', 'Multiple heads')]):
-        gate = d.locator('.ingest-gate').last
-        expect(gate).to_contain_text('Guess first')
-        assert d.locator('mark', has_text=quote).count() == 0  # the passage is not shown before the guess
-        gate.locator('.reps-option', has_text=right).click()
-        expect(d.locator('mark', has_text=quote)).to_be_visible()
-        if k == 1: p.wait_for_timeout(400); p.screenshot(path=f'{OUT}/ingest-read.png')
-    expect(d.get_by_text('Positional encodings tell')).to_be_visible()
-    d.get_by_role('button', name='Recall them all').click()
-    print('2. the post itself, in order; each key passage appears only after its guess, then highlighted')
+    print('2. remember it: straight from skimming to recall, no second read')
 
     for k, ans in enumerate(['yes 1', 'no 2', 'yes 3']):
         expect(d.locator('.reps-kind')).to_contain_text('Recall')

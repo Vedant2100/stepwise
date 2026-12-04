@@ -38,7 +38,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   const [results, setResults] = useState([]) // per idea: { predicted, recalled }
   const [asking, setAsking] = useState(false)
   const [mode, setMode] = useState('skim') // skim: the post with ideas highlighted and their flow; study: guess first
-  const [extra, setExtra] = useState({ flow: [], highlights: [] })
+  const [extra, setExtra] = useState({ flow: [], highlights: [], glosses: {} })
   const card = useRef(null)
   const reader = useRef(null)
   const started = useRef(false)
@@ -52,7 +52,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       const placed = placeIdeas(page.text, page.saved.ideas)
       setParas(placed.paras)
       setIdeas(placed.ideas)
-      setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [] })
+      setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [], glosses: page.saved.glosses ?? {} })
       return
     }
     ask(system(), ingestPrompt(page.title, page.text), { variant: 0 })
@@ -63,15 +63,16 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         if (out.title) setTitle(out.title)
         setParas(placed.paras)
         setIdeas(placed.ideas)
-        setExtra({ flow: out.flow, highlights: out.highlights })
-        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights })
+        setExtra({ flow: out.flow, highlights: out.highlights, glosses: out.glosses })
+        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights, glosses: out.glosses })
       })
       .catch((e) => setError(e.message))
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = ideas?.length ?? 0
-  // Remembering a post turns it into its own climb (saved as you go), then runs the guess-first pass.
-  function study() { onRemember?.(); setMode('study') }
+  // Remembering a post turns it into its own climb (saved as you go). You've just skimmed it, so it
+  // goes straight to recall: the fastest route from reading to keeping. Reviews are then spaced out.
+  function study() { onRemember?.(); setGate(all); setPhase('recall'); setI(0) }
   const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length // paragraphs before this are shown
 
   function guess(k, option) {
@@ -185,7 +186,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
 
           {ideas && phase === 'read' && mode === 'skim' && (
-            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
+            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} glosses={extra.glosses} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
           )}
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>

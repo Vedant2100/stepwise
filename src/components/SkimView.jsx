@@ -11,13 +11,14 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 
 // the end to go to the next post. On phones it pages like a book: swipe or tap the edges to turn.
 
 
-export default function SkimView({ title, url, paras, ideas, flow, highlights, more, goals = [], onAdd, onStudy, onDone, onNext }) {
+export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
   const [goalId, setGoalId] = useState('')
   const [added, setAdded] = useState('')
   const [full, setFull] = useState(false) // focus keeps key lines sharp and hazes the rest
+  const [hiddenNotes, setHiddenNotes] = useState(() => new Set()) // speech bubbles the reader dismissed
   const [opened, setOpened] = useState(() => new Set()) // hazy paragraphs the reader tapped into focus
   const root = useRef(null)
   const end = useRef(null)
@@ -195,6 +196,17 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
     blocks.push({ idx, img, heading, caption, bullet, text, spans, here, whole })
   })
 
+  // Speech bubbles over key lines that lean on context: a short plain line, written so the
+  // highlighted words make sense on their own. Tap to dismiss.
+  const notes = (b) => (full ? [] : b.spans.map((sp) => {
+    const text = sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)]
+    const key = `${b.idx}:${sp.start}`
+    return text && !hiddenNotes.has(key) ? { key, text } : null
+  }).filter(Boolean))
+  const bubbles = (b) => notes(b).map((n) => (
+    <button key={n.key} className="gloss" onClick={() => setHiddenNotes((s) => new Set(s).add(n.key))} aria-label={`${n.text} (dismiss)`}>{n.text}</button>
+  ))
+
   const sentence = (b) => {
     const clear = full || opened.has(b.idx) || b.whole
     let at = 0
@@ -238,7 +250,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
                 {b.img ? <figure className="skim-fig"><img src={b.img[2]} alt={b.img[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('.skim-row').style.display = 'none' }} onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) e.currentTarget.closest('.skim-row').style.display = 'none' }} /></figure>
                   : b.heading ? <h2>{b.text}</h2>
                     : b.caption ? <p className="skim-cap">{b.text}</p>
-                      : sentence(b)}
+                      : <>{bubbles(b)}{sentence(b)}</>}
               </div>
               <div className="skim-note">
                 {b.here.map(([x, m]) => (
