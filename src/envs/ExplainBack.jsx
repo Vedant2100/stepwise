@@ -10,8 +10,16 @@ function passage(source, quote) {
   return source.slice(Math.max(0, at - 300), at + quote.length + 300).trim()
 }
 
+// The gist of a rubric point: the part before the detail, a few words long.
+const shortPoint = (t) => {
+  const head = t.split(/:|\s\(|;|, so |, while /)[0].trim()
+  const words = head.split(/\s+/)
+  return words.length > 9 ? `${words.slice(0, 8).join(' ')}…` : head
+}
+
 export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
   const [answer, setAnswer] = useState('')
+  const [shown, setShown] = useState(null) // the rubric point opened for detail
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -35,17 +43,19 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
       <section className="pane">
         <p className="label">Question</p>
         <Md>{exercise.question}</Md>
-        <p className="label">{exercise.rubric.length === 1 ? "1 point to cover" : `${exercise.rubric.length} points to cover`}</p>
-        <ul className="steps">
+        <p className="label">{result ? `${result.points.filter((x) => x.met).length} of ${exercise.rubric.length} points covered` : exercise.rubric.length === 1 ? '1 point to cover' : `${exercise.rubric.length} points to cover`}</p>
+        {/* A short checklist; tap a point for the full version and what your answer missed, in a thought bubble. */}
+        <ul className="points">
           {exercise.rubric.map((point, k) => {
             const p = result?.points[k]
+            const open = shown === k
             return (
-              <li key={k}>
-                <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
-                <div className="grow">
-                  {result ? point : <span className="why">…</span>}
-                  {p?.note && <div className="why">{p.note}</div>}
-                </div>
+              <li key={k} className={p ? (p.met ? 'met' : 'missed') : ''}>
+                <button type="button" className="point-row" disabled={!result} aria-expanded={open} onClick={() => setShown(open ? null : k)}>
+                  <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
+                  <span className="grow">{result ? shortPoint(point) : '…'}</span>
+                </button>
+                {open && <div className="nudge"><p>{point}</p>{p?.note && <p className="why">{p.note}</p>}</div>}
               </li>
             )
           })}

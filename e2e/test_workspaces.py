@@ -68,9 +68,12 @@ with sync_playwright() as pw:
 
     # explain
     expect(ws()).to_have_count(1); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Explain it back')
-    expect(ws().locator('ul.steps li', has_text='…')).to_have_count(2)
+    expect(ws().locator('ul.points li', has_text='…')).to_have_count(2)
     ws().get_by_label('Your explanation').fill('Attention mixes the values together.')
     ws().get_by_role('button', name='Submit').click()
+    expect(ws().get_by_text('1 of 2 points covered')).to_be_visible()
+    expect(ws().get_by_text('never said they sum to one')).to_have_count(0)  # detail only on tap
+    ws().locator('.points li.missed .point-row').click()
     expect(ws().get_by_text('never said they sum to one')).to_be_visible()
     expect(ws().get_by_text('From your source')).to_be_visible()
     shot('explain'); record().click()

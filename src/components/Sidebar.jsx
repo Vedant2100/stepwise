@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isMastered } from '../lib/learner.js'
 
 const SHOWN = 4
@@ -6,6 +6,13 @@ const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, w
 
 export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading }) {
   const [allGoals, setAllGoals] = useState(false)
+  const panel = useRef(null)
+  // Opening the panel puts focus on your current goal, so arrows and Enter work straight away.
+  useEffect(() => {
+    if (!open) return
+    const t = setTimeout(() => (panel.current?.querySelector('.goal[aria-current="true"]') ?? panel.current?.querySelector('.goal, .side-read-open'))?.focus(), 60)
+    return () => clearTimeout(t)
+  }, [open])
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
   const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
@@ -13,7 +20,14 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   return (
     <>
     {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
-    <aside className={`side${open ? ' open' : ''}`} aria-label="Objectives">
+    <aside className={`side${open ? ' open' : ''}`} aria-label="Objectives" ref={panel}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+        const items = [...panel.current.querySelectorAll('.goal, .side-read-open')]
+        const at = items.indexOf(document.activeElement)
+        const next = items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]
+        if (next) { e.preventDefault(); next.focus() }
+      }}>
       <div className="side-top">
         <b className="side-title">Goals and reading</b>
         <button className="icon-btn" onClick={onClose} aria-label="Close goals and reading" title="Close (Esc)">×</button>

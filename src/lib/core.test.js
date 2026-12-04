@@ -292,10 +292,16 @@ describe('work it out', () => {
     expect(g.complete).toBe(false)
     expect(g.hint).toBe('check the sign')
   })
-  it('treats missing or unknown grades as not yet passing', () => {
-    const g = normalizeGrading({ steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'great' }] }, 3)
-    expect(g.fork).toBe(1)
-    expect(g.steps[1].grade).toBe('mistake')
+  it('reads plain-word grades, and never treats a skipped step as a mistake', () => {
+    const g = normalizeGrading({ steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'Correct' }] }, 3)
+    expect(g.fork).toBe(null)
+    expect(g.steps.map((s) => s.grade)).toEqual(['good', 'good', 'unchecked'])
+    expect(g.complete).toBe(false)
+    // the reference route, with the grader skipping its last step but calling it complete
+    const ref = normalizeGrading({ steps: [1, 2, 3, 4, 5].map((n) => ({ n, grade: 'good' })), fork: null, complete: true }, 6)
+    expect(ref.fork).toBe(null)
+    expect(ref.complete).toBe(true)
+    expect(normalizeGrading({ steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'wrong' }] }, 2).fork).toBe(1)
   })
   it('scores unaided steps above hinted ones above shown ones', () => {
     expect(workScore([{ grade: 'good' }, { grade: 'brilliant' }])).toBe(100)

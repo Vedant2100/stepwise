@@ -16,7 +16,7 @@ import { STARTERS, isLinkStarter } from './lib/starters.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
-import TopBar from './components/TopBar.jsx'
+import TopBar, { KeysSheet } from './components/TopBar.jsx'
 import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
@@ -83,7 +83,46 @@ export default function App() {
     return () => window.removeEventListener('keydown', esc)
   }, [sideOpen])
   // Home: back to the main screen from anywhere, with every sheet and panel closed.
-  const goHome = () => { setSideOpen(false); setAdding(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null) }
+  // A workspace opens out of whatever was tapped to open it: remember where that was.
+  useEffect(() => {
+    const from = (e) => {
+      const el = e.target.closest?.('.now-card, .climb-hero, .pg-step, .ready button, .step-list button, .feed .msg, .staircase')
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      document.documentElement.style.setProperty('--ws-from', `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 16px)`)
+    }
+    window.addEventListener('pointerdown', from, true)
+    return () => window.removeEventListener('pointerdown', from, true)
+  }, [])
+
+  // Keyboard: single keys for the bar, off while typing or inside a workspace, reader or reps.
+  const [keysOpen, setKeysOpen] = useState(false)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      if (openWs || ingesting || repsFor || watching || authOpen) return
+      const k = e.key
+      const act = {
+        '\\': () => setBarHidden((h) => !h),
+        g: () => setSideOpen((o) => !o),
+        n: () => newObjective(),
+        p: () => { if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
+        h: () => goHome(),
+        ',': () => { setSideOpen(false); setSettingsOpen('top') },
+        d: () => setPrefs({ theme: dark ? 'light' : 'dark' }),
+        '/': () => window.dispatchEvent(new CustomEvent('stepwise:compose', { detail: '/' })),
+        '?': () => setKeysOpen((o) => !o),
+      }[k.length === 1 ? k.toLowerCase() : k]
+      if (!act) return
+      e.preventDefault()
+      act()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  // Home: every sheet, panel and overlay closed, on the home screen (your goals to continue, then the ready-made climbs).
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
   // The old "Liquid glass" look was retired with the redesign.
@@ -398,7 +437,8 @@ export default function App() {
     }
     if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
     if (name === 'notes') {
-      if (!rest) return say('Paste your notes after /notes, or attach a file with +.')
+      if (!rest && source) return say(`Got ${source.name} as your notes. What do you want to be able to do with it?`)
+      if (!rest) return say('Paste your notes after /notes, or attach a file with + first.')
       setSource({ name: 'Your notes', text: rest.slice(0, SOURCE_MAX) })
       return say('Got your notes. What do you want to be able to do with them?')
     }
@@ -630,7 +670,7 @@ export default function App() {
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
             : progressOpen ? '/progress'
-              : adding ? '/new'
+              : adding === 'home' ? '/home' : adding ? '/new'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname) // the URL being opened; the address isn't rewritten until the screen gets there
   useEffect(() => {
@@ -650,7 +690,7 @@ export default function App() {
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
-    setAdding(top === 'new')
+    setAdding(top === 'new' ? true : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -710,10 +750,10 @@ export default function App() {
       setSource={setSource}
       onSend={send}
       onStarter={startStarter}
-      onCancel={adding && hero ? () => setAdding(false) : null}
+      onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
       placeholder={hero ? (innerWidth < 600 ? 'Name a goal or paste a link' : 'Name a goal, or paste a link to a blog post') : undefined}
-      cancelButton={!hero}
+      cancelButton={false}
       hasTracks={goals.length > 0}
       sourceMax={SOURCE_MAX}
       centered={hero}
@@ -743,6 +783,7 @@ export default function App() {
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
+      {keysOpen && <KeysSheet onClose={() => setKeysOpen(false)} />}
       <TopBar
         hidden={barHidden}
         setHidden={setBarHidden}
@@ -775,10 +816,9 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
-              {adding && <button className="hero-cancel" onClick={() => setAdding(false)}>Cancel</button>}
+              <h1>{adding === 'home' && goals.length ? 'Pick up where you left off' : goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
+            <HomeStart goals={adding === 'home' ? goals : []} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {composer}
           </>
         ) : (

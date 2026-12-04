@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.locator('.climb-hero')).not_to_have_count(0)
     expect(p.locator('.side').get_by_text('Ready-made climbs')).to_have_count(0)
-    p.get_by_role('button', name='Cancel').click()
+    p.get_by_label('Message').press('Escape')
     expect(p.locator('.now-card')).to_be_visible()
     print('5. ready-made climbs show under New goal, not in the sidebar')
     b.close()

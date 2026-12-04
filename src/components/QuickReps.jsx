@@ -105,7 +105,7 @@ export default function QuickReps({ track, onClose, onDone }) {
         <button className="btn ghost sm" onClick={onClose}>Done</button>
         <ol className="reps-progress" aria-label={`Item ${Math.min(i + 1, SET_SIZE)} of ${items?.length ?? SET_SIZE}`}>
           {(items ?? Array(SET_SIZE).fill(null)).map((_, k) => (
-            <li key={k} className={k < results.length ? (results[k].correct ? 'ok' : 'miss') : k === i ? 'cur' : ''} />
+            <li key={k} className={k < results.length ? (results[k].correct ? 'ok' : 'miss') : k === i ? 'cur' : ''} data-tip={items ? `${k + 1}. ${k < results.length ? (results[k].correct ? 'Right' : 'Missed') : k === i ? 'Now' : 'Not yet'}  (${Math.round((results.length / items.length) * 100)}% through)` : undefined} />
           ))}
         </ol>
         <span className={`combo${combo > 1 ? ' on' : ''}`} aria-live="polite">{combo > 1 ? `${combo} in a row` : ''}</span>

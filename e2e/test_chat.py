@@ -74,6 +74,7 @@ with sync_playwright() as pw:
     ws().get_by_label('Your explanation').fill('Attention mixes values with softmax weights.')
     ws().get_by_role('button', name='Submit').click()
     expect(ws().get_by_text('Solid.')).to_be_visible()
+    ws().locator('.points li.missed .point-row').first.click()
     expect(ws().get_by_text('never said they sum to one')).to_be_visible()
     ws().get_by_role('button', name='Record it').click()
     expect(ws()).to_have_count(0)

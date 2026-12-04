@@ -25,6 +25,8 @@ function Options({ q, picked, onPick }) {
 // The post itself, read in order. Right before each key passage you guess what it will say; once you
 // answer, the passage is highlighted and the text continues. At the end you recall every idea.
 // (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
+const STATE_WORDS = { read: 'Read', cur: 'Now', ok: 'Recalled', miss: 'Missed' }
+
 // While the post is being read: an honest estimate from its length, never claiming to be done.
 function ReadingProgress({ title, words, since }) {
   const [now, setNow] = useState(() => Date.now())
@@ -203,7 +205,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       <header className="reps-head">
         <button className="btn ghost sm" onClick={() => onClose('stop')}>{phase === 'done' ? 'Close' : 'Stop'}</button>
         <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>
-          {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={ideas ? stepState(k) : ''} />)}
+          {(ideas ?? Array(5).fill(null)).map((x, k) => <li key={k} className={ideas ? stepState(k) : ''} data-tip={x ? `${k + 1}. ${x.name}: ${STATE_WORDS[stepState(k)] ?? 'Not yet'}  (${Math.round(((phase === 'read' ? gate : phase === 'done' ? all : i) / all) * 100)}% through)` : undefined} />)}
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
         {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}

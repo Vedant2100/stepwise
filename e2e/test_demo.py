@@ -79,7 +79,7 @@ with sync_playwright() as pw:
 
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
-    p.get_by_role('button', name='Cancel').click()
+    p.get_by_label('Message').press('Escape')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_have_count(0)
     p.get_by_role('button', name='New goal', exact=True).click()
     p.get_by_label('Message').press('Escape')

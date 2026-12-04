@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
@@ -7,10 +7,17 @@ import { matchCommands } from '../lib/commands.js'
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const [reading, setReading] = useState('')
+  const [reading, setReading] = useState(null) // { name, pct, where } while a file is being read
+  const [note, setNote] = useState('')
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
+  // The "/" shortcut: focus the input with the command menu open.
+  useEffect(() => {
+    const open = (e) => { setText(e.detail ?? ''); setPick(0); setTimeout(() => box.current?.focus()) }
+    window.addEventListener('stepwise:compose', open)
+    return () => window.removeEventListener('stepwise:compose', open)
+  }, [])
   const menu = matchCommands(text, hasTracks)
   const choose = (c) => {
     setPick(0)
@@ -28,16 +35,19 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     onSend(t)
   }
 
+  // Read a file in the browser, showing how far along it is; a failure says why and clears on the next try.
   async function attach(f) {
     setError('')
-    setReading(f.name || 'your image')
+    setNote('')
+    setReading({ name: f.name || 'your image', pct: 0, where: '' })
     try {
-      const doc = await readFile(f)
+      const doc = await readFile(f, (pct, where) => setReading({ name: f.name, pct, where }))
       setSource({ name: doc.title, text: doc.text.slice(0, sourceMax) })
+      if (doc.text.length > sourceMax) setNote(`${doc.title} is long, so Stepwise uses its first ${sourceMax.toLocaleString()} characters (about ${Math.round((sourceMax / doc.text.length) * 100)}%). Attach the part you care about to use that instead.`)
     } catch (e) {
-      setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message)
+      setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
     }
-    setReading('')
+    setReading(null)
   }
 
   function dropped(e) {
@@ -49,14 +59,21 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
 
   return (
     <form className={`composer${centered ? ' centered' : ''}`} onSubmit={submit} onDrop={dropped} onDragOver={(e) => e.preventDefault()}>
-      {reading && <div className="pkg">Reading <b>{reading}</b>…</div>}
+      {reading && (
+        <div className="pkg reading-file" role="status">
+          <span>Reading <b>{reading.name}</b>{reading.where && <> {reading.where}</>}</span>
+          <b className="reading-pct">{Math.round(reading.pct * 100)}%</b>
+          <span className="reading-bar" aria-hidden="true"><i style={{ width: `${Math.max(4, reading.pct * 100)}%` }} /></span>
+        </div>
+      )}
       {source && (
         <div className="pkg">
           <span><b>{source.name}</b> attached ({source.text.length.toLocaleString()} characters). Now say what you want to be able to do with it.</span>
           <button type="button" className="btn ghost sm" onClick={() => setSource(null)}>Remove</button>
         </div>
       )}
-      {error && <div className="pkg">{error}</div>}
+      {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="btn ghost sm" onClick={() => setError('')}>Dismiss</button></div>}
+      {note && !error && <div className="pkg"><span>{note}</span><button type="button" className="btn ghost sm" onClick={() => setNote('')}>OK</button></div>}
       {menu.length > 0 && (
         <ul className="cmd-menu" role="listbox" aria-label="Commands">
           {menu.map((c, k) => (
@@ -79,6 +96,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           placeholder={placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
+            if (error) setError('')
             e.target.style.height = 'auto'
             e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
           }}
@@ -96,7 +114,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           aria-label="Message"
         />
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
-        <button className="btn" disabled={busy || reading || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
+        <button className="btn" disabled={Boolean(busy || reading) || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
       </div>
       {centered && starters.length > 0 && (
         <div className="examples" aria-label="Ready-made climbs">

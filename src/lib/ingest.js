@@ -1,6 +1,6 @@
 import { ACCESS_KEY } from './llm.js'
 
-const MAX_FILE = 20_000_000
+const MAX_FILE = 200_000_000 // read in the browser, so only the text has to fit
 export const URL_RE = /https?:\/\/[^\s<>"')\]]+/
 
 async function post(body) {
@@ -14,7 +14,7 @@ async function post(body) {
   return data
 }
 
-async function pdfText(bytes) {
+async function pdfText(bytes, onProgress) {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
   const doc = await pdfjs.getDocument({ data: bytes }).promise
@@ -22,6 +22,7 @@ async function pdfText(bytes) {
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i)
     pages.push((await page.getTextContent()).items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join(''))
+    onProgress?.(i / doc.numPages, `page ${i} of ${doc.numPages}`)
   }
   const text = pages.join('\n\n').trim()
   if (!text) throw new Error('That PDF has no text layer (it may be scanned). Take a screenshot of the pages and attach that instead.')
@@ -36,11 +37,11 @@ async function shrink(file) {
   return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
 }
 
-export async function readFile(file) {
-  if (file.size > MAX_FILE) throw new Error('That file is over 20 MB.')
+export async function readFile(file, onProgress) {
+  if (file.size > MAX_FILE) throw new Error(`That file is ${Math.round(file.size / 1e6)} MB; the limit is 200 MB. Try a smaller part of it.`)
   const name = file.name || 'Pasted image'
   if (file.type.startsWith('image/')) return post({ image: { mediaType: 'image/jpeg', data: await shrink(file), name } })
-  if (file.type === 'application/pdf' || name.endsWith('.pdf')) return { title: name, text: await pdfText(new Uint8Array(await file.arrayBuffer())) }
+  if (file.type === 'application/pdf' || name.endsWith('.pdf')) return { title: name, text: await pdfText(new Uint8Array(await file.arrayBuffer()), onProgress) }
   if (name.endsWith('.docx')) {
     const mammoth = await import('mammoth')
     return { title: name, text: (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value.trim() }
