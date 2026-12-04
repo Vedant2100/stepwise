@@ -4,6 +4,7 @@ import { system } from '../lib/prompts.js'
 import { MIN_IDEAS, findExcerpt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
 import AskPanel from './AskPanel.jsx'
+import SkimView from './SkimView.jsx'
 
 const ASK_POST = ['Explain this more simply', 'Why does this matter?', 'Give me an example']
 
@@ -34,6 +35,8 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
   const [chosen, setChosen] = useState(null)
   const [results, setResults] = useState([]) // per idea: { predicted, recalled }
   const [asking, setAsking] = useState(false)
+  const [mode, setMode] = useState('skim') // skim: the post with ideas highlighted and their flow; study: guess first
+  const [extra, setExtra] = useState({ flow: [], highlights: [] })
   const card = useRef(null)
   const reader = useRef(null)
   const started = useRef(false)
@@ -50,6 +53,7 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
         if (out.title) setTitle(out.title)
         setParas(placed.paras)
         setIdeas(placed.ideas)
+        setExtra({ flow: out.flow, highlights: out.highlights })
         onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas })
       })
       .catch((e) => setError(e.message))
@@ -102,7 +106,7 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
       if (e.key === 'Escape') return asking ? null : onClose('stop')
       if (e.target.closest?.('.ask-panel, input, textarea')) return
       const n = /^[1-4]$/.test(e.key) ? +e.key - 1 : -1
-      if (phase === 'read' && ideas && gate < all && n >= 0 && n < ideas[gate].predict.options.length) guess(gate, n)
+      if (phase === 'read' && mode === 'study' && ideas && gate < all && n >= 0 && n < ideas[gate].predict.options.length) guess(gate, n)
       else if (phase === 'recall' && !answered && n >= 0 && n < recallQ.options.length) recall(n)
       else if (phase === 'recall' && answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next() }
     }
@@ -146,6 +150,7 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
           {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={ideas ? stepState(k) : ''} />)}
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
+        {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => setMode(mode === 'skim' ? 'study' : 'skim')}>{mode === 'skim' ? 'Take it in' : 'Skim'}</button>}
         {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
       </header>
 
@@ -164,7 +169,10 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
             </div></div>
           )}
 
-          {ideas && phase === 'read' && (
+          {ideas && phase === 'read' && mode === 'skim' && (
+            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} more={more} onStudy={() => setMode('study')} onNext={() => onClose('next')} />
+          )}
+          {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>
               <h1>{title}</h1>
               <p className="ingest-src">{page.url && <><a href={page.url} target="_blank" rel="noreferrer">Original post</a> · </>}{all} key ideas, each with a quick guess first</p>

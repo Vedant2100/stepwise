@@ -18,7 +18,8 @@ IDEAS = {"title": "Attention, briefly", "ideas": [
     idea("Scaling", "Scores are scaled by the square root of the key size so softmax does not saturate.", 2),
     idea("Made up", "This sentence is not in the post at all, it was invented by the model.", 9),
     idea("Many heads", "Multiple heads let the model attend to different relationships at once.", 3),
-]}
+], "flow": [{"from": 0, "to": 1, "label": "needs"}, {"from": 1, "to": 3, "label": "enables"}, {"from": 2, "to": 3, "label": "dropped"}],
+   "highlights": ["Positional encodings tell the model where each token sits in the sequence.", "Not a sentence from the post at all, made up."]}
 calls = []
 def llm(route):
     p = json.loads(route.request.post_data)["prompt"]; calls.append(p)
@@ -40,6 +41,17 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-progress li')).to_have_count(3)
     print('1. the post is read for its ideas; the one whose quote is not in the post is dropped (3 of 4 kept)')
 
+    # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest dimmed
+    expect(d.locator('.skim mark.idea')).to_have_count(3)
+    expect(d.locator('.skim mark.hl')).to_have_count(1)
+    expect(d.locator('.skim-reader > p.dim', has_text='short intro')).to_have_count(1)
+    expect(d.locator('.skim-node')).to_have_count(3)
+    expect(d.locator('.skim-arrow em')).to_have_text(['needs', 'enables'])
+    d.locator('.skim-node').nth(2).click()
+    expect(d.locator('.skim-node.on')).to_contain_text('Many heads')
+    p.wait_for_timeout(500); p.screenshot(path=f'{OUT}/skim.png')
+    print('1b. skim: ideas highlighted on the post, invented links and sentences dropped, the flow follows your reading')
+    d.get_by_role('button', name='Take it in', exact=True).click()
     expect(d.locator('.ingest-reader > p', has_text='short intro')).to_be_visible()
     expect(d.get_by_text('Scores are scaled')).to_have_count(0)
     for k, (right, quote) in enumerate([('right 1', 'every other token'), ('wrong 2a', 'square root'), ('right 3', 'Multiple heads')]):
@@ -75,19 +87,19 @@ with sync_playwright() as pw:
     p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
     d = p.locator('.ingest')
     expect(d.locator('.ingest-phase')).to_have_text('Post 1 of 2')
-    for right in ['right 1', 'right 2', 'right 3']: d.locator('.ingest-gate').last.locator('.reps-option', has_text=right).click(); p.wait_for_timeout(600)
-    d.get_by_role('button', name='Recall them all').click()
-    for ans in ['yes 1', 'yes 2', 'yes 3']: d.locator('.reps-option', has_text=ans).click(); p.wait_for_timeout(800)
-    d.get_by_role('button', name='Next post').click()
+    expect(d.locator('.skim-node')).to_have_count(3)
+    d.locator('.skim-end').scroll_into_view_if_needed(); p.wait_for_timeout(400)
+    for _ in range(6): p.mouse.move(500, 400); p.mouse.wheel(0, 200); p.wait_for_timeout(120)
     expect(d.locator('.ingest-phase')).to_have_text('Post 2 of 2')
+    d.get_by_role('button', name='Take it in', exact=True).click()
     d.locator('.ingest-gate').last.locator('.reps-option', has_text='right 1').click(); p.wait_for_timeout(700)
     d.get_by_role('button', name='Stop').click()
-    expect(p.get_by_text('Saved to your climbs: 2 posts, 6 ideas, 3 recalled')).to_be_visible()
+    expect(p.get_by_text('Saved to your climbs: 2 posts, 6 ideas.')).to_be_visible()
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     t = next(t for t in data['tracks'] if t['title'] == 'Reading: 2 posts')
     assert len(t['concepts']) == 6 and t['concepts'][3]['prereqs'] == [t['concepts'][2]['id']], [c['id'] for c in t['concepts']]
     assert t['concepts'][3]['pL'] > t['concepts'][4]['pL']
     assert len(data['tracks']) == 2
-    print('5. two links on their own: one new climb, post after post; stopping midway keeps what was taken in')
+    print('5. two links: skim one, scroll past its end into the next; one new climb; stopping keeps progress')
     b.close()
 check_errors(errors)

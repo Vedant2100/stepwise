@@ -435,6 +435,15 @@ describe('ingestion engine', async () => {
     for (const x of out.ideas) expect(x.predict.options[x.predict.answer]).toBe('c')
   })
 
+  it('keeps links between surviving ideas and only sentences really in the post', async () => {
+    const { marksIn } = await import('./ingestion.js')
+    const out = normalizeIngest({ ...raw, flow: [{ from: 0, to: 3, label: 'leads to' }, { from: 0, to: 1, label: 'to an invented idea' }], highlights: ['Scores are scaled by the square root of the key size.', 'Never written in this post, not even close.'] }, text)
+    expect(out.flow).toEqual([{ from: 'All pairs', to: 'Heads', label: 'leads to' }])
+    expect(out.highlights).toHaveLength(1)
+    const spans = marksIn(text, out.ideas, out.highlights)
+    expect(spans.map((x) => x.idea)).toEqual([0, -1, 1])
+  })
+
   it('turns the pass into a grounded climb; recalled ideas start higher', () => {
     const { ideas } = normalizeIngest(raw, text)
     const t = ingestedTrack({ title: 'T', url: 'u', text, ideas, results: [{ predicted: true, recalled: true }, { predicted: false, recalled: false }] }, 1)

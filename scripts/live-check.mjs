@@ -352,6 +352,8 @@ console.log('\nIngestion engine')
     const dropped = (raw.ideas?.length ?? 0) - out.ideas.length
     if (out.ideas.length < MIN_IDEAS) issues.push(`ingest: only ${out.ideas.length} ideas survived (${dropped} dropped for quotes not in the post or bad questions)`)
     if (out.ideas.some((x) => x.predict.ask.split(/\s+/).length > 30)) issues.push('ingest: a guess-first question is too long to answer in seconds')
+    console.log(`    flow: ${out.flow.map((l) => `${l.from} -[${l.label}]-> ${l.to}`).join('; ')}; ${out.highlights.length} extra highlights`)
+    if (!out.flow.length) issues.push('ingest: no links between ideas for the skim flow')
   }
 }
 

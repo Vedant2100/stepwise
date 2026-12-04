@@ -17,7 +17,10 @@ For each idea:
 - "takeaway": the idea in one plain sentence.
 - "recall": a different question that checks they kept the idea (applied, not word matching). 3–4 short options.
 Keep every question and option short enough to answer in seconds.
-Return JSON only: {"title":"short title of the post","ideas":[{"name":"2–6 words","predict":{"ask":"","options":[""],"answer":0},"excerpt":"","takeaway":"","recall":{"ask":"","options":[""],"answer":0}}]}`
+Also, for skimming:
+- "flow": how the ideas connect, as links between idea numbers (0-based, in your order): "from" leads to, enables, causes or is refined by "to"; "label" is 2–4 words (e.g. "causes", "fixed by", "generalizes to"). Only real links stated or clearly implied by the post.
+- "highlights": up to 8 more sentences worth reading when skimming (evidence, a key number, a definition), each copied EXACTLY from the post.
+Return JSON only: {"title":"short title of the post","ideas":[{"name":"2–6 words","predict":{"ask":"","options":[""],"answer":0},"excerpt":"","takeaway":"","recall":{"ask":"","options":[""],"answer":0}}],"flow":[{"from":0,"to":1,"label":""}],"highlights":[""]}`
 
 const norm = (s) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9]+/g, ' ').trim()
 const okQuestion = (q) => q && typeof q.ask === 'string' && q.ask.trim() && Array.isArray(q.options) && q.options.length >= 2 && q.options.every((o) => typeof o === 'string' && o.trim()) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
@@ -32,11 +35,20 @@ function shuffle(q, rand) {
 export function normalizeIngest(raw, text, rand = Math.random) {
   const body = norm(text)
   const ideas = (Array.isArray(raw?.ideas) ? raw.ideas : [])
-    .filter((x) => typeof x?.name === 'string' && typeof x.excerpt === 'string' && typeof x.takeaway === 'string' && okQuestion(x.predict) && okQuestion(x.recall))
-    .filter((x) => norm(x.excerpt).length > 20 && body.includes(norm(x.excerpt)))
+    .map((x, src) => ({ x, src }))
+    .filter(({ x }) => typeof x?.name === 'string' && typeof x.excerpt === 'string' && typeof x.takeaway === 'string' && okQuestion(x.predict) && okQuestion(x.recall))
+    .filter(({ x }) => norm(x.excerpt).length > 20 && body.includes(norm(x.excerpt)))
     .slice(0, MAX_IDEAS)
-    .map((x) => ({ name: x.name.trim(), excerpt: x.excerpt.trim(), takeaway: x.takeaway.trim(), predict: shuffle(x.predict, rand), recall: shuffle(x.recall, rand) }))
-  return { title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '', ideas }
+    .map(({ x, src }) => ({ src, name: x.name.trim(), excerpt: x.excerpt.trim(), takeaway: x.takeaway.trim(), predict: shuffle(x.predict, rand), recall: shuffle(x.recall, rand) }))
+  // Links refer to the model's numbering; keep those whose ends both survived, by idea name.
+  const bySrc = new Map(ideas.map((x) => [x.src, x.name]))
+  const flow = (Array.isArray(raw?.flow) ? raw.flow : [])
+    .filter((l) => bySrc.has(l?.from) && bySrc.has(l?.to) && l.from !== l.to && typeof l.label === 'string')
+    .map((l) => ({ from: bySrc.get(l.from), to: bySrc.get(l.to), label: l.label.trim().slice(0, 40) }))
+  const highlights = (Array.isArray(raw?.highlights) ? raw.highlights : [])
+    .filter((h) => typeof h === 'string' && norm(h).length > 20 && body.includes(norm(h)))
+    .map((h) => h.trim()).slice(0, 8)
+  return { title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '', ideas, flow, highlights }
 }
 
 const slug = (s, i) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea'}-${i + 1}`
@@ -91,6 +103,17 @@ export function placeIdeas(text, ideas) {
   })
   const placed = ideas.map((x, k) => ({ ...x, para: at[k] })).filter((x) => x.para >= 0).sort((a, b) => a.para - b.para)
   return { paras, ideas: placed }
+}
+
+// Every marked span in a paragraph: idea passages (numbered) and skim highlights, in order, not overlapping.
+export function marksIn(para, ideas, highlights) {
+  const spans = []
+  ideas.forEach((x, k) => { const s = findExcerpt(para, x.excerpt); if (s) spans.push({ start: s[0], end: s[1], idea: k }) })
+  for (const h of highlights) { const s = findExcerpt(para, h); if (s) spans.push({ start: s[0], end: s[1], idea: -1 }) }
+  spans.sort((a, b) => a.start - b.start || b.end - a.end)
+  const out = []
+  for (const s of spans) if (!out.length || s.start >= out.at(-1).end) out.push(s)
+  return out
 }
 
 // Where the excerpt sits inside its paragraph, for highlighting; null when whitespace or quotes differ.
