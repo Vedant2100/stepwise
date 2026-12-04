@@ -483,3 +483,16 @@ describe('a reply cut off at the token limit', () => {
     expect(out.ideas[0]).toEqual({ name: 'Planning', excerpt: 'Agents plan.' })
   })
 })
+
+describe('slash commands', () => {
+  it('reads the command and its input, aliases included', async () => {
+    const { parseCommand, matchCommands } = await import('./commands.js')
+    expect(parseCommand('/blog https://pub.sakana.ai/cmm/')).toEqual({ name: 'read', rest: 'https://pub.sakana.ai/cmm/' })
+    expect(parseCommand('/climb a.com b.com get good at RL')).toEqual({ name: 'climb', rest: 'a.com b.com get good at RL' })
+    expect(parseCommand('/nope hi')).toBeNull()
+    expect(parseCommand('not a command')).toBeNull()
+    expect(matchCommands('/', false).map((c) => c.name)).not.toContain('reps')
+    expect(matchCommands('/b', true).map((c) => c.name)).toEqual(['read'])
+    expect(matchCommands('/read x', true)).toEqual([])
+  })
+})

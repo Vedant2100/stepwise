@@ -13,6 +13,7 @@ import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, isLinkStarter } from './lib/starters.js'
+import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar from './components/TopBar.jsx'
@@ -367,10 +368,52 @@ export default function App() {
     return list
   }
 
+  // Open each link and take the posts in one after another in the reader.
+  async function readPages(urls, again) {
+    setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} link${urls.length > 1 ? 's' : ''}`)
+    const { articles } = pickArticles(urls)
+    const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
+    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, SOURCE_MAX) }))))
+    setBusy('')
+    if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
+    const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
+    const failed = tried.filter((_, k) => got[k].status === 'rejected')
+    if (!pages.length) return say(`${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: true })
+    if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
+    return startIngest(pages)
+  }
+
+  // Slash commands say exactly what kind of input this is, so nothing is guessed.
+  async function runCommand({ name, rest }, again) {
+    const urls = findUrls(rest)
+    const words = urls.reduce((t, u) => t.replace(u, ''), rest).replace(/\s+/g, ' ').trim()
+    if (name === 'read') return urls.length ? readPages(urls, again) : say('Paste one or more links after /read.')
+    if (name === 'climb') {
+      if (!urls.length) return say('Paste the links after /climb, and say what you want to be able to do with them.')
+      const list = await readingList(urls, again)
+      if (!list) return
+      if (words.split(' ').length >= 3) return learn(words, list)
+      setSource(list)
+      return say('What do you want to be able to do with these posts?')
+    }
+    if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
+    if (name === 'notes') {
+      if (!rest) return say('Paste your notes after /notes, or attach a file with +.')
+      setSource({ name: 'Your notes', text: rest.slice(0, SOURCE_MAX) })
+      return say('Got your notes. What do you want to be able to do with them?')
+    }
+    if (name === 'reps') return activeId ? setRepsFor(activeId) : say('Start a goal first.')
+    if (name === 'next') return activeId ? next() : say('Start a goal first.')
+    if (name === 'progress') return setProgressOpen(true)
+  }
+
   async function send(text, resent) {
     const again = () => send(text, true)
     if (!resent) mark()
+    const cmd = parseCommand(text)
+    if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text }))
+    if (cmd) { pending.current = null; return runCommand(cmd, again) }
     const waiting = pending.current
     if (waiting) {
       pending.current = null
@@ -385,19 +428,7 @@ export default function App() {
       return learn(text, list)
     }
     const urls = source ? [] : findUrls(text)
-    if (urls.length >= 2 && !wantsGoal(text, urls)) {
-      setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} links`)
-      const { articles } = pickArticles(urls)
-      const tried = articles.slice(0, MAX_LINKS)
-      const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, SOURCE_MAX) }))))
-      setBusy('')
-      if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
-      const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
-      const failed = tried.filter((_, k) => got[k].status === 'rejected')
-      if (!pages.length) return say('None of those links could be opened. They may need a login or block automated access.', { err: true })
-      if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
-      return startIngest(pages)
-    }
+    if (urls.length >= 2 && !wantsGoal(text, urls)) return readPages(urls, again)
     if (urls.length >= 2) {
       const list = await readingList(urls, again)
       if (!list) return
@@ -658,8 +689,9 @@ export default function App() {
   const readings = data.tracks.filter((t) => t.reading) // every post you opened, including ones you turned into climbs
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
-  const have = new Set(goals.map((t) => t.objective.trim().toLowerCase()))
-  const starters = STARTERS.filter((s) => !have.has(s.toLowerCase()))
+  // All three ready-made climbs always show; one you've started says Continue and opens your climb.
+  const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
+  const starters = STARTERS
   const open = openExercise()
   const openStep = open && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
@@ -746,7 +778,7 @@ export default function App() {
               <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
               {adding && <button className="hero-cancel" onClick={() => setAdding(false)}>Cancel</button>}
             </div>
-            <HomeStart starters={starters} busy={Boolean(busy)} onStarter={startStarter} onWatch={() => setWatching(true)} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {composer}
           </>
         ) : (

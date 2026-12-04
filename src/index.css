@@ -1557,3 +1557,16 @@ body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 .read-progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .read-progress-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .5s linear; }
 .read-progress-note { margin: 0; font-size: 12.5px; color: var(--mute); }
+
+/* slash commands: a menu that opens above the input when you type / */
+.composer { position: sticky; }
+.cmd-menu { list-style: none; margin: 0 0 8px; padding: 6px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 12px 30px rgb(0 0 0 / .14); }
+.cmd-menu button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 12px; }
+.cmd-menu li[aria-selected="true"] button { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.cmd-menu b { font: 600 14px var(--mono); color: var(--ink); }
+.cmd-args { font-size: 13px; color: var(--mute); }
+.cmd-menu small { font-size: 13px; color: var(--ink-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { .cmd-menu button { grid-template-columns: auto 1fr; } .cmd-args { display: none; } }
+.ready-title { margin: 0 0 10px; font: 600 13px var(--body); color: var(--mute); letter-spacing: 0; }
+.home > ul.ready { margin-top: 12px; list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }

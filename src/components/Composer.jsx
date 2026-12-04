@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 
 import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
+import { matchCommands } from '../lib/commands.js'
 
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true }) {
   const [text, setText] = useState('')
@@ -9,6 +10,14 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const [reading, setReading] = useState('')
   const file = useRef(null)
   const box = useRef(null)
+  const [pick, setPick] = useState(0)
+  const menu = matchCommands(text, hasTracks)
+  const choose = (c) => {
+    setPick(0)
+    if (!c.args) { setText(''); onSend(`/${c.name}`); return }
+    setText(`/${c.name} `)
+    box.current?.focus()
+  }
 
   function submit(e) {
     e?.preventDefault()
@@ -48,6 +57,17 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         </div>
       )}
       {error && <div className="pkg">{error}</div>}
+      {menu.length > 0 && (
+        <ul className="cmd-menu" role="listbox" aria-label="Commands">
+          {menu.map((c, k) => (
+            <li key={c.name} role="option" aria-selected={k === Math.min(pick, menu.length - 1)}>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); choose(c) }} onMouseEnter={() => setPick(k)}>
+                <b>/{c.name}</b>{c.args && <span className="cmd-args">{c.args}</span>}<small>{c.hint}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="cbar">
         <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes or an image" aria-label="Attach notes">+</button>
         <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" hidden onChange={(e) => { if (e.target.files[0]) attach(e.target.files[0]); e.target.value = '' }} />
@@ -62,7 +82,17 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
             e.target.style.height = 'auto'
             e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
           }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e); if (e.key === 'Escape' && onCancel) onCancel() }}
+          onKeyDown={(e) => {
+            if (menu.length) {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((n) => (n + (e.key === 'ArrowDown' ? 1 : menu.length - 1)) % menu.length); return }
+              if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); choose(menu[Math.min(pick, menu.length - 1)]); return }
+              if (e.key === 'Escape') { setText(''); return }
+            }
+            if (e.key === 'Enter' && !e.shiftKey) submit(e)
+            if (e.key === 'Escape' && onCancel) onCancel()
+          }}
+          aria-autocomplete="list"
+          aria-expanded={menu.length > 0}
           aria-label="Message"
         />
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
