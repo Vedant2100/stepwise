@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
+import TypeMenu from './TypeMenu.jsx'
+import { swipedOn } from './QuickReps.jsx'
 import { MIN_IDEAS, findExcerpt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
 import AskPanel from './AskPanel.jsx'
@@ -39,6 +41,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   const [extra, setExtra] = useState({ flow: [], highlights: [] })
   const card = useRef(null)
   const reader = useRef(null)
+  const swipeFrom = useRef(null)
   const started = useRef(false)
   const reported = useRef(false)
 
@@ -163,6 +166,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         {label && <span className="ingest-phase">{label}</span>}
         {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}
         {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
+        <span className="hide-phone"><TypeMenu /></span>
       </header>
 
       <div className="ingest-body">
@@ -203,7 +207,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
 
           {ideas && phase === 'recall' && (
-            <div className="reps-stage">
+            <div className="reps-stage" onTouchStart={(e) => { swipeFrom.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }} onTouchEnd={(e) => { if (answered && swipeFrom.current && swipedOn(swipeFrom.current, e.changedTouches[0])) next() }}>
               <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`}>
                 <p className="reps-kind">Recall · {ideas[i].name}</p>
                 {recallQ.setup && <p className="q-setup">{recallQ.setup}</p>}

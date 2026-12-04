@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     expect(intro).to_have_count(1)
     expect(d.locator('.skim-head')).to_contain_text('% of the post')
     expect(d.locator('.im-node')).to_have_count(3)
-    intro.click()
+    intro.dblclick()
     expect(d.locator('p.hazy')).to_have_count(0)
     expect(d.locator('.skim-dot')).to_have_count(3)
     expect(d.locator('.skim-link')).to_have_text(['needs idea 1', 'enables idea 2'])

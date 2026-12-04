@@ -15,7 +15,7 @@ export default function useAccount(data, dataRef, setData) {
     setData(next)
   }, [dataRef, setData])
 
-  const content = (d) => JSON.stringify([d.tracks, d.deleted])
+  const content = (d) => JSON.stringify([d.tracks, d.deleted, d.prefs])
 
   const push = useCallback(async () => {
     if (busy.current) return
@@ -24,7 +24,7 @@ export default function useAccount(data, dataRef, setData) {
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
         const local = dataRef.current
-        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks, deleted: local.deleted })
+        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks, deleted: local.deleted, prefs: local.prefs })
         if (r.status === 200) {
           pushed.current = content(local)
           apply({ ...dataRef.current, sync: { ...dataRef.current.sync, version: r.data.version } })
@@ -94,7 +94,7 @@ export default function useAccount(data, dataRef, setData) {
     setUsername(null)
     setStatus('off')
     pushed.current = null
-    apply({ tracks: [], deleted: [], sync: { version: 0, username: null } })
+    apply({ tracks: [], deleted: [], prefs: dataRef.current.prefs, sync: { version: 0, username: null } })
   }
 
   const shown = status === 'synced' && username && content(data) !== pushed.current ? 'saving' : status

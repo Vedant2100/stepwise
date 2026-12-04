@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
+import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import DemoVideo from './components/DemoVideo.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -101,6 +102,25 @@ export default function App() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
+  // Colour, text size and reading font live in data.prefs, so they sync with the account.
+  const setPrefs = useCallback((p) => {
+    const next = { ...dataRef.current, prefs: { ...dataRef.current.prefs, ...p, at: Date.now() } }
+    dataRef.current = next
+    setData(next)
+  }, [])
+  useEffect(() => {
+    const set = (e) => setPrefs(e.detail)
+    window.addEventListener('stepwise:set-prefs', set)
+    return () => window.removeEventListener('stepwise:set-prefs', set)
+  }, [setPrefs])
+  const prefs = data.prefs
+  useEffect(() => {
+    if (prefs?.theme !== undefined) setTheme(prefs.theme)
+    applyTextSize(prefs?.size ?? null)
+    applyReadFont(prefs?.font)
+    try { localStorage.setItem('stepwise.prefs', JSON.stringify(prefs ?? {})) } catch { /* private mode */ }
+    window.dispatchEvent(new CustomEvent('stepwise:prefs', { detail: prefs ?? {} }))
+  }, [prefs])
   useEffect(() => {
     if (theme) document.documentElement.dataset.theme = theme
     else delete document.documentElement.dataset.theme
@@ -625,7 +645,7 @@ export default function App() {
           changeTracks={changeTracks}
           account={account}
           theme={theme}
-          setTheme={setTheme}
+          setTheme={(v) => setPrefs({ theme: v })}
           focus={settingsOpen}
           onSignIn={(mode) => setAuthOpen(mode)}
           onClose={closeSettings}
@@ -656,7 +676,7 @@ export default function App() {
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
         dark={dark}
         busy={Boolean(busy)}
-        onToggleTheme={() => setTheme(dark ? 'light' : 'dark')}
+        onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
         onWatch={() => setWatching(true)}
         onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
         day={today(goals, Date.now())}

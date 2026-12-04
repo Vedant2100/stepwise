@@ -13,6 +13,9 @@ async function makeSet(track) {
 }
 
 // A stream of 10-second items: tap, see right away, keep going. The next set loads while you play.
+// Swipe to the next card: left, like turning a page (or up).
+export const swipedOn = (from, to) => { const dx = to.clientX - from.x; const dy = to.clientY - from.y; return (dx < -60 && Math.abs(dx) > Math.abs(dy)) || (dy < -60 && Math.abs(dy) > Math.abs(dx)) }
+
 export default function QuickReps({ track, onClose, onDone }) {
   const [items, setItems] = useState(null)
   const [i, setI] = useState(0)
@@ -99,8 +102,8 @@ export default function QuickReps({ track, onClose, onDone }) {
   const right = results.filter((r) => r.correct).length
   return (
     <div className="reps" role="dialog" aria-label={`Quick reps: ${track.title}`}
-      onTouchStart={(e) => { touch.current = e.touches[0].clientY }}
-      onTouchEnd={(e) => { if (answered && touch.current - e.changedTouches[0].clientY > 60) advance() }}>
+      onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+      onTouchEnd={(e) => { if (answered && touch.current && swipedOn(touch.current, e.changedTouches[0])) advance() }}>
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>Done</button>
         <ol className="reps-progress" aria-label={`Item ${Math.min(i + 1, SET_SIZE)} of ${items?.length ?? SET_SIZE}`}>

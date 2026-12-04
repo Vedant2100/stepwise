@@ -462,3 +462,15 @@ describe('parseJSON repair', () => {
     expect(() => parseJSON('no json here')).toThrow('did not return JSON')
   })
 })
+
+describe('reading preferences sync', () => {
+  it('keeps the newer settings from either device and drops bad values', async () => {
+    const { merge } = await import('./sync.js')
+    const { validPrefs } = await import('./storage.js')
+    const a = { tracks: [], deleted: [], prefs: { at: 5, font: 'garamond', size: 20, theme: 'sepia' } }
+    const b = { tracks: [], deleted: [], prefs: { at: 9, font: 'dyslexic' } }
+    expect(merge(a, b).prefs).toEqual({ at: 9, font: 'dyslexic' })
+    expect(merge(b, a).prefs).toEqual({ at: 9, font: 'dyslexic' })
+    expect(validPrefs({ at: 1, font: 'comic', size: 90, theme: 'neon' })).toEqual({ at: 1 })
+  })
+})

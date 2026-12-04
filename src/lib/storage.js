@@ -1,18 +1,30 @@
 const KEY = 'stepwise.v1'
 
 export function load() {
-  const fresh = { tracks: [], deleted: [], sync: { version: 0, username: null } }
+  const fresh = { tracks: [], deleted: [], prefs: { at: 0 }, sync: { version: 0, username: null } }
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!raw) return fresh
     return {
       tracks: parseData(JSON.stringify(raw)).tracks,
       deleted: Array.isArray(raw.deleted) ? raw.deleted.filter((d) => typeof d?.id === 'string' && isNum(d.at)) : [],
+      prefs: validPrefs(raw.prefs) ?? { at: 0 },
       sync: { version: Number.isInteger(raw.sync?.version) ? raw.sync.version : 0, username: typeof raw.sync?.username === 'string' ? raw.sync.username : null },
     }
   } catch {
     return fresh
   }
+}
+
+// Reading preferences that follow the account: colour, text size and reading font, newest wins.
+export const FONTS = ['literata', 'baskerville', 'garamond', 'sans', 'dyslexic']
+export function validPrefs(p) {
+  if (!p || typeof p !== 'object') return null
+  const out = { at: isNum(p.at) ? p.at : 0 }
+  if (['', 'light', 'dark', 'sepia'].includes(p.theme)) out.theme = p.theme
+  if (isNum(p.size) && p.size >= 14 && p.size <= 26) out.size = p.size
+  if (FONTS.includes(p.font)) out.font = p.font
+  return out
 }
 
 export const save = (data) => localStorage.setItem(KEY, JSON.stringify(data))

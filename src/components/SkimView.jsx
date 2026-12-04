@@ -1,11 +1,16 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { marksIn } from '../lib/ingestion.js'
 import IdeaMap from './IdeaMap.jsx'
+import TypeMenu from './TypeMenu.jsx'
+
+const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
 // Skim the post itself. The key sentences stay in full ink and the rest goes soft, so the eye lands
 // on what matters. A spine runs down the left margin through each main idea, sidenotes in the right
 // margin name each idea and how it connects, and the idea you're reading lights up. Scroll on past
-// the end to go to the next post.
+// the end to go to the next post. On phones it pages like a book: swipe or tap the edges to turn.
+
+
 export default function SkimView({ title, url, paras, ideas, flow, highlights, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -19,8 +24,109 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
   const atEnd = useRef(false)
   const pull = useRef(0)
   const touchY = useRef(null)
+  const pageFlow = useRef(null)
+  const [paged, setPaged] = useState(phone)
+  const [page, setPage] = useState(0)
+  const [pages, setPages] = useState(1)
+  const [drag, setDrag] = useState(0)
+  const [turning, setTurning] = useState('')
+  const swipe = useRef(null)
+  const lastTap = useRef(null)
+  const tapTurn = useRef(null)
+  const [pageW, setPageW] = useState(0)
 
   useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const mq = matchMedia('(max-width: 760px)')
+    const on = () => setPaged(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+
+  // Pages: the post flows into screen-wide columns; count them whenever the layout changes.
+  useLayoutEffect(() => {
+    if (!paged || !root.current || !pageFlow.current) return
+    const measure = () => {
+      const w = root.current.clientWidth
+      setPageW(w)
+      root.current.style.setProperty('--page-w', `${w}px`)
+      root.current.style.setProperty('--page-h', `${pageFlow.current.clientHeight}px`)
+      const n = Math.max(1, Math.round((pageFlow.current.scrollWidth + 40) / w))
+      setPages(n)
+      setPage((p) => Math.min(p, n - 1))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(root.current)
+    const mo = new MutationObserver(measure)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] })
+    const imgs = [...pageFlow.current.querySelectorAll('img')]
+    imgs.forEach((i) => i.addEventListener('load', measure))
+    return () => { ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
+  }, [paged, full, opened, paras, ideas])
+
+  const turn = (d) => {
+    const n = page + d
+    if (n >= pages) { if (more) onNext(); return }
+    if (n < 0) return
+    setTurning(d > 0 ? 'fwd' : 'back')
+    setPage(n)
+    setTimeout(() => setTurning(''), 450)
+  }
+
+  // Which idea is on this page, and how far through the post you are.
+  useEffect(() => {
+    if (!paged || !root.current) return
+    setProgress(pages > 1 ? page / (pages - 1) : 1)
+    const box = root.current.getBoundingClientRect()
+    const t = setTimeout(() => {
+      const on = [...root.current.querySelectorAll('[data-idea]')].filter((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left - 4 && r.left < box.right - 4 }).map((e) => +e.dataset.idea)
+      if (on.length) setActive(Math.min(...on))
+    }, 460)
+    return () => clearTimeout(t)
+  }, [paged, page, pages])
+
+  useEffect(() => {
+    if (!paged) return
+    const key = (e) => { if (e.target.closest?.('input, textarea, select')) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1) }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  const touchStart = (e) => { if (!paged) return; const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY, at: Date.now(), dir: '' } }
+  const touchMove = (e) => {
+    const s0 = swipe.current
+    if (!s0) return
+    const t = e.touches[0]
+    const dx = t.clientX - s0.x
+    const dy = t.clientY - s0.y
+    if (!s0.dir && Math.hypot(dx, dy) > 8) s0.dir = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+    if (s0.dir === 'x') setDrag((page === 0 && dx > 0) || (page === pages - 1 && dx < 0 && !more) ? dx / 4 : dx)
+  }
+  const touchEnd = (e) => {
+    const s0 = swipe.current
+    swipe.current = null
+    setDrag(0)
+    if (!s0) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - s0.x
+    const dy = t.clientY - s0.y
+    if (s0.dir === 'x' && Math.abs(dx) > 40) return turn(dx < 0 ? 1 : -1)
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li')) {
+      // A double tap on faint text brings it into focus; a single tap on an edge turns the page.
+      const para = e.target.closest('[data-para]')?.dataset.para
+      const prev = lastTap.current
+      clearTimeout(tapTurn.current)
+      if (para !== undefined && prev && prev.para === para && Date.now() - prev.at < 320) { lastTap.current = null; e.preventDefault(); return open(+para) }
+      lastTap.current = { para, at: Date.now() }
+      const w = root.current.clientWidth
+      const d = t.clientX > w * 0.72 ? 1 : t.clientX < w * 0.28 ? -1 : 0
+      if (d) tapTurn.current = setTimeout(() => turn(d), para !== undefined ? 320 : 0)
+    }
+  }
+
+  useEffect(() => {
+    if (paged) return
     const el = root.current
     const els = [...(el?.querySelectorAll('[data-idea]') ?? [])]
     const io = new IntersectionObserver((entries) => {
@@ -31,11 +137,11 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
     const onScroll = () => setProgress(el.scrollHeight > el.clientHeight ? el.scrollTop / (el.scrollHeight - el.clientHeight) : 1)
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => { io.disconnect(); el.removeEventListener('scroll', onScroll) }
-  }, [ideas])
+  }, [ideas, paged])
 
   // Past the end: keep scrolling (wheel, swipe or arrow keys) to go to the next post.
   useEffect(() => {
-    if (!more || !end.current) return
+    if (!more || !end.current || paged) return
     const io = new IntersectionObserver(([e]) => { atEnd.current = e.intersectionRatio > 0.9; if (!atEnd.current) { pull.current = 0; setPulling(0) } }, { root: root.current, threshold: [0, 0.9, 1] })
     io.observe(end.current)
     const push = (dy) => {
@@ -54,13 +160,19 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
     el.addEventListener('touchmove', onMove, { passive: true })
     window.addEventListener('keydown', onKey)
     return () => { io.disconnect(); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', onStart); el.removeEventListener('touchmove', onMove); window.removeEventListener('keydown', onKey) }
-  }, [more, onNext])
+  }, [more, onNext, paged])
 
   const nameAt = new Map(ideas.map((x, k) => [x.name, k]))
   const links = flow.map((l) => ({ ...l, a: nameAt.get(l.from), b: nameAt.get(l.to) })).filter((l) => l.a !== undefined && l.b !== undefined)
   const first = Math.min(...ideas.map((x) => x.para))
   const last = Math.max(...ideas.map((x) => x.para))
-  const jump = (k) => { setActive(k); root.current?.querySelector(`[data-idea="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  const jump = (k) => {
+    setActive(k)
+    const el = root.current?.querySelector(`[data-idea="${k}"]`)
+    if (!el) return
+    if (paged) { const box = root.current.getBoundingClientRect(); const r = el.getBoundingClientRect(); setPage(Math.max(0, Math.min(pages - 1, page + Math.floor((r.left - box.left) / box.width)))) }
+    else el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
   const open = (key) => setOpened((o) => new Set(o).add(key))
   const words = (t) => (t.match(/\S+/g) ?? []).length
 
@@ -88,7 +200,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
     let at = 0
     const rest = (t, n) => (t ? <span key={`r${n}`} className={clear ? '' : 'haze'}>{t}</span> : null)
     return (
-      <p className={`${b.bullet ? 'bullet' : ''}${!clear && !b.spans.length ? ' hazy' : ''}`} onClick={clear ? undefined : () => open(b.idx)}>
+      <p className={`${b.bullet ? 'bullet' : ''}${!clear && !b.spans.length ? ' hazy' : ''}`} onDoubleClick={clear ? undefined : () => open(b.idx)} data-para={clear ? undefined : b.idx}>
         {b.spans.map((sp, n) => {
           const before = b.text.slice(at, sp.start)
           at = sp.end
@@ -100,9 +212,10 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
   }
 
   return (
-    <div className="skim">
+    <div className={`skim${paged ? ' paged' : ''}`}>
       <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
-      <article className={`skim-reader${full ? ' full' : ''}`} ref={root}>
+      <article className={`skim-reader${full ? ' full' : ''}`} ref={root} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}>
+        <div className={`skim-flow${turning ? ` turning ${turning}` : ''}`} ref={pageFlow} style={paged ? { transform: `translateX(${-page * pageW + drag}px)`, transition: drag ? 'none' : undefined } : undefined}>
         <header className="skim-head">
           <h1>{title}</h1>
           <p>
@@ -162,11 +275,22 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
             <div className="skim-next" aria-live="polite">
               <i style={{ transform: `scaleX(${pulling})` }} />
               <button className="btn ghost sm" onClick={onNext}>Next post</button>
-              <span>Keep scrolling for the next post</span>
+              <span>{paged ? 'Swipe for the next post' : 'Keep scrolling for the next post'}</span>
             </div>
           )}
         </div>
+        </div>
       </article>
+      {paged && (
+        <div className="page-bar">
+          <TypeMenu up />
+          <span className="page-count" aria-live="polite">{page + 1} / {pages}</span>
+          <span className="page-turns">
+            <button onClick={() => turn(-1)} disabled={page === 0} aria-label="Previous page">‹</button>
+            <button onClick={() => turn(1)} disabled={page === pages - 1 && !more} aria-label="Next page">›</button>
+          </span>
+        </div>
+      )}
     </div>
   )
 }
