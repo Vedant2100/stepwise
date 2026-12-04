@@ -10,6 +10,8 @@ import { STARTERS, WARM_LEVELS, isLinkStarter } from '../src/lib/starters.js'
 import { DEMOS, demoTrack } from '../src/lib/demos.js'
 import { REPS_VARIANTS, normalizeReps, repsConcepts, repsPrompt } from '../src/lib/reps.js'
 import { BKT } from '../src/lib/learner.js'
+import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from '../src/lib/interviews.js'
+import { ingestPrompt } from '../src/lib/ingestion.js'
 import { verifyNotebook, verifyReadCode, verifyTrace } from '../src/lib/verify.js'
 
 const { URL, CODE = '' } = process.env
@@ -41,7 +43,7 @@ async function ask(sys, prompt, share) {
   const res = await fetch(`${URL}/api/llm`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-access-code': CODE },
-    body: JSON.stringify({ system: sys, prompt, cache: share }),
+    body: JSON.stringify({ system: sys, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, long: Boolean(share?.long) }),
   })
   const data = await res.json()
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${data.error}`)
@@ -79,14 +81,33 @@ for (const raw of STARTERS.filter((s) => DEMOS[s])) {
   await warmReps(demoTrack(raw))
 }
 
+// Plans are built exactly as the app builds them (App.jsx learn/planFor), so the cache keys match.
 for (const raw of STARTERS.filter((s) => !DEMOS[s] && !isLinkStarter(s))) {
   const objective = raw.replace(/\s+/g, ' ').trim()
-  const plan = validatePlan(await ask(system({ source: '' }), planPrompt(objective, ''), { variant: 0 }), '')
-  const track = { objective, source: '', ...plan }
+  const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
+  let plan
+  if (interview && interview !== 'technical') plan = seededPlan(interview)
+  else {
+    plan = validatePlan(await ask(system({ source: '', context: '' }), planPrompt(objective, '', '') + (interview ? TECHNICAL_NOTE + INTERVIEW_NOTE : ''), { variant: 0 }), '')
+    if (interview) plan = asInterview(plan, interview === 'technical')
+  }
+  const track = { objective, source: '', ...(interview && { interview }), ...plan }
   console.log(`${plan.title}: ${plan.concepts.length} concepts`)
   const jobs = plan.concepts.flatMap((c) => WARM_LEVELS.flatMap(({ pL, attempts }) => attempts.map((a) => () => warmExercise(envFor(c.type), { ...c, pL, attempts: a }, track))))
   for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((j) => j()))
   await warmReps({ ...track, concepts: plan.concepts.map((c) => ({ ...c, pL: BKT.init, attempts: 0, misses: 0, review: null })) })
 }
+// The blog post climb: read the post the way the app does (api/ingest, first 15,000 characters), then
+// its ideas, questions and bubbles, as IngestFlow asks for them.
+for (const url of STARTERS.filter(isLinkStarter)) {
+  try {
+    const res = await fetch(`${URL}/api/ingest`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': CODE }, body: JSON.stringify({ url }) })
+    const page = await res.json()
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${page.error}`)
+    const out = await ask(system(), ingestPrompt(page.title, page.text.slice(0, 15_000)), { variant: 0, long: true })
+    console.log(`${page.title}: ${out.ideas?.length ?? 0} ideas`)
+  } catch (e) { failed++; console.log(`  ! ${url}: ${e.message}`) }
+}
+
 console.log(`\n${calls} requests: ${stored} newly stored, ${cached} already cached, ${failed} failed`)
 if (failed > calls * 0.2) process.exit(1)

@@ -39,6 +39,12 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (key && !share.fresh) {
     const hit = await store.get(key).catch(() => null)
     if (typeof hit === 'string') return { status: 200, data: { text: hit, cached: true } }
+    // Haiku can use an answer Sonnet already wrote for the same request (ready-made climbs are warmed with Sonnet).
+    if (pick === 'haiku') {
+      const strong = createHash('sha256').update(JSON.stringify([modelFor('sonnet', env), system, prompt, variant, ...(long ? ['long'] : [])])).digest('hex')
+      const better = await store.get(strong).catch(() => null)
+      if (typeof better === 'string') return { status: 200, data: { text: better, cached: true } }
+    }
   }
   if (env.STEPWISE_ACCESS_CODE && accessCode !== env.STEPWISE_ACCESS_CODE) {
     return { status: 401, data: { error: 'Wrong or missing access code.' } }

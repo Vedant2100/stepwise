@@ -89,3 +89,16 @@ it('the model setting picks Sonnet or Haiku, and nothing else', () => {
   expect(modelFor('claude-opus-5-5', {})).toBe('claude-sonnet-5-5')
   expect(modelFor(undefined, { STEPWISE_MODEL: 'x' })).toBe('x')
 })
+
+it('a Haiku request reuses the answer Sonnet already cached for it', async () => {
+  const store = new Map()
+  const fake = { get: async (k) => store.get(k) ?? null, set: async (k, v) => { store.set(k, v) } }
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ content: [{ text: '{"a":1}' }], stop_reason: 'end_turn' }) })))
+  const env = { ANTHROPIC_API_KEY: 'k' }
+  const body = { system: 's', prompt: 'p', cache: { variant: 0 } }
+  await callLLM(body, '', env, fake)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  const r = await callLLM({ ...body, model: 'haiku' }, '', env, fake)
+  expect(r.data).toEqual({ text: '{"a":1}', cached: true })
+  expect(fetch).toHaveBeenCalledTimes(1)
+})

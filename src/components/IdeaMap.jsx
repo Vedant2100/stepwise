@@ -4,6 +4,7 @@ const W = 172
 const H = 58
 const GX = 168
 const GY = 22
+const BAND_GAP = 64 // room between bands for the arrows that wrap round
 const PILL = 7 // px per character, roughly, for a label pill
 const MAX = 24
 
@@ -25,14 +26,19 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
     }
     ks.forEach((k, r) => { slot[k] = r })
   })
-  const tallest = Math.max(...rows.map((ks) => ks.length))
+  // A long chain wraps into bands of three columns, so the figure stays big enough to read.
+  const PER = 3
+  const bands = Math.ceil(cols / PER)
+  const bandTall = Array.from({ length: bands }, (_, b) => Math.max(...rows.slice(b * PER, b * PER + PER).map((ks) => ks.length)))
+  const bandTop = bandTall.map((_, b) => bandTall.slice(0, b).reduce((sum, t) => sum + t * (H + GY) - GY + BAND_GAP, 0))
   const pos = []
   rows.forEach((ks, c) => {
-    const off = ((tallest - ks.length) * (H + GY)) / 2 // centre short columns
-    ks.forEach((k, r) => { pos[k] = { x: c * (W + GX), y: off + r * (H + GY) } })
+    const b = Math.floor(c / PER)
+    const off = ((bandTall[b] - ks.length) * (H + GY)) / 2 // centre short columns
+    ks.forEach((k, r) => { pos[k] = { x: (c % PER) * (W + GX), y: bandTop[b] + off + r * (H + GY), band: b } })
   })
-  const width = cols * W + (cols - 1) * GX
-  const height = tallest * (H + GY) - GY
+  const width = Math.min(cols, PER) * W + (Math.min(cols, PER) - 1) * GX
+  const height = bandTop[bands - 1] + bandTall[bands - 1] * (H + GY) - GY
 
   // Spread the arrows leaving or entering one side of a box so they don't stack on one point.
   const fwd = links.filter((l) => depth[l.b] > depth[l.a])
@@ -41,6 +47,15 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
     return (l) => pos[k].y + (H * (mine.indexOf(l) + 1)) / (mine.length + 1)
   }
   const edges = fwd.map((l) => {
+    if (pos[l.b].band > pos[l.a].band) {
+      // Into the next band: down from the bottom of one box, round to the top of the other.
+      const x1 = pos[l.a].x + W / 2
+      const y1 = pos[l.a].y + H
+      const x2 = pos[l.b].x + W / 2
+      const y2 = pos[l.b].y
+      const my = (y1 + y2) / 2
+      return { l, d: `M${x1} ${y1} C${x1} ${my + 20} ${x2} ${my - 20} ${x2} ${y2 - 2}`, lx: (x1 + x2) / 2, ly: my, text: short(l.label || '') }
+    }
     const x1 = pos[l.a].x + W
     const y1 = port(l.a, 'out')(l)
     const x2 = pos[l.b].x

@@ -121,6 +121,9 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // Anything chosen from the bar closes whatever sheet is open first; choosing the open one again closes it.
+  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false) }
+
   // Home: every sheet, panel and overlay closed, on the home screen (your goals to continue, then the ready-made climbs).
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
@@ -656,7 +659,7 @@ export default function App() {
   function newObjective() {
     setSideOpen(false)
     mark()
-    setAdding(true)
+    setAdding('home')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
@@ -670,7 +673,7 @@ export default function App() {
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
             : progressOpen ? '/progress'
-              : adding === 'home' ? '/home' : adding ? '/new'
+              : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname) // the URL being opened; the address isn't rewritten until the screen gets there
   useEffect(() => {
@@ -690,7 +693,7 @@ export default function App() {
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
-    setAdding(top === 'new' ? true : top === 'home' ? 'home' : false)
+    setAdding(top === 'new' || top === 'home' ? 'home' : false) // /new was the old address of home
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -788,14 +791,14 @@ export default function App() {
         hidden={barHidden}
         setHidden={setBarHidden}
         onHome={goHome}
-        onNew={() => { setSideOpen(false); newObjective() }}
-        onGoals={() => setSideOpen(!sideOpen)}
+        onNew={() => { closeSheets(); newObjective() }}
+        onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
         goalsOpen={sideOpen}
-        onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
-        onWatch={() => setWatching(true)}
+        onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
+        onWatch={() => { closeSheets(); setWatching(true) }}
         onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
         dark={dark}
-        onSettings={() => { setSideOpen(false); setSettingsOpen('top') }}
+        onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
       />
@@ -816,9 +819,9 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{adding === 'home' && goals.length ? 'Pick up where you left off' : goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
-            <HomeStart goals={adding === 'home' ? goals : []} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
+            <HomeStart goals={goals} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {composer}
           </>
         ) : (

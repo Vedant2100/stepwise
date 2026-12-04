@@ -1721,3 +1721,28 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .stairs li { height: calc(34% + var(--i) * 9.4%); }
   .home { margin-bottom: 44px; }
 }
+/* a highlight with a note: a dotted underline says "tap me"; the bubble opens above the line */
+.skim .skim-text .key.has-note { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--ink) 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.skim .skim-text .key.has-note:hover, .skim .skim-text .key.note-open { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.skim .skim-text .key.has-note:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* turning a page, like Play Books: the old page flips away over the new one */
+.skim.paged .skim-reader { perspective: 2200px; }
+.leaf { position: absolute; z-index: 4; top: 18px; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none;
+  background: var(--bg); transform-style: preserve-3d; backface-visibility: hidden; will-change: transform; }
+.leaf .leaf-flow { transition: none !important; }
+.leaf::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.leaf.fwd { transform-origin: left center; animation: flip-fwd .6s cubic-bezier(.45,.05,.35,1) forwards; box-shadow: 18px 0 40px rgb(0 0 0 / .0); }
+.leaf.fwd::after { background: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .08) 55%, rgb(0 0 0 / .35) 100%); animation: shade .6s ease-in forwards; }
+.leaf.back { transform-origin: right center; animation: flip-back .6s cubic-bezier(.45,.05,.35,1) forwards; }
+.leaf.back::after { background: linear-gradient(270deg, transparent 0%, rgb(0 0 0 / .08) 55%, rgb(0 0 0 / .35) 100%); animation: shade .6s ease-in forwards; }
+@keyframes flip-fwd { 0% { transform: rotateY(0deg); box-shadow: 0 0 0 rgb(0 0 0 / 0); } 40% { box-shadow: 30px 0 60px rgb(0 0 0 / .35); } 100% { transform: rotateY(-92deg); box-shadow: 0 0 0 rgb(0 0 0 / 0); } }
+@keyframes flip-back { 0% { transform: rotateY(0deg); box-shadow: 0 0 0 rgb(0 0 0 / 0); } 40% { box-shadow: -30px 0 60px rgb(0 0 0 / .35); } 100% { transform: rotateY(92deg); box-shadow: 0 0 0 rgb(0 0 0 / 0); } }
+@keyframes shade { to { opacity: 1; } }
+/* the page underneath sits in shadow until the leaf is gone */
+.skim.paged .skim-reader:has(.leaf)::after { opacity: 1 !important; animation: none !important; transform: none !important; background: linear-gradient(90deg, rgb(0 0 0 / .18), transparent 40%); transition: opacity .6s; }
+.skim.paged .skim-reader:has(.leaf.back)::after { background: linear-gradient(270deg, rgb(0 0 0 / .18), transparent 40%) !important; }
+@media (prefers-reduced-motion: reduce) { .leaf { display: none; } }
+/* the bar stays usable above open sheets, but steps out of the way in the reader, reps and workspaces */
+.topbar-glass, .bar-handle { z-index: 65; }
+.app:has(.ingest, .reps, .ws.open) :is(.topbar-glass, .bar-handle) { display: none; }

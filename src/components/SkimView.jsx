@@ -18,7 +18,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   const [goalId, setGoalId] = useState('')
   const [added, setAdded] = useState('')
   const [full, setFull] = useState(false) // focus keeps key lines sharp and hazes the rest
-  const [hiddenNotes, setHiddenNotes] = useState(() => new Set()) // speech bubbles the reader dismissed
+  const [openNotes, setOpenNotes] = useState(() => new Set()) // speech bubbles the reader opened by tapping a highlight
   const [opened, setOpened] = useState(() => new Set()) // hazy paragraphs the reader tapped into focus
   const root = useRef(null)
   const end = useRef(null)
@@ -66,13 +66,18 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     return () => { ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
   }, [paged, full, opened, paras, ideas])
 
+  // Turning a page, like a book: a copy of the page you're leaving lifts off and flips away over
+  // the next one, which is already in place underneath. Reduced motion just switches pages.
+  const [leaf, setLeaf] = useState(null)
   const turn = (d) => {
     const n = page + d
     if (n >= pages) { if (more) onNext(); return }
     if (n < 0) return
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!still) setLeaf({ page, dir: d > 0 ? 'fwd' : 'back', at: Date.now() })
     setTurning(d > 0 ? 'fwd' : 'back')
     setPage(n)
-    setTimeout(() => setTurning(''), 450)
+    setTimeout(() => { setTurning(''); setLeaf(null) }, 620)
   }
 
   // Which idea is on this page, and how far through the post you are.
@@ -113,7 +118,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     const dx = t.clientX - s0.x
     const dy = t.clientY - s0.y
     if (s0.dir === 'x' && Math.abs(dx) > 40) return turn(dx < 0 ? 1 : -1)
-    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li')) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li, [role="button"]')) {
       // A double tap on faint text brings it into focus; a single tap on an edge turns the page.
       const para = e.target.closest('[data-para]')?.dataset.para
       const prev = lastTap.current
@@ -208,14 +213,16 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   })
 
   // Speech bubbles over key lines that lean on context: a short plain line, written so the
-  // highlighted words make sense on their own. Tap to dismiss.
+  // highlighted words make sense on their own. Tap the highlight to open it, tap again to close.
+  const glossOf = (b, sp) => (sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)])
+  const toggleNote = (key) => setOpenNotes((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const notes = (b) => (full ? [] : b.spans.map((sp) => {
     const text = sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)]
     const key = `${b.idx}:${sp.start}`
-    return text && !hiddenNotes.has(key) ? { key, text } : null
+    return text && openNotes.has(key) ? { key, text } : null
   }).filter(Boolean))
   const bubbles = (b) => notes(b).map((n) => (
-    <button key={n.key} className="gloss" onClick={() => setHiddenNotes((s) => new Set(s).add(n.key))} aria-label={`${n.text} (dismiss)`}>{n.text}</button>
+    <button key={n.key} className="gloss" onClick={() => toggleNote(n.key)} aria-label={`${n.text} (dismiss)`}>{n.text}</button>
   ))
 
   const sentence = (b) => {
@@ -227,18 +234,17 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
         {b.spans.map((sp, n) => {
           const before = b.text.slice(at, sp.start)
           at = sp.end
-          return <Fragment key={n}>{rest(before, n)}<span className={sp.idea >= 0 ? 'key' : 'key soft'}>{b.text.slice(sp.start, sp.end)}</span></Fragment>
+          const note = !full && glossOf(b, sp)
+          const key = `${b.idx}:${sp.start}`
+          return <Fragment key={n}>{rest(before, n)}<span className={`${sp.idea >= 0 ? 'key' : 'key soft'}${note ? ' has-note' : ''}${note && openNotes.has(key) ? ' note-open' : ''}`} {...(note && { role: 'button', tabIndex: 0, 'aria-expanded': openNotes.has(key), title: 'What this line means', onClick: (e) => { e.stopPropagation(); toggleNote(key) }, onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleNote(key)) })}>{b.text.slice(sp.start, sp.end)}</span></Fragment>
         })}
         {rest(b.text.slice(at), 'end')}
       </p>
     )
   }
 
-  return (
-    <div className={`skim${paged ? ' paged' : ''}`}>
-      <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
-      <article className={`skim-reader${full ? ' full' : ''}`} ref={root} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}>
-        <div className={`skim-flow${turning ? ` turning ${turning}` : ''}`} ref={pageFlow} style={paged ? { transform: `translateX(${-page * pageW + drag}px)`, transition: drag ? 'none' : undefined } : undefined}>
+  const flowInner = (
+    <>
         <header className="skim-head">
           <h1>{title}</h1>
           <p className="skim-meta">
@@ -302,7 +308,21 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
             </div>
           )}
         </div>
+    </>
+  )
+
+  return (
+    <div className={`skim${paged ? ' paged' : ''}`}>
+      <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
+      <article className={`skim-reader${full ? ' full' : ''}`} ref={root} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}>
+        <div className={`skim-flow${turning ? ` turning ${turning}` : ''}`} ref={pageFlow} style={paged ? { transform: `translateX(${-page * pageW + drag}px)`, transition: drag || leaf ? 'none' : undefined } : undefined}>
+        {flowInner}
         </div>
+        {leaf && (
+          <div className={`leaf ${leaf.dir}`} aria-hidden="true" key={leaf.at}>
+            <div className="skim-flow leaf-flow" style={{ transform: `translateX(${-leaf.page * pageW}px)` }}>{flowInner}</div>
+          </div>
+        )}
       </article>
       {paged && (
         <div className="page-bar">

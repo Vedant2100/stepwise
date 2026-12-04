@@ -10,7 +10,7 @@ POST = ("A short intro paragraph that sets the scene for the reader.\n\n"
         "Multiple heads let the model attend to different relationships at once.\n\n"
         "Positional encodings tell the model where each token sits in the sequence.")
 def idea(name, excerpt, k):
-    return {"name": name, "excerpt": excerpt, "takeaway": f"{name} in one line.",
+    return {"name": name, "excerpt": excerpt, "takeaway": f"{name} in one line.", "gloss": "Each word's vector is compared with every other word's." if k == 1 else "",
             "predict": {"ask": f"Guess: why {name.lower()}?", "options": [f"right {k}", f"wrong {k}a", f"wrong {k}b"], "answer": 0},
             "recall": {"ask": f"Recall: {name.lower()}?", "options": [f"yes {k}", f"no {k}"], "answer": 0}}
 IDEAS = {"title": "Attention, briefly", "ideas": [
@@ -44,6 +44,10 @@ with sync_playwright() as pw:
     # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest hazed
     expect(d.locator('.skim-text .key:not(.soft)')).to_have_count(3)
     expect(d.locator('.skim-text .key.soft')).to_have_count(1)
+    expect(d.locator('.gloss')).to_have_count(0)  # bubbles stay closed until a highlight is tapped
+    d.locator('.key.has-note').click()
+    expect(d.locator('.gloss')).to_have_text("Each word's vector is compared with every other word's.")
+    d.locator('.gloss').click(); expect(d.locator('.gloss')).to_have_count(0)
     intro = d.locator('p.hazy', has_text='A short intro paragraph')  # no key line in it: stays, soft and blurred
     expect(intro).to_have_count(1)
     expect(d.locator('.skim-meta')).to_contain_text('% of the post')
