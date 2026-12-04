@@ -19,6 +19,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   const [added, setAdded] = useState('')
   const [full, setFull] = useState(false) // focus keeps key lines sharp and hazes the rest
   const [openNotes, setOpenNotes] = useState(() => new Set()) // speech bubbles the reader opened by tapping a highlight
+  const [shownFolds, setShownFolds] = useState(() => new Set()) // folded runs of other text and figures the reader opened
+  const [shownRests, setShownRests] = useState(() => new Set()) // key paragraphs whose other sentences the reader opened
+  const toggle = (set) => (id) => set((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const [opened, setOpened] = useState(() => new Set()) // hazy paragraphs the reader tapped into focus
   const root = useRef(null)
   const end = useRef(null)
@@ -32,8 +35,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   const [drag, setDrag] = useState(0)
   const [turning, setTurning] = useState('')
   const swipe = useRef(null)
-  const lastTap = useRef(null)
-  const tapTurn = useRef(null)
   const [pageW, setPageW] = useState(0)
 
   useEffect(() => {
@@ -118,16 +119,11 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     const dx = t.clientX - s0.x
     const dy = t.clientY - s0.y
     if (s0.dir === 'x' && Math.abs(dx) > 40) return turn(dx < 0 ? 1 : -1)
-    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li, [role="button"]')) {
-      // A double tap on faint text brings it into focus; a single tap on an edge turns the page.
-      const para = e.target.closest('[data-para]')?.dataset.para
-      const prev = lastTap.current
-      clearTimeout(tapTurn.current)
-      if (para !== undefined && prev && prev.para === para && Date.now() - prev.at < 320) { lastTap.current = null; e.preventDefault(); return open(+para) }
-      lastTap.current = { para, at: Date.now() }
+    // A tap on an edge turns the page, unless it lands on something to open (a fold, a "…", blurred text, a highlight).
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li, [role="button"], [data-para]')) {
       const w = root.current.clientWidth
       const d = t.clientX > w * 0.72 ? 1 : t.clientX < w * 0.28 ? -1 : 0
-      if (d) tapTurn.current = setTimeout(() => turn(d), para !== undefined ? 320 : 0)
+      if (d) turn(d)
     }
   }
 
@@ -212,35 +208,78 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     blocks.push({ idx, img, heading, caption, bullet, text, spans, here, whole })
   })
 
-  // Speech bubbles over key lines that lean on context: a short plain line, written so the
-  // highlighted words make sense on their own. Tap the highlight to open it, tap again to close.
+  // Speech bubbles for key lines that lean on context: a short plain line that makes the highlight
+  // make sense on its own. Tap the highlight to open it right above the line; tap again to close.
   const glossOf = (b, sp) => (sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)])
   const toggleNote = (key) => setOpenNotes((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
-  const notes = (b) => (full ? [] : b.spans.map((sp) => {
-    const text = sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)]
-    const key = `${b.idx}:${sp.start}`
-    return text && openNotes.has(key) ? { key, text } : null
-  }).filter(Boolean))
-  const bubbles = (b) => notes(b).map((n) => (
-    <button key={n.key} className="gloss" onClick={() => toggleNote(n.key)} aria-label={`${n.text} (dismiss)`}>{n.text}</button>
-  ))
 
+  // Key lines show; the rest of their paragraph waits behind a small "…" (open it: blurred; click it: clear).
   const sentence = (b) => {
     const clear = full || opened.has(b.idx) || b.whole
+    const restShown = clear || shownRests.has(b.idx) || !b.spans.length
     let at = 0
-    const rest = (t, n) => (t ? <span key={`r${n}`} className={clear ? '' : 'haze'}>{t}</span> : null)
+    let dots = false
+    const rest = (t, n) => {
+      if (!t || !t.trim()) return t ? <Fragment key={`r${n}`}>{t}</Fragment> : null
+      if (!restShown) {
+        if (dots) return null
+        dots = true
+        return <button key={`r${n}`} type="button" className="more-dots" onClick={(e) => { e.stopPropagation(); toggle(setShownRests)(b.idx) }} aria-label="Show the rest of this paragraph">…</button>
+      }
+      return <span key={`r${n}`} className={clear ? '' : 'haze'}>{t}</span>
+    }
     return (
-      <p className={`${b.bullet ? 'bullet' : ''}${!clear && !b.spans.length ? ' hazy' : ''}`} onDoubleClick={clear ? undefined : () => open(b.idx)} data-para={clear ? undefined : b.idx}>
+      <p className={`${b.bullet ? 'bullet' : ''}${!clear && !b.spans.length ? ' hazy' : ''}`} onClick={clear || !restShown ? undefined : () => open(b.idx)} data-para={clear ? undefined : b.idx}>
         {b.spans.map((sp, n) => {
           const before = b.text.slice(at, sp.start)
           at = sp.end
           const note = !full && glossOf(b, sp)
           const key = `${b.idx}:${sp.start}`
-          return <Fragment key={n}>{rest(before, n)}<span className={`${sp.idea >= 0 ? 'key' : 'key soft'}${note ? ' has-note' : ''}${note && openNotes.has(key) ? ' note-open' : ''}`} {...(note && { role: 'button', tabIndex: 0, 'aria-expanded': openNotes.has(key), title: 'What this line means', onClick: (e) => { e.stopPropagation(); toggleNote(key) }, onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleNote(key)) })}>{b.text.slice(sp.start, sp.end)}</span></Fragment>
+          const isOpen = note && openNotes.has(key)
+          return <Fragment key={n}>{rest(before, n)}<span className={`${sp.idea >= 0 ? 'key' : 'key soft'}${note ? ' has-note' : ''}${isOpen ? ' note-open' : ''}`} {...(note && { role: 'button', tabIndex: 0, 'aria-expanded': isOpen, title: 'What this line means', onClick: (e) => { e.stopPropagation(); toggleNote(key) }, onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleNote(key)) })}>{isOpen && <span className="gloss" role="note" onClick={(e) => { e.stopPropagation(); toggleNote(key) }}>{note}</span>}{b.text.slice(sp.start, sp.end)}</span></Fragment>
         })}
         {rest(b.text.slice(at), 'end')}
       </p>
     )
+  }
+
+  // One row of the post: gutter (idea dots), the text or figure, and the margin note.
+  const row = (b) => {
+      const k = b.here[0]?.[1]
+      const onSpine = b.idx >= first && b.idx <= last
+      return (
+        <div key={b.idx} className={`skim-row${b.spans.length || b.heading || b.img || b.caption || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${b.whole ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
+          <div className={`skim-gutter${onSpine ? ' spine' : ''}${b.idx === first ? ' top' : ''}${b.idx === last ? ' bottom' : ''}`}>
+            {b.here.map(([, m]) => <button key={m} className="skim-dot" onClick={() => jump(m)} aria-label={`Idea ${m + 1}: ${ideas[m].name}`}>{m + 1}</button>)}
+          </div>
+          <div className="skim-text">
+            {b.img ? <figure className="skim-fig"><img src={b.img[2]} alt={b.img[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('.skim-row').style.display = 'none' }} onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) e.currentTarget.closest('.skim-row').style.display = 'none' }} /></figure>
+              : b.heading ? <h2>{b.text}</h2>
+                : b.caption ? <p className="skim-cap">{b.text}</p>
+                  : sentence(b)}
+          </div>
+          <div className="skim-note">
+            {b.here.map(([x, m]) => (
+              <div key={m}>
+                {links.filter((l) => l.b === m).map((l, j) => <p key={j} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
+                <p className="skim-name">{x.name}</p>
+                {m === active && <p className="skim-why">{x.takeaway}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+  }
+
+  // Focus mode folds each run of other paragraphs and figures into one strip, in its place in the post.
+  // Headings and key paragraphs always show; the full post shows everything.
+  const quiet = (b) => !full && !b.heading && !b.spans.length && !b.whole && !b.here.length && !opened.has(b.idx)
+  const items = []
+  for (const b of blocks) {
+    const last = items.at(-1)
+    if (quiet(b) && last?.fold) last.blocks.push(b)
+    else if (quiet(b)) items.push({ fold: true, id: b.idx, blocks: [b] })
+    else items.push({ b })
   }
 
   const flowInner = (
@@ -255,31 +294,31 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
           <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />
         </header>
 
-        {blocks.map((b) => {
-          const k = b.here[0]?.[1]
-          const onSpine = b.idx >= first && b.idx <= last
-          return (
-            <div key={b.idx} className={`skim-row${b.spans.length || b.heading || b.img || b.caption || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${b.whole ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
-              <div className={`skim-gutter${onSpine ? ' spine' : ''}${b.idx === first ? ' top' : ''}${b.idx === last ? ' bottom' : ''}`}>
-                {b.here.map(([, m]) => <button key={m} className="skim-dot" onClick={() => jump(m)} aria-label={`Idea ${m + 1}: ${ideas[m].name}`}>{m + 1}</button>)}
-              </div>
-              <div className="skim-text">
-                {b.img ? <figure className="skim-fig"><img src={b.img[2]} alt={b.img[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('.skim-row').style.display = 'none' }} onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) e.currentTarget.closest('.skim-row').style.display = 'none' }} /></figure>
-                  : b.heading ? <h2>{b.text}</h2>
-                    : b.caption ? <p className="skim-cap">{b.text}</p>
-                      : <>{bubbles(b)}{sentence(b)}</>}
-              </div>
-              <div className="skim-note">
-                {b.here.map(([x, m]) => (
-                  <div key={m}>
-                    {links.filter((l) => l.b === m).map((l, j) => <p key={j} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
-                    <p className="skim-name">{x.name}</p>
-                    {m === active && <p className="skim-why">{x.takeaway}</p>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )
+        {items.map((item) => {
+          if (item.fold) {
+            const shown = shownFolds.has(item.id)
+            const figs = item.blocks.filter((x) => x.img).length
+            const preview = item.blocks.filter((x) => !x.img).map((x) => x.text).join(' ').slice(0, 160)
+            if (!shown) {
+              return (
+                <div key={`f${item.id}`} className="skim-row fold-row">
+                  <div className="skim-gutter"><button type="button" className="fold-btn" onClick={() => toggle(setShownFolds)(item.id)} aria-label={`Show ${item.blocks.length} hidden part${item.blocks.length > 1 ? 's' : ''}${figs ? `, ${figs} figure${figs > 1 ? 's' : ''}` : ''}`} title="Show this part">+</button></div>
+                  <div className="skim-text"><button type="button" className="fold" onClick={() => toggle(setShownFolds)(item.id)} aria-hidden="true" tabIndex={-1}>{figs > 0 && <span className="fold-fig" />}<span className="fold-text">{preview || ' '}</span></button></div>
+                  <div className="skim-note" />
+                </div>
+              )
+            }
+            return (
+              <Fragment key={`f${item.id}`}>
+                <div className="skim-row fold-row open">
+                  <div className="skim-gutter"><button type="button" className="fold-btn" onClick={() => toggle(setShownFolds)(item.id)} aria-label="Fold this part away" title="Fold away">−</button></div>
+                  <div className="skim-text" /><div className="skim-note" />
+                </div>
+                {item.blocks.map(row)}
+              </Fragment>
+            )
+          }
+          return row(item.b)
         })}
 
         <div className="skim-end" ref={end}>

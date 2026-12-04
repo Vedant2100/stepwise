@@ -97,7 +97,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     const answer = latest.current
     if (!answer.trim()) { setPhase('answering'); return setError('Nothing was heard. Speak again or type your answer.') }
     try {
-      const r = await ask(system(track), gradeInterviewPrompt(asked, q.strong, answer, target, took))
+      const r = await ask(system(track), gradeInterviewPrompt(asked, q.strong, answer, target, took, track.interview ? track.context : ''))
       const score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)))
       const res = { ...r, score, took, missing: Array.isArray(r.missing) ? r.missing : [] }
       setResult(res)

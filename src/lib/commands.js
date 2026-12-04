@@ -7,6 +7,8 @@ export const COMMANDS = [
   { name: 'reps', args: '', hint: 'Quick reps on this goal', needsGoal: true },
   { name: 'next', args: '', hint: 'The next step on this goal', needsGoal: true },
   { name: 'progress', args: '', hint: 'Steps and progress' },
+  { name: 'resume', args: 'with your resume attached', hint: 'Grade interview answers against your resume', needsGoal: true },
+  { name: 'model', args: 'sonnet or haiku', hint: 'Choose the model' },
 ]
 
 // "/blog https://a.com" -> { name: 'read', rest: 'https://a.com' }; anything else -> null.

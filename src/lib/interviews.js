@@ -9,7 +9,9 @@ const SEEDS = {
       ['why-company', 'Why this company?', 'What specifically draws you to this company: its product, its customers, how it works. Shows you looked into it.'],
       ['why-role', 'Why this role, and why now?', 'How the role fits what you have done and where you want to go, and why this is the right time.'],
       ['fit', 'How does your experience fit this job?', 'Matching your experience to what the role needs, with one or two concrete examples, and being honest about gaps.'],
-      ['logistics', 'Timeline, location and salary expectations', 'When you can start, relocation or on-site questions, other processes you are in, and how you answer salary expectations.'],
+      ['work-auth', 'Are you authorized to work in the US? Will you need sponsorship?', 'Asked early, and for international students it often decides the call. Say your status plainly (for example F-1 with OPT or CPT, STEM OPT for up to three years more) and what it means for the employer: no cost or paperwork now, sponsorship later only if you stay long term.'],
+      ['start', 'What is your earliest start date?', 'A specific date and what it depends on: graduation, notice period, or work authorization (an OPT start date, or CPT approval through your school).'],
+      ['logistics', 'Location, other interviews and salary expectations', 'Relocation or on-site questions, other processes you are in, and how you answer salary expectations without boxing yourself in.'],
       ['questions', 'What questions do you have for me?', 'Two or three good questions for the recruiter about the team, the role and the next steps.'],
     ],
   },
@@ -35,11 +37,15 @@ export function interviewFormat(text = '') {
   return null
 }
 
-export function seededPlan(format) {
+// Field roles add the question every field-engineer recruiter asks: travel, shifts and on-site work.
+const FIELD = ['field', 'Are you comfortable with travel, shifts and on-site work?', 'Field roles mean time at customer sites: travel, nights or weekends during go-lives, and hands-on work with robots on a warehouse floor. Say what you can do, give an example of hands-on or on-site work, and be honest about limits.']
+
+export function seededPlan(format, text = '') {
   const seed = SEEDS[format]
+  const rows = format === 'recruiter' && /field|on-?site|deploy|service engineer|technician/i.test(text) ? [...seed.concepts.slice(0, 5), FIELD, ...seed.concepts.slice(5)] : seed.concepts
   return {
     title: seed.title,
-    concepts: seed.concepts.map(([id, name, summary]) => ({ id, name, type: 'interview', summary, quote: '', grounded: null, prereqs: [], pL: BKT.init, attempts: 0, review: null })),
+    concepts: rows.map(([id, name, summary]) => ({ id, name, type: 'interview', summary, quote: '', grounded: null, prereqs: [], pL: BKT.init, attempts: 0, review: null })),
   }
 }
 

@@ -1,3 +1,4 @@
+import { safely } from '../server/http.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 
@@ -132,6 +133,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only.' })
-  const { status, data } = await handleIngest(req.body, req.headers['x-access-code'])
+  const { status, data } = await safely(() => handleIngest(req.body, req.headers['x-access-code']), 'reading a link')
+  res.setHeader('cache-control', 'no-store')
   res.status(status).json(data)
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createStore } from './store.js'
 import { handleAuth } from '../api/auth.js'
 import { handleData } from '../api/data.js'
@@ -110,5 +110,16 @@ describe('account abuse limits', () => {
     expect((await handleAuth({ method: 'POST', body: { action: 'register', username: 'other', password: 'correct horse' }, ip: '8.8.8.8' }, db)).status).toBe(200)
     const missing = await handleAuth({ method: 'POST', body: { action: 'login', username: 'nobody', password: 'correct horse' } }, db)
     expect(missing).toMatchObject({ status: 401, data: { error: 'Wrong username or password.' } })
+  })
+})
+
+describe('every route answers JSON', () => {
+  it('turns an unexpected exception into a JSON 500', async () => {
+    const { safely } = await import('./http.js')
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const r = await safely(async () => { throw new Error('boom') }, 'test')
+    expect(r.status).toBe(500)
+    expect(r.data.error).toMatch(/Something went wrong/)
+    spy.mockRestore()
   })
 })

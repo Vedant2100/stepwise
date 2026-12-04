@@ -35,3 +35,18 @@ export function addedTo(goal, item) {
   if (goal.concepts.some((c) => c.id.startsWith(prefix))) return { goal, item }
   return { goal: addPost(goal, post(item), prefix), item: { ...item, reading: { ...item.reading, status: 'added', goalId: goal.id } } }
 }
+
+const norm = (s = '') => s.toLowerCase().replace(/\s+/g, ' ').trim()
+const touched = (t) => (t.log?.length ?? 0) + (t.concepts ?? []).reduce((n, c) => n + (c.attempts ?? 0), 0)
+
+// Copies of the same goal (same objective) that were never practiced are dropped; the one with the
+// most practice stays. Copies with their own practice are both kept, since that work is the learner's.
+export function dropDuplicateGoals(tracks) {
+  const best = new Map()
+  for (const t of tracks.filter(isGoal)) {
+    const k = norm(t.objective)
+    const b = best.get(k)
+    if (!b || touched(t) > touched(b) || (touched(t) === touched(b) && (t.createdAt ?? 0) < (b.createdAt ?? 0))) best.set(k, t)
+  }
+  return tracks.filter((t) => !isGoal(t) || best.get(norm(t.objective)) === t || touched(t) > 0)
+}

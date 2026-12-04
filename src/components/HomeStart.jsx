@@ -7,7 +7,7 @@ import { EnvIcon, PlayIcon } from './Icons.jsx'
 const DEMO = 'Gradient descent, from scratch'
 const VERB = { sim: 'Play', work: 'Derive', drill: 'Recall', code: 'Code', trace: 'Trace', readcode: 'Debug', sort: 'Order', interview: 'Speak', explain: 'Explain', notebook: 'Analyse' }
 const ABOUT = {
-  'Robotics field engineer interview prep (warehouse robot fleets)': 'A field engineer mock interview for warehouse robot fleets. You answer out loud and get feedback on each answer.',
+  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.',
 }
 
 // The three ready-made climbs, under one heading: the demo drawn as a staircase, then the other two.
@@ -79,7 +79,7 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
                 <div className="card-copy">
                   <h3>{link ? 'LLM-powered autonomous agents' : STARTER_LABELS[s]}</h3>
                   <p>{link ? 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.' : ABOUT[s]}</p>
-                  <button className="card-go" onClick={() => go(s)} disabled={busy} title={s}>{started[s] ? 'Continue' : link ? 'Read it' : 'Start the interview'}</button>
+                  <button className="card-go" onClick={() => go(s)} disabled={busy} title={s}>{started[s] ? 'Continue' : link ? 'Read it' : 'Start the screen'}</button>
                 </div>
               </article>
             )

@@ -8,7 +8,7 @@ async function post(body) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
     body: JSON.stringify(body),
-  })
+  }).catch(() => { throw Object.assign(new Error('You seem to be offline. Check your connection and try again.'), { status: 0 }) })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw Object.assign(new Error(data.error || 'Couldn’t read that.'), { status: res.status })
   return data

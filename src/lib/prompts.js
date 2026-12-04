@@ -100,7 +100,7 @@ export function exercisePrompt(env, concept, track, mode) {
   return `Objective: "${track.objective}"
 Concept: ${concept.name} (${concept.type}) — ${concept.summary}
 ${concept.quote ? `Supporting quote: "${concept.quote}"` : ''}
-${sourceBlock(sourceFor(track, concept))}${contextBlock(track.context)}
+${sourceBlock(sourceFor(track, concept))}${track.interview ? '' : contextBlock(track.context)}
 ${pastBlock(track, concept)}${mode === 'review' ? 'This is a short spaced review of a concept the learner already mastered.' : `Difficulty: ${level}.`}
 ${QUALITY}
 Write ${SHAPES[env]}`
@@ -111,8 +111,13 @@ Rubric: ${JSON.stringify(exercise.rubric)}
 Learner's answer: """${answer}"""
 Grade strictly against the rubric, point by point, in the rubric's order. Return: {"score":0-100,"verdict":"one line","points":[{"met":true|false,"note":"short reason"}]}`
 
-export const gradeInterviewPrompt = (question, strong, answer, target, took) => `Mock interview question: ${question}
-A strong answer: ${JSON.stringify(strong)}
+export const gradeInterviewPrompt = (question, strong, answer, target, took, resume = '') => `Mock interview question: ${question}
+A strong answer: ${JSON.stringify(strong)}${resume ? `
+THE CANDIDATE'S RESUME (what they have really done; never invent anything beyond it):
+<<<
+${resume.slice(0, 8000)}
+>>>
+Also judge the answer against the resume: say if it left out their strongest relevant experience from it, or said something the resume contradicts. Build "tighter" and "followup" from their real experience in it.` : ''}
 Target length: ${target} seconds. The learner took ${took} seconds.
 Their answer (spoken and transcribed, so ignore filler words and transcription slips): """${answer}"""
 Grade it as the interviewer would: content, structure, specifics, and fit to the time.

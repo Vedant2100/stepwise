@@ -48,6 +48,8 @@ export async function ask(system, prompt, share, history) {
   try {
     return await askOnce(system, prompt, share, history)
   } catch (e) {
+    // The model busy, or unreachable for a moment: wait briefly and ask once more before showing an error.
+    if (e.status === 503 || e.status === 502) { await new Promise((r) => setTimeout(r, 2500)); return askOnce(system, prompt, share, history) }
     // A reply that isn't valid JSON is usually a one-off; ask once more (a fresh variant, so a cached bad reply isn't reused).
     if (!(e instanceof SyntaxError) && e.message !== 'The model did not return JSON.') throw e
     return askOnce(system, prompt, share && { ...share, variant: ((share.variant ?? 0) + 1) % 10 }, history)
@@ -64,12 +66,13 @@ async function askOnce(system, prompt, share, history) {
       body: JSON.stringify({ system, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, history, model: localStorage.getItem(MODEL_KEY) || 'sonnet', long: Boolean(share?.long) }),
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
-    const data = await res.json()
-    if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status })
+    const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { status: res.status })
     return parseJSON(data.text)
   } catch (e) {
     if (e.name === 'TimeoutError') throw new Error('The model took too long to answer. Try again.')
     if (e.name === 'AbortError') throw Object.assign(new Error('Stopped.'), { stopped: true })
+    if (e instanceof TypeError) throw Object.assign(new Error('You seem to be offline. Check your connection and try again.'), { status: 0 })
     throw e
   } finally {
     inflight.delete(stop)

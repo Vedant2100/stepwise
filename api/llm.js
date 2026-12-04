@@ -3,6 +3,8 @@
 // still needs the code.
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
+import { clientIp, safely } from '../server/http.js'
+import { sharedStore } from '../server/store.js'
 
 const MAX_CHARS = 60_000
 const TTL = 60 * 60 * 24 * 30
@@ -21,7 +23,7 @@ function conversation(history, prompt) {
 // The learner picks Sonnet (default) or Haiku in settings; anything else falls back to the default.
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
 
-export async function callLLM(body, accessCode, env = process.env, store = cache) {
+export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null } = {}) {
   const { system, prompt, cache: share, history = [], model: pick, long } = body ?? {}
   if (typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) {
     return { status: 400, data: { error: 'system and prompt must be strings.' } }
@@ -53,7 +55,13 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
   }
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // Model calls per network are capped, so one access code can't drain the budget.
+  if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
+    return { status: 429, data: { error: 'That’s a lot of requests from this network in the last hour. Try again later.' } }
+  }
+  let res
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -66,17 +74,28 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       messages: conversation(history, prompt),
     }),
-  })
-  const data = await res.json()
-  if (!res.ok) return { status: 502, data: { error: data.error?.message || 'Model request failed.' } }
+    })
+  } catch {
+    return { status: 502, data: { error: 'Couldn’t reach the model. Check your connection and try again.' } }
+  }
+  const data = await res.json().catch(() => null)
+  if (res.status === 429 || res.status === 529 || data?.error?.type === 'overloaded_error') {
+    return { status: 503, data: { error: 'The model is busy right now. Try again in a moment.' } }
+  }
+  if (res.status === 401 || res.status === 403) return { status: 500, data: { error: 'The server’s model key isn’t working. Tell whoever runs this Stepwise.' } }
+  if (!res.ok || !Array.isArray(data?.content)) return { status: 502, data: { error: data?.error?.message || 'The model request failed. Try again.' } }
   const text = data.content.map((c) => c.text ?? '').join('')
   // A reply cut off at the token limit is never cached, so the next try gets a fresh one.
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})
   return { status: 200, data: { text, cached: false } }
 }
 
+const CALLS_PER_IP_PER_HOUR = 400
+const limits = sharedStore()
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only.' })
-  const { status, data } = await callLLM(req.body, req.headers['x-access-code'])
+  const { status, data } = await safely(() => callLLM(req.body, req.headers['x-access-code'], process.env, cache, { ip: clientIp(req.headers), rate: limits.kind === 'redis' ? (k) => limits.incr(k, 3600) : null }), 'model call')
+  res.setHeader('cache-control', 'no-store')
   res.status(status).json(data)
 }

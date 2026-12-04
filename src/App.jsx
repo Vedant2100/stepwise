@@ -7,7 +7,7 @@ import DemoVideo from './components/DemoVideo.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import IngestFlow from './components/IngestFlow.jsx'
 import { withIngestResults } from './lib/ingestion.js'
-import { addedTo, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
+import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
@@ -25,7 +25,7 @@ import ShareDialog from './components/ShareDialog.jsx'
 import { PENDING_KEY, copyClimb } from './lib/share.js'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
-import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
+import { ACCESS_KEY, MODEL_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
@@ -76,6 +76,12 @@ export default function App() {
   }
   const [barHidden, setBarHidden] = useState(() => localStorage.getItem('stepwise.barHidden') === '1')
   useEffect(() => localStorage.setItem('stepwise.barHidden', barHidden ? '1' : '0'), [barHidden])
+  // Clear out copies of a goal left by earlier double taps (once, after data loads or syncs in).
+  useEffect(() => {
+    const kept = dropDuplicateGoals(data.tracks)
+    if (kept.length !== data.tracks.length) changeTracks(() => kept)
+  }, [data.tracks])
+
   useEffect(() => {
     if (!sideOpen) return
     const esc = (e) => e.key === 'Escape' && setSideOpen(false)
@@ -225,15 +231,18 @@ export default function App() {
 
   async function learn(objective, src, context = '') {
     const text = (src?.text ?? '').slice(0, SOURCE_MAX)
+    const have = !text && !context && sameGoal(objective)
+    if (have) { setActiveId(have.id); setAdding(false); return say('You already have this goal, so I opened it.') }
     await run('Planning', async () => {
       objective = objective.replace(/\s+/g, ' ').trim()
       const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
       const plan = interview && interview !== 'technical'
-        ? seededPlan(interview)
+        ? seededPlan(interview, objective)
         : await planFor(objective, text, context, interview)
       const track = { id: crypto.randomUUID(), objective, source: text, ...(interview && { interview }), ...(context && { context }), ...(src?.pages && { pages: src.pages, map: src.map }), ...plan, log: [], createdAt: Date.now() }
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
+      if (interview && !context) say('Your questions are ready. Add your resume with + and send /resume, and the feedback on each answer will check it against your real experience.')
       setSource(null)
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
@@ -268,7 +277,7 @@ export default function App() {
     await run('Reworking the climb', async () => {
       const format = track.interview || isInterview(track.objective) ? interviewFormat(change) : null
       let plan
-      if (format === 'recruiter' || format === 'behavioral') plan = seededPlan(format)
+      if (format === 'recruiter' || format === 'behavioral') plan = seededPlan(format, `${track.objective} ${change}`)
       else if (format === 'technical') plan = await planFor(track.objective, track.source, track.context, 'technical')
       else {
         plan = validatePlan(await ask(system(track), adjustPrompt(track, change) + (track.interview ? INTERVIEW_NOTE : '')), track.source)
@@ -448,6 +457,21 @@ export default function App() {
     if (name === 'reps') return activeId ? setRepsFor(activeId) : say('Start a goal first.')
     if (name === 'next') return activeId ? next() : say('Start a goal first.')
     if (name === 'progress') return setProgressOpen(true)
+    if (name === 'model') {
+      const pick = rest.toLowerCase()
+      if (pick !== 'sonnet' && pick !== 'haiku') return say(`Using ${localStorage.getItem(MODEL_KEY) === 'haiku' ? 'Haiku' : 'Sonnet'}. Say /model sonnet or /model haiku to switch.`)
+      localStorage.setItem(MODEL_KEY, pick)
+      return say(`Switched to ${pick === 'haiku' ? 'Haiku' : 'Sonnet'}. It stays that way until you change it here or in Settings.`)
+    }
+    if (name === 'resume') {
+      const track = data.tracks.find((t) => t.id === activeId)
+      const resume = rest.length > 200 ? { name: 'Your resume', text: rest } : source
+      if (!track?.interview) return say('Open an interview climb first, then send /resume with your resume attached.')
+      if (!resume) return say('Attach your resume with + (PDF, Word or text), then send /resume.')
+      changeTracks((ts) => ts.map((t) => (t.id === track.id ? { ...t, context: resume.text.slice(0, SOURCE_MAX) } : t)))
+      setSource(null)
+      return say('Got your resume. The questions stay the same; the feedback on each answer now checks it against your real experience.')
+    }
   }
 
   async function send(text, resent) {
@@ -558,8 +582,13 @@ export default function App() {
     await run('Thinking', () => start(track, step))
   }
 
+  // One goal per objective: asking again (a starter, a typed goal, a double tap) opens the one you have.
+  const norm = (s = '') => s.toLowerCase().replace(/\s+/g, ' ').trim()
+  const sameGoal = (objective) => dataRef.current.tracks.find((t) => isGoal(t) && norm(t.objective) === norm(objective))
   function startStarter(s) {
     mark()
+    const have = sameGoal(s)
+    if (have) { setActiveId(have.id); setAdding(false); return }
     if (DEMOS[s]) {
       const track = demoTrack(s)
       return run('Thinking', async () => {

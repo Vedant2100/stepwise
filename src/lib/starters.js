@@ -2,13 +2,13 @@
 export const BLOG = 'https://lilianweng.github.io/posts/2023-06-23-agent/'
 export const STARTERS = [
   'Gradient descent, from scratch',
-  'Robotics field engineer interview prep (warehouse robot fleets)',
+  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro',
   BLOG,
 ]
 
 export const STARTER_LABELS = {
   'Gradient descent, from scratch': 'Gradient descent, from scratch',
-  'Robotics field engineer interview prep (warehouse robot fleets)': 'Robotics interview prep',
+  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'Robotics recruiter screen',
   [BLOG]: 'Read a post: LLM-powered autonomous agents',
 }
 

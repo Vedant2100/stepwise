@@ -86,7 +86,7 @@ for (const raw of STARTERS.filter((s) => !DEMOS[s] && !isLinkStarter(s))) {
   const objective = raw.replace(/\s+/g, ' ').trim()
   const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
   let plan
-  if (interview && interview !== 'technical') plan = seededPlan(interview)
+  if (interview && interview !== 'technical') plan = seededPlan(interview, objective)
   else {
     plan = validatePlan(await ask(system({ source: '', context: '' }), planPrompt(objective, '', '') + (interview ? TECHNICAL_NOTE + INTERVIEW_NOTE : ''), { variant: 0 }), '')
     if (interview) plan = asInterview(plan, interview === 'technical')

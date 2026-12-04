@@ -502,3 +502,33 @@ describe('slash commands', () => {
     expect(matchCommands('/read x', true)).toEqual([])
   })
 })
+
+describe('a recruiter screen for a field role', () => {
+  it('asks about work authorization, start date and on-site work, all spoken', async () => {
+    const { seededPlan, interviewFormat } = await import('./interviews.js')
+    const { STARTERS } = await import('./starters.js')
+    const robotics = STARTERS.find((s) => /recruiter/i.test(s))
+    expect(interviewFormat(robotics)).toBe('recruiter')
+    const names = seededPlan('recruiter', robotics).concepts.map((c) => c.name)
+    expect(names.join(' | ')).toMatch(/authorized to work/)
+    expect(names.join(' | ')).toMatch(/earliest start date/)
+    expect(names.join(' | ')).toMatch(/travel, shifts and on-site/)
+    expect(seededPlan('recruiter', 'Recruiter screen for a product manager').concepts.map((c) => c.name).join()).not.toMatch(/shifts/)
+  })
+  it('keeps interview questions the same whatever the resume, and puts the resume in the grading', async () => {
+    const { exercisePrompt, gradeInterviewPrompt } = await import('./prompts.js')
+    const c = { name: 'Tell me about yourself', type: 'interview', summary: 's', pL: 0.1, attempts: 0 }
+    const t = { objective: 'Recruiter screen', source: '', interview: 'recruiter', concepts: [c], log: [] }
+    expect(exercisePrompt('interview', c, { ...t, context: 'MY RESUME' }, 'learn')).toBe(exercisePrompt('interview', c, t, 'learn'))
+    expect(gradeInterviewPrompt('q', 'strong', 'a', 60, 50, 'MY RESUME')).toMatch(/MY RESUME/)
+  })
+})
+
+describe('duplicate goals', () => {
+  it('drops untouched copies of the same goal and keeps practiced ones', async () => {
+    const { dropDuplicateGoals } = await import('./reading.js')
+    const g = (id, objective, attempts = 0, createdAt = 1) => ({ id, objective, createdAt, log: [], concepts: [{ attempts }] })
+    const kept = dropDuplicateGoals([g('a', 'Gradient descent, from scratch', 0, 2), g('b', 'gradient descent,  from scratch', 3), g('c', 'Gradient descent, from scratch', 0, 1), g('d', 'Other')])
+    expect(kept.map((t) => t.id)).toEqual(['b', 'd'])
+  })
+})

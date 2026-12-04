@@ -102,3 +102,23 @@ it('a Haiku request reuses the answer Sonnet already cached for it', async () =>
   expect(r.data).toEqual({ text: '{"a":1}', cached: true })
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('says the model is busy, or unreachable, instead of failing blankly', async () => {
+  const env = { ANTHROPIC_API_KEY: 'k' }
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 529, json: async () => ({ error: { type: 'overloaded_error' } }) })))
+  expect((await callLLM({ system: 's', prompt: 'p' }, '', env)).status).toBe(503)
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network') }))
+  const r = await callLLM({ system: 's', prompt: 'p' }, '', env)
+  expect(r.status).toBe(502)
+  expect(r.data.error).toMatch(/reach the model/)
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('html') } })))
+  expect((await callLLM({ system: 's', prompt: 'p' }, '', env)).status).toBe(502)
+})
+
+it('caps model calls per network', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ content: [{ text: '{}' }] }) })))
+  let n = 0
+  const r = await callLLM({ system: 's', prompt: 'p' }, '', { ANTHROPIC_API_KEY: 'k' }, undefined, { ip: '1.2.3.4', rate: async () => ++n + 400 })
+  expect(r.status).toBe(429)
+  expect(fetch).not.toHaveBeenCalled()
+})
