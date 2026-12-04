@@ -83,7 +83,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
       <section className="pane">
         <p className="label">Problem</p>
         <Md>{exercise.problem}</Md>
-        <p className="label">Your solution{accepted.length ? `, ${accepted.length} step${accepted.length > 1 ? 's' : ''} accepted` : ''}</p>
+        {accepted.length || graded ? (<p className="label">Your solution</p>) : null}
         {accepted.length || graded ? (
           <ol className="work-steps">
             {accepted.map((a, i) => <Step key={i} n={i + 1} step={a} />)}
@@ -150,7 +150,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
               className="mono grow"
               rows={10}
               value={draft}
-              placeholder={'One step per line, e.g.\nWrite the loss for one example\nTake the derivative with respect to w\n…'}
+              placeholder="One step per line"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && !busy && submit()}
               aria-label="Your attempt"

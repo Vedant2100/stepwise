@@ -5,6 +5,7 @@ const icon = (d) => (
 )
 const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />)
 const GoalsIcon = () => icon(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
+const ClimbsIcon = () => icon(<path d="M3 20h5v-5h5v-5h5V5h3" />)
 const UpIcon = () => icon(<path d="m6 15 6-6 6 6" />)
 const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
 
@@ -42,6 +43,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {hasGoals && b('Steps and progress', onProgress, <MapIcon />, {}, 'P')}
       {hasGoals && day && b(`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps${day.streak > 0 ? `, ${day.streak}-day streak` : ''}`, onProgress, <TodayRing day={day} />)}
       <span className="bar-sep" aria-hidden="true" />
+      {b('Climbs', () => { location.href = '/climbs' }, <ClimbsIcon />)}
       {b('Watch the demo', onWatch, <PlayIcon />)}
       {b(dark ? 'Light mode' : 'Dark mode', onToggleTheme, dark ? <SunIcon /> : <MoonIcon />, {}, 'D')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}

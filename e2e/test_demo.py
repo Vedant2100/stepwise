@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Simulation', timeout=20000)
-    expect(ws.locator('.step-menu .title small')).to_contain_text('step 1 of 8')
+    expect(ws.locator('.step-menu .title small')).to_have_count(0)
     p.screenshot(path=f'{OUT}/demo-sim.png')
     print('1. the demo opens straight into its first workspace')
 

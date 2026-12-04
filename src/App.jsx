@@ -22,7 +22,7 @@ import Workspace from './components/Workspace.jsx'
 import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
 import ShareDialog from './components/ShareDialog.jsx'
-import { PENDING_KEY, copyClimb } from './lib/share.js'
+import { PENDING_KEY, STARTER_KEY, copyClimb, sendStat } from './lib/share.js'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, MODEL_KEY, ask, stopAll } from './lib/llm.js'
@@ -76,6 +76,14 @@ export default function App() {
   }
   const [barHidden, setBarHidden] = useState(() => localStorage.getItem('stepwise.barHidden') === '1')
   useEffect(() => localStorage.setItem('stepwise.barHidden', barHidden ? '1' : '0'), [barHidden])
+  // A climb copied from the Climbs page reports once when you master all of it.
+  useEffect(() => {
+    const done = data.tracks.filter((t) => t.sharedId && !t.finishSent && t.concepts.length && t.concepts.every(isMastered))
+    if (!done.length) return
+    done.forEach((t) => sendStat(t.sharedId, 'finish'))
+    changeTracks((ts) => ts.map((t) => (done.some((d) => d.id === t.id) ? { ...t, finishSent: true } : t)))
+  }, [data.tracks])
+
   // Clear out copies of a goal left by earlier double taps (once, after data loads or syncs in).
   useEffect(() => {
     const kept = dropDuplicateGoals(data.tracks)
@@ -249,6 +257,14 @@ export default function App() {
     })
   }
 
+  // A featured climb picked on the Climbs page starts here.
+  useEffect(() => {
+    const s = localStorage.getItem(STARTER_KEY)
+    if (!s) return
+    localStorage.removeItem(STARTER_KEY)
+    if (STARTERS.includes(s)) startStarter(s)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const raw = localStorage.getItem(PENDING_KEY)
     if (!raw) return
@@ -261,6 +277,7 @@ export default function App() {
       return say(`You already have **${have.title}**.`)
     }
     const track = copyClimb(snap)
+    if (track.sharedId) sendStat(track.sharedId, 'start')
     run('Thinking', async () => {
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)

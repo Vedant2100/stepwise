@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createLink } from '../lib/share.js'
+import { canPublish, createLink } from '../lib/share.js'
 import { isMastered } from '../lib/learner.js'
 
 export default function ShareDialog({ track, onClose }) {
@@ -7,6 +7,8 @@ export default function ShareDialog({ track, onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [publish, setPublish] = useState(false)
+  const listable = canPublish(track)
   const first = useRef(null)
   const done = track.concepts.filter(isMastered).length
 
@@ -21,7 +23,7 @@ export default function ShareDialog({ track, onClose }) {
     setBusy(true)
     setError('')
     try {
-      setUrl(await createLink(track))
+      setUrl(await createLink(track, { publish: listable && publish }))
     } catch (e) {
       setError(e.message)
     }
@@ -50,7 +52,13 @@ export default function ShareDialog({ track, onClose }) {
             </div>
           </>
         ) : (
-          <button ref={first} className="btn wide" disabled={busy} onClick={make}>{busy ? 'Creating link…' : 'Create link'}</button>
+          <>
+          <label className={`publish${listable ? '' : ' off'}`}>
+            <input type="checkbox" checked={listable && publish} disabled={!listable} onChange={(e) => setPublish(e.target.checked)} />
+            <span>List it on the <a href="/climbs" target="_blank" rel="noreferrer">Climbs page</a>{listable ? '' : '. Not for climbs built from your own files, notes or resume.'}</span>
+          </label>
+          <button ref={first} className="btn wide" disabled={busy} onClick={make}>{busy ? 'Creating link…' : publish && listable ? 'Publish' : 'Create link'}</button>
+          </>
         )}
         <p className="auth-switch"><button className="link" onClick={onClose}>{url ? 'Done' : 'Cancel'}</button></p>
       </div>

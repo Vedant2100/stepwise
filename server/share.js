@@ -23,7 +23,43 @@ export function cleanShare(body) {
   return { title, objective, concepts: out, startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
 }
 
+const CATALOG = 'climbs:catalog'
+const CATALOG_MAX = 500
+const STATS = ['start', 'finish']
+const count = async (store, k) => Number((await store.get(k)) ?? 0)
+
+// Finishing counts for more than starting, and a few starts with no finishes don't sink a climb.
+export const rank = (c) => (c.finished + 1) / (c.started + 3)
+
+async function addToCatalog(store, entry) {
+  for (let i = 0; i < 5; i++) {
+    const cur = (await store.get(CATALOG)) ?? { version: 0, items: [] }
+    const items = [entry, ...cur.items.filter((x) => x.id !== entry.id)].slice(0, CATALOG_MAX)
+    if (await store.swapIfVersion(CATALOG, cur.version, { version: cur.version + 1, items })) return true
+  }
+  return false
+}
+
+export async function listClimbs(store) {
+  const { items = [] } = (await store.get(CATALOG)) ?? {}
+  const withStats = await Promise.all(items.map(async (x) => ({ ...x, started: await count(store, `climbstat:${x.id}:start`), finished: await count(store, `climbstat:${x.id}:finish`) })))
+  return withStats.sort((a, b) => rank(b) - rank(a) || b.publishedAt - a.publishedAt)
+}
+
+// One start and one finish per network per climb, so refreshing a page doesn't inflate the counts.
+async function recordStat(store, id, stat, ip) {
+  const snap = await store.get(`share:${id}`)
+  if (!snap?.listed) return { status: 404, data: { error: 'That climb isn’t listed.' } }
+  if (await store.set(`climbstat:${id}:${stat}:${ip || 'unknown'}`, 1, { ttl: TTL, nx: true })) await store.incr(`climbstat:${id}:${stat}`)
+  return { status: 200, data: { ok: true } }
+}
+
 export async function handleShare({ method, body, query, ip }, store) {
+  if (method === 'GET' && query?.list) return { status: 200, data: { climbs: await listClimbs(store) } }
+  if (method === 'POST' && query?.stat) {
+    if (!ID.test(query.id ?? '') || !STATS.includes(query.stat)) return { status: 400, data: { error: 'Bad request.' } }
+    return recordStat(store, query.id, query.stat, ip)
+  }
   if (method === 'GET') {
     const id = query?.id
     if (!ID.test(id ?? '')) return { status: 400, data: { error: 'Bad link.' } }
@@ -33,11 +69,15 @@ export async function handleShare({ method, body, query, ip }, store) {
   if (method !== 'POST') return { status: 405, data: { error: 'GET or POST only.' } }
   const snap = cleanShare(body)
   if (!snap) return { status: 400, data: { error: 'That climb can’t be shared.' } }
+  const listed = body.publish === true
+  if (listed) snap.listed = true
   if (JSON.stringify(snap).length > 60_000) return { status: 413, data: { error: 'That climb is too large to share.' } }
   if ((await store.incr(`sharerl:${ip || 'unknown'}`, 3600)) > LINKS_PER_IP_PER_HOUR) return { status: 429, data: { error: 'Too many links in the last hour. Try again later.' } }
   for (let i = 0; i < 3; i++) {
     const id = newId()
-    if (await store.set(`share:${id}`, snap, { ttl: TTL, nx: true })) return { status: 200, data: { id } }
+    if (!(await store.set(`share:${id}`, snap, { ...(!listed && { ttl: TTL }), nx: true }))) continue
+    if (listed && !(await addToCatalog(store, { id, title: snap.title, objective: snap.objective, steps: snap.concepts.length, publishedAt: snap.sharedAt }))) return { status: 503, data: { error: 'Your link works, but the Climbs page is busy. Try publishing again in a moment.' } }
+    return { status: 200, data: { id } }
   }
   return { status: 500, data: { error: 'Couldn’t create a link. Try again.' } }
 }

@@ -16,7 +16,7 @@ export default function SharedClimb({ id }) {
   }, [id])
 
   function start() {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(snap))
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ ...snap, id }))
     location.href = '/'
   }
 
@@ -34,7 +34,7 @@ export default function SharedClimb({ id }) {
     <div className="shared">
       <a className="brand" href="/"><Mark /> Stepwise</a>
       <div className="shared-card">
-        <p className="why">A shared climb{snap.startedAt ? `, started ${fmt(snap.startedAt)}` : ''}</p>
+        <p className="why">{snap.listed ? <a href="/climbs">All climbs</a> : `A shared climb${snap.startedAt ? `, started ${fmt(snap.startedAt)}` : ''}`}</p>
         <h1>{snap.title}</h1>
         <p className="shared-stat"><b>{done}</b> of {snap.concepts.length} concepts mastered</p>
         <div className="shared-stairs"><Staircase concepts={snap.concepts} onPick={() => {}} /></div>
@@ -47,7 +47,6 @@ export default function SharedClimb({ id }) {
           ))}
         </ol>
         <button className="btn gold wide" onClick={start}>Start this climb</button>
-        <p className="why center">Stepwise breaks a goal into concepts, picks the right kind of practice for each, and tracks what you’ve mastered. You start from the bottom.</p>
       </div>
     </div>
   )

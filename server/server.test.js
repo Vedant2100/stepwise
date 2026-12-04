@@ -123,3 +123,22 @@ describe('every route answers JSON', () => {
     spy.mockRestore()
   })
 })
+
+describe('the climbs page', () => {
+  it('lists published climbs only, counts one start and finish per network, and ranks by finishing', async () => {
+    const { handleShare } = await import('./share.js')
+    const { createStore } = await import('./store.js')
+    const store = createStore({})
+    const climb = (title) => ({ title, objective: title, concepts: [{ id: 'a', name: 'A', type: 'concept', summary: '', prereqs: [], pL: 0.1 }] })
+    const pub = (await handleShare({ method: 'POST', body: { ...climb('Listed'), publish: true }, ip: '1' }, store)).data.id
+    const pub2 = (await handleShare({ method: 'POST', body: { ...climb('Finished one'), publish: true }, ip: '1' }, store)).data.id
+    const priv = (await handleShare({ method: 'POST', body: climb('Private link'), ip: '1' }, store)).data.id
+    for (const ip of ['a', 'a', 'b']) await handleShare({ method: 'POST', query: { id: pub, stat: 'start' }, ip }, store)
+    await handleShare({ method: 'POST', query: { id: pub2, stat: 'start' }, ip: 'c' }, store)
+    await handleShare({ method: 'POST', query: { id: pub2, stat: 'finish' }, ip: 'c' }, store)
+    expect((await handleShare({ method: 'POST', query: { id: priv, stat: 'start' }, ip: 'a' }, store)).status).toBe(404)
+    const { climbs } = (await handleShare({ method: 'GET', query: { list: '1' } }, store)).data
+    expect(climbs.map((c) => c.title)).toEqual(['Finished one', 'Listed'])
+    expect(climbs[1]).toMatchObject({ started: 2, finished: 0, steps: 1 })
+  })
+})

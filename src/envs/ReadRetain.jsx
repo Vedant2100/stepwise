@@ -80,7 +80,7 @@ export default function ReadRetain({ exercise, onDone }) {
           <>
             <p className="label">Connect it</p>
             <p className="retain-cue">{exercise.connect}</p>
-            <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="Linking ideas is what makes them stick. A few sentences is plenty." aria-label="Your connection" style={{ minHeight: 110 }} />
+            <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="How it connects to something you know" aria-label="Your connection" style={{ minHeight: 110 }} />
             <div className="row"><button className="btn" onClick={() => setPhase('done')}>{connect.trim() ? 'Done' : 'Skip'}</button></div>
           </>
         )}

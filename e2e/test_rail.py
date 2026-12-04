@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     ws.locator('.step-menu .step-list button', has_text='Scaling factor').click()
     expect(ws.locator('.ws-loading')).to_contain_text('“Scaling factor”')
     expect(ws.locator('.step-menu .title b')).to_have_text('Scaling factor')
-    expect(ws.locator('.step-menu .title small')).to_contain_text('step 2 of 2')
+    expect(ws.locator('.step-menu .title small')).to_have_count(0)
     p.screenshot(path=f'{OUT}/rail.png')
     print('3. the step menu jumps to another step in place')
 

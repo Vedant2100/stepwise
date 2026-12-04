@@ -82,7 +82,6 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
 
   const loading = pending && busy
   const LoadingIcon = loading && EnvIcon[pending.env]
-  const index = track.concepts.findIndex((c) => c.id === concept.id)
   const suggestions = alternativesFor(it.env, [track]).slice(0, 2)
   const railButton = (k) => {
     const Icon = EnvIcon[k]
@@ -100,7 +99,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         <button className="btn ghost sm" onClick={onClose}>Back</button>
         <details className="step-menu" ref={stepMenu}>
           <summary aria-label="Jump to another step">
-            <span className="title"><b>{concept.name}</b><small>{it.mode === 'review' ? 'Review, ' : ''}step {index + 1} of {track.concepts.length} in {track.title}</small></span>
+            <span className="title"><b>{concept.name}</b>{it.mode === 'review' && <small>Review</small>}</span>
             <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           <ol className="step-list">

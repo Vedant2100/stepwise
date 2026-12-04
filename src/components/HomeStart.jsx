@@ -42,7 +42,6 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
         <article className="climb-hero">
           <div className="climb-copy">
             <h2>{DEMO}</h2>
-            <p>Eight steps. Each one opens the workspace that fits it.</p>
             <div className="climb-actions">
               <button className="climb-start" onClick={() => go(DEMO)} disabled={busy}>{started[DEMO] ? 'Continue' : 'Start the climb'}</button>
               <button className="climb-watch" onClick={onWatch}><PlayIcon /> Watch 1 min</button>
