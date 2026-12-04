@@ -5,8 +5,11 @@ import { GearIcon, Mark, MoonIcon, PanelIcon, SunIcon, PlayIcon, MapIcon } from 
 const SHOWN = 4
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, onWatch, onProgress, day, dark }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, onNew, onSettings, account, onAccount, onHide, onToggleTheme, onWatch, onProgress, day, dark, readings = [], onOpenReading, onRemoveReading }) {
   const [allGoals, setAllGoals] = useState(false)
+  const [allReading, setAllReading] = useState(false)
+  const shownReading = allReading ? readings : readings.slice(0, 4)
+  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
   const shown = allGoals || tracks.length <= SHOWN ? tracks : [...tracks.slice(0, SHOWN), ...tracks.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
     <>
@@ -46,6 +49,21 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           {tracks.length > SHOWN && (
             <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${tracks.length}`}</button>
           )}
+        </div>
+      )}
+      {readings.length > 0 && (
+        <div className="side-reading">
+          <p className="side-label">Reading</p>
+          {shownReading.map((r) => (
+            <div key={r.id} className="side-read">
+              <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
+                <span>{r.title}</span>
+                <small>{r.reading.ideas.length} ideas · {STATUS[r.reading.status] ?? 'Read'}</small>
+              </button>
+              <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">×</button>
+            </div>
+          ))}
+          {readings.length > 4 && <button className="link side-link" onClick={() => setAllReading(!allReading)}>{allReading ? 'Show fewer' : `Show all ${readings.length}`}</button>}
         </div>
       )}
       {!tracks.length && (

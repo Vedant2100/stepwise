@@ -6,10 +6,12 @@ import IdeaMap from './IdeaMap.jsx'
 // on what matters. A spine runs down the left margin through each main idea, sidenotes in the right
 // margin name each idea and how it connects, and the idea you're reading lights up. Scroll on past
 // the end to go to the next post.
-export default function SkimView({ title, url, paras, ideas, flow, highlights, more, onStudy, onNext }) {
+export default function SkimView({ title, url, paras, ideas, flow, highlights, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
+  const [goalId, setGoalId] = useState('')
+  const [added, setAdded] = useState('')
   const [full, setFull] = useState(false) // focus shows only key sentences, headings and figures
   const [opened, setOpened] = useState(() => new Set()) // paragraphs or folded runs opened by the reader
   const root = useRef(null)
@@ -162,7 +164,23 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, m
         })}
 
         <div className="skim-end" ref={end}>
-          <button className="btn" onClick={onStudy}>Take it in: guess first, then recall</button>
+          <div className="skim-choose">
+            <p className="skim-choose-q">Keep this post?</p>
+            <div className="skim-choose-row">
+              <button className="btn" onClick={onStudy}>Remember it</button>
+              {goals.length > 0 && (
+                <span className="skim-add">
+                  <select value={goalId} onChange={(e) => setGoalId(e.target.value)} aria-label="Goal to add this post to">
+                    <option value="">Add to a goal…</option>
+                    {goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+                  </select>
+                  <button className="btn ghost" disabled={!goalId} onClick={() => { const t = onAdd?.(goalId); if (t) { setAdded(t); setGoalId('') } }}>Add</button>
+                </span>
+              )}
+              {!more && <button className="btn ghost" onClick={onDone}>Done</button>}
+            </div>
+            <p className="skim-choose-help" aria-live="polite">{added ? `Added its ${ideas.length} ideas to “${added}”.` : 'Remember it turns it into a climb with a quick guess pass. Either way it stays under Reading.'}</p>
+          </div>
           {more && (
             <div className="skim-next" aria-live="polite">
               <i style={{ transform: `scaleX(${pulling})` }} />

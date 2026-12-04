@@ -136,7 +136,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
     }
 
     case 'progress':
-      return <Teacher wide><Progress tracks={data.tracks} actions={actions} busy={busy} /></Teacher>
+      return <Teacher wide><Progress tracks={data.tracks.filter((t) => t.kind !== 'reading')} actions={actions} busy={busy} /></Teacher>
 
     case 'access':
       return (

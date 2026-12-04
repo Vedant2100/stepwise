@@ -1153,3 +1153,23 @@ b, strong { font-weight: 600; }
 .skim-head .idea-map { grid-column: 1 / -1; }
 .skim-head .idea-map figcaption { margin-left: calc(var(--gut) + 32px); }
 @media (max-width: 860px) { .skim-head .idea-map figcaption { margin-left: 0; } }
+
+/* end of a post: keep it? */
+.skim-choose { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.skim-choose-q { font: 500 18px var(--display); margin: 0; }
+.skim-choose-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.skim-add { display: inline-flex; gap: 6px; }
+.skim-add select { font: 400 14px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; max-width: 220px; }
+.skim-choose-help { font-size: 13px; color: var(--mute); margin: 0; max-width: 46ch; }
+
+/* sidebar: Reading */
+.side-reading { display: flex; flex-direction: column; gap: 2px; }
+.side-read { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+.side-read:hover { background: var(--raised); }
+.side-read-open { all: unset; cursor: pointer; flex: 1; min-width: 0; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; }
+.side-read-open span { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-read-open small { font-size: 12px; color: var(--mute); }
+.side-read-open:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.side-read-x { opacity: 0; width: 28px; height: 28px; font-size: 18px; }
+.side-read:hover .side-read-x, .side-read-x:focus-visible { opacity: 1; }
+@media (hover: none) { .side-read-x { opacity: .6; } }

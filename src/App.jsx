@@ -4,7 +4,8 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import HistorySheet from './components/HistorySheet.jsx'
 import DemoVideo from './components/DemoVideo.jsx'
 import IngestFlow from './components/IngestFlow.jsx'
-import { addPost, ingestedTrack, withIngestResults } from './lib/ingestion.js'
+import { withIngestResults } from './lib/ingestion.js'
+import { addedTo, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import QuickReps from './components/QuickReps.jsx'
@@ -61,7 +62,7 @@ export default function App() {
   const [source, setSource] = useState(null)
   const pending = useRef(null)
   const retry = useRef(null)
-  const [activeId, setActiveId] = useState(data.tracks[0]?.id ?? null)
+  const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
@@ -107,6 +108,8 @@ export default function App() {
   const push = (...items) => setFeed((f) => [...f, ...items])
   const say = (text, extra) => push(item('t', { text, ...extra }))
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
+  const goalsNow = () => dataRef.current.tracks.filter(isGoal)
+
   function changeTracks(fn) {
     const before = dataRef.current
     const now = Date.now()
@@ -188,7 +191,7 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function adjust(change) {
-    const track = dataRef.current.tracks.find((t) => t.id === activeId) ?? dataRef.current.tracks[0]
+    const track = goalsNow().find((t) => t.id === activeId) ?? goalsNow()[0]
     if (!track) return learn(change, null)
     const open = openExercise()
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
@@ -213,7 +216,7 @@ export default function App() {
 
   function pickNext(focusId) {
     const now = Date.now()
-    const tracks = dataRef.current.tracks
+    const tracks = goalsNow()
     const focused = tracks.find((t) => t.id === focusId)
     const order = focused ? [focused, ...tracks.filter((t) => t !== focused)] : tracks
     for (const t of order) {
@@ -247,7 +250,7 @@ export default function App() {
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     const pick = pickNext(focusId)
     if (!pick) {
-      const all = dataRef.current.tracks.flatMap((t) => t.concepts)
+      const all = goalsNow().flatMap((t) => t.concepts)
       const when = nextReviewAt(all)
       return say(all.length ? `Everything is mastered. Next review: ${fmtDate(when)}. Give me something new to learn.` : 'Give me something to learn first.')
     }
@@ -273,9 +276,9 @@ export default function App() {
       concepts: track.concepts.map((c) => (c.id === after.id ? after : c)),
       log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
     }
-    const dayBefore = today(dataRef.current.tracks, now)
+    const dayBefore = today(goalsNow(), now)
     changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
-    const dayAfter = today(dataRef.current.tracks, now)
+    const dayAfter = today(goalsNow(), now)
     const dayDone = dayBefore.done < dayBefore.goal && dayAfter.done >= dayBefore.goal
     retire(it.id)
     patch(it.id, { done: 'finished', score })
@@ -448,7 +451,7 @@ export default function App() {
         .filter((x) => (x.kind === 'me' || x.kind === 't') && x.text && !x.err)
         .slice(-8)
         .map((x) => ({ role: x.kind === 'me' ? 'user' : 'assistant', content: x.text.slice(0, 600) }))
-      r = normalizeRoute(await ask(routeSystem(dataRef.current.tracks, current), routePrompt(text), undefined, history), dataRef.current.tracks)
+      r = normalizeRoute(await ask(routeSystem(goalsNow(), current), routePrompt(text), undefined, history), goalsNow())
     } catch (e) {
       setBusy('')
       return e.status === 401 ? needCode(again) : say(e.message, { err: !e.stopped })
@@ -495,47 +498,62 @@ export default function App() {
 
   // A finished set of quick reps nudges mastery (a tap is weaker evidence than a worked answer),
   // brings a missed mastered concept back for review, and counts toward today.
-  // Ingesting saves as it goes: the climb exists as soon as the first post's ideas are found, so
-  // stopping early keeps what you took in. Several posts go into one climb, one after another.
+  // Reading and goals are kept apart. Every post you open is filed under Reading as soon as its
+  // ideas are found. It becomes practice only if you choose: Remember it (a guess-first pass that
+  // turns it into its own climb, saved as you go) or Add to a goal (its ideas join that climb).
   const ingestRun = useRef(null)
   function startIngest(pages) {
-    ingestRun.current = { trackId: null, recalled: 0, ideas: 0, posts: 0 }
+    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0 }
     setIngesting({ pages, at: 0 })
   }
+  function openReading(item) {
+    setSideOpen(false)
+    ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
+    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, saved: item.reading }], at: 0 })
+  }
+  const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
     const run = ingestRun.current
-    const { pages, at } = ingesting
-    const prefix = pages.length > 1 ? `p${at + 1}-` : ''
-    if (!run.trackId) {
-      const track = ingestedTrack({ ...post, results: [] }, Date.now(), prefix)
-      if (pages.length > 1) { track.title = `Reading: ${pages.length} posts`; track.objective = `Take in ${pages.length} posts` }
-      track.log = []
-      run.trackId = track.id
-      changeTracks((ts) => [track, ...ts])
-      setActiveId(track.id)
-    } else {
-      changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? addPost(t, post, prefix) : t)))
-    }
-    run.posts += 1
-    run.ideas += post.ideas.length
+    if (run.ids[ingesting.at]) return
+    const item = readingItem(post)
+    run.ids[ingesting.at] = item.id
+    run.read += 1
+    changeTracks((ts) => [item, ...ts])
+  }
+  function rememberPost() {
+    const id = ingestId()
+    const item = dataRef.current.tracks.find((t) => t.id === id)
+    if (!item || !isReading(item)) return
+    changeTracks((ts) => ts.map((t) => (t.id === id ? remembered(t) : t)))
+    setActiveId(id)
+    ingestRun.current.remembered += 1
+  }
+  function addToGoal(goalId) {
+    const item = dataRef.current.tracks.find((t) => t.id === ingestId())
+    const goal = dataRef.current.tracks.find((t) => t.id === goalId)
+    if (!item || !goal || !isReading(item)) return null
+    const out = addedTo(goal, item)
+    changeTracks((ts) => ts.map((t) => (t.id === goal.id ? out.goal : t.id === item.id ? out.item : t)))
+    ingestRun.current.added += 1
+    return goal.title
   }
   function ingestProgress(ideas, results) {
-    const run = ingestRun.current
-    if (!run?.trackId) return
-    const prefix = ingesting.pages.length > 1 ? `p${ingesting.at + 1}-` : ''
-    changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? withIngestResults(t, ideas, results, prefix) : t)))
+    const id = ingestId()
+    changeTracks((ts) => ts.map((t) => (t.id === id && isGoal(t) ? withIngestResults(t, ideas, results) : t)))
   }
   function ingestDone(done) {
-    const run = ingestRun.current
-    run.recalled += done.results.filter((r) => r?.recalled).length
-    changeTracks((ts) => ts.map((t) => (t.id === run.trackId ? { ...t, log: [...t.log, { conceptId: t.concepts[0].id, env: 'ingest', defaultEnv: 'ingest', mode: 'ingest', score: Math.round((done.results.filter((r) => r?.recalled).length / done.ideas.length) * 100), at: Date.now(), ms: 0 }] } : t)))
+    const id = ingestId()
+    const score = Math.round((done.results.filter((r) => r?.recalled).length / done.ideas.length) * 100)
+    changeTracks((ts) => ts.map((t) => (t.id === id && isGoal(t) ? { ...t, log: [...t.log, { conceptId: t.concepts[0].id, env: 'ingest', defaultEnv: 'ingest', mode: 'ingest', score, at: Date.now(), ms: 0 }] } : t)))
   }
   function closeIngest(reason) {
     const run = ingestRun.current
     const { pages, at } = ingesting
     if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
     setIngesting(null)
-    if (run?.trackId) say(`Saved to your climbs: ${run.posts} post${run.posts > 1 ? 's' : ''}, ${run.ideas} ideas${run.recalled ? `, ${run.recalled} recalled` : ''}. Reviews are scheduled.`)
+    if (!run?.read && !run?.remembered && !run?.added) return
+    const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
+    say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 
   function finishReps(trackId, results) {
@@ -564,9 +582,11 @@ export default function App() {
   }
 
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
-  const active = data.tracks.find((t) => t.id === activeId)
-  const hero = (!data.tracks.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
-  const have = new Set(data.tracks.map((t) => t.objective.trim().toLowerCase()))
+  const goals = data.tracks.filter(isGoal)
+  const readings = data.tracks.filter((t) => t.reading) // every post you opened, including ones you turned into climbs
+  const active = goals.find((t) => t.id === activeId)
+  const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const have = new Set(goals.map((t) => t.objective.trim().toLowerCase()))
   const starters = STARTERS.filter((s) => !have.has(s.toLowerCase()))
   const open = openExercise()
   const openStep = open && (() => {
@@ -574,7 +594,7 @@ export default function App() {
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
   })()
-  const picked = !openStep && data.tracks.length ? pickNext(activeId) : null
+  const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envFor(picked.step.concept.type) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
   const echo = notice.findLast((x) => x.kind === 'me')
@@ -588,7 +608,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding && hero ? () => setAdding(false) : null}
       starters={hero ? starters : []}
-      hasTracks={data.tracks.length > 0}
+      hasTracks={goals.length > 0}
       sourceMax={SOURCE_MAX}
       centered={hero}
     />
@@ -614,11 +634,14 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
-      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
-      {progressOpen && <ProgressSheet tracks={data.tracks} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
+      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
+      {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       <Sidebar
-        tracks={data.tracks}
+        tracks={goals}
+        readings={readings}
+        onOpenReading={openReading}
+        onRemoveReading={(id) => changeTracks((ts) => ts.filter((t) => t.id !== id))}
         activeId={activeId}
         setActiveId={(id) => { setActiveId(id); setSideOpen(false) }}
         open={sideOpen}
@@ -633,7 +656,7 @@ export default function App() {
         onToggleTheme={() => setTheme(dark ? 'light' : 'dark')}
         onWatch={() => setWatching(true)}
         onProgress={() => { setSideOpen(false); setProgressOpen(true) }}
-        day={today(data.tracks, Date.now())}
+        day={today(goals, Date.now())}
       />
       <div className="main">
         <div className="topbar">
@@ -643,8 +666,8 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{data.tracks.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
-              {!data.tracks.length && <button className="btn ghost sm watch" onClick={() => setWatching(true)}><PlayIcon /> Watch the 1-minute demo</button>}
+              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              {!goals.length && <button className="btn ghost sm watch" onClick={() => setWatching(true)}><PlayIcon /> Watch the 1-minute demo</button>}
             </div>
             {composer}
           </>
@@ -682,12 +705,12 @@ export default function App() {
                   )}
                 </div>
               )}
-              {data.tracks.length > 0 && !busy && (
+              {goals.length > 0 && !busy && (
                 <NowCard
                   open={openStep}
                   pick={pick}
                   track={active}
-                  nextReview={nextReviewAt(data.tracks.flatMap((t) => t.concepts))}
+                  nextReview={nextReviewAt(goals.flatMap((t) => t.concepts))}
                   busy={Boolean(busy)}
                   onResume={() => setOpenWs(openStep.id)}
                   onStart={() => next(pick.track.id)}

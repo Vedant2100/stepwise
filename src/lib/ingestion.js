@@ -79,7 +79,7 @@ export function addPost(track, { title, url, text, ideas }, prefix) {
 // The post becomes a climb: one step per idea, grounded in the post, already partly learned from the pass.
 export function ingestedTrack({ title, url, text, ideas, results }, now = Date.now(), prefix = '') {
   const concepts = ingestConcepts(ideas, results, prefix)
-  const recalled = results.filter((r) => r.recalled).length
+  const recalled = results.filter((r) => r?.recalled).length
   return {
     id: crypto.randomUUID(),
     objective: `Take in “${title}”`,

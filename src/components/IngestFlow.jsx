@@ -23,7 +23,7 @@ function Options({ q, picked, onPick }) {
 // The post itself, read in order. Right before each key passage you guess what it will say; once you
 // answer, the passage is highlighted and the text continues. At the end you recall every idea.
 // (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
-export default function IngestFlow({ page, label, more, onReady, onProgress, onClose, onDone }) {
+export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
   const [title, setTitle] = useState(page.title)
@@ -45,6 +45,14 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
   useEffect(() => {
     if (started.current) return
     started.current = true
+    if (page.saved) {
+      // Reopened from Reading: everything was saved, so no model call.
+      const placed = placeIdeas(page.text, page.saved.ideas)
+      setParas(placed.paras)
+      setIdeas(placed.ideas)
+      setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [] })
+      return
+    }
     ask(system(), ingestPrompt(page.title, page.text), { variant: 0 })
       .then((raw) => {
         const out = normalizeIngest(raw, page.text)
@@ -54,12 +62,14 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
         setParas(placed.paras)
         setIdeas(placed.ideas)
         setExtra({ flow: out.flow, highlights: out.highlights })
-        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas })
+        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights })
       })
       .catch((e) => setError(e.message))
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = ideas?.length ?? 0
+  // Remembering a post turns it into its own climb (saved as you go), then runs the guess-first pass.
+  function study() { onRemember?.(); setMode('study') }
   const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length // paragraphs before this are shown
 
   function guess(k, option) {
@@ -150,7 +160,7 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
           {(ideas ?? Array(5).fill(null)).map((_, k) => <li key={k} className={ideas ? stepState(k) : ''} />)}
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
-        {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => setMode(mode === 'skim' ? 'study' : 'skim')}>{mode === 'skim' ? 'Take it in' : 'Skim'}</button>}
+        {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}
         {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
       </header>
 
@@ -170,7 +180,7 @@ export default function IngestFlow({ page, label, more, onReady, onProgress, onC
           )}
 
           {ideas && phase === 'read' && mode === 'skim' && (
-            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} more={more} onStudy={() => setMode('study')} onNext={() => onClose('next')} />
+            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
           )}
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>

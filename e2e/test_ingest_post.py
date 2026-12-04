@@ -56,7 +56,10 @@ with sync_playwright() as pw:
     expect(d.locator('.skim-row.active .skim-name')).to_have_text('Many heads')
     p.wait_for_timeout(500); p.screenshot(path=f'{OUT}/skim.png')
     print('1b. skim: ideas highlighted on the post, invented links and sentences dropped, the flow follows your reading')
-    d.get_by_role('button', name='Take it in', exact=True).click()
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    assert [t.get('kind') for t in data['tracks']] == ['reading'] and data['tracks'][0]['concepts'] == []
+    print('1c. skimming files the post under Reading; no climb is made')
+    d.get_by_role('button', name='Remember it', exact=True).first.click()
     expect(d.locator('.ingest-reader > p', has_text='short intro')).to_be_visible()
     expect(d.get_by_text('Scores are scaled')).to_have_count(0)
     for k, (right, quote) in enumerate([('right 1', 'every other token'), ('wrong 2a', 'square root'), ('right 3', 'Multiple heads')]):
@@ -81,13 +84,23 @@ with sync_playwright() as pw:
 
     d.get_by_role('button', name='Done').click()
     expect(p.locator('.side .goal', has_text='Attention, briefly')).to_have_count(1)
+    expect(p.locator('.side-read', has_text='Attention, briefly')).to_contain_text('Climb')
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    assert len(data['tracks']) == 1, [t['title'] for t in data['tracks']]
     t = next(t for t in data['tracks'] if t['title'] == 'Attention, briefly')
     assert [c['type'] for c in t['concepts']] == ['absorb'] * 3 and 'square root' in t['source']
     assert t['concepts'][0]['pL'] > t['concepts'][1]['pL'], [c['pL'] for c in t['concepts']]
     print('4. the post becomes a climb grounded in it; what you recalled starts further up')
 
-    # several links on their own: taken in one after another, into one new climb; stopping keeps progress
+    # reopening from Reading costs no model call
+    n = len(calls)
+    p.locator('.side-read-open', has_text='Attention, briefly').click()
+    expect(p.locator('.skim-dot')).to_have_count(3)
+    assert len(calls) == n, 'reopening a saved post called the model'
+    p.get_by_role('button', name='Stop').click()
+    print('5. reopening a post from Reading is instant: no model call')
+
+    # several links on their own: skim one, scroll on into the next; one goes into an existing goal
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
     p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
     d = p.locator('.ingest')
@@ -96,15 +109,20 @@ with sync_playwright() as pw:
     d.locator('.skim-end').scroll_into_view_if_needed(); p.wait_for_timeout(400)
     for _ in range(6): p.mouse.move(500, 400); p.mouse.wheel(0, 200); p.wait_for_timeout(120)
     expect(d.locator('.ingest-phase')).to_have_text('Post 2 of 2')
-    d.get_by_role('button', name='Take it in', exact=True).click()
-    d.locator('.ingest-gate').last.locator('.reps-option', has_text='right 1').click(); p.wait_for_timeout(700)
-    d.get_by_role('button', name='Stop').click()
-    expect(p.get_by_text('Saved to your climbs: 2 posts, 6 ideas.')).to_be_visible()
+    expect(d.locator('.skim-dot')).to_have_count(3)
+    d.locator('.skim-end').scroll_into_view_if_needed()
+    d.get_by_label('Goal to add this post to').select_option(label='Attention, briefly')
+    d.get_by_role('button', name='Add', exact=True).click()
+    expect(d.locator('.skim-choose-help')).to_contain_text('Added its 3 ideas to “Attention, briefly”')
+    d.get_by_role('button', name='Done').click()
+    expect(p.get_by_text('2 posts filed under Reading, 1 added to a goal.')).to_be_visible()
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
-    t = next(t for t in data['tracks'] if t['title'] == 'Reading: 2 posts')
-    assert len(t['concepts']) == 6 and t['concepts'][3]['prereqs'] == [t['concepts'][2]['id']], [c['id'] for c in t['concepts']]
-    assert t['concepts'][3]['pL'] > t['concepts'][4]['pL']
-    assert len(data['tracks']) == 2
-    print('5. two links: skim one, scroll past its end into the next; one new climb; stopping keeps progress')
+    goals = [t for t in data['tracks'] if t.get('kind') != 'reading']
+    reads = [t for t in data['tracks'] if t.get('kind') == 'reading']
+    assert len(goals) == 1 and len(goals[0]['concepts']) == 6 and len(reads) == 2, ([len(g['concepts']) for g in goals], len(reads))
+    assert {r['reading']['status'] for r in reads} == {'read', 'added'}
+    expect(p.locator('.side-read')).to_have_count(3)
+    p.screenshot(path=f'{OUT}/reading-sidebar.png')
+    print('6. two links: scroll past the first into the second; adding to a goal puts its ideas there; both stay under Reading')
     b.close()
 check_errors(errors)
