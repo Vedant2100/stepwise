@@ -41,5 +41,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "stepwise-topaz-nine.vercel.app"
+        }
+      ],
+      "destination": "https://trystepwise.vercel.app/:path*",
+      "permanent": true
+    }
   ]
 }

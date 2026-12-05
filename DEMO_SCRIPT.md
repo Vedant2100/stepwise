@@ -17,7 +17,7 @@ Voiceover for [`public/demo.mp4`](public/demo.mp4) (93 seconds, no sound track).
 | 1:02–1:09 | Your climb, then Climbs | Mastery fills each step. Publish a climb, or start one someone else finished. |
 | 1:09–1:14 | The summit | Finish, and plant the flag. |
 | 1:14–1:22 | The agent loop | Sonnet plans and grades, Python verifies every exercise, plain code decides what comes next, and Haiku takes the quick calls. |
-| 1:22–1:28 | Shipped | It’s live on the web, Android and iOS, with accounts, reminders, a security audit and 115 tests. |
+| 1:22–1:28 | Shipped | It’s live on the web, Android and iOS, with accounts, sync and reminders. |
 | 1:28–1:33 | "Attempt first. Get graded at every step. Climb." | Attempt first. Get graded at every step. Climb. |
 
 ## Thesis
