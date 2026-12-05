@@ -142,3 +142,26 @@ describe('the climbs page', () => {
     expect(climbs[1]).toMatchObject({ started: 2, finished: 0, steps: 1 })
   })
 })
+
+describe('browser reminders', () => {
+  it('saves a subscription per account and sends one note to accounts with reviews due', async () => {
+    const { handlePush, sendReminders } = await import('./push.js')
+    const { createStore } = await import('./store.js')
+    const { register } = await import('./auth.js')
+    const store = createStore({})
+    const reg = await register(store, { username: 'remindme', password: 'correct horse battery' }, '1')
+    const cookie = `sw_session=${reg.token}`
+    const sub = { endpoint: 'https://push.example.com/abc', keys: { p256dh: 'p', auth: 'a' } }
+    expect((await handlePush({ method: 'POST', body: { subscription: sub }, cookie: '' }, store)).status).toBe(401)
+    expect((await handlePush({ method: 'POST', body: { subscription: { endpoint: 'http://x' } }, cookie }, store)).status).toBe(400)
+    expect((await handlePush({ method: 'POST', body: { subscription: sub }, cookie }, store)).status).toBe(200)
+    const s = (await store.get('push:users')).items[0]
+    await store.set(`data:${s}`, { version: 1, deleted: [], tracks: [{ id: 't', objective: 'o', title: 'o', concepts: [{ id: 'a', review: { due: 1 } }, { id: 'b', review: { due: Date.now() + 1e9 } }] }] })
+    const sent = []
+    const env = { VAPID_PUBLIC_KEY: 'k', VAPID_PRIVATE_KEY: 'p' }
+    expect(await sendReminders(store, env, async (to, payload) => sent.push([to.endpoint, JSON.parse(payload).body]))).toEqual({ sent: 1 })
+    expect(sent).toEqual([['https://push.example.com/abc', '1 review due. About five minutes.']])
+    await sendReminders(store, env, async () => { throw Object.assign(new Error('gone'), { statusCode: 410 }) })
+    expect(await store.get(`push:sub:${s}`)).toEqual([])
+  })
+})

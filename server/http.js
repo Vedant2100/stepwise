@@ -23,4 +23,4 @@ export async function safely(handle, label = 'request') {
 }
 
 export const vercel = (handle) => async (req, res) =>
-  respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '' }), req.url))
+  respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '', auth: req.headers.authorization ?? '' }), req.url))

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY } from '../lib/llm.js'
 import { download, parseData } from '../lib/storage.js'
-import { REMINDER_KEY, canRemind, setReminder } from '../lib/reminder.js'
+import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Everything is saved to your account.', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
@@ -21,6 +21,8 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [remind, setRemind] = useState(localStorage.getItem(REMINDER_KEY) ?? '')
+  const [webOn, setWebOn] = useState(false)
+  useEffect(() => { if (canWebRemind) webReminderOn().then(setWebOn, () => {}) }, [])
   const codeRef = useRef(null)
   const backRef = useRef(null)
   const fileRef = useRef(null)
@@ -53,6 +55,16 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
       setMessage(e.message)
     }
     setBusy(false)
+  }
+
+  async function changeWebReminder(on) {
+    setMessage('')
+    try {
+      if (!(await setWebReminder(on))) return setMessage('Notifications are blocked for this site. Allow them in your browser’s site settings.')
+      setWebOn(on)
+    } catch (e) {
+      setMessage(e.message)
+    }
   }
 
   async function changeReminder(time) {
@@ -110,6 +122,17 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <div className="setting">
               <label className="check"><input type="checkbox" checked={Boolean(remind)} onChange={(e) => changeReminder(e.target.checked ? '19:00' : '')} /> Remind me every day</label>
               {remind && <input type="time" value={remind} onChange={(e) => e.target.value && changeReminder(e.target.value)} aria-label="Reminder time" style={{ width: 'auto' }} />}
+            </div>
+          </section>
+        )}
+
+        {canWebRemind && (
+          <section>
+            <h2>Reminders</h2>
+            <div className="setting">
+              {account.username
+                ? <label className="check"><input type="checkbox" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} /> Notify me in the morning when reviews are due</label>
+                : <><span>Sign in to get a note in the morning when reviews are due</span><button className="btn ghost sm" onClick={onSignIn}>Sign in</button></>}
             </div>
           </section>
         )}
