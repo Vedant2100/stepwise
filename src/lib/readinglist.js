@@ -13,7 +13,9 @@ const NOT_ARTICLES = /(colab\.research\.google\.com|(\/\/|\.)x\.com\b|twitter\.c
 export function isReadingList(text) {
   const urls = findUrls(text).length
   const lines = text.split('\n').filter((l) => l.trim()).length
-  return urls >= 5 || (urls >= 2 && urls >= lines * 0.3)
+  // A list is mostly links: short with several of them, or at least a third of its lines. A long
+  // document that cites a few links (a syllabus, a paper) is the thing to learn, not a list to read.
+  return urls >= 2 && (urls >= lines * 0.3 || (urls >= 5 && text.length < 3000))
 }
 
 export function pickArticles(urls) {

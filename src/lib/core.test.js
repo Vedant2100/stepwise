@@ -247,6 +247,9 @@ https://jobs.ashbyhq.com/somewhere/123/application`
   it('recognises an export with titles above links as a reading list, not plain notes', () => {
     expect(isReadingList(exportFile)).toBe(true)
     expect(isReadingList('A paragraph of notes that cites https://a.com once.\nMore notes here.\nAnd more.')).toBe(false)
+    const syllabus = Array.from({ length: 200 }, (_, i) => (i % 20 === 0 ? `Week ${i / 20}: reading https://arxiv.org/abs/24${i}.0001` : `Lecture notes line ${i} about alignment and evaluation.`)).join('\n')
+    expect(isReadingList(syllabus)).toBe(false)
+    expect(isReadingList(Array.from({ length: 6 }, (_, i) => `https://blog.example.com/post-${i}`).join('\n'))).toBe(true)
   })
 
   it('drops duplicates (ignoring tracking and anchors) and links that are not articles', () => {
