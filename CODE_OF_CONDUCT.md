@@ -6,4 +6,4 @@ In short: be respectful and welcoming, give and take criticism about the work ra
 
 ## Reporting
 
-Report unacceptable behavior privately to the maintainer at **[REPORTING EMAIL]**. Every report is reviewed and answered, and the reporter's privacy is respected. The maintainer decides on any action, following the Contributor Covenant's enforcement guidelines: correction, warning, temporary ban or permanent ban.
+Report unacceptable behavior privately to the maintainer at **vbork001@ucr.edu**. Every report is reviewed and answered, and the reporter's privacy is respected. The maintainer decides on any action, following the Contributor Covenant's enforcement guidelines: correction, warning, temporary ban or permanent ban.
