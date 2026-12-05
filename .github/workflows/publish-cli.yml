@@ -1,0 +1,26 @@
+# Publishes the `stepwise` command to npm when a GitHub release is published.
+# Trusted publishing: npm accepts this workflow's OIDC identity instead of a stored token, and signs a
+# provenance statement linking the package to this commit and run. One-time setup on npmjs.com:
+# the package's Settings → Trusted publisher → GitHub Actions, repository Vedant2100/stepwise,
+# workflow publish-cli.yml.
+name: Publish CLI
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm version --no-git-tag-version "${GITHUB_REF_NAME#v}"
+      - run: npm publish

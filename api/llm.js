@@ -26,7 +26,7 @@ const sameSecret = (a, b) => typeof a === 'string' && a.length === b.length && t
 
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
 
-export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null } = {}) {
+export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null, chatgpt = null } = {}) {
   const { system, prompt, cache: share, history = [], model: pick, long } = body ?? {}
   if (typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) {
     return { status: 400, data: { error: 'system and prompt must be strings.' } }
@@ -49,6 +49,21 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       const strong = createHash('sha256').update(JSON.stringify([modelFor('sonnet', env), system, prompt, variant, ...(long ? ['long'] : [])])).digest('hex')
       const better = await store.get(strong).catch(() => null)
       if (typeof better === 'string') return { status: 200, data: { text: better, cached: true } }
+    }
+  }
+  // Running locally and signed in with ChatGPT: the learner's own plan answers, no access code needed.
+  // Its answers are cached under their own key, never mixed into the shared Claude cache.
+  if (chatgpt && (await chatgpt.status()).signedIn) {
+    const tier = pick === 'haiku' ? 'quick' : 'strong'
+    const own = share ? createHash('sha256').update(JSON.stringify(['chatgpt', tier, system, prompt, variant, ...(long ? ['long'] : [])])).digest('hex') : null
+    const hit = own && !share.fresh ? await store.get(own).catch(() => null) : null
+    if (typeof hit === 'string') return { status: 200, data: { text: hit, cached: true } }
+    try {
+      const text = await chatgpt.ask({ system, prompt, history, tier })
+      if (own) await store.set(own, text, { ttl: TTL, name: 'stepwise chatgpt reply' }).catch(() => {})
+      return { status: 200, data: { text, cached: false } }
+    } catch (e) {
+      return { status: e.status ?? 502, data: { error: e.message } }
     }
   }
   if (env.STEPWISE_ACCESS_CODE && !sameSecret(accessCode, env.STEPWISE_ACCESS_CODE)) {

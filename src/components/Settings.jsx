@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY } from '../lib/llm.js'
+import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 
@@ -161,6 +162,8 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             </div>
           </section>
         )}
+
+        <ChatGPTSettings />
 
         <section>
           <h2>Access code</h2>
