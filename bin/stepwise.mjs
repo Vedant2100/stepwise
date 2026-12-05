@@ -40,7 +40,7 @@ const store = sharedStore()
 const gpt = chatgpt()
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.py': 'text/plain', '.zip': 'application/zip' }
 const MAX_BODY = 20_000_000
-const SITE = 'https://stepwise-topaz-nine.vercel.app'
+const SITE = 'https://trystepwise.vercel.app'
 
 async function readJSON(req) {
   let raw = ''
