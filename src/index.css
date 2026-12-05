@@ -1811,3 +1811,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .acct-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-width: 360px; }
 .btn.danger { color: var(--bad, #c62d1f); }
 .btn.danger-solid { background: var(--bad, #c62d1f); color: #fff; border-color: transparent; }
+
+.setting.install code { font-family: var(--mono, ui-monospace, monospace); font-size: 15px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; user-select: all; }
+.setting.install + .why a, .why a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
