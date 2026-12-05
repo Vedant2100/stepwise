@@ -132,7 +132,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <div className="setting">
               {account.username
                 ? <label className="check"><input type="checkbox" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} /> Notify me in the morning when reviews are due</label>
-                : <><span>Sign in to get a note in the morning when reviews are due</span><button className="btn ghost sm" onClick={onSignIn}>Sign in</button></>}
+                : <span>Sign in to get a note in the morning when reviews are due.</span>}
             </div>
           </section>
         )}
