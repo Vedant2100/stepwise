@@ -41,7 +41,7 @@ export default function ClimbsSheet({ started = {}, mine = {}, busy, onFeatured,
               {featured.map((s) => (
                 <li key={s}>
                   <button onClick={go(started[s], () => onFeatured(s))} disabled={busy}>
-                    <b>{STARTER_LABELS[s] ?? s}</b><span>{s}</span>
+                    <b>{STARTER_LABELS[s] ?? s}</b>
                     <em>{started[s] ? 'Continue' : 'Start'}</em>
                   </button>
                 </li>

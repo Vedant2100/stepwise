@@ -26,3 +26,12 @@ def route_reply(prompt):
     """Mocked router reply for a typed message: treat it as a new goal. None if this isn't a routing call."""
     m = re.search(r'LEARNER SAYS: """(.*?)"""', prompt, re.S)
     return {"action": "learn", "topic": m.group(1), "say": "", "suggest": []} if m else None
+
+
+# SCALE=2 renders every test page at twice the pixel density, for crisp screenshots in the demo video.
+if os.environ.get('SCALE'):
+    from playwright.sync_api._generated import Browser
+    _new_context = Browser.new_context
+    Browser.new_context = lambda self, **kw: _new_context(self, **{'device_scale_factor': float(os.environ['SCALE']), **kw})
+    _new_page = Browser.new_page
+    Browser.new_page = lambda self, **kw: _new_page(self, **{'device_scale_factor': float(os.environ['SCALE']), **kw})

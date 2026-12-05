@@ -1,20 +1,24 @@
 # Demo video script
 
-Voiceover for [`public/demo.mp4`](public/demo.mp4) (84 seconds, no sound track). About 220 words; read at a normal pace, it fits the cuts.
+Voiceover for [`public/demo.mp4`](public/demo.mp4) (93 seconds, no sound track). About 240 words; read at a normal pace, it fits the cuts.
 
 | Time | On screen | Say |
 |---|---|---|
 | 0:00–0:05 | Stepwise, the climb rising | This is Stepwise. It makes understanding faster, not just output. |
-| 0:05–0:11 | "AI made us faster at producing. Not at understanding." | AI made us faster at producing work, not at understanding it. With AI help, learners finish sooner, then score lower once it’s gone. And in AI, new papers and blogs land every day. |
-| 0:11–0:19 | Six tools scattered, then "One place." | And learning anything means bouncing between a lecture, slides, a problem set, an IDE, flashcards and a chatbot. Every switch costs attention. Stepwise is one place, with the right workspace for each piece. |
-| 0:19–0:29 | Steps graded, a hint at the mistake | You attempt first. Every step is graded, like a chess engine reviewing your game. Go wrong, and you get a hint right at that step, then carry on with your own solution. |
-| 0:29–0:36 | Eight workspaces | The kind of practice follows the kind of knowledge: sliders for intuition, derivations for procedures, code for skills, your voice for interviews. |
-| 0:36–0:40 | The demo climb | Here’s one climb: gradient descent, from scratch. |
-| 0:40–1:01 | The eight workspaces, one after another | Feel the learning rate. Derive the gradient. Lock in the update rule. Code one step against real tests. Trace it. Find the bug. Put the loop in order. Then debug a diverging run, out loud. |
-| 1:01–1:05 | Quick reps, three in a row | And quick reps: ten-second taps, instant feedback, streaks. |
-| 1:05–1:11 | Ingest a post: guess first, then the author’s words | New post? Drop the link. Stepwise walks you through it idea by idea: guess first, read the author’s own words, recall it all at the end. |
-| 1:11–1:19 | The agent loop | The model writes the content. Plain code decides what comes next, schedules reviews, and brings back what you got wrong. |
-| 1:19–1:24 | "Attempt first. Get graded at every step. Climb." | Attempt first. Get graded at every step. Climb. |
+| 0:05–0:11 | "AI made us faster at producing. Not at understanding." | With AI help, learners finish sooner, then score lower once it’s gone. |
+| 0:11–0:18 | Six tools scattered, then "One place." | And learning anything means bouncing between lectures, slides, problem sets, an IDE, flashcards and a chatbot. Stepwise is one place, with the right workspace for each piece. |
+| 0:18–0:23 | Home | Start from a goal, a link, your notes, or a PDF up to 300 pages. |
+| 0:23–0:32 | Steps graded, a hint bubble at the mistake | You attempt first. Every step is graded, like a chess engine reviewing your game, and a hint lands right at the step that went wrong. |
+| 0:32–0:38 | Eight workspaces | The practice fits the knowledge: |
+| 0:38–0:52 | Simulation, Work it out, Code sandbox, Explain it back | sliders for intuition, step-graded derivations, real Python against real tests, explanations scored point by point. |
+| 0:52–0:55 | Interview room | Answer interview questions out loud, graded against your own resume. |
+| 0:55–0:58 | Quick reps | Ten-second reps between the bigger steps. |
+| 0:58–1:02 | The reader | Read a post in its key lines; tap a highlight for a note. |
+| 1:02–1:09 | Your climb, then Climbs | Mastery fills each step. Publish a climb, or start one someone else finished. |
+| 1:09–1:14 | The summit | Finish, and plant the flag. |
+| 1:14–1:22 | The agent loop | Sonnet plans and grades, Python verifies every exercise, plain code decides what comes next, and Haiku takes the quick calls. |
+| 1:22–1:28 | Shipped | It’s live on the web, Android and iOS, with accounts, reminders, a security audit and 115 tests. |
+| 1:28–1:33 | "Attempt first. Get graded at every step. Climb." | Attempt first. Get graded at every step. Climb. |
 
 ## Thesis
 

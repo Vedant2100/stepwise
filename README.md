@@ -27,14 +27,31 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 | Code on GitHub, @FYYFU as collaborator | this repo |
 | AI usage summary | [AI_USAGE.md](AI_USAGE.md) |
 | Live demo | https://stepwise-topaz-nine.vercel.app (bonus: deployed) |
-| Demo video (84 s) | [public/demo.mp4](public/demo.mp4), script and study links in [DEMO_SCRIPT.md](DEMO_SCRIPT.md), also on the site: the play button in the sidebar, or https://stepwise-topaz-nine.vercel.app/#demo |
+| Demo video | [public/demo.mp4](public/demo.mp4), script and study links in [DEMO_SCRIPT.md](DEMO_SCRIPT.md), also on the site: the play button in the top bar, or https://stepwise-topaz-nine.vercel.app/#demo |
 | Android app | *Mobile apps* workflow → `stepwise-android` artifact (bonus) |
 | iOS app | *Mobile apps* workflow → `stepwise-ios-simulator` artifact (bonus) |
-| Security | API key only on the server (`.env`, never committed); model calls gated by an access code; scrypt password hashes, HttpOnly cookies, rate limits; generated code runs sandboxed; `npm audit` clean in CI |
+| Security | API key only on the server (`.env`, never committed); model calls gated by an access code (compared in constant time) and capped per network; scrypt password hashes, HttpOnly cookies, rate-limited sign-in, password change that signs out other devices, account deletion; fetched links checked against private addresses at every redirect and resolved address, with a 25 MB cap; generated code runs sandboxed; security headers on every response; `npm audit` clean in CI |
 
 Stepwise doesn't extend the course's mood-tracker base; it's a separate app built the same way (with an AI coding agent), so the rubric's feature depth and breadth apply to the features below.
 
 ## Features
+
+Added in the final round:
+
+- **One home, a glass top bar and keyboard shortcuts:** every screen has its own address (`/home`, `/goal/:id`, `/goal/:id/step/:step`, `/read/:id`, `/progress`, `/climbs`, `/settings`), the sidebar became a floating icon bar, and single keys open each sheet and close it again (H, N, G, P, C, `/`, `,`, D, `\`, `?`).
+- **Three ready-made climbs:** the hand-written gradient descent demo; a **robotics recruiter screen** whose questions follow what recruiters at warehouse-robotics companies ask (background, US work authorization and sponsorship for international students, earliest start date, on-site work); and a long blog post to read. Attach your resume with `/resume` and the questions stay the same while the grading checks each answer against it.
+- **Reader:** only the key sentences show at first, in the post's own order and formatting; runs of other paragraphs and figures fold into blurred strips you open in place. Tap a highlight for a short note in a comic speech bubble. Phones turn pages like a book; desktops scroll. Fonts, size and theme are synced across devices.
+- **Documents up to 300 pages:** a long file is split into sections and mapped once with Haiku (each section's heading and a one-line summary); the climb is planned from that map, and each step gets only the passages about its own concept. The full text stays on the device; only the map syncs.
+- **Climbs:** publish a climb from the share dialog (never one built from your own files, notes or resume) and browse everyone's on the Climbs sheet, ranked by how many people finish, with one count per network.
+- **Summit:** finishing every step of a climb plays the steps rising in gold and a flag planted on top, once per climb, with a link to the next climb.
+- **Reminders in the browser:** signed-in users can turn on a morning notification when reviews are due (Web Push with a service worker; a daily Vercel cron sends at most one note per account).
+- **Models per task:** Haiku for quick calls (routing chat, quick reps, reader notes, single-step checks, mapping documents and reading lists), Sonnet where judgment matters (plans, exercises, finding a post's ideas, grading, Ask). A Haiku request reuses an answer Sonnet already cached.
+- **Slash commands:** `/read` or `/blog` with links, `/notes`, `/climb`, `/reps`, `/next`, `/progress`, `/resume`.
+- **Errors in one shape:** every API route answers JSON `{error}` with a status that says what went wrong; the client retries once when the model is busy and says plainly when you're offline.
+- **One goal per objective:** starting a climb you already have opens it, and untouched duplicates are removed.
+- **Lighter first load:** the maths renderer and rarely used screens load on demand, halving the first download (266 KB to 127 KB gzipped).
+
+Earlier:
 
 - **One next step, not a chat thread:** the app opens on the single step that matters now (a due review first, then the next unlocked concept) with its workspace type and Start or Resume, and the climb drawn beside it. The sidebar holds New goal, today's count and streak, **Steps and progress** (every step with its workspace, mastery and next review; start any step from there), your goals, and your Reading. Below it is one input that takes anything: a goal, notes, links, a file, a question, or a change (“less theory”, “make it a recruiter screen”). A model-based router picks the action, validated before anything runs. Only what came back from your last action shows above the step, so a plan change shows as a short added/removed list instead of a new message. The full session log is behind **History**. Starting a step opens a full-screen workspace for its task type; Back keeps your work.
 - **Objective → concept plan:** the model proposes 3–12 concepts in prerequisite order, each with a task type. The plan is validated before use: unknown types are dropped, and prerequisites may only point to earlier concepts, so the graph can't loop.
@@ -72,7 +89,7 @@ Stepwise doesn't extend the course's mood-tracker base; it's a separate app buil
 - **Guardrails against over-relying on help:** hints come one at a time; a step can only be revealed after a wrong try; the code solution unlocks only after a run, and revealing it caps the score at 50.
 - **Progress:** mastery bars, prerequisite locks, review dates and recent practice per objective.
 - **Data:** saved in your browser; export to and import from JSON, with the file's structure checked on import.
-- **Design:** a trail log. Graphite surfaces, pine for the one primary action, and marigold only where it means progress: the climb drawn next to the next step, and the blaze marking where you are. Geist (400/500) with Geist Mono for code, a 4px grid, hairlines instead of shadows. The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0): audit the AI-UI tells, set a direction, then fix spacing, color, icons, copy, type and layout in that order. Light and dark themes; responsive down to phones.
+- **Design:** pine for the one primary action and marigold only where it means progress: the climb, the blaze marking where you are, the summit. Literata for headings and reading, Atkinson Hyperlegible Next for the interface, hairlines instead of heavy shadows. The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0): audit the AI-UI tells, set a direction, then fix spacing, color, icons, copy, type and layout in that order. Light and dark themes; responsive down to phones.
 
 ## Setup
 
@@ -107,7 +124,9 @@ Secrets live in GitHub (Settings → Secrets → Actions) alongside `VERCEL_TOKE
 |---|---|---|
 | `ANTHROPIC_API_KEY` | yes | Used only on the server, by `/api/llm` and `/api/ingest` |
 | `STEPWISE_ACCESS_CODE` | recommended | If set, users enter it under Settings before the app calls the model, so strangers can't spend your key |
-| `STEPWISE_MODEL` | no | Model id; defaults to `claude-sonnet-5-5` |
+| `STEPWISE_MODEL`, `STEPWISE_HAIKU_MODEL` | no | Model ids; default to `claude-sonnet-5-5` and `claude-haiku-5-5` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for reminders | Web Push keys (`npx web-push generate-vapid-keys`) and a contact URL or `mailto:` |
+| `CRON_SECRET` | for reminders | Vercel Cron sends it to `/api/remind`; any long random string |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | for accounts | Upstash Redis, added by connecting the Upstash integration in Vercel. Without them, accounts live in memory (local development only) |
 
 ## Mobile apps
@@ -142,13 +161,16 @@ src/
 │   ├── useAccount.js  sign-in and background sync
 │   ├── share.js       shareable climb links
 │   ├── starters.js    ready-made climbs
-│   ├── reminder.js    daily reminder in the phone apps
+│   ├── reminder.js    daily reminder in the phone apps, push reminders in the browser
+│   ├── book.js        long documents: sections, the map, passages per step
+│   ├── interviews.js  recruiter and behavioral question sets, interview formats
+│   ├── commands.js    slash commands
 │   └── storage.js     localStorage, import/export validation
 ├── App.jsx            the teacher: actions, the focus screen and the session log
 ├── envs/              the ten workspaces, including the interview room
-└── components/        Sidebar, NowCard, HistorySheet, Workspace, FeedItem, Composer, Progress, Settings, sign-in, sharing, Icons, Md
-api/                   serverless functions: llm (model proxy and shared cache), ingest, auth, data, share
-server/                accounts, sessions, sync and the Redis store behind them
+└── components/        TopBar, HomeStart, NowCard, Staircase, SkimView (reader), IngestFlow, ClimbsPage, Summit, HistorySheet, Workspace, FeedItem, Composer, Progress, Settings, sign-in, sharing, Icons, Md
+api/                   serverless functions: llm (model proxy and shared cache), ingest, auth, data, share (links and the Climbs list), push and remind (browser reminders)
+server/                accounts, sessions, sync, sharing, push subscriptions and the Redis store behind them
 scripts/               live check against the real model, starter-climb pre-generation
 e2e/                   browser tests
 android/, ios/         Capacitor apps
