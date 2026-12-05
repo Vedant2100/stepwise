@@ -1,3 +1,5 @@
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { safely } from '../server/http.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
@@ -59,15 +61,40 @@ export function htmlToText(html, base = 'https://example.com/') {
   return { title, text }
 }
 
+// Every hop of a redirect is checked: the name must not resolve to a private or local address.
+const blocked = (ip) => {
+  const v4 = ip.replace(/^::ffff:/i, '')
+  if (isIP(v4) === 4) {
+    const [a, b] = v4.split('.').map(Number)
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224
+  }
+  return /^(::1?|f[cd]|fe[89ab])/i.test(ip)
+}
+export async function assertPublic(url) {
+  const u = new URL(url)
+  if (!/^https?:$/.test(u.protocol) || PRIVATE.test(u.hostname)) throw Object.assign(new Error('That link points to a private address.'), { status: 400 })
+  const host = u.hostname.replace(/^\[|\]$/g, '')
+  const ips = isIP(host) ? [host] : (await lookup(host, { all: true })).map((r) => r.address)
+  if (ips.some(blocked)) throw Object.assign(new Error('That link points to a private address.'), { status: 400 })
+}
+const MAX_BODY = 25_000_000
+
 async function fetchDirect(url) {
-  if (PRIVATE.test(new URL(url).hostname)) throw Object.assign(new Error('That link points to a private address.'), { status: 400 })
-  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
-  if (!res.ok) return null
+  let res
+  for (let hop = 0; hop < 5; hop++) {
+    await assertPublic(url)
+    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
+    if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
+    url = new URL(res.headers.get('location'), url).href
+  }
+  if (!res.ok || +(res.headers.get('content-length') ?? 0) > MAX_BODY) return null
   const type = res.headers.get('content-type') ?? ''
-  if (type.includes('pdf')) return { title: url, pdf: Buffer.from(await res.arrayBuffer()).toString('base64') }
+  const buf = Buffer.from(await res.arrayBuffer())
+  if (buf.length > MAX_BODY) return null
+  if (type.includes('pdf')) return { title: url, pdf: buf.toString('base64') }
   if (!type.includes('html') && !type.includes('text/plain')) return null
-  const body = await res.text()
-  const page = type.includes('html') ? htmlToText(body, res.url || url) : { title: url, text: body }
+  const body = buf.toString('utf8')
+  const page = type.includes('html') ? htmlToText(body, url) : { title: url, text: body }
   return page.text.length >= 500 ? { title: page.title || url, text: page.text } : null
 }
 

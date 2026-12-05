@@ -45,10 +45,47 @@ export function readCookie(header = '', name = COOKIE) {
 export const sessionCookie = (token, secure = true) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? SESSION_TTL : 0}${secure ? '; Secure' : ''}`
 
+// Each account keeps a list of its session tokens, so a password change or deletion can end them all.
+const MAX_SESSIONS = 20
 async function startSession(store, user) {
   const token = randomBytes(32).toString('hex')
   await store.set(`session:${token}`, { userId: user.id, username: user.username }, { ttl: SESSION_TTL })
+  const mine = (await store.get(`sessions:${user.id}`)) ?? []
+  await store.set(`sessions:${user.id}`, [token, ...mine].slice(0, MAX_SESSIONS))
   return { status: 200, data: { username: user.username }, token }
+}
+
+async function endSessions(store, userId, keep = null) {
+  const mine = (await store.get(`sessions:${userId}`)) ?? []
+  await Promise.all(mine.filter((t) => t !== keep).map((t) => store.del(`session:${t}`)))
+  await store.set(`sessions:${userId}`, keep ? [keep] : [])
+}
+
+// Both need the current password, so a session cookie alone can't take over or erase an account.
+async function confirm(store, cookieHeader, password) {
+  const s = await getSession(store, cookieHeader)
+  if (!s) return { error: err(401, 'Sign in first.') }
+  const user = await store.get(`user:${s.username}`)
+  if (typeof password !== 'string' || !user || !(await verifyPassword(password, user.hash))) return { error: err(403, 'That password isn’t right.') }
+  return { s, user }
+}
+
+export async function changePassword(store, cookieHeader, body) {
+  const next = typeof body?.next === 'string' ? body.next : ''
+  if (next.length < 8 || next.length > 200) return err(400, 'Passwords need at least 8 characters.')
+  const c = await confirm(store, cookieHeader, body?.password)
+  if (c.error) return c.error
+  await store.set(`user:${c.user.username}`, { ...c.user, hash: await hashPassword(next) })
+  await endSessions(store, c.user.id, c.s.token)
+  return { status: 200, data: { ok: true } }
+}
+
+export async function deleteAccount(store, cookieHeader, body) {
+  const c = await confirm(store, cookieHeader, body?.password)
+  if (c.error) return c.error
+  await endSessions(store, c.user.id)
+  await Promise.all([`user:${c.user.username}`, `data:${c.user.id}`, `sessions:${c.user.id}`].map((k) => store.del(k)))
+  return { status: 200, data: { ok: true, userId: c.user.id }, token: '' }
 }
 
 export async function getSession(store, cookieHeader) {

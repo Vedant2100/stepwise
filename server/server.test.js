@@ -165,3 +165,22 @@ describe('browser reminders', () => {
     expect(await store.get(`push:sub:${s}`)).toEqual([])
   })
 })
+
+describe('account settings', () => {
+  it('changing the password ends other sessions; deleting the account erases it', async () => {
+    const { handleAuth } = await import('../api/auth.js')
+    const { createStore } = await import('./store.js')
+    const db = createStore({})
+    const a = await handleAuth({ method: 'POST', body: { action: 'register', username: 'leaver', password: 'first password' }, ip: '9' }, db)
+    const b = await handleAuth({ method: 'POST', body: { action: 'login', username: 'leaver', password: 'first password' } }, db)
+    const ca = `sw_session=${a.token}`, cb = `sw_session=${b.token}`
+    expect((await handleAuth({ method: 'POST', body: { action: 'password', password: 'wrong one!', next: 'second password' }, cookie: ca }, db)).status).toBe(403)
+    expect((await handleAuth({ method: 'POST', body: { action: 'password', password: 'first password', next: 'second password' }, cookie: ca }, db)).status).toBe(200)
+    expect((await handleAuth({ method: 'GET', cookie: cb }, db)).data.username).toBe(null)
+    expect((await handleAuth({ method: 'GET', cookie: ca }, db)).data.username).toBe('leaver')
+    expect((await handleAuth({ method: 'POST', body: { action: 'delete', password: 'first password' }, cookie: ca }, db)).status).toBe(403)
+    expect((await handleAuth({ method: 'POST', body: { action: 'delete', password: 'second password' }, cookie: ca }, db)).status).toBe(200)
+    expect((await handleAuth({ method: 'GET', cookie: ca }, db)).data.username).toBe(null)
+    expect((await handleAuth({ method: 'POST', body: { action: 'login', username: 'leaver', password: 'second password' } }, db)).status).toBe(401)
+  })
+})

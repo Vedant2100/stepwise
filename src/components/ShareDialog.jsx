@@ -31,8 +31,12 @@ export default function ShareDialog({ track, onClose }) {
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(url).catch(() => {})
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      setError('Couldn’t copy. Select the link and copy it yourself.')
+    }
   }
 
   const text = `I’m climbing “${track.title}” on Stepwise: ${done} of ${track.concepts.length} concepts mastered.`

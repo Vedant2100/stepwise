@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+// Test hosts resolve to a public address; the link-safety test checks literal IPs, which skip DNS.
+vi.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '93.184.215.14', family: 4 }] }))
 import { handleIngest } from './ingest.js'
 import { createStore } from '../server/store.js'
 
@@ -15,7 +18,7 @@ describe('ingest', () => {
 
   it('reads a plain page directly, without the model, and caches it', async () => {
     const html = `<html><head><title>Post</title><script>x()</script></head><body><nav>menu</nav><article><h1>Big idea</h1><p>${'Real words. '.repeat(60)}</p><p>Second &amp; last.</p></article></body></html>`
-    const fetch = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }), text: async () => html }))
+    const fetch = vi.fn(async () => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }))
     vi.stubGlobal('fetch', fetch)
     const store = createStore({})
     const a = await handleIngest({ url: 'https://blog.example/post' }, 'c', env, store)
@@ -72,3 +75,12 @@ describe('ingest', () => {
   })
 })
 
+
+describe('link safety', () => {
+  it('refuses private and local addresses, including names that resolve to them', async () => {
+    const { assertPublic } = await import('./ingest.js')
+    for (const u of ['http://127.0.0.1/', 'http://10.0.0.5/x', 'http://[::1]/', 'http://169.254.169.254/latest/meta-data', 'http://localhost:3000', 'file:///etc/passwd', 'http://[::ffff:127.0.0.1]/'])
+      await expect(assertPublic(u), u).rejects.toThrow('private address')
+    await expect(assertPublic('http://93.184.215.14/')).resolves.toBeUndefined()
+  })
+})

@@ -97,6 +97,20 @@ export default function useAccount(data, dataRef, setData) {
     apply({ tracks: [], deleted: [], prefs: dataRef.current.prefs, sync: { version: 0, username: null } })
   }
 
+  // Both ask for the current password; deleting erases the account and clears this browser.
+  async function changePassword(password, next) {
+    const r = await call('/api/auth', 'POST', { action: 'password', password, next })
+    if (r.status !== 200) throw new Error(r.data.error)
+  }
+  async function deleteAccount(password) {
+    const r = await call('/api/auth', 'POST', { action: 'delete', password })
+    if (r.status !== 200) throw new Error(r.data.error)
+    setUsername(null)
+    setStatus('off')
+    pushed.current = null
+    apply({ tracks: [], deleted: [], prefs: dataRef.current.prefs, sync: { version: 0, username: null } })
+  }
+
   const shown = status === 'synced' && username && content(data) !== pushed.current ? 'saving' : status
-  return { username, status: shown, signIn, signOut }
+  return { username, status: shown, signIn, signOut, changePassword, deleteAccount }
 }

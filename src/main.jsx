@@ -11,7 +11,6 @@ import '@fontsource/libre-baskerville/700.css'
 import '@fontsource-variable/eb-garamond'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
-import 'katex/dist/katex.min.css'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(

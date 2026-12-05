@@ -1,16 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
-import HistorySheet from './components/HistorySheet.jsx'
-import DemoVideo from './components/DemoVideo.jsx'
 import HomeStart from './components/HomeStart.jsx'
-import IngestFlow from './components/IngestFlow.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
-import QuickReps from './components/QuickReps.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, isLinkStarter } from './lib/starters.js'
 import { parseCommand } from './lib/commands.js'
@@ -19,13 +15,8 @@ import Sidebar from './components/Sidebar.jsx'
 import TopBar, { KeysSheet } from './components/TopBar.jsx'
 import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
-import AccountScreen from './components/AccountScreen.jsx'
-import SettingsScreen from './components/Settings.jsx'
-import ShareDialog from './components/ShareDialog.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
-import ClimbsSheet from './components/ClimbsPage.jsx'
-import Summit from './components/Summit.jsx'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
@@ -42,6 +33,18 @@ import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isIntervi
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
+
+// Screens most visits never open load on first use, keeping the first download small.
+const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
+const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
+const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
+const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
+const QuickReps = later(() => import('./components/QuickReps.jsx'))
+const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
+const SettingsScreen = later(() => import('./components/Settings.jsx'))
+const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
+const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
+const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
 const PASTE_AS_SOURCE = 800

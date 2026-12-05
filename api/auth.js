@@ -1,5 +1,6 @@
 import { sharedStore } from '../server/store.js'
-import { getSession, login, logout, register } from '../server/auth.js'
+import { changePassword, deleteAccount, getSession, login, logout, register } from '../server/auth.js'
+import { forgetPush } from '../server/push.js'
 import { vercel } from '../server/http.js'
 
 const store = sharedStore()
@@ -13,6 +14,12 @@ export async function handleAuth({ method, body, cookie, ip }, db = store) {
   if (body?.action === 'register') return register(db, body, ip)
   if (body?.action === 'login') return login(db, body)
   if (body?.action === 'logout') return logout(db, cookie)
+  if (body?.action === 'password') return changePassword(db, cookie, body)
+  if (body?.action === 'delete') {
+    const r = await deleteAccount(db, cookie, body)
+    if (r.status === 200) await forgetPush(db, r.data.userId)
+    return { ...r, data: { ok: r.data.ok } }
+  }
   return { status: 400, data: { error: 'Unknown action.' } }
 }
 

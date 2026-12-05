@@ -40,17 +40,25 @@ async function addToCatalog(store, entry) {
   return false
 }
 
+// The list with its counts is cached for a minute, so opening Climbs is one read, not two per climb.
 export async function listClimbs(store) {
+  const hit = await store.get('climbs:list')
+  if (hit) return hit
   const { items = [] } = (await store.get(CATALOG)) ?? {}
   const withStats = await Promise.all(items.map(async (x) => ({ ...x, started: await count(store, `climbstat:${x.id}:start`), finished: await count(store, `climbstat:${x.id}:finish`) })))
-  return withStats.sort((a, b) => rank(b) - rank(a) || b.publishedAt - a.publishedAt)
+  const sorted = withStats.sort((a, b) => rank(b) - rank(a) || b.publishedAt - a.publishedAt)
+  await store.set('climbs:list', sorted, { ttl: 60 })
+  return sorted
 }
 
 // One start and one finish per network per climb, so refreshing a page doesn't inflate the counts.
 async function recordStat(store, id, stat, ip) {
   const snap = await store.get(`share:${id}`)
   if (!snap?.listed) return { status: 404, data: { error: 'That climb isn’t listed.' } }
-  if (await store.set(`climbstat:${id}:${stat}:${ip || 'unknown'}`, 1, { ttl: TTL, nx: true })) await store.incr(`climbstat:${id}:${stat}`)
+  if (await store.set(`climbstat:${id}:${stat}:${ip || 'unknown'}`, 1, { ttl: TTL, nx: true })) {
+    await store.incr(`climbstat:${id}:${stat}`)
+    await store.del('climbs:list')
+  }
   return { status: 200, data: { ok: true } }
 }
 
@@ -76,6 +84,7 @@ export async function handleShare({ method, body, query, ip }, store) {
   for (let i = 0; i < 3; i++) {
     const id = newId()
     if (!(await store.set(`share:${id}`, snap, { ...(!listed && { ttl: TTL }), nx: true }))) continue
+    if (listed) await store.del('climbs:list')
     if (listed && !(await addToCatalog(store, { id, title: snap.title, objective: snap.objective, steps: snap.concepts.length, publishedAt: snap.sharedAt }))) return { status: 503, data: { error: 'Your link works, but the Climbs page is busy. Try publishing again in a moment.' } }
     return { status: 200, data: { id } }
   }

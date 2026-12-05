@@ -42,6 +42,11 @@ export async function handlePush({ method, body, cookie }, store, env = process.
   return { status: 405, data: { error: 'GET, POST or DELETE only.' } }
 }
 
+export async function forgetPush(store, userId) {
+  await store.del(subsKey(userId))
+  await editUsers(store, (items) => items.filter((u) => u !== userId))
+}
+
 export const dueReviews = (data, now = Date.now()) =>
   (data.tracks ?? []).filter(isGoal).flatMap((t) => t.concepts ?? []).filter((c) => c.review && c.review.due <= now).length
 

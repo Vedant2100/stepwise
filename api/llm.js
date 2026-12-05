@@ -1,7 +1,7 @@
 // Stored replies are served without the access code (they're the same for everyone and cost nothing),
 // which is what lets a visitor start a starter climb straight away. Anything that reaches the model
 // still needs the code.
-import { createHash } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { clientIp, safely } from '../server/http.js'
 import { sharedStore } from '../server/store.js'
@@ -21,6 +21,9 @@ function conversation(history, prompt) {
 }
 
 // The learner picks Sonnet (default) or Haiku in settings; anything else falls back to the default.
+// Compares in constant time, so response timing can't reveal how much of a guessed code was right.
+const sameSecret = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
 
 export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null } = {}) {
@@ -48,7 +51,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       if (typeof better === 'string') return { status: 200, data: { text: better, cached: true } }
     }
   }
-  if (env.STEPWISE_ACCESS_CODE && accessCode !== env.STEPWISE_ACCESS_CODE) {
+  if (env.STEPWISE_ACCESS_CODE && !sameSecret(accessCode, env.STEPWISE_ACCESS_CODE)) {
     return { status: 401, data: { error: 'Wrong or missing access code.' } }
   }
   if (!env.ANTHROPIC_API_KEY) {

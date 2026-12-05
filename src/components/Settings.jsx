@@ -22,6 +22,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const [busy, setBusy] = useState(false)
   const [remind, setRemind] = useState(localStorage.getItem(REMINDER_KEY) ?? '')
   const [webOn, setWebOn] = useState(false)
+  const [acct, setAcct] = useState('')
   useEffect(() => { if (canWebRemind) webReminderOn().then(setWebOn, () => {}) }, [])
   const codeRef = useRef(null)
   const backRef = useRef(null)
@@ -53,6 +54,21 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
       await account.signOut()
     } catch (e) {
       setMessage(e.message)
+    }
+    setBusy(false)
+  }
+
+  async function accountAction(e) {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    setBusy(true)
+    setMessage('')
+    try {
+      if (acct === 'delete') { await account.deleteAccount(f.get('password')); setMessage('Your account is deleted.') }
+      else { await account.changePassword(f.get('password'), f.get('next')); setMessage('Password changed. Other devices are signed out.') }
+      setAcct('')
+    } catch (err) {
+      setMessage(err.message)
     }
     setBusy(false)
   }
@@ -95,7 +111,19 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           {account.username ? (
             <>
               <p>Signed in as <b>{account.username}</b>. <span className="why">{SYNC_LABEL[account.status] ?? ''}</span></p>
-              <div className="row"><button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button></div>
+              <div className="row">
+                <button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
+                <button className="btn ghost sm" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password</button>
+                <button className="btn ghost sm danger" onClick={() => setAcct(acct === 'delete' ? '' : 'delete')} aria-expanded={acct === 'delete'}>Delete account</button>
+              </div>
+              {acct && (
+                <form className="acct-form" onSubmit={accountAction}>
+                  {acct === 'delete' && <p className="bad">This erases your account and everything synced to it. It can’t be undone.</p>}
+                  <input type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
+                  {acct === 'password' && <input type="password" name="next" placeholder="New password, 8 characters or more" aria-label="New password" autoComplete="new-password" minLength={8} required />}
+                  <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>{acct === 'delete' ? 'Delete my account' : 'Change password'}</button>
+                </form>
+              )}
             </>
           ) : (
             <>
@@ -107,9 +135,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           )}
         </section>
 
-        <section>
-          <h2>Model</h2>
-        </section>
 
         <section>
           <h2>Appearance</h2>

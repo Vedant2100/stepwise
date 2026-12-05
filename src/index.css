@@ -1807,3 +1807,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .summit, .summit-step, .summit-flag, .summit-rays path, .summit h1, .summit-stat, .summit-actions { animation: none; opacity: 1; transform: none; }
   .summit-rays { display: none; }
 }
+
+.acct-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-width: 360px; }
+.btn.danger { color: var(--bad, #c62d1f); }
+.btn.danger-solid { background: var(--bad, #c62d1f); color: #fff; border-color: transparent; }
