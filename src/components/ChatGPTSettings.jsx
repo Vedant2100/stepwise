@@ -14,7 +14,6 @@ function RunLocally() {
       <h2>Use your ChatGPT plan</h2>
       <p className="why">Run Stepwise on your computer, then sign in with ChatGPT in its Settings. Needs Node.js 22 or later.</p>
       <div className="setting install"><code>{INSTALL}</code><button className="btn ghost sm" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</button></div>
-      <p className="why"><a href="https://www.npmjs.com/package/getstepwise" target="_blank" rel="noreferrer">Built and published from this project’s GitHub code</a></p>
     </section>
   )
 }
