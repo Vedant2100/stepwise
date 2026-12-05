@@ -31,7 +31,7 @@ export function pickArticles(urls) {
 
 async function digest(page) {
   const text = page.text.slice(0, PAGE_CHARS)
-  const d = await ask(system({ source: text }), `SOURCE:\n<<<\n${text}\n>>>\n\n${digestPrompt(page.title)}`, { variant: 0 })
+  const d = await ask(system({ source: text }), `SOURCE:\n<<<\n${text}\n>>>\n\n${digestPrompt(page.title)}`, { variant: 0, model: 'haiku' })
   const points = (Array.isArray(d.points) ? d.points : [])
     .filter((p) => typeof p?.point === 'string' && typeof p.quote === 'string' && norm(text).includes(norm(p.quote)))
   return { title: page.title, url: page.url, summary: typeof d.summary === 'string' ? d.summary : '', points }
@@ -59,7 +59,7 @@ export async function readList(all) {
   const failed = tried.filter((u, i) => results[i].status === 'rejected' || !results[i].value.text?.trim())
   if (!pages.length) throw new Error('None of those links could be opened. They may need a login or block automated access.')
   const digests = await Promise.all(pages.map(digest))
-  const map = cleanMap(await ask(system(), mapPrompt(digests), { variant: 0 }), digests.length)
+  const map = cleanMap(await ask(system(), mapPrompt(digests), { variant: 0, model: 'haiku' }), digests.length)
   const text = digests.map((d) => `## ${d.title}\n${d.url}\n${d.summary}\n${d.points.map((p) => `- ${p.point} "${p.quote}"`).join('\n')}`).join('\n\n')
   return {
     name: `${pages.length} posts`,

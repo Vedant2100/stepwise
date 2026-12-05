@@ -10,7 +10,7 @@ const KIND = { predict: 'Predict', why: 'Why', bug: 'Spot the bug', next: 'Next 
 async function makeSet(track) {
   const concepts = repsConcepts(track)
   if (!concepts.length) return []
-  return normalizeReps(await ask(system(track), repsPrompt(concepts), { variant: repsVariant(track.id) }), concepts)
+  return normalizeReps(await ask(system(track), repsPrompt(concepts), { variant: repsVariant(track.id), model: 'haiku' }), concepts)
 }
 
 // A stream of 10-second items: tap, see right away, keep going. The next set loads while you play.

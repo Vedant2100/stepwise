@@ -27,7 +27,7 @@ import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
 import ClimbsSheet from './components/ClimbsPage.jsx'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
-import { ACCESS_KEY, MODEL_KEY, ask, stopAll } from './lib/llm.js'
+import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
@@ -503,12 +503,6 @@ export default function App() {
     if (name === 'reps') return activeId ? setRepsFor(activeId) : say('Start a goal first.')
     if (name === 'next') return activeId ? next() : say('Start a goal first.')
     if (name === 'progress') return setProgressOpen(true)
-    if (name === 'model') {
-      const pick = rest.toLowerCase()
-      if (pick !== 'sonnet' && pick !== 'haiku') return say(`Using ${localStorage.getItem(MODEL_KEY) === 'haiku' ? 'Haiku' : 'Sonnet'}. Say /model sonnet or /model haiku to switch.`)
-      localStorage.setItem(MODEL_KEY, pick)
-      return say(`Switched to ${pick === 'haiku' ? 'Haiku' : 'Sonnet'}. It stays that way until you change it here or in Settings.`)
-    }
     if (name === 'resume') {
       const track = data.tracks.find((t) => t.id === activeId)
       const resume = rest.length > 200 ? { name: 'Your resume', text: rest } : source
@@ -571,7 +565,7 @@ export default function App() {
       let read
       setBusy('Reading')
       try {
-        read = await ask(system(), readPastePrompt(text))
+        read = await ask(system(), readPastePrompt(text), { model: 'haiku' })
       } catch (e) {
         setBusy('')
         return e.status === 401 ? needCode(again) : say(e.message, { err: !e.stopped })
@@ -600,7 +594,7 @@ export default function App() {
         .filter((x) => (x.kind === 'me' || x.kind === 't') && x.text && !x.err)
         .slice(-8)
         .map((x) => ({ role: x.kind === 'me' ? 'user' : 'assistant', content: x.text.slice(0, 600) }))
-      r = normalizeRoute(await ask(routeSystem(goalsNow(), current), routePrompt(text), undefined, history), goalsNow())
+      r = normalizeRoute(await ask(routeSystem(goalsNow(), current), routePrompt(text), { model: 'haiku' }, history), goalsNow())
     } catch (e) {
       setBusy('')
       return e.status === 401 ? needCode(again) : say(e.message, { err: !e.stopped })

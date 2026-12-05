@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     maps = [c for c in calls if "consecutive sections of" in c["prompt"]]
     assert len(BOOK) > 100_000 and len(maps) >= 2 and all(c["model"] == "haiku" for c in maps), (len(BOOK), len(maps))
     plan = next(c for c in calls if "Break the objective" in c["prompt"])
-    assert "a map of its" in plan["prompt"] and len(plan["prompt"]) < 40_000, len(plan["prompt"])
+    assert "a map of its" in plan["prompt"] and len(plan["prompt"]) < 40_000 and plan["model"] == "sonnet", (len(plan["prompt"]), plan["model"])
     print(f'1. a {len(BOOK)//1000}k-character file is mapped with Haiku in {len(maps)} calls; the plan sees the map, not the whole book')
     step = calls[-1]["prompt"]
     assert "the sections about this concept" in step and "softmax attention heads" in step and "byte pair" not in step, step[:400]

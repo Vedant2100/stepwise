@@ -31,7 +31,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
     if (sameStep(input, exercise.steps[i].expected)) return advance(input, credit)
     setBusy(true)
     try {
-      const r = await ask(system(track), checkStepPrompt(exercise, i, done.map((d) => d.answer), input))
+      const r = await ask(system(track), checkStepPrompt(exercise, i, done.map((d) => d.answer), input), { model: 'haiku' })
       if (r.ok) advance(input, credit)
       else {
         setTries(tries + 1)

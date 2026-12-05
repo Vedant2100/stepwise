@@ -1,5 +1,6 @@
 import { jsonrepair } from 'jsonrepair'
-export const MODEL_KEY = 'stepwise.model'
+// The app picks the model per task: Haiku for quick, simple calls, Sonnet where judgment matters.
+// Pass { model: 'haiku' } to use Haiku; a call is only cached when it names a variant.
 export const ACCESS_KEY = 'stepwise.access'
 const TIMEOUT_MS = 90_000
 const inflight = new Set()
@@ -63,7 +64,7 @@ async function askOnce(system, prompt, share, history) {
     const res = await fetch('/api/llm', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
-      body: JSON.stringify({ system, prompt, cache: share && { variant: share.variant, fresh: share.fresh }, history, model: share?.model || localStorage.getItem(MODEL_KEY) || 'sonnet', long: Boolean(share?.long) }),
+      body: JSON.stringify({ system, prompt, cache: share?.variant !== undefined ? { variant: share.variant, fresh: share.fresh } : undefined, history, model: share?.model === 'haiku' ? 'haiku' : 'sonnet', long: Boolean(share?.long) }),
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))
