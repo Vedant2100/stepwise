@@ -124,7 +124,7 @@ From a clone of this repo, `npm run local` does the same.
 
 Under **Settings → ChatGPT**, choose **Sign in with ChatGPT**. This uses OpenAI's open-source *Sign in with ChatGPT* flow, which is built for apps running on your own machine: the sign-in returns to `127.0.0.1/auth/callback`, the tokens are kept in `~/.config/stepwise/chatgpt.json` (owner-only), and every model call goes from your machine to `api.openai.com/v1/responses` and counts against your ChatGPT Plus or Pro plan. Pick one model for quick tasks and one for planning and grading. Signing out revokes the token.
 
-The local server listens on 127.0.0.1 only and refuses any request whose Host or Origin isn't its own, so other websites can't use your sign-in. Ready-made climbs still come from the shared cache. Without a ChatGPT sign-in, an `ANTHROPIC_API_KEY` in `.env` works as before. The hosted site is unchanged: the ChatGPT section appears only on the local server.
+The local server listens on 127.0.0.1 only and refuses any request whose Host or Origin isn't its own, so other websites can't use your sign-in. Everything stays on your computer: your progress in the browser, and accounts, published climbs and cached answers in `~/.config/stepwise/data.json` (owner-only), so they survive restarts. Ready-made climbs still open instantly: the local server asks the site's shared cache for an answer by its key alone, a SHA-256 hash, so no request or material of yours leaves your machine; on a miss your own model answers. Without a ChatGPT sign-in, an `ANTHROPIC_API_KEY` in `.env` works as before. The hosted site is unchanged: the ChatGPT section appears only on the local server.
 
 ## Deploy
 
