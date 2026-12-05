@@ -7,7 +7,7 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     env:
-      URL: https://stepwise-topaz-nine.vercel.app
+      URL: https://trystepwise.vercel.app
       CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
     steps:
       - name: Page is public

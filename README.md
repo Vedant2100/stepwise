@@ -26,8 +26,8 @@ CS205 (UCR, Fall 2026) final project. It builds on [Straight Shot](https://githu
 |---|---|
 | Code on GitHub, @FYYFU as collaborator | this repo |
 | AI usage summary | [AI_USAGE.md](AI_USAGE.md) |
-| Live demo | https://stepwise-topaz-nine.vercel.app (bonus: deployed) |
-| Demo video | [public/demo.mp4](public/demo.mp4), script and study links in [DEMO_SCRIPT.md](DEMO_SCRIPT.md), also on the site: the play button in the top bar, or https://stepwise-topaz-nine.vercel.app/#demo |
+| Live demo | https://trystepwise.vercel.app (bonus: deployed) |
+| Demo video | [public/demo.mp4](public/demo.mp4), script and study links in [DEMO_SCRIPT.md](DEMO_SCRIPT.md), also on the site: the play button in the top bar, or https://trystepwise.vercel.app/#demo |
 | Android app | *Mobile apps* workflow → `stepwise-android` artifact (bonus) |
 | iOS app | *Mobile apps* workflow → `stepwise-ios-simulator` artifact (bonus) |
 | Security | API key only on the server (`.env`, never committed); model calls gated by an access code (compared in constant time) and capped per network; scrypt password hashes, HttpOnly cookies, rate-limited sign-in, password change that signs out other devices, account deletion; fetched links checked against private addresses at every redirect and resolved address, with a 25 MB cap; generated code runs sandboxed; security headers on every response; `npm audit` clean in CI |
@@ -116,7 +116,7 @@ The API key is read only by `api/llm.js` on the server, in local development and
 
 ## Deploy
 
-Live at https://stepwise-topaz-nine.vercel.app. Vercel's GitHub integration deploys every push to `main`; GitHub Actions (`.github/workflows/checks.yml`) runs the tests, `npm audit` and the build on every push and pull request.
+Live at https://trystepwise.vercel.app. Vercel's GitHub integration deploys every push to `main`; GitHub Actions (`.github/workflows/checks.yml`) runs the tests, `npm audit` and the build on every push and pull request.
 
 Secrets live in GitHub (Settings → Secrets → Actions) alongside `VERCEL_TOKEN`. The manual **Sync secrets to Vercel** workflow copies them into the Vercel project, and the manual **Smoke test production** workflow checks that the site is public, that a real model call works and that a wrong access code is refused.
 

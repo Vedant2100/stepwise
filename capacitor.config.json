@@ -3,8 +3,8 @@
   "appName": "Stepwise",
   "webDir": "dist",
   "server": {
-    "url": "https://stepwise-topaz-nine.vercel.app",
-    "allowNavigation": ["stepwise-topaz-nine.vercel.app"]
+    "url": "https://trystepwise.vercel.app",
+    "allowNavigation": ["trystepwise.vercel.app"]
   },
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "always" }
