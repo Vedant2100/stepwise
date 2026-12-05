@@ -25,6 +25,7 @@ import ShareDialog from './components/ShareDialog.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
 import ClimbsSheet from './components/ClimbsPage.jsx'
+import Summit from './components/Summit.jsx'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
@@ -63,6 +64,8 @@ export default function App() {
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [climbsOpen, setClimbsOpen] = useState(false)
+  const [summit, setSummit] = useState(null)
+  const closeSummit = useCallback(() => setSummit(null), [])
   const closeClimbs = useCallback(() => setClimbsOpen(false), [])
   const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
@@ -118,7 +121,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (openWs || ingesting || repsFor || watching || authOpen) return
+      if (openWs || ingesting || repsFor || watching || authOpen || summit) return
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
@@ -401,8 +404,11 @@ export default function App() {
       concepts: track.concepts.map((c) => (c.id === after.id ? after : c)),
       log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
     }
+    const summit = updated.concepts.every(isMastered) && !track.concepts.every(isMastered) && !track.summitAt
+    if (summit) updated.summitAt = now
     const dayBefore = today(goalsNow(), now)
     changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
+    if (summit) setSummit(updated.id)
     const dayAfter = today(goalsNow(), now)
     const dayDone = dayBefore.done < dayBefore.goal && dayAfter.done >= dayBefore.goal
     retire(it.id)
@@ -855,6 +861,7 @@ export default function App() {
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
+      {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}

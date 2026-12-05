@@ -1783,3 +1783,27 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .publish { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 15px; cursor: pointer; }
 .publish input { width: auto; min-height: 0; margin-top: 3px; }
 .publish.off { color: var(--mute); cursor: default; }
+
+/* summit: the moment a whole climb is mastered */
+.summit { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: radial-gradient(120% 80% at 50% 20%, var(--pine-2), var(--pine) 70%); color: #fff; animation: summit-in .35s ease-out both; }
+.summit-card { max-width: 520px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.summit-art { width: min(340px, 86vw); overflow: visible; margin-bottom: 18px; }
+.summit-step { fill: var(--gold); transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); animation: summit-rise .5s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 90ms + 150ms); }
+.summit-flag { opacity: 0; transform-box: fill-box; transform-origin: bottom; animation: summit-plant .45s cubic-bezier(.3,1.6,.5,1) forwards; animation-delay: calc(var(--n) * 90ms + 450ms); }
+.summit-flag path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; }
+.summit-flag .summit-pennant { fill: #fff; stroke: none; }
+.summit-rays path { stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 10 54; stroke-dashoffset: 64; opacity: 0; animation: summit-ray .9s ease-out forwards; animation-delay: calc(var(--n) * 90ms + 750ms); }
+.summit h1 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -0.02em; margin: 0 0 6px; text-wrap: balance; opacity: 0; animation: summit-up .5s ease-out forwards; animation-delay: calc(var(--n) * 90ms + 600ms); }
+.summit-stat { color: #d8e4de; margin: 0 0 22px; opacity: 0; animation: summit-up .5s ease-out forwards; animation-delay: calc(var(--n) * 90ms + 750ms); }
+.summit-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; opacity: 0; animation: summit-up .5s ease-out forwards; animation-delay: calc(var(--n) * 90ms + 900ms); }
+.summit .summit-actions .btn.ghost { background: #ffffff14; color: #fff; border: 1px solid #ffffff40; }
+.summit .summit-actions .btn.ghost:hover { background: #ffffff24; }
+@keyframes summit-in { from { opacity: 0 } }
+@keyframes summit-rise { to { transform: scaleY(1) } }
+@keyframes summit-plant { 0% { opacity: 0; transform: translateY(-18px) scale(.6) } 100% { opacity: 1; transform: none } }
+@keyframes summit-ray { 0% { opacity: 0; stroke-dashoffset: 64 } 30% { opacity: 1 } 100% { opacity: 0; stroke-dashoffset: 0 } }
+@keyframes summit-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) {
+  .summit, .summit-step, .summit-flag, .summit-rays path, .summit h1, .summit-stat, .summit-actions { animation: none; opacity: 1; transform: none; }
+  .summit-rays { display: none; }
+}
