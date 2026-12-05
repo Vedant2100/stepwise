@@ -3,7 +3,7 @@ import { chatgptModels, chatgptSetModels, chatgptSignIn, chatgptSignOut, chatgpt
 
 // Only on Stepwise running locally: sign in with ChatGPT, then pick a model for quick tasks and one for
 // tasks that need judgment (planning, writing and grading exercises).
-const INSTALL = 'npx @vedant2100/stepwise'
+const INSTALL = 'npx getstepwise'
 
 // On the hosted site: how to run Stepwise on your own computer, where ChatGPT sign-in works.
 function RunLocally() {
@@ -14,7 +14,7 @@ function RunLocally() {
       <h2>Use your ChatGPT plan</h2>
       <p className="why">Run Stepwise on your computer, then sign in with ChatGPT in its Settings. Needs Node.js 22 or later.</p>
       <div className="setting install"><code>{INSTALL}</code><button className="btn ghost sm" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</button></div>
-      <p className="why"><a href="https://www.npmjs.com/package/@vedant2100/stepwise" target="_blank" rel="noreferrer">Published from this project’s source by GitHub Actions, with signed provenance</a></p>
+      <p className="why"><a href="https://www.npmjs.com/package/getstepwise" target="_blank" rel="noreferrer">Built and published from this project’s GitHub code</a></p>
     </section>
   )
 }

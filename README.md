@@ -117,9 +117,10 @@ The API key is read only by `api/llm.js` on the server, in local development and
 ## Run locally with your ChatGPT plan
 
 ```bash
-npm install
-npm run local        # builds once, then serves Stepwise at http://127.0.0.1:5199 and opens it
+npx getstepwise      # needs Node.js 22+; serves Stepwise at http://127.0.0.1:5199 and opens it
 ```
+
+From a clone of this repo, `npm run local` does the same.
 
 Under **Settings → ChatGPT**, choose **Sign in with ChatGPT**. This uses OpenAI's open-source *Sign in with ChatGPT* flow, which is built for apps running on your own machine: the sign-in returns to `127.0.0.1/auth/callback`, the tokens are kept in `~/.config/stepwise/chatgpt.json` (owner-only), and every model call goes from your machine to `api.openai.com/v1/responses` and counts against your ChatGPT Plus or Pro plan. Pick one model for quick tasks and one for planning and grading. Signing out revokes the token.
 

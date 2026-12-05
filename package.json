@@ -1,9 +1,10 @@
 {
-  "name": "@vedant2100/stepwise",
+  "name": "getstepwise",
   "version": "0.1.0",
   "description": "Learn by doing, graded at every step. Runs Stepwise on your computer, where you can sign in with ChatGPT.",
   "type": "module",
   "bin": {
+    "getstepwise": "bin/stepwise.mjs",
     "stepwise": "bin/stepwise.mjs"
   },
   "files": [
