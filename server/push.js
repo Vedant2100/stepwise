@@ -1,6 +1,6 @@
 // Browser reminders: each signed-in account can save up to 5 push subscriptions (one per browser).
 // Once a day a cron run sends one notification to every account with reviews due.
-import webpush from 'web-push'
+import { sendNotification } from 'web-push'
 import { getSession } from './auth.js'
 import { load } from './sync.js'
 import { isGoal } from '../src/lib/reading.js'
@@ -51,7 +51,7 @@ export const dueReviews = (data, now = Date.now()) =>
   (data.tracks ?? []).filter(isGoal).flatMap((t) => t.concepts ?? []).filter((c) => c.review && c.review.due <= now).length
 
 // The daily cron run. Subscriptions a browser has dropped (404 or 410) are removed.
-export async function sendReminders(store, env = process.env, send = webpush.sendNotification, now = Date.now()) {
+export async function sendReminders(store, env = process.env, send = sendNotification, now = Date.now()) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return { sent: 0, skipped: 'no keys' }
   const vapid = { subject: env.VAPID_SUBJECT || 'mailto:stepwise@example.com', publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
   const { items = [] } = (await store.get(USERS)) ?? {}
