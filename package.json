@@ -1,6 +1,7 @@
 {
   "name": "stepwise",
   "version": "0.1.0",
+  "license": "MIT",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
