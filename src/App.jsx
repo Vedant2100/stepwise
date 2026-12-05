@@ -23,7 +23,8 @@ import AccountScreen from './components/AccountScreen.jsx'
 import SettingsScreen from './components/Settings.jsx'
 import ShareDialog from './components/ShareDialog.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
-import { PENDING_KEY, STARTER_KEY, copyClimb, sendStat } from './lib/share.js'
+import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
+import ClimbsSheet from './components/ClimbsPage.jsx'
 import { makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, MODEL_KEY, ask, stopAll } from './lib/llm.js'
@@ -61,6 +62,8 @@ export default function App() {
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
+  const [climbsOpen, setClimbsOpen] = useState(false)
+  const closeClimbs = useCallback(() => setClimbsOpen(false), [])
   const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
@@ -122,6 +125,7 @@ export default function App() {
         g: () => setSideOpen((o) => !o),
         n: () => newObjective(),
         p: () => { if (progressOpen) setProgressOpen(false); else if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
+        c: () => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) },
         h: () => goHome(),
         ',': () => { if (settingsOpen) setSettingsOpen(false); else { setSideOpen(false); setSettingsOpen('top') } },
         d: () => setPrefs({ theme: dark ? 'light' : 'dark' }),
@@ -137,7 +141,7 @@ export default function App() {
   })
 
   // Anything chosen from the bar closes whatever sheet is open first; choosing the open one again closes it.
-  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false) }
+  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false) }
 
   // Home: every sheet, panel and overlay closed, on the home screen (your goals to continue, then the ready-made climbs).
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
@@ -280,20 +284,17 @@ export default function App() {
   // Full texts of long documents live on this device; load them so steps get their passages.
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A featured climb picked on the Climbs page starts here.
-  useEffect(() => {
-    const s = localStorage.getItem(STARTER_KEY)
-    if (!s) return
-    localStorage.removeItem(STARTER_KEY)
-    if (STARTERS.includes(s)) startStarter(s)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => {
     const raw = localStorage.getItem(PENDING_KEY)
     if (!raw) return
     localStorage.removeItem(PENDING_KEY)
     let snap
     try { snap = JSON.parse(raw) } catch { return }
+    startShared(snap)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Starts a copy of a shared or published climb, or opens the copy you already have.
+  function startShared(snap) {
     const have = dataRef.current.tracks.find((t) => t.objective === snap.objective && t.title === snap.title)
     if (have) {
       setActiveId(have.id)
@@ -307,7 +308,12 @@ export default function App() {
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
     })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }
+
+  function startListed(id) {
+    setClimbsOpen(false)
+    run('Thinking', async () => startShared({ ...(await fetchClimb(id)), id }))
+  }
 
   async function adjust(change) {
     const track = goalsNow().find((t) => t.id === activeId) ?? goalsNow()[0]
@@ -742,6 +748,7 @@ export default function App() {
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
             : progressOpen ? '/progress'
+              : climbsOpen ? '/climbs'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname) // the URL being opened; the address isn't rewritten until the screen gets there
@@ -762,6 +769,7 @@ export default function App() {
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
+    setClimbsOpen(top === 'climbs')
     setAdding(top === 'new' || top === 'home' ? 'home' : false) // /new was the old address of home
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
@@ -853,6 +861,7 @@ export default function App() {
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
+      {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       {keysOpen && <KeysSheet onClose={() => setKeysOpen(false)} />}
@@ -865,6 +874,7 @@ export default function App() {
         goalsOpen={sideOpen}
         onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
         onWatch={() => { closeSheets(); setWatching(true) }}
+        onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
         onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
         dark={dark}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}

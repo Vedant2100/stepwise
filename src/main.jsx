@@ -2,7 +2,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import SharedClimb from './components/SharedClimb.jsx'
-import ClimbsPage from './components/ClimbsPage.jsx'
 import { shareId } from './lib/share.js'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource-variable/atkinson-hyperlegible-mono'
@@ -17,6 +16,6 @@ import './index.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {shareId() ? <SharedClimb id={shareId()} /> : /^\/climbs\/?$/.test(location.pathname) ? <ClimbsPage /> : <App />}
+    {shareId() ? <SharedClimb id={shareId()} /> : <App />}
   </StrictMode>,
 )

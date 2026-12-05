@@ -1,7 +1,6 @@
 import { BKT } from './learner.js'
 
 export const PENDING_KEY = 'stepwise.pendingClimb'
-export const STARTER_KEY = 'stepwise.pendingStarter'
 export const shareUrl = (id) => `${location.origin}/c/${id}`
 export const shareId = (path = location.pathname) => path.match(/^\/c\/([A-Za-z0-9]{10})\/?$/)?.[1] ?? null
 

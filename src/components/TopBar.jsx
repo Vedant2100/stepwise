@@ -27,7 +27,7 @@ function TodayRing({ day }) {
 
 // The app's only chrome: a floating glass bar at the top, icons only, each named on hover.
 // It can be tucked away and brought back from the little handle it leaves behind.
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onWatch, onToggleTheme, dark, onSettings, day, hasGoals }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onClimbs, onWatch, onToggleTheme, dark, onSettings, day, hasGoals }) {
   if (hidden) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
   }
@@ -43,7 +43,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {hasGoals && b('Steps and progress', onProgress, <MapIcon />, {}, 'P')}
       {hasGoals && day && b(`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps${day.streak > 0 ? `, ${day.streak}-day streak` : ''}`, onProgress, <TodayRing day={day} />)}
       <span className="bar-sep" aria-hidden="true" />
-      {b('Climbs', () => { location.href = '/climbs' }, <ClimbsIcon />)}
+      {b('Climbs', onClimbs, <ClimbsIcon />, {}, 'C')}
       {b('Watch the demo', onWatch, <PlayIcon />)}
       {b(dark ? 'Light mode' : 'Dark mode', onToggleTheme, dark ? <SunIcon /> : <MoonIcon />, {}, 'D')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
@@ -52,7 +52,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
   )
 }
 
-export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Steps and progress'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
+export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Steps and progress'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
 
 // The keyboard shortcuts, one key each. Esc closes.
 export function KeysSheet({ onClose }) {
