@@ -18,4 +18,15 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      - name: Prepare npm README
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const courseNote = "Built for CS205 at UC Riverside (Fall 2026). How AI tools were used is in [AI_USAGE.md](AI_USAGE.md). ";
+          const readme = readFileSync('README.md', 'utf8').replace(courseNote, '');
+          if (/CS\s*205|UC Riverside|bonus: deployed|AI_USAGE\.md/i.test(readme)) {
+            throw new Error('Course wording remains in the npm README');
+          }
+          writeFileSync('README.md', readme);
+          NODE
       - run: npm publish
