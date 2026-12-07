@@ -54,6 +54,7 @@ export default function App() {
   const [feed, setFeed] = useState([])
   const [since, setSince] = useState(0)
   const [adding, setAdding] = useState(false)
+  const [planning, setPlanning] = useState(false)
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
@@ -229,6 +230,8 @@ export default function App() {
   }
 
   async function learnBook(objective, src) {
+    let created = false
+    setPlanning(true)
     await run('Mapping', async () => {
       const name = src.name || 'Your document'
       const map = await buildMap(name, src.text, ask, (f) => setBusy(`Mapping ${name}, ${Math.round(f * 100)}%`))
@@ -240,9 +243,12 @@ export default function App() {
       const track = { id, objective: objective.replace(/\s+/g, ' ').trim(), source, book: { title: name, chars: src.text.length, map }, ...plan, log: [], createdAt: Date.now() }
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
+      created = true
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
     })
+    setPlanning(false)
+    if (!created) setAdding('home')
   }
 
   async function planFor(objective, text, context, interview) {
@@ -251,13 +257,15 @@ export default function App() {
   }
 
   async function learn(objective, src, context = '') {
-    if (src?.long) return learnBook(objective, src)
     const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
+    if (src?.long && !interview) return learnBook(objective, src)
     const material = (src?.text ?? '').slice(0, SOURCE_MAX)
     const text = interview ? '' : material
     if (interview && material) context = material
     const have = !text && !context && sameGoal(objective)
     if (have) { setActiveId(have.id); setAdding(false); return say('You already have this goal, so I opened it.') }
+    let created = false
+    setPlanning(true)
     await run('Planning', async () => {
       objective = objective.replace(/\s+/g, ' ').trim()
       const plan = interview && interview !== 'technical'
@@ -266,11 +274,14 @@ export default function App() {
       const track = { id: crypto.randomUUID(), objective, source: text, ...(interview && { interview }), ...(context && { context }), ...(src?.pages && { pages: src.pages, map: src.map }), ...plan, log: [], createdAt: Date.now() }
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
+      created = true
       if (interview && !context) say('Your questions are ready. Add your resume with + and send /resume, and the feedback on each answer will check it against your real experience.')
       setSource(null)
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
     })
+    setPlanning(false)
+    if (!created) setAdding('home')
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -780,7 +791,7 @@ export default function App() {
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
-  const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
@@ -873,21 +884,23 @@ export default function App() {
               <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
             <HomeStart goals={goals} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
+            {notice.some((x) => x.err) && (
+              <div className="feed notice" aria-live="polite">
+                {echo && <p className="echo">{echo.text}</p>}
+                {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
+              </div>
+            )}
             {composer}
           </>
         ) : (
           <>
             <header className="main-head">
               <div>
-                {active && (
-                  <>
-                    <h1>{active.title}</h1>
-                  </>
-                )}
+                {active && !planning && <h1>{active.title}</h1>}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}><MapIcon /> Reading map</button>}
-                {active && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
+                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
                 <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
               </div>
             </header>

@@ -41,7 +41,10 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     setReading({ name: f.name || 'your image', pct: 0, where: '' })
     try {
       const doc = await readFile(f, (pct, where) => setReading({ name: f.name, pct, where }))
-      setSource({ name: doc.title, text: doc.text.slice(0, BOOK_MAX), long: doc.text.length > sourceMax })
+      setSource((had) => {
+        const text = had ? `${had.text}\n\n${doc.title}:\n${doc.text}` : doc.text
+        return { name: had ? `${had.name} and ${doc.title}` : doc.title, text: (had && !had.joined ? `${had.name}:\n` : '') + text.slice(0, BOOK_MAX), long: text.length > sourceMax, joined: Boolean(had) }
+      })
       if (doc.text.length > BOOK_MAX) setNote(`${doc.title} is past the 300-page limit, so Stepwise uses its first ${Math.round((BOOK_MAX / doc.text.length) * 100)}%. Attach the part you care about to use that instead.`)
     } catch (e) {
       setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
@@ -49,11 +52,11 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     setReading(null)
   }
 
-  function dropped(e) {
-    const f = [...(e.clipboardData ?? e.dataTransfer).files][0]
-    if (!f) return
+  async function dropped(e) {
+    const files = [...(e.clipboardData ?? e.dataTransfer).files]
+    if (!files.length) return
     e.preventDefault()
-    attach(f)
+    for (const f of files) await attach(f)
   }
 
   return (
@@ -86,7 +89,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
       )}
       <div className="cbar">
         <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes or an image" aria-label="Attach notes">+</button>
-        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" hidden onChange={(e) => { if (e.target.files[0]) attach(e.target.files[0]); e.target.value = '' }} />
+        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
         <textarea
           ref={box}
           rows={1}
