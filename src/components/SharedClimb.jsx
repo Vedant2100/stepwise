@@ -5,8 +5,6 @@ import { PENDING_KEY, fetchClimb } from '../lib/share.js'
 import { Mark } from './Icons.jsx'
 import Staircase from './Staircase.jsx'
 
-const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-
 export default function SharedClimb({ id }) {
   const [snap, setSnap] = useState(null)
   const [error, setError] = useState('')
@@ -34,7 +32,7 @@ export default function SharedClimb({ id }) {
     <div className="shared">
       <a className="brand" href="/"><Mark /> Stepwise</a>
       <div className="shared-card">
-        <p className="why">{snap.listed ? <a href="/climbs">All climbs</a> : `A shared climb${snap.startedAt ? `, started ${fmt(snap.startedAt)}` : ''}`}</p>
+        <p className="why">{snap.listed ? <a href="/climbs">All climbs</a> : `A shared climb${snap.startedAt ? `, started ${new Date(snap.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}`}</p>
         <h1>{snap.title}</h1>
         <p className="shared-stat"><b>{done}</b> of {snap.concepts.length} concepts mastered</p>
         <div className="shared-stairs"><Staircase concepts={snap.concepts} onPick={() => {}} /></div>

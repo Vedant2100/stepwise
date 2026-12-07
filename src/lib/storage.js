@@ -29,15 +29,13 @@ export function validPrefs(p) {
 export const save = (data) => localStorage.setItem(KEY, JSON.stringify(data))
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x)
-const validConcept = (c) =>
-  typeof c?.id === 'string' && typeof c.name === 'string' && typeof c.type === 'string' &&
-  Array.isArray(c.prereqs) && isNum(c.pL) && c.pL >= 0 && c.pL <= 1 && isNum(c.attempts) &&
-  (c.review === null || (isNum(c.review?.due) && isNum(c.review.interval) && isNum(c.review.ease) && isNum(c.review.reps)))
-
 export const validTracks = (tracks) =>
   Array.isArray(tracks) && tracks.every((t) =>
     typeof t?.id === 'string' && typeof t.objective === 'string' && typeof t.title === 'string' &&
-    typeof t.source === 'string' && Array.isArray(t.log) && Array.isArray(t.concepts) && t.concepts.every(validConcept) &&
+    typeof t.source === 'string' && Array.isArray(t.log) && Array.isArray(t.concepts) && t.concepts.every((c) =>
+      typeof c?.id === 'string' && typeof c.name === 'string' && typeof c.type === 'string' &&
+      Array.isArray(c.prereqs) && isNum(c.pL) && c.pL >= 0 && c.pL <= 1 && isNum(c.attempts) &&
+      (c.review === null || (isNum(c.review?.due) && isNum(c.review.interval) && isNum(c.review.ease) && isNum(c.review.reps)))) &&
     (t.updatedAt === undefined || isNum(t.updatedAt)))
 
 export function parseData(text) {

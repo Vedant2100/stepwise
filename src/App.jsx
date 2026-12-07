@@ -26,7 +26,6 @@ import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts
 import { URL_RE, readLink } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
 
-const wantsGoal = (text, urls) => !isReadingList(text) && urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim().split(' ').length >= 3
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
@@ -48,7 +47,6 @@ const SOURCE_MAX = 15_000
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
-const listJoin = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export default function App() {
@@ -523,11 +521,11 @@ export default function App() {
       return learn(text, list)
     }
     const urls = source ? [] : findUrls(text)
-    if (urls.length >= 2 && !wantsGoal(text, urls)) return readPages(urls, again)
+    const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
+    if (urls.length >= 2 && (isReadingList(text) || rest.split(' ').length < 3)) return readPages(urls, again)
     if (urls.length >= 2) {
       const list = await readingList(urls, again)
       if (!list) return
-      const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
       if (!isReadingList(text) && rest.split(' ').length >= 3) return learn(rest, list)
       setSource(list)
       return say('What do you want to be able to do with these posts?')
@@ -565,7 +563,7 @@ export default function App() {
       const missing = (Array.isArray(read.missing) ? read.missing : []).filter((m) => typeof m === 'string' && m.trim()).slice(0, 5)
       if (missing.length) {
         pending.current = { objective: read.objective, context: text }
-        return say(`Goal: **${read.objective}**\n\nYour message mentions ${listJoin(missing)}, but ${missing.length > 1 ? 'they aren’t' : 'it isn’t'} here. Paste or attach ${missing.length > 1 ? 'them' : 'it'} so the plan fits you, or say “go” to plan without.`)
+        return say(`Goal: **${read.objective}**\n\nYour message mentions ${missing.length < 2 ? missing.join('') : `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}`}, but ${missing.length > 1 ? 'they aren’t' : 'it isn’t'} here. Paste or attach ${missing.length > 1 ? 'them' : 'it'} so the plan fits you, or say “go” to plan without.`)
       }
       return learn(read.objective, null, text)
     }

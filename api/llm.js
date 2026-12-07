@@ -17,8 +17,6 @@ function conversation(history, prompt) {
   return out
 }
 
-const sameSecret = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
-
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
 
 const keyFor = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
@@ -67,7 +65,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       return { status: e.status ?? 502, data: { error: e.message } }
     }
   }
-  if (env.STEPWISE_ACCESS_CODE && !sameSecret(accessCode, env.STEPWISE_ACCESS_CODE)) {
+  if (env.STEPWISE_ACCESS_CODE && !(typeof accessCode === 'string' && accessCode.length === env.STEPWISE_ACCESS_CODE.length && timingSafeEqual(Buffer.from(accessCode), Buffer.from(env.STEPWISE_ACCESS_CODE)))) {
     return { status: 401, data: { error: 'Wrong or missing access code.' } }
   }
   if (!env.ANTHROPIC_API_KEY) {

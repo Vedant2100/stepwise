@@ -64,11 +64,9 @@ export function normalizeIngest(raw, text, rand = Math.random) {
 
 const slug = (s, i) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea'}-${i + 1}`
 
-const pLFor = (r = {}) => [r.predicted, r.recalled].filter((x) => x !== undefined).reduce((p, ok) => updateQuick(p, ok), BKT.init)
-
 export function ingestConcepts(ideas, results = [], prefix = '') {
   const id = (x, i) => prefix + slug(x.name, i)
-  return ideas.map((x, i) => ({ id: id(x, i), name: x.name, type: 'absorb', summary: x.takeaway, prereqs: i ? [id(ideas[i - 1], i - 1)] : [], quote: x.excerpt, grounded: true, pL: pLFor(results[i]), attempts: 0, misses: 0, review: null }))
+  return ideas.map((x, i) => ({ id: id(x, i), name: x.name, type: 'absorb', summary: x.takeaway, prereqs: i ? [id(ideas[i - 1], i - 1)] : [], quote: x.excerpt, grounded: true, pL: [results[i]?.predicted, results[i]?.recalled].filter((x) => x !== undefined).reduce((p, ok) => updateQuick(p, ok), BKT.init), attempts: 0, misses: 0, review: null }))
 }
 
 export function withIngestResults(track, ideas, results, prefix = '') {

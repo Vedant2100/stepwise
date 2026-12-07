@@ -36,8 +36,6 @@ const { sharedStore } = await import('../server/store.js')
 const { chatgpt } = await import('../server/chatgpt.js')
 
 const store = sharedStore()
-const sharedReply = (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) })
-  .then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null)
 const gpt = chatgpt()
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.py': 'text/plain', '.zip': 'application/zip' }
 const MAX_BODY = 20_000_000
@@ -63,14 +61,6 @@ async function serveFile(res, path) {
   } catch { return false }
 }
 
-async function chatgptRoute(method, body, query, origin) {
-  if (method === 'GET') return { status: 200, data: query.models ? { models: await gpt.listModels() } : await gpt.status() }
-  if (body?.action === 'start') return { status: 200, data: { url: await gpt.start(`${origin}/auth/callback`) } }
-  if (body?.action === 'signout') return { status: 200, data: await gpt.signOut() }
-  if (body?.action === 'models') return { status: 200, data: await gpt.setModels(body.models) }
-  return { status: 400, data: { error: 'Unknown action.' } }
-}
-
 function start(port) {
   const origin = `http://127.0.0.1:${port}`
   const server = createServer(async (req, res) => {
@@ -86,9 +76,19 @@ function start(port) {
     }
     if (url.pathname === '/api/chatgpt') {
       const body = req.method === 'GET' ? null : await readJSON(req)
-      return answer(() => chatgptRoute(req.method, body, query, origin).catch((e) => ({ status: e.status ?? 500, data: { error: e.message } })))
+      return answer(async () => {
+        try {
+          if (req.method === 'GET') return { status: 200, data: query.models ? { models: await gpt.listModels() } : await gpt.status() }
+          if (body?.action === 'start') return { status: 200, data: { url: await gpt.start(`${origin}/auth/callback`) } }
+          if (body?.action === 'signout') return { status: 200, data: await gpt.signOut() }
+          if (body?.action === 'models') return { status: 200, data: await gpt.setModels(body.models) }
+          return { status: 400, data: { error: 'Unknown action.' } }
+        } catch (e) {
+          return { status: e.status ?? 500, data: { error: e.message } }
+        }
+      })
     }
-    if (url.pathname === '/api/llm') return answer(async () => callLLM(await readJSON(req), req.headers['x-access-code'], process.env, store, { chatgpt: gpt, upstream: sharedReply }))
+    if (url.pathname === '/api/llm') return answer(async () => callLLM(await readJSON(req), req.headers['x-access-code'], process.env, store, { chatgpt: gpt, upstream: (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null) }))
     if (url.pathname === '/api/ingest') return answer(async () => handleIngest(await readJSON(req), req.headers['x-access-code'], process.env, store))
     const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store) }[url.pathname]
     if (route) return answer(async () => route({ method: req.method, body: req.method === 'GET' ? null : await readJSON(req), query, ip: '127.0.0.1', cookie }))

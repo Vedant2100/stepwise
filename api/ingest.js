@@ -75,64 +75,6 @@ export async function assertPublic(url) {
 }
 const MAX_BODY = 25_000_000
 
-async function fetchDirect(url) {
-  let res
-  for (let hop = 0; hop < 5; hop++) {
-    await assertPublic(url)
-    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
-    if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
-    url = new URL(res.headers.get('location'), url).href
-  }
-  if (!res.ok || +(res.headers.get('content-length') ?? 0) > MAX_BODY) return null
-  const type = res.headers.get('content-type') ?? ''
-  const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.length > MAX_BODY) return null
-  if (type.includes('pdf')) return { title: url, pdf: buf.toString('base64') }
-  if (!type.includes('html') && !type.includes('text/plain')) return null
-  const body = buf.toString('utf8')
-  const page = type.includes('html') ? htmlToText(body, url) : { title: url, text: body }
-  return page.text.length >= 500 ? { title: page.title || url, text: page.text } : null
-}
-
-async function fetchPage(url, env, store) {
-  const key = createHash('sha256').update(url).digest('hex')
-  const hit = await store.get(key).catch(() => null)
-  if (hit) return hit
-  const direct = await fetchDirect(url).catch((e) => { if (e.status === 400) throw e; return null })
-  if (direct) {
-    await store.set(key, direct, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
-    return direct
-  }
-  const data = await anthropic(env, {
-    max_tokens: 1024,
-    tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 20000 }],
-    messages: [{ role: 'user', content: `Use the web_fetch tool to fetch ${url}. Do not answer from memory. After fetching, reply with just the word done.` }],
-  }, 'web-fetch-2025-09-10')
-  const result = data.content.find((c) => c.type === 'web_fetch_tool_result')?.content
-  if (!result) throw Object.assign(new Error('That page couldn’t be fetched.'), { status: 422 })
-  if (result.type === 'web_fetch_tool_error') throw Object.assign(new Error(FETCH_ERRORS[result.error_code] || 'That page couldn’t be fetched.'), { status: 422 })
-  const doc = result.content
-  const out = doc.source.type === 'text'
-    ? { title: doc.title || url, text: doc.source.data }
-    : { title: doc.title || url, pdf: doc.source.data }
-  await store.set(key, out, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
-  return out
-}
-
-async function readImage(image, env) {
-  const data = await anthropic(env, {
-    max_tokens: 3000,
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } },
-        { type: 'text', text: 'Turn this image into study notes: transcribe all text exactly, write formulas in LaTeX between $ signs, and describe diagrams, charts and tables precisely. Plain markdown only, no commentary.' },
-      ],
-    }],
-  })
-  return { title: image.name || 'Image', text: data.content.map((c) => c.text ?? '').join('') }
-}
-
 export async function handleIngest(body, accessCode, env = process.env, store = cache) {
   if (env.STEPWISE_ACCESS_CODE && accessCode !== env.STEPWISE_ACCESS_CODE) return { status: 401, data: { error: 'Wrong or missing access code.' } }
   if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
@@ -140,12 +82,58 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }
-      return { status: 200, data: await fetchPage(url.href, env, store) }
+      let link = url.href
+      const key = createHash('sha256').update(link).digest('hex')
+      const hit = await store.get(key).catch(() => null)
+      if (hit) return { status: 200, data: hit }
+      let page = null
+      try {
+        let res
+        for (let hop = 0; hop < 5; hop++) {
+          await assertPublic(link)
+          res = await fetch(link, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
+          if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
+          link = new URL(res.headers.get('location'), link).href
+        }
+        const type = res.headers.get('content-type') ?? ''
+        const buf = res.ok && +(res.headers.get('content-length') ?? 0) <= MAX_BODY ? Buffer.from(await res.arrayBuffer()) : null
+        if (buf && buf.length <= MAX_BODY && type.includes('pdf')) page = { title: link, pdf: buf.toString('base64') }
+        else if (buf && buf.length <= MAX_BODY && (type.includes('html') || type.includes('text/plain'))) {
+          const read = type.includes('html') ? htmlToText(buf.toString('utf8'), link) : { title: link, text: buf.toString('utf8') }
+          if (read.text.length >= 500) page = { title: read.title || link, text: read.text }
+        }
+      } catch (e) {
+        if (e.status === 400) throw e
+      }
+      if (!page) {
+        const data = await anthropic(env, {
+          max_tokens: 1024,
+          tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 20000 }],
+          messages: [{ role: 'user', content: `Use the web_fetch tool to fetch ${link}. Do not answer from memory. After fetching, reply with just the word done.` }],
+        }, 'web-fetch-2025-09-10')
+        const result = data.content.find((c) => c.type === 'web_fetch_tool_result')?.content
+        if (!result) throw Object.assign(new Error('That page couldn’t be fetched.'), { status: 422 })
+        if (result.type === 'web_fetch_tool_error') throw Object.assign(new Error(FETCH_ERRORS[result.error_code] || 'That page couldn’t be fetched.'), { status: 422 })
+        const doc = result.content
+        page = doc.source.type === 'text' ? { title: doc.title || link, text: doc.source.data } : { title: doc.title || link, pdf: doc.source.data }
+      }
+      await store.set(key, page, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
+      return { status: 200, data: page }
     }
     const image = body?.image
     if (image && IMAGE_TYPES.includes(image.mediaType) && typeof image.data === 'string') {
       if (image.data.length * 0.75 > MAX_IMAGE_BYTES) return { status: 413, data: { error: 'That image is over 3 MB.' } }
-      return { status: 200, data: await readImage(image, env) }
+      const data = await anthropic(env, {
+        max_tokens: 3000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } },
+            { type: 'text', text: 'Turn this image into study notes: transcribe all text exactly, write formulas in LaTeX between $ signs, and describe diagrams, charts and tables precisely. Plain markdown only, no commentary.' },
+          ],
+        }],
+      })
+      return { status: 200, data: { title: image.name || 'Image', text: data.content.map((c) => c.text ?? '').join('') } }
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {

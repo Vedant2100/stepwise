@@ -41,27 +41,6 @@ if v ~= tonumber(ARGV[1]) then return 0 end
 redis.call('SET', KEYS[1], ARGV[2])
 return 1`
 
-function redisStore(redis) {
-  return {
-    kind: 'redis',
-    get: (k) => redis.get(k),
-    async set(k, v, { ttl, nx } = {}) {
-      const r = await redis.set(k, v, { ...(ttl && { ex: ttl }), ...(nx && { nx: true }) })
-      return r === 'OK'
-    },
-    del: (k) => redis.del(k),
-    async swapIfVersion(k, expected, next) {
-      const ok = await redis.eval(SWAP, [k], [String(expected), JSON.stringify(next)])
-      return ok === 1
-    },
-    async incr(k, ttl) {
-      const n = await redis.incr(k)
-      if (n === 1 && ttl) await redis.expire(k, ttl)
-      return n
-    },
-  }
-}
-
 export function fileStore(path) {
   let m = new Map()
   try { m = new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8'))).filter(([, e]) => !e.exp || e.exp > Date.now())) } catch {}
@@ -77,7 +56,27 @@ export function fileStore(path) {
 export function createStore(env = process.env) {
   const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL
   const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN
-  if (url && token) return redisStore(new Redis({ url, token }))
+  if (url && token) {
+    const redis = new Redis({ url, token })
+    return {
+      kind: 'redis',
+      get: (k) => redis.get(k),
+      async set(k, v, { ttl, nx } = {}) {
+        const r = await redis.set(k, v, { ...(ttl && { ex: ttl }), ...(nx && { nx: true }) })
+        return r === 'OK'
+      },
+      del: (k) => redis.del(k),
+      async swapIfVersion(k, expected, next) {
+        const ok = await redis.eval(SWAP, [k], [String(expected), JSON.stringify(next)])
+        return ok === 1
+      },
+      async incr(k, ttl) {
+        const n = await redis.incr(k)
+        if (n === 1 && ttl) await redis.expire(k, ttl)
+        return n
+      },
+    }
+  }
   return env.STEPWISE_STORE_FILE ? fileStore(env.STEPWISE_STORE_FILE) : memoryStore()
 }
 

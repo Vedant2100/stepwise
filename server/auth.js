@@ -34,11 +34,6 @@ function checkCredentials(body) {
   return { username, password }
 }
 
-export function readCookie(header = '', name = COOKIE) {
-  const part = header.split(/;\s*/).find((p) => p.startsWith(`${name}=`))
-  return part ? decodeURIComponent(part.slice(name.length + 1)) : null
-}
-
 export const sessionCookie = (token, secure = true) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? SESSION_TTL : 0}${secure ? '; Secure' : ''}`
 
@@ -84,7 +79,8 @@ export async function deleteAccount(store, cookieHeader, body) {
 }
 
 export async function getSession(store, cookieHeader) {
-  const token = readCookie(cookieHeader)
+  const part = (cookieHeader ?? '').split(/;\s*/).find((p) => p.startsWith(`${COOKIE}=`))
+  const token = part ? decodeURIComponent(part.slice(COOKIE.length + 1)) : null
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null
   const s = await store.get(`session:${token}`)
   return s ? { ...s, token } : null
