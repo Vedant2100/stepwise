@@ -248,7 +248,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) setAdding('home')
+    if (!created) { setAdding('home'); setSource(src) }
   }
 
   async function planFor(objective, text, context, interview) {
@@ -281,7 +281,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) setAdding('home')
+    if (!created) { setAdding('home'); if (src) setSource(src) }
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -520,7 +520,7 @@ export default function App() {
     if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) {
       push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
-      if (src) setSource(null)
+      if (src && !cmd) setSource(null)
     }
     if (cmd) { pending.current = null; return runCommand(cmd, again) }
     const waiting = pending.current
@@ -888,7 +888,7 @@ export default function App() {
             </div>
             {notice.some((x) => x.err) && (
               <div className="home"><div className="feed notice" aria-live="polite">
-                {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n) => <span key={n} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
+                {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n, k) => <span key={k} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
@@ -910,7 +910,7 @@ export default function App() {
             <div className="wrap now">
               {(notice.some((x) => x.kind !== 'me') || busy) && (
                 <div className="feed notice" aria-live="polite">
-                  {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n) => <span key={n} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
+                  {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n, k) => <span key={k} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
                   {notice.filter((x) => x.kind !== 'me').map((it) => (
                     <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />
                   ))}
