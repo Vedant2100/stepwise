@@ -19,9 +19,13 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.locator('input[type=file]').set_input_files([{'name': 'Engramme JD.txt', 'mimeType': 'text/plain', 'buffer': JD}, {'name': 'resume.txt', 'mimeType': 'text/plain', 'buffer': RESUME}])
-    expect(p.locator('.pkg', has_text='attached')).to_contain_text('Engramme JD.txt and resume.txt')
+    expect(p.locator('.composer .file-chip')).to_have_count(2)
+    expect(p.locator('.composer .file-chip').nth(1)).to_contain_text('resume.txt')
     p.get_by_label('Message').fill('Help me prepare for a senior engineer on call interview.'); p.get_by_label('Message').press('Enter')
+    expect(p.locator('.composer .file-chip')).to_have_count(0)
     expect(p.locator('.ws.open')).to_have_count(1)
+    sent = json.loads(p.evaluate("JSON.stringify([...document.querySelectorAll('.msg-files .file-chip')].map(e => e.textContent))"))
+    assert sent[-2:] == ['Engramme JD.txt', 'resume.txt'], sent
     plan = next(x for x in seen if 'Break the objective' in x)
     assert "THE LEARNER'S OWN MATERIAL" in plan and 'SOURCE:' not in plan, plan[:400]
     assert 'Engramme JD.txt:\nResearch Engineer' in plan and 'resume.txt:\nJordan Lee' in plan, plan[:600]

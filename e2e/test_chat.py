@@ -64,7 +64,7 @@ with sync_playwright() as pw:
 
     send(SOURCE)
     expect(page.get_by_text("I’ll treat that as source material")).to_be_visible()
-    expect(page.locator('.pkg')).to_contain_text('Pasted text')
+    expect(page.locator('.composer .file-chip')).to_contain_text('Pasted text')
     send('Understand and implement attention')
     expect(page.get_by_text('Your climb: Attention')).to_be_visible()
     expect(page.locator('.warn')).to_have_count(1)

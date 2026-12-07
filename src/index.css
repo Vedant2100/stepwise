@@ -1706,3 +1706,13 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 
 .setting.install code { font-family: var(--mono, ui-monospace, monospace); font-size: 15px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; user-select: all; }
 .setting.install + .why a, .why a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+
+.files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; padding: 5px 6px 5px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--raised); color: var(--ink); font-size: 14px; }
+.file-chip svg { flex: none; color: var(--mute); }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer; }
+.file-chip button:hover { background: var(--line); color: var(--ink); }
+.msg-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+.msg-files .file-chip { padding: 3px 10px; border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; }
+.echo .msg-files { white-space: normal; }

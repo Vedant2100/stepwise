@@ -513,27 +513,30 @@ export default function App() {
     }
   }
 
-  async function send(text, resent) {
-    const again = () => send(text, true)
+  async function send(text, resent, src = source) {
+    const again = () => send(text, true, src)
     if (!resent) mark()
     const cmd = parseCommand(text)
     if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
-    if (!resent) push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text }))
+    if (!resent) {
+      push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
+      if (src) setSource(null)
+    }
     if (cmd) { pending.current = null; return runCommand(cmd, again) }
     const waiting = pending.current
     if (waiting) {
       pending.current = null
-      const skip = /^\s*(go|skip|plan|continue|without|no)\b/i.test(text) && !source
-      const more = [source?.text, skip ? '' : text].filter(Boolean).join('\n\n')
+      const skip = /^\s*(go|skip|plan|continue|without|no)\b/i.test(text) && !src
+      const more = [src?.text, skip ? '' : text].filter(Boolean).join('\n\n')
       return learn(waiting.objective, null, [waiting.context, more].filter(Boolean).join('\n\n').slice(0, SOURCE_MAX))
     }
-    if (source && !source.pages && isReadingList(source.text)) {
-      const list = await readingList(findUrls(source.text), again)
+    if (src && !src.pages && isReadingList(src.text)) {
+      const list = await readingList(findUrls(src.text), again)
       if (!list) return
       setSource(null)
       return learn(text, list)
     }
-    const urls = source ? [] : findUrls(text)
+    const urls = src ? [] : findUrls(text)
     const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
     if (urls.length >= 2 && (isReadingList(text) || rest.split(' ').length < 3)) return readPages(urls, again)
     if (urls.length >= 2) {
@@ -543,7 +546,7 @@ export default function App() {
       setSource(list)
       return say('What do you want to be able to do with these posts?')
     }
-    const link = !source && findUrls(text).length === 1 && text.match(URL_RE)
+    const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
     if (link) {
       let page
       setBusy('Reading the link')
@@ -559,7 +562,7 @@ export default function App() {
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
       return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
     }
-    if (!source && text.length > PASTE_AS_SOURCE) {
+    if (!src && text.length > PASTE_AS_SOURCE) {
       let read
       setBusy('Reading')
       try {
@@ -581,7 +584,7 @@ export default function App() {
       return learn(read.objective, null, text)
     }
 
-    if (source) return learn(text, source)
+    if (src) return learn(text, src)
 
     let r
     setBusy('Thinking')
@@ -883,13 +886,13 @@ export default function App() {
             <div className="hero">
               <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
-            <HomeStart goals={goals} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {notice.some((x) => x.err) && (
-              <div className="feed notice" aria-live="polite">
-                {echo && <p className="echo">{echo.text}</p>}
+              <div className="home"><div className="feed notice" aria-live="polite">
+                {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n) => <span key={n} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
-              </div>
+              </div></div>
             )}
+            <HomeStart goals={goals} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {composer}
           </>
         ) : (
@@ -907,7 +910,7 @@ export default function App() {
             <div className="wrap now">
               {(notice.some((x) => x.kind !== 'me') || busy) && (
                 <div className="feed notice" aria-live="polite">
-                  {echo && <p className="echo">{echo.text}</p>}
+                  {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n) => <span key={n} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
                   {notice.filter((x) => x.kind !== 'me').map((it) => (
                     <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />
                   ))}

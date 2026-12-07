@@ -34,7 +34,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
 
   switch (it.kind) {
     case 'me':
-      return <div className="msg me">{it.text}</div>
+      return <div className="msg me">{it.files && <span className="msg-files">{it.files.map((n) => <span key={n} className="file-chip">{n}</span>)}</span>}{it.text}</div>
 
     case 't':
       return (
