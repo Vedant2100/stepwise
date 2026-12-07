@@ -1,6 +1,6 @@
 # Demo video script
 
-Voiceover for [`public/demo.mp4`](public/demo.mp4) (93 seconds, no sound track). About 240 words; read at a normal pace, it fits the cuts.
+Voiceover for [`public/demo.mp4`](../public/demo.mp4) (93 seconds, no sound track). About 240 words; read at a normal pace, it fits the cuts.
 
 | Time | On screen | Say |
 |---|---|---|
