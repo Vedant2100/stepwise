@@ -1,5 +1,7 @@
 # AI usage
 
+Stepwise was built as its own app rather than on the course's mood-tracker starter, with the instructor's approval.
+
 ## Tools
 
 - **Claude (claude.ai, with code execution and GitHub access):** research, planning, writing the code, tests and docs, end-to-end testing.
