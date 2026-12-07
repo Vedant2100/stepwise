@@ -252,12 +252,14 @@ export default function App() {
 
   async function learn(objective, src, context = '') {
     if (src?.long) return learnBook(objective, src)
-    const text = (src?.text ?? '').slice(0, SOURCE_MAX)
+    const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
+    const material = (src?.text ?? '').slice(0, SOURCE_MAX)
+    const text = interview ? '' : material
+    if (interview && material) context = material
     const have = !text && !context && sameGoal(objective)
     if (have) { setActiveId(have.id); setAdding(false); return say('You already have this goal, so I opened it.') }
     await run('Planning', async () => {
       objective = objective.replace(/\s+/g, ' ').trim()
-      const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
       const plan = interview && interview !== 'technical'
         ? seededPlan(interview, objective)
         : await planFor(objective, text, context, interview)
