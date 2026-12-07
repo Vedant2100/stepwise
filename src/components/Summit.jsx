@@ -2,8 +2,6 @@ import { useEffect, useRef } from 'react'
 
 const DAY = 86_400_000
 
-// The top of a climb: the steps rise one by one in gold, a flag plants on the last one, light fans out.
-// Shown once per climb, the moment its last step is mastered.
 export default function Summit({ track, onShare, onNext, onClose }) {
   const done = useRef(null)
   useEffect(() => {

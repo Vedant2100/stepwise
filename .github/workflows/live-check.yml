@@ -1,6 +1,5 @@
 name: Live prompt check
 
-# Runs real objectives through production /api/llm using the app's prompts and validators.
 on: workflow_dispatch
 
 jobs:

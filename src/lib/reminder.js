@@ -15,7 +15,6 @@ export async function setReminder(time) {
   return true
 }
 
-// In a browser: a push subscription saved to your account; the server sends one note a day when reviews are due.
 export const canWebRemind = !canRemind && typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0))
 const call = (method, body) => fetch('/api/push', { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Couldn’t change reminders. Try again.'); return d })

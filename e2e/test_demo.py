@@ -2,8 +2,6 @@ import json
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, PYO, check_errors
 
-# The demo climb is hand-written: it opens every one of its workspaces without a single model call.
-# Then: Reset progress starts a climb over, and Cancel / Escape close the new-goal screen.
 STEPS = [
     ('Feel the learning rate', 'Simulation'),
     ('Derive the gradient of mean squared error', 'Work it out'),

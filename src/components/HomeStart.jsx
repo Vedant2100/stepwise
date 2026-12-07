@@ -10,8 +10,6 @@ const ABOUT = {
   'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.',
 }
 
-// The three ready-made climbs, under one heading: the demo drawn as a staircase, then the other two.
-// A climb you've already started says Continue and takes you back to it.
 export default function HomeStart({ goals = [], starters, started = {}, busy, onStarter, onContinue, onWatch }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   const rest = starters.filter((s) => s !== DEMO)

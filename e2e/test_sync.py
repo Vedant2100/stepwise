@@ -11,7 +11,7 @@ def llm(route):
     reply = next((v for k, v in PLANS.items() if k in p), DRILL) if "Break the objective" in p else DRILL
     route.fulfill(json={"text": json.dumps(reply)})
 errors = []
-USER = f'vedant{secrets.token_hex(3)}'  # unique per run: the dev server keeps accounts in memory
+USER = f'vedant{secrets.token_hex(3)}'
 def setup(b, name, size):
     ctx = b.new_context(viewport=size)
     page = ctx.new_page(); page.route('**/api/llm', llm)
@@ -22,12 +22,10 @@ def send(page, text):
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     lctx, laptop = setup(b, 'laptop', {'width': 1280, 'height': 800})
-    # progress before having an account
     send(laptop, 'Laptop goal'); expect(laptop.locator('.ws.open')).to_have_count(1)
     laptop.get_by_label('Your answer').fill('a'); laptop.get_by_label('Your answer').press('Enter')
     laptop.get_by_role('button', name='Record it').click()
     expect(laptop.get_by_text('100/100 on Term one')).to_be_visible()
-    # create an account: local progress goes up with it
     laptop.get_by_role('button', name='Goals and reading').click()
     laptop.get_by_role('button', name='Sign in to sync').click()
     dlg = laptop.get_by_role('dialog')
@@ -40,7 +38,6 @@ with sync_playwright() as pw:
     expect(laptop.locator('.who small')).to_have_text('Synced', timeout=10000)
     print('1. laptop: progress made signed-out, then account created, synced')
 
-    # second device: phone-sized, signs in, gets laptop progress
     pctx, phone = setup(b, 'phone', {'width': 390, 'height': 844})
     send(phone, 'Phone goal'); expect(phone.locator('.ws.open')).to_have_count(1)
     phone.get_by_role('button', name='Back', exact=True).click()
@@ -57,7 +54,6 @@ with sync_playwright() as pw:
     expect(phone.locator('.who small')).to_have_text('Synced', timeout=10000)
     print('2. phone: wrong password refused; signed in; both objectives present (merge)')
 
-    # laptop picks up the phone's objective after reload; then deletes one; phone sees deletion
     laptop.reload(); expect(laptop.locator('.goal')).to_have_count(2, timeout=10000)
     data = json.loads(laptop.evaluate("localStorage.getItem('stepwise.v1')"))
     assert all('updatedAt' in t for t in data['tracks'])
@@ -73,7 +69,6 @@ with sync_playwright() as pw:
     expect(phone.locator('.goal')).to_have_count(1, timeout=10000)
     print('3. laptop reload sees phone objective; deletion on laptop reaches phone')
 
-    # sign out clears this browser; signing back in restores
     phone.get_by_role('button', name='Settings').click()
     phone.get_by_role('dialog').get_by_role('button', name='Sign out').click()
     expect(phone.get_by_role('dialog').get_by_role('button', name='Sign in', exact=True)).to_be_visible()

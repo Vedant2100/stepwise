@@ -1,15 +1,9 @@
-// Long documents (up to about 300 pages). The whole text stays on this device; the climb is planned
-// from a map of it (each section's heading and a short summary), and each step gets only the passages
-// about its own concept. The map is built once, with Haiku, so a whole book costs cents, not dollars.
-
-export const BOOK_MAX = 600_000 // characters, about 300 pages
-export const SECTION = 6_000 // characters per section
-const PER_CALL = 10 // sections summarized per model call
+export const BOOK_MAX = 600_000
+export const SECTION = 6_000
+const PER_CALL = 10
 const PARALLEL = 3
-const PASSAGES = 15_000 // characters of passages sent with each step, the same budget as a short source
+const PASSAGES = 15_000
 
-// Cuts the text at the last paragraph break before each SECTION-sized stretch (or mid-text if there is
-// none), so sections are slices of the original text; a short first line becomes the section's title.
 export function sections(text) {
   const all = text.slice(0, BOOK_MAX)
   const out = []
@@ -33,7 +27,6 @@ export const mapPrompt = (title, parts) => `These are consecutive sections of "$
 ${parts.map((p, i) => `\nSECTION ${i + 1}:\n<<<\n${p}\n>>>`).join('')}
 Return: {"sections":[{"title":"","summary":""}]} with exactly ${parts.length} entries, in order.`
 
-// Builds the map; ask(system, prompt, share) is the app's model call. Reports progress as 0..1.
 export async function buildMap(title, text, ask, onProgress = () => {}) {
   const secs = sections(text)
   const batches = []
@@ -54,14 +47,11 @@ export async function buildMap(title, text, ask, onProgress = () => {}) {
   return results.flat()
 }
 
-// What planning sees: every section's heading and summary, in order.
 export const mapText = (title, map) => `${title} (a long document, shown as a map of its ${map.length} sections)\n\n${map.map((s, i) => `${i + 1}. ${s.title}: ${s.summary}`).join('\n')}`
 
 const words = (s = '') => s.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) ?? []
 const STOP = new Set('the and for with that this from are was were what how why which when into your their they them its has have not but can will using use used about over than then also each one two'.split(' '))
 
-// Picks the sections most about this concept (its name, summary and quote matched against each
-// section's map entry and text, rarer words counting more), then returns them in reading order.
 export function passagesFor(text, map, concept, budget = PASSAGES) {
   const q = [...new Set(words(`${concept.name} ${concept.name} ${concept.summary ?? ''} ${concept.quote ?? ''}`).filter((w) => !STOP.has(w)))]
   if (!q.length) return ''
@@ -80,7 +70,6 @@ export function passagesFor(text, map, concept, budget = PASSAGES) {
   return picked.sort((a, b) => a - b).map((i) => `[${map[i].title}]\n${text.slice(map[i].start, map[i].end)}`).join('\n\n')
 }
 
-// The full text lives on this device only (it can be far bigger than what syncs).
 const DB = 'stepwise-books'
 const open = () => new Promise((res, rej) => {
   const r = indexedDB.open(DB, 1)
@@ -95,7 +84,7 @@ export async function saveBook(id, text) {
   try {
     const db = await open()
     await new Promise((res, rej) => { const t = db.transaction('text', 'readwrite'); t.objectStore('text').put(text, id); t.oncomplete = res; t.onerror = () => rej(t.error) })
-  } catch { /* private browsing: the text stays for this visit only */ }
+  } catch {}
 }
 export async function loadBooks(ids) {
   try {
@@ -105,5 +94,5 @@ export async function loadBooks(ids) {
       r.onsuccess = () => { if (r.result) texts.set(id, r.result); res() }
       r.onerror = () => res()
     })))
-  } catch { /* no storage: steps fall back to the map */ }
+  } catch {}
 }

@@ -25,7 +25,6 @@ export const fetchClimb = (id) => api('GET', null, `?id=${id}`)
 export const listClimbs = () => api('GET', null, '?list=1').then((d) => d.climbs)
 export const sendStat = (id, stat) => api('POST', null, `?id=${id}&stat=${stat}`).catch(() => {})
 
-// Climbs built from your own notes, files or resume stay private; only climbs with no material of yours can be listed.
 export const canPublish = (track) => !track.context && !(track.source && !track.pages?.some((p) => p.url))
 
 export const copyClimb = (snap) => ({

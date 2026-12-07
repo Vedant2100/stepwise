@@ -1,5 +1,3 @@
-# Runs one notebook cell (CODE) in the persistent namespace of notebook NB, or a hidden check (MODE == "check")
-# against a copy of it. Returns JSON: {"stdout", "value", "error", "images"}; images are base64 PNGs.
 import sys, io, os, ast, json, base64, traceback
 os.environ.setdefault("MPLBACKEND", "Agg")
 

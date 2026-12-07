@@ -1,5 +1,3 @@
-// Merging two copies of the saved data (this browser and the account): per objective, the newer
-// updatedAt wins; a deletion wins over any copy that wasn't changed after it.
 import { validPrefs } from './storage.js'
 
 export function merge(a, b) {
@@ -17,7 +15,6 @@ export function merge(a, b) {
   return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa }
 }
 
-// Account and sync calls never throw: offline comes back as status 0 with an error, like any other failure.
 export async function call(path, method = 'GET', body) {
   try {
     const res = await fetch(path, {

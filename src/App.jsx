@@ -26,7 +26,6 @@ import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts
 import { URL_RE, readLink } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
 
-// Links with a goal in words become a planned climb; links on their own are taken in, post by post.
 const wantsGoal = (text, urls) => !isReadingList(text) && urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim().split(' ').length >= 3
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
@@ -34,7 +33,6 @@ import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
 
-// Screens most visits never open load on first use, keeping the first download small.
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
 const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
@@ -55,14 +53,13 @@ const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short
 
 export default function App() {
   const [data, setData] = useState(load)
-  // The feed is the session's log, shown under History. The main screen only shows what came back since your last action.
   const [feed, setFeed] = useState([])
   const [since, setSince] = useState(0)
-  const [adding, setAdding] = useState(false) // "+ New goal": the first-run screen again, with the ready-made climbs
+  const [adding, setAdding] = useState(false)
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
-  const [ingesting, setIngesting] = useState(null) // { pages, at, trackId }: posts being taken in, one after another
+  const [ingesting, setIngesting] = useState(null)
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -70,7 +67,7 @@ export default function App() {
   const [summit, setSummit] = useState(null)
   const closeSummit = useCallback(() => setSummit(null), [])
   const closeClimbs = useCallback(() => setClimbsOpen(false), [])
-  const [repsFor, setRepsFor] = useState(null) // track id while Quick reps is open
+  const [repsFor, setRepsFor] = useState(null)
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
@@ -86,7 +83,6 @@ export default function App() {
   }
   const [barHidden, setBarHidden] = useState(() => localStorage.getItem('stepwise.barHidden') === '1')
   useEffect(() => localStorage.setItem('stepwise.barHidden', barHidden ? '1' : '0'), [barHidden])
-  // A climb copied from the Climbs page reports once when you master all of it.
   useEffect(() => {
     const done = data.tracks.filter((t) => t.sharedId && !t.finishSent && t.concepts.length && t.concepts.every(isMastered))
     if (!done.length) return
@@ -94,7 +90,6 @@ export default function App() {
     changeTracks((ts) => ts.map((t) => (done.some((d) => d.id === t.id) ? { ...t, finishSent: true } : t)))
   }, [data.tracks])
 
-  // Clear out copies of a goal left by earlier double taps (once, after data loads or syncs in).
   useEffect(() => {
     const kept = dropDuplicateGoals(data.tracks)
     if (kept.length !== data.tracks.length) changeTracks(() => kept)
@@ -106,8 +101,6 @@ export default function App() {
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [sideOpen])
-  // Home: back to the main screen from anywhere, with every sheet and panel closed.
-  // A workspace opens out of whatever was tapped to open it: remember where that was.
   useEffect(() => {
     const from = (e) => {
       const el = e.target.closest?.('.now-card, .climb-hero, .pg-step, .ready button, .step-list button, .feed .msg, .staircase')
@@ -119,7 +112,6 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', from, true)
   }, [])
 
-  // Keyboard: single keys for the bar, off while typing or inside a workspace, reader or reps.
   const [keysOpen, setKeysOpen] = useState(false)
   useEffect(() => {
     const onKey = (e) => {
@@ -146,10 +138,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  // Anything chosen from the bar closes whatever sheet is open first; choosing the open one again closes it.
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false) }
 
-  // Home: every sheet, panel and overlay closed, on the home screen (your goals to continue, then the ready-made climbs).
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
@@ -173,7 +163,6 @@ export default function App() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
-  // Colour, text size and reading font live in data.prefs, so they sync with the account.
   const setPrefs = useCallback((p) => {
     const next = { ...dataRef.current, prefs: { ...dataRef.current.prefs, ...p, at: Date.now() } }
     dataRef.current = next
@@ -189,7 +178,7 @@ export default function App() {
     if (prefs?.theme !== undefined) setTheme(prefs.theme)
     applyTextSize(prefs?.size ?? null)
     applyReadFont(prefs?.font)
-    try { localStorage.setItem('stepwise.prefs', JSON.stringify(prefs ?? {})) } catch { /* private mode */ }
+    try { localStorage.setItem('stepwise.prefs', JSON.stringify(prefs ?? {})) } catch {}
     window.dispatchEvent(new CustomEvent('stepwise:prefs', { detail: prefs ?? {} }))
   }, [prefs])
   useEffect(() => {
@@ -241,7 +230,6 @@ export default function App() {
     setBusy('')
   }
 
-  // A long document: map it (cheap, once), plan from the map, keep the full text on this device.
   async function learnBook(objective, src) {
     await run('Mapping', async () => {
       const name = src.name || 'Your document'
@@ -285,7 +273,6 @@ export default function App() {
     })
   }
 
-  // Full texts of long documents live on this device; load them so steps get their passages.
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -297,7 +284,6 @@ export default function App() {
     startShared(snap)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Starts a copy of a shared or published climb, or opens the copy you already have.
   function startShared(snap) {
     const have = dataRef.current.tracks.find((t) => t.objective === snap.objective && t.title === snap.title)
     if (have) {
@@ -359,10 +345,8 @@ export default function App() {
     return null
   }
 
-  // `replaces`: the workspace that stays open (showing a loading state) until this one is ready, then swaps in place.
   async function start(track, step, env = envFor(step.concept.type), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
-    // A demo climb's first exercise for each step is hand-written, so it opens instantly with no model call.
     const seeded = track.seeded?.[step.concept.id]
     const exercise = seeded && env === envFor(step.concept.type) && !step.concept.attempts
       ? await verified(env, seeded)
@@ -434,7 +418,6 @@ export default function App() {
     )
   }
 
-  // Starts a climb over: every step back to the beginning, its history and reviews cleared.
   function reset(trackId) {
     changeTracks((ts) => ts.map((t) => (t.id === trackId ? { ...t, log: [], concepts: t.concepts.map((c) => ({ ...c, pL: BKT.init, attempts: 0, misses: 0, review: null })) } : t)))
     setFeed((f) => f.map((x) => (x.trackId === trackId && x.kind === 'exercise' && !x.done ? { ...x, done: 'skipped' } : x)))
@@ -472,7 +455,6 @@ export default function App() {
     return list
   }
 
-  // Open each link and take the posts in one after another in the reader.
   async function readPages(urls, again) {
     setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} link${urls.length > 1 ? 's' : ''}`)
     const { articles } = pickArticles(urls)
@@ -487,7 +469,6 @@ export default function App() {
     return startIngest(pages)
   }
 
-  // Slash commands say exactly what kind of input this is, so nothing is guessed.
   async function runCommand({ name, rest }, again) {
     const urls = findUrls(rest)
     const words = urls.reduce((t, u) => t.replace(u, ''), rest).replace(/\s+/g, ' ').trim()
@@ -565,7 +546,6 @@ export default function App() {
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
-      // No goal given: the point is to take the post in, so walk through it idea by idea.
       return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
     }
     if (!source && text.length > PASTE_AS_SOURCE) {
@@ -623,13 +603,11 @@ export default function App() {
     mark()
     const open = openExercise()
     const step = { concept, mode: isMastered(concept) ? 'review' : 'learn' }
-    // From inside a workspace, the new step replaces it in place; from the main screen, it opens fresh.
     if (open && openWs === open.id) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     await run('Thinking', () => start(track, step))
   }
 
-  // One goal per objective: asking again (a starter, a typed goal, a double tap) opens the one you have.
   const norm = (s = '') => s.toLowerCase().replace(/\s+/g, ' ').trim()
   const sameGoal = (objective) => dataRef.current.tracks.find((t) => isGoal(t) && norm(t.objective) === norm(objective))
   function startStarter(s) {
@@ -650,11 +628,6 @@ export default function App() {
     learn(s)
   }
 
-  // A finished set of quick reps nudges mastery (a tap is weaker evidence than a worked answer),
-  // brings a missed mastered concept back for review, and counts toward today.
-  // Reading and goals are kept apart. Every post you open is filed under Reading as soon as its
-  // ideas are found. It becomes practice only if you choose: Remember it (a guess-first pass that
-  // turns it into its own climb, saved as you go) or Add to a goal (its ideas join that climb).
   const ingestRun = useRef(null)
   function startIngest(pages) {
     ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0 }
@@ -739,8 +712,6 @@ export default function App() {
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
-  // URLs: every screen has its own, so it can be linked, refreshed and reached with Back.
-  // /goal/:id, /goal/:id/step/:conceptId, /goal/:id/reps, /read/:id, /new, /progress, /history, /settings.
   const openEx = openWs ? feed.find((x) => x.id === openWs) : null
   const readId = ingesting ? ingestId() : null
   const path = settingsOpen ? '/settings'
@@ -752,7 +723,7 @@ export default function App() {
               : climbsOpen ? '/climbs'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
-  const routing = useRef(location.pathname) // the URL being opened; the address isn't rewritten until the screen gets there
+  const routing = useRef(location.pathname)
   useEffect(() => {
     if (routing.current) {
       if (routing.current !== path) return
@@ -771,7 +742,7 @@ export default function App() {
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
-    setAdding(top === 'new' || top === 'home' ? 'home' : false) // /new was the old address of home
+    setAdding(top === 'new' || top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -792,7 +763,7 @@ export default function App() {
         }
       }
     } finally {
-      setTimeout(() => { if (routing.current === p) routing.current = null }, 300) // a link that leads nowhere lets go
+      setTimeout(() => { if (routing.current === p) routing.current = null }, 300)
     }
   }
   const goRef = useRef(go)
@@ -807,10 +778,9 @@ export default function App() {
 
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
-  const readings = data.tracks.filter((t) => t.reading) // every post you opened, including ones you turned into climbs
+  const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
-  // All three ready-made climbs always show; one you've started says Continue and opens your climb.
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()

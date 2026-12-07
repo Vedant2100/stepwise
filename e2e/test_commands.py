@@ -2,7 +2,6 @@ import json
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors, route_reply
 
-# Slash commands: typing / opens a menu; /blog <link> reads the post in the reader.
 POST = "Sakana's continuous memory model keeps a running state across steps so each step builds on the last.\n\nIt avoids rereading the whole context. That makes long tasks cheaper.\n\nThe model learns what to write and what to forget."
 def idea(name, excerpt):
     return {"name": name, "excerpt": excerpt, "takeaway": name + ".", "gloss": "",

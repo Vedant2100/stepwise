@@ -9,7 +9,6 @@ const ClimbsIcon = () => icon(<path d="M3 20h5v-5h5v-5h5V5h3" />)
 const UpIcon = () => icon(<path d="m6 15 6-6 6 6" />)
 const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
 
-// Today's steps as a small ring: how many of the day's goal are done.
 function TodayRing({ day }) {
   const done = Math.min(day.done, day.goal)
   const r = 9
@@ -25,8 +24,6 @@ function TodayRing({ day }) {
   )
 }
 
-// The app's only chrome: a floating glass bar at the top, icons only, each named on hover.
-// It can be tucked away and brought back from the little handle it leaves behind.
 export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onClimbs, onWatch, onToggleTheme, dark, onSettings, day, hasGoals }) {
   if (hidden) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
@@ -54,7 +51,6 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
 
 export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Steps and progress'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
 
-// The keyboard shortcuts, one key each. Esc closes.
 export function KeysSheet({ onClose }) {
   return (
     <div className="auth settings" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>

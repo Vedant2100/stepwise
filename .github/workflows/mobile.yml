@@ -1,7 +1,5 @@
 name: Mobile apps
 
-# Builds the Android APK and the iOS simulator app with Capacitor. The apps load the deployed site,
-# so they always match the web version. Download them from the run's Artifacts.
 on:
   workflow_dispatch:
   push:

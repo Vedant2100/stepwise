@@ -8,12 +8,11 @@ import { matchCommands } from '../lib/commands.js'
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const [reading, setReading] = useState(null) // { name, pct, where } while a file is being read
+  const [reading, setReading] = useState(null)
   const [note, setNote] = useState('')
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
-  // The "/" shortcut: focus the input with the command menu open.
   useEffect(() => {
     const open = (e) => { setText(e.detail ?? ''); setPick(0); setTimeout(() => box.current?.focus()) }
     window.addEventListener('stepwise:compose', open)
@@ -36,7 +35,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     onSend(t)
   }
 
-  // Read a file in the browser, showing how far along it is; a failure says why and clears on the next try.
   async function attach(f) {
     setError('')
     setNote('')

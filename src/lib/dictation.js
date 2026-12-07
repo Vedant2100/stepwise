@@ -1,7 +1,3 @@
-// Dictation for the interview room. Uses the browser's speech service where it works (Chrome, Safari),
-// restarting it when it times out on silence. Where it doesn't (Brave, the Android app, Firefox) or it
-// fails, records the microphone and transcribes on this device with Whisper (see stt.worker.js).
-
 export const RATE = 16000
 const PREF = 'stepwise.stt'
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -9,7 +5,6 @@ const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.
 export const canDictate = () => Boolean(SR || navigator.mediaDevices?.getUserMedia)
 const join = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(' ')
 
-// Cut the recording at pauses, so each piece is transcribed while the learner keeps talking.
 export function makeSegmenter({ min = 3, max = 12, pause = 0.5, threshold = 0.01 } = {}) {
   let chunks = [], length = 0, quiet = 0, voiced = false
   const take = () => {
@@ -34,7 +29,6 @@ export function makeSegmenter({ min = 3, max = 12, pause = 0.5, threshold = 0.01
   }
 }
 
-// Microphone audio arrives at the device's rate (often 48 kHz); Whisper wants 16 kHz.
 export function downsample(input, fromRate) {
   if (fromRate === RATE) return input
   const ratio = fromRate / RATE
@@ -54,7 +48,6 @@ const getWorker = () => {
   return worker
 }
 
-// onText(everything dictated since start), onStatus(short line or ''), onError(message).
 export function createDictation({ lang, onText, onStatus, onError }) {
   let engine = null
 
@@ -97,7 +90,6 @@ export function createDictation({ lang, onText, onStatus, onError }) {
         setTimeout(() => resolve(join(said, session)), 1500)
       }),
     }
-    // The browser's service doesn't work here: remember that, and carry on with what was said.
     function switchToDevice() {
       localStorage.setItem(PREF, 'local')
       engine = deviceEngine(join(said, session))

@@ -6,9 +6,8 @@ import Md from './Md.jsx'
 
 const SUGGESTED = ['Give me a hint', 'What am I missing?', 'Why is this right?']
 
-// A tutor beside the workspace who can see what you've done so far.
 export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked, suggested = SUGGESTED, placeholder = 'Ask about your work' }) {
-  const [thread, setThread] = useState([]) // {q, a}
+  const [thread, setThread] = useState([])
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

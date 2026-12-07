@@ -1,4 +1,3 @@
-// Usage: URL=https://... CODE=... node scripts/warm.mjs
 import { readFileSync } from 'node:fs'
 import { loadPyodide } from 'pyodide'
 import { parseJSON } from '../src/lib/llm.js'
@@ -64,7 +63,6 @@ async function warmExercise(env, concept, track) {
   }
 }
 
-// Quick reps for a goal that was just started: every variant, so repeat sets are instant too.
 async function warmReps(track) {
   const concepts = repsConcepts(track, Date.now())
   if (!concepts.length) return
@@ -81,7 +79,6 @@ for (const raw of STARTERS.filter((s) => DEMOS[s])) {
   await warmReps(demoTrack(raw))
 }
 
-// Plans are built exactly as the app builds them (App.jsx learn/planFor), so the cache keys match.
 for (const raw of STARTERS.filter((s) => !DEMOS[s] && !isLinkStarter(s))) {
   const objective = raw.replace(/\s+/g, ' ').trim()
   const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
@@ -97,8 +94,6 @@ for (const raw of STARTERS.filter((s) => !DEMOS[s] && !isLinkStarter(s))) {
   for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((j) => j()))
   await warmReps({ ...track, concepts: plan.concepts.map((c) => ({ ...c, pL: BKT.init, attempts: 0, misses: 0, review: null })) })
 }
-// The blog post climb: read the post the way the app does (api/ingest, first 15,000 characters), then
-// its ideas, questions and bubbles, as IngestFlow asks for them.
 for (const url of STARTERS.filter(isLinkStarter)) {
   try {
     const res = await fetch(`${URL}/api/ingest`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': CODE }, body: JSON.stringify({ url }) })

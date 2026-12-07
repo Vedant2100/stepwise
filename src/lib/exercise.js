@@ -44,14 +44,11 @@ async function attempt(env, concept, track, mode, fresh) {
   return verified(env, exercise)
 }
 
-// Runs the code in an exercise so trace steps, snippet outputs and agreeing tests come from a real run.
 export function verified(env, exercise) {
   const verify = { code: verifyCode, readcode: verifyReadCode, trace: verifyTrace, notebook: verifyNotebook }[env]
   return verify ? verify(exercise) : exercise
 }
 
-// One automatic retry when the exercise fails validation or doesn't survive being run. The retry
-// skips the shared cache and replaces the bad entry, so a broken exercise isn't served again.
 export async function makeExercise(env, concept, track, mode) {
   try {
     return await attempt(env, concept, track, mode, false)

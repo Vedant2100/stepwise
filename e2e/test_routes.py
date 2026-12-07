@@ -1,7 +1,6 @@
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH
 
-# Every screen has its own URL: links open it, Back returns, and a refresh lands in the same place.
 errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)

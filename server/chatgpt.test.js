@@ -10,7 +10,6 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const sse = (...events) => new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } })
 const tokens = (n, scope = 'openid chatgpt.tokens.use.direct') => ({ access_token: `access-${n}`, refresh_token: `refresh-${n}`, id_token: 'id-token', expires_in: 3600, scope })
 
-// A fake OpenAI: records every request and answers from a script.
 function fakeOpenAI(reply) {
   const calls = []
   const http = async (url, init = {}) => {

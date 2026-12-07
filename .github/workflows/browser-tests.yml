@@ -1,8 +1,5 @@
 name: Browser tests
 
-# End-to-end tests in a real browser (e2e/). Model calls are mocked, so they cost nothing.
-# They run only when app behaviour can change: not for styling-only (src/index.css) or docs changes.
-# Run them by hand from the Actions tab any time.
 on:
   workflow_dispatch:
   push:

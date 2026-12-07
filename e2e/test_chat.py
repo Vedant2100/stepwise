@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, PYO, check_errors
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
-          "The scaling factor is one over the square root of the key dimension. ") * 6   # > 800 chars: treated as source
+          "The scaling factor is one over the square root of the key dimension. ") * 6
 PLAN = {"title": "Attention", "concepts": [
   {"id": "weighted-sum", "name": "Attention as a weighted sum", "type": "concept", "summary": "Why attention mixes values.", "prereqs": [], "quote": "Attention computes a weighted sum of values"},
   {"id": "softmax", "name": "Softmax by hand", "type": "procedure", "summary": "Compute softmax weights.", "prereqs": ["weighted-sum"], "quote": "Weights come from a softmax"},

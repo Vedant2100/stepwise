@@ -1,6 +1,6 @@
 import { ACCESS_KEY } from './llm.js'
 
-const MAX_FILE = 200_000_000 // read in the browser, so only the text has to fit
+const MAX_FILE = 200_000_000
 export const URL_RE = /https?:\/\/[^\s<>"')\]]+/
 
 async function post(body) {
@@ -56,4 +56,3 @@ export async function readLink(url) {
   return page
 }
 
-// Finds what's worth reading in a field: foundations first, then the most important recent work.

@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 const PORT = 5300 + Math.floor(Math.random() * 500)
 let proc
 
-// Raw requests, so the test can send any Host and Origin a hostile page might.
 const get = (path, headers = {}, method = 'GET', body = null) => new Promise((resolve, reject) => {
   const req = request({ host: '127.0.0.1', port: PORT, path, method, headers: { host: `127.0.0.1:${PORT}`, ...headers } }, (res) => {
     let data = ''

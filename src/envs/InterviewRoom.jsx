@@ -15,7 +15,6 @@ function speak(text, on) {
   speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { rate: 1.02 }))
 }
 
-// A follow-up is only asked if it reads as a real question, not a template with [placeholders].
 const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
 
 export default function InterviewRoom({ exercise, track, onDone }) {
@@ -67,7 +66,6 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     d.start()
     setListening(true)
   }
-  // Resolves once everything said so far has been written down.
   async function stopListening() {
     const d = dictation.current
     dictation.current = null

@@ -1,7 +1,5 @@
 name: Sync secrets to Vercel
 
-# Copies the model secrets from GitHub into the Vercel project. Run it by hand after changing a secret,
-# then redeploy (any push to main does that).
 on: workflow_dispatch
 
 jobs:

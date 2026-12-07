@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 
-// Reading settings, Kindle-style: text size, colour and reading font. They live in data.prefs, so
-// they follow your account to every device; this menu asks the app to change them.
 const PAPERS = [['', 'Auto'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]
 export const READ_FONTS = {
   literata: ['Literata', '"Literata Variable", Georgia, serif'],

@@ -32,10 +32,8 @@ async function anthropic(env, body, beta) {
   return data
 }
 
-// Plain pages are fetched directly; the model's fetch tool is the fallback for pages that need it.
 const PRIVATE = /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|\[?f[cd][0-9a-f]{2}:)/i
 const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
-// A figure kept as its own block: "![alt](absolute url)". Tracking pixels, icons and data URIs are dropped.
 function figure(tag, base) {
   const attr = (n) => tag.match(new RegExp(`${n}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1] ?? ''
   const src = attr('data-src') || attr('src')
@@ -49,7 +47,6 @@ export function htmlToText(html, base = 'https://example.com/') {
   const main = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html
   const text = decode(main
     .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[\s\S]*?<\/\1>/gi, ' ')
-    // Keep the post's shape for the reader: headings as "## ", list items as "• ", blocks apart.
     .replace(/<img\b[^>]*>/gi, (tag) => figure(tag, base))
     .replace(/<figcaption[^>]*>/gi, '\n\n_').replace(/<\/figcaption>/gi, '\n\n')
     .replace(/<h[1-4][^>]*>/gi, '\n\n## ').replace(/<\/h[1-4]>/gi, '\n\n')
@@ -61,7 +58,6 @@ export function htmlToText(html, base = 'https://example.com/') {
   return { title, text }
 }
 
-// Every hop of a redirect is checked: the name must not resolve to a private or local address.
 const blocked = (ip) => {
   const v4 = ip.replace(/^::ffff:/i, '')
   if (isIP(v4) === 4) {
@@ -110,7 +106,6 @@ async function fetchPage(url, env, store) {
   const data = await anthropic(env, {
     max_tokens: 1024,
     tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 20000 }],
-    // Newer models don't accept a forced tool_choice, so the prompt asks for the fetch instead.
     messages: [{ role: 'user', content: `Use the web_fetch tool to fetch ${url}. Do not answer from memory. After fetching, reply with just the word done.` }],
   }, 'web-fetch-2025-09-10')
   const result = data.content.find((c) => c.type === 'web_fetch_tool_result')?.content

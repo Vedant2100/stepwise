@@ -10,7 +10,6 @@ export function respond(res, { status, data, token }, secure = true) {
 
 export const clientIp = (headers) => (headers['x-forwarded-for'] ?? '').split(',')[0].trim() || headers['x-real-ip'] || ''
 
-// Every route answers JSON, errors included: { error } with a status that says what kind of failure it was.
 export const SERVER_ERROR = { status: 500, data: { error: 'Something went wrong on our side. Try again in a moment.' } }
 
 export async function safely(handle, label = 'request') {

@@ -2,8 +2,6 @@ import json, time
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors
 
-# Quick reps: tap-to-answer items with instant feedback, a combo, a prefetched next set, and mastery updates.
-# Ask: inside a workspace, the question goes to the model with the learner's work on screen.
 now = int(time.time() * 1000)
 def con(i, n, t, pL=0.3): return {"id": i, "name": n, "type": t, "summary": "s", "prereqs": [], "pL": pL, "attempts": 1, "misses": 0, "review": None}
 DATA = {"tracks": [{"id": "t1", "title": "Attention", "objective": "Attention", "source": "", "concepts": [con("w", "Weighted sums", "concept"), con("s", "Scaling factor", "recall")], "log": [], "createdAt": now}], "deleted": []}
@@ -37,9 +35,9 @@ with sync_playwright() as pw:
     reps = p.locator('.reps')
     expect(reps.locator('.reps-kind')).to_have_text('Predict')
     p.wait_for_timeout(500); p.screenshot(path=f'{OUT}/reps.png')
-    reps.locator('.reps-option', has_text='nearly one-hot').click()          # right: auto-advances
+    reps.locator('.reps-option', has_text='nearly one-hot').click()
     expect(reps.locator('.reps-kind')).to_have_text('Why')
-    reps.locator('.reps-option', has_text='they are probabilities').click()  # wrong: shows why, waits
+    reps.locator('.reps-option', has_text='they are probabilities').click()
     expect(reps.locator('.reps-why')).to_contain_text('Softmax divides by the sum.')
     expect(reps.locator('.reps-option.is-answer')).to_contain_text('softmax normalises them')
     p.keyboard.press('Enter')

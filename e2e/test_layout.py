@@ -1,7 +1,6 @@
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors
 
-# Phone and desktop: the sidebar never pushes the page down; on phones it's an off-screen drawer.
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     errs = []
@@ -10,7 +9,7 @@ with sync_playwright() as pw:
             p = b.new_page(viewport={'width': w, 'height': h})
             p.on('pageerror', lambda e: errs.append(str(e)))
             p.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', headers={'content-type': 'text/css'}))
-            p.add_init_script("localStorage.setItem('stepwise.look', 'glass')")  # retired look left over from before
+            p.add_init_script("localStorage.setItem('stepwise.look', 'glass')")
             p.goto(BASE + '/')
             expect(p.get_by_role('heading', name='What do you want to learn?')).to_be_visible()
             assert p.evaluate("document.documentElement.dataset.look") is None, 'the retired glass look must not apply'

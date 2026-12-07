@@ -1,6 +1,3 @@
-// Accounts and sessions. Passwords: scrypt with a random salt, compared in constant time.
-// Sessions: a random token in an HttpOnly, Secure, SameSite=Lax cookie, looked up in the store (30 days).
-// Sign-in failures are rate limited per username (5 per 15 minutes).
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
@@ -45,7 +42,6 @@ export function readCookie(header = '', name = COOKIE) {
 export const sessionCookie = (token, secure = true) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? SESSION_TTL : 0}${secure ? '; Secure' : ''}`
 
-// Each account keeps a list of its session tokens, so a password change or deletion can end them all.
 const MAX_SESSIONS = 20
 async function startSession(store, user) {
   const token = randomBytes(32).toString('hex')
@@ -61,7 +57,6 @@ async function endSessions(store, userId, keep = null) {
   await store.set(`sessions:${userId}`, keep ? [keep] : [])
 }
 
-// Both need the current password, so a session cookie alone can't take over or erase an account.
 async function confirm(store, cookieHeader, password) {
   const s = await getSession(store, cookieHeader)
   if (!s) return { error: err(401, 'Sign in first.') }

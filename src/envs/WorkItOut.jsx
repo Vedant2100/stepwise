@@ -4,19 +4,17 @@ import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
 import { LABEL, PASSING, normalizeGrading, splitSteps, workScore } from '../lib/work.js'
 
-// You write the whole attempt. Every step is graded. At the first wrong step you get a hint and
-// redo it from there; if you're still stuck you see the fix and say why it's right, then carry on.
 export default function WorkItOut({ exercise, track, onDone }) {
-  const [accepted, setAccepted] = useState([]) // {text, grade, note, hinted?, reasoned?}
+  const [accepted, setAccepted] = useState([])
   const [draft, setDraft] = useState('')
-  const [graded, setGraded] = useState(null) // last grading of the new steps: {lines, steps, fork, hint, fix, options}
-  const [forkAt, setForkAt] = useState(null) // accepted.length where the learner last went wrong
-  const [tries, setTries] = useState(0) // attempts at the current wrong step
+  const [graded, setGraded] = useState(null)
+  const [forkAt, setForkAt] = useState(null)
+  const [tries, setTries] = useState(0)
   const [showFix, setShowFix] = useState(false)
   const [reason, setReason] = useState('')
-  const [reasonNote, setReasonNote] = useState(null) // {ok, feedback}
+  const [reasonNote, setReasonNote] = useState(null)
   const [done, setDone] = useState(false)
-  const slips = useRef([]) // what went wrong at each fork, so the next exercise can aim at it
+  const slips = useRef([])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 

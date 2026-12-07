@@ -1,23 +1,19 @@
-// The post in one picture: its main ideas laid out left to right by what builds on what, with the
-// post's own links between them as labelled arrows. Click an idea to jump to it.
 const W = 172
 const H = 58
 const GX = 168
 const GY = 22
-const BAND_GAP = 64 // room between bands for the arrows that wrap round
-const PILL = 7 // px per character, roughly, for a label pill
+const BAND_GAP = 64
+const PILL = 7
 const MAX = 24
 
 const short = (s) => (s.length > MAX ? s.slice(0, MAX - 1).trimEnd() + '…' : s)
 
 export default function IdeaMap({ ideas, links, active, onPick }) {
-  // Column: the longest chain of links leading into an idea. Ideas with no links stay in reading order.
   const depth = ideas.map(() => 0)
   for (let pass = 0; pass < ideas.length; pass++) for (const l of links) if (l.a < l.b) depth[l.b] = Math.max(depth[l.b], depth[l.a] + 1)
   if (!links.length) ideas.forEach((_, k) => { depth[k] = Math.floor(k / 3) })
   const cols = Math.max(...depth) + 1
   const rows = Array.from({ length: cols }, (_, c) => ideas.map((_, k) => k).filter((k) => depth[k] === c))
-  // Order each column by where its sources sit, so arrows cross as little as possible.
   const slot = []
   rows.forEach((ks, c) => {
     if (c > 0) {
@@ -26,7 +22,6 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
     }
     ks.forEach((k, r) => { slot[k] = r })
   })
-  // A long chain wraps into bands of three columns, so the figure stays big enough to read.
   const PER = 3
   const bands = Math.ceil(cols / PER)
   const bandTall = Array.from({ length: bands }, (_, b) => Math.max(...rows.slice(b * PER, b * PER + PER).map((ks) => ks.length)))
@@ -34,13 +29,12 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
   const pos = []
   rows.forEach((ks, c) => {
     const b = Math.floor(c / PER)
-    const off = ((bandTall[b] - ks.length) * (H + GY)) / 2 // centre short columns
+    const off = ((bandTall[b] - ks.length) * (H + GY)) / 2
     ks.forEach((k, r) => { pos[k] = { x: (c % PER) * (W + GX), y: bandTop[b] + off + r * (H + GY), band: b } })
   })
   const width = Math.min(cols, PER) * W + (Math.min(cols, PER) - 1) * GX
   const height = bandTop[bands - 1] + bandTall[bands - 1] * (H + GY) - GY
 
-  // Spread the arrows leaving or entering one side of a box so they don't stack on one point.
   const fwd = links.filter((l) => depth[l.b] > depth[l.a])
   const port = (k, side) => {
     const mine = fwd.filter((l) => (side === 'out' ? l.a : l.b) === k).sort((p, q) => (side === 'out' ? pos[p.b].y - pos[q.b].y : pos[p.a].y - pos[q.a].y))
@@ -48,7 +42,6 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
   }
   const edges = fwd.map((l) => {
     if (pos[l.b].band > pos[l.a].band) {
-      // Into the next band: down from the bottom of one box, round to the top of the other.
       const x1 = pos[l.a].x + W / 2
       const y1 = pos[l.a].y + H
       const x2 = pos[l.b].x + W / 2
@@ -63,7 +56,6 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
     const mx = (x1 + x2) / 2
     return { l, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}`, lx: mx, ly: (y1 + y2) / 2, text: short(l.label || '') }
   })
-  // Nudge label pills in the same gap apart vertically.
   const sorted = [...edges].filter((e) => e.text).sort((p, q) => p.lx - q.lx || p.ly - q.ly)
   for (let i = 1; i < sorted.length; i++) {
     const p = sorted[i - 1]

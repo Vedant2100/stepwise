@@ -66,13 +66,12 @@ with sync_playwright() as pw:
     shot = lambda n: page.screenshot(path=f'{OUT}/ws-{n}.png')
     record = lambda: ws().get_by_role('button', name=re.compile('^Record'))
 
-    # explain
     expect(ws()).to_have_count(1); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Explain it back')
     expect(ws().locator('ul.points li', has_text='…')).to_have_count(2)
     ws().get_by_label('Your explanation').fill('Attention mixes the values together.')
     ws().get_by_role('button', name='Submit').click()
     expect(ws().get_by_text('1 of 2 points covered')).to_be_visible()
-    expect(ws().get_by_text('never said they sum to one')).to_have_count(0)  # detail only on tap
+    expect(ws().get_by_text('never said they sum to one')).to_have_count(0)
     ws().locator('.points li.missed .point-row').click()
     expect(ws().get_by_text('never said they sum to one')).to_be_visible()
     expect(ws().get_by_text('From your source')).to_be_visible()
@@ -80,7 +79,6 @@ with sync_playwright() as pw:
     expect(ws()).to_have_count(0); expect(page.get_by_text('85/100 on Attention as a weighted sum')).to_be_visible()
     print('explain: rubric checklist + source passage, closes to chat with score')
 
-    # work it out: the whole attempt graded step by step; hint, then the fix with a reason, then continue
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Work it out')
     attempt = ws().get_by_label('Your attempt')
@@ -120,28 +118,25 @@ with sync_playwright() as pw:
     shot('steps'); record().click()
     print('work it out: every step graded, hint at the wrong step, fix + reason, continue from there (78); step workspace still checks locally')
 
-    # code IDE: rerun as you type
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().get_by_text('0/2', exact=False).first).to_be_visible(timeout=120000)
     ws().locator('.cm-content').click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
     page.keyboard.insert_text("import math\ndef softmax(xs):\n    e=[math.exp(x) for x in xs]\n    print('ran')\n    return [v/sum(e) for v in e]\n")
-    expect(ws().locator('.score')).to_contain_text('2/2', timeout=60000)   # no click: reran on typing
+    expect(ws().locator('.score')).to_contain_text('2/2', timeout=60000)
     expect(ws().locator('pre').last).to_contain_text('ran')
     shot('code'); record().click()
     print('code IDE: three panes, reran tests as I typed, console output')
 
-    # drill with keyboard
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')
     ws().get_by_label('Your answer').fill('1/sqrt(d_k)'); ws().get_by_label('Your answer').press('Enter')
-    ws().get_by_label('Your answer').press('Enter')   # blank: flip
+    ws().get_by_label('Your answer').press('Enter')
     expect(ws().locator('.flash .back')).to_have_text('softmax'); shot('drill')
     page.keyboard.press('2'); expect(ws().locator('.score')).to_have_text('2/2'); record().click()
     print('drill: exact answer auto-counted, blank Enter flips, key 2 = had it')
 
-    # simulation in sandbox
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Simulation')
     frame = ws().frame_locator('iframe.sim')

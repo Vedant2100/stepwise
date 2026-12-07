@@ -4,8 +4,6 @@ import { listClimbs } from '../lib/share.js'
 
 const norm = (s = '') => s.toLowerCase()
 
-// Published climbs, opened over the app like the other sheets. Picking one starts it right here
-// (or continues it, if you already have it). Featured first, then learners' climbs, best finishers on top.
 export default function ClimbsSheet({ started = {}, mine = {}, busy, onFeatured, onLearner, onContinue, onClose }) {
   const [climbs, setClimbs] = useState(null)
   const [error, setError] = useState('')

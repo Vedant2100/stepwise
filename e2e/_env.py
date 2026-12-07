@@ -1,8 +1,3 @@
-# Shared settings for the browser tests. Model calls are mocked in each test; Python (Pyodide) is
-# served from node_modules, so the tests need no network and no API key.
-#   BASE    the running app (default: the Vite dev server on 5179; run `npm run dev -- --port 5179`)
-#   CHROME  optional path to a Chrome binary; otherwise Playwright's bundled Chromium is used
-#   OUT     where screenshots go (default: e2e/out)
 import os, re
 from pathlib import Path
 
@@ -15,7 +10,6 @@ Path(OUT).mkdir(parents=True, exist_ok=True)
 
 
 def check_errors(errors, allow=()):
-    """Fail the test on page errors, except ones it provokes on purpose."""
     real = [e for e in errors if not any(a in e for a in allow)]
     print('page errors:', real or 'none')
     if real:
@@ -23,12 +17,10 @@ def check_errors(errors, allow=()):
 
 
 def route_reply(prompt):
-    """Mocked router reply for a typed message: treat it as a new goal. None if this isn't a routing call."""
     m = re.search(r'LEARNER SAYS: """(.*?)"""', prompt, re.S)
     return {"action": "learn", "topic": m.group(1), "say": "", "suggest": []} if m else None
 
 
-# SCALE=2 renders every test page at twice the pixel density, for crisp screenshots in the demo video.
 if os.environ.get('SCALE'):
     from playwright.sync_api._generated import Browser
     _new_context = Browser.new_context

@@ -5,7 +5,7 @@ with sync_playwright() as pw:
     p = b.new_page(); errs = []
     p.on('pageerror', lambda e: errs.append(str(e)))
     p.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', headers={'content-type': 'text/css'}))
-    p.route('**/api/llm', lambda r: None)   # never answers
+    p.route('**/api/llm', lambda r: None)
     p.goto(BASE + '/')
     p.get_by_label('Message').fill('Learn vectors'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_role('button', name='Stop')).to_be_visible()

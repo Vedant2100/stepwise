@@ -1,6 +1,5 @@
 name: Checks
 
-# Vercel's Git integration deploys every push to main; this workflow gates code quality.
 on:
   push:
     branches: [main]

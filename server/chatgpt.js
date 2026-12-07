@@ -1,7 +1,3 @@
-// Sign in with ChatGPT, for Stepwise running on the learner's own machine (bin/stepwise.mjs).
-// OpenAI's open-source flow: PKCE sign-in with a 127.0.0.1 callback, tokens kept in an owner-only file
-// on this machine, and model calls billed to the learner's ChatGPT plan through the Responses API.
-// Docs: https://developers.openai.com/siwc/token-sharing-open-source/sign-in
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -17,7 +13,6 @@ const b64url = (buf) => buf.toString('base64url')
 export const challengeFor = (verifier) => b64url(createHash('sha256').update(verifier).digest())
 const fail = (status, error) => Object.assign(new Error(error), { status })
 
-// The profile keeps this machine's host id and the issued client id across sign-outs; tokens come and go.
 export function chatgpt({ path = PROFILE, http = fetch, now = Date.now } = {}) {
   let pending = null
   let refreshing = null
@@ -62,7 +57,6 @@ export function chatgpt({ path = PROFILE, http = fetch, now = Date.now } = {}) {
     return `${AUTH}/api/accounts/authorize?${q}`
   }
 
-  // The callback carries the code and, on first registration, the client id OpenAI issued for this app.
   async function finish(query) {
     const flow = pending
     pending = null
@@ -76,7 +70,6 @@ export function chatgpt({ path = PROFILE, http = fetch, now = Date.now } = {}) {
     return status()
   }
 
-  // Refreshes near expiry, one refresh at a time, since each one rotates the refresh token.
   async function accessToken() {
     const p = await load()
     if (!p.refreshToken) throw fail(401, 'Sign in with ChatGPT in Settings first.')
@@ -113,7 +106,6 @@ export function chatgpt({ path = PROFILE, http = fetch, now = Date.now } = {}) {
     return (data.models ?? []).filter((m) => m.visibility === 'list').map((m) => ({ slug: m.slug, name: m.display_name ?? m.slug }))
   }
 
-  // Which model answers quick calls and which answers calls that need judgment (Stepwise's two tiers).
   async function setModels(models) {
     const ok = (s) => typeof s === 'string' && /^[\w.:-]{1,80}$/.test(s)
     if (!ok(models?.quick) || !ok(models?.strong)) throw fail(400, 'Pick a model for each kind of task.')
@@ -121,8 +113,6 @@ export function chatgpt({ path = PROFILE, http = fetch, now = Date.now } = {}) {
     return status()
   }
 
-  // Plan-funded requests must stream, must not be stored, take the system prompt as instructions,
-  // and omit max_output_tokens and temperature. Text arrives as deltas; only response.completed is success.
   async function ask({ system, prompt, history = [], tier }) {
     const p = await load()
     const model = p.models?.[tier]
@@ -153,7 +143,6 @@ function planError(status, data) {
   return fail(502, data?.error?.message || 'ChatGPT couldn’t answer. Try again.')
 }
 
-// Server-sent events: collect output_text deltas until response.completed.
 export async function readStream(body) {
   const decoder = new TextDecoder()
   let buf = ''
