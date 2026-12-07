@@ -37,7 +37,7 @@ export function addedTo(goal, item) {
 }
 
 const norm = (s = '') => s.toLowerCase().replace(/\s+/g, ' ').trim()
-const touched = (t) => (t.log?.length ?? 0) + (t.concepts ?? []).reduce((n, c) => n + (c.attempts ?? 0), 0)
+const touched = (t) => t.log.length + t.concepts.reduce((n, c) => n + c.attempts, 0)
 
 // Copies of the same goal (same objective) that were never practiced are dropped; the one with the
 // most practice stays. Copies with their own practice are both kept, since that work is the learner's.

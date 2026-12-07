@@ -7,8 +7,6 @@ const ID = /^[A-Za-z0-9]{10}$/
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= max
-const newId = () => [...randomBytes(10)].map((b) => ALPHABET[b % ALPHABET.length]).join('')
-
 // Rebuilds the snapshot from whitelisted fields only, so nothing else a client sends gets published.
 export function cleanShare(body) {
   const { title, objective, concepts, startedAt } = body ?? {}
@@ -82,7 +80,7 @@ export async function handleShare({ method, body, query, ip }, store) {
   if (JSON.stringify(snap).length > 60_000) return { status: 413, data: { error: 'That climb is too large to share.' } }
   if ((await store.incr(`sharerl:${ip || 'unknown'}`, 3600)) > LINKS_PER_IP_PER_HOUR) return { status: 429, data: { error: 'Too many links in the last hour. Try again later.' } }
   for (let i = 0; i < 3; i++) {
-    const id = newId()
+    const id = [...randomBytes(10)].map((b) => ALPHABET[b % ALPHABET.length]).join('')
     if (!(await store.set(`share:${id}`, snap, { ...(!listed && { ttl: TTL }), nx: true }))) continue
     if (listed) await store.del('climbs:list')
     if (listed && !(await addToCatalog(store, { id, title: snap.title, objective: snap.objective, steps: snap.concepts.length, publishedAt: snap.sharedAt }))) return { status: 503, data: { error: 'Your link works, but the Climbs page is busy. Try publishing again in a moment.' } }

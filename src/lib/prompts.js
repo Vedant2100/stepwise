@@ -90,7 +90,7 @@ const ENV_NAMES = { explain: 'Explain it back', work: 'Work it out', steps: 'Ste
 
 // The learner's last few attempts at this concept, so a retry or a review aims at what they got wrong.
 export function pastBlock(track, concept) {
-  const past = (track.log ?? []).filter((l) => l.conceptId === concept.id && l.env !== 'reps').slice(-3)
+  const past = track.log.filter((l) => l.conceptId === concept.id && l.env !== 'reps').slice(-3)
   if (!past.length) return ''
   const lines = past.map((l) => `- ${ENV_NAMES[l.env] ?? l.env}: ${l.score}/100${l.note ? `; went wrong: ${l.note}` : ''}`)
   return `Their earlier attempts at this concept:\n${lines.join('\n')}\nAim this exercise at what they got wrong, from a new angle; don't repeat an earlier exercise.\n`
