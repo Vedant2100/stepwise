@@ -43,10 +43,6 @@ export function downsample(input, fromRate) {
 }
 
 let worker = null
-const getWorker = () => {
-  worker ??= window.__stepwiseSttWorker?.() ?? new Worker(new URL('./stt.worker.js', import.meta.url), { type: 'module' })
-  return worker
-}
 
 export function createDictation({ lang, onText, onStatus, onError }) {
   let engine = null
@@ -103,7 +99,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
     let text = prefix, stopped = false, pending = 0, id = 0, settle = null
     let stream = null, ctx = null, node = null
     const seg = makeSegmenter()
-    const w = getWorker()
+    const w = (worker ??= window.__stepwiseSttWorker?.() ?? new Worker(new URL('./stt.worker.js', import.meta.url), { type: 'module' }))
     const send = (audio) => { pending++; w.postMessage({ type: 'transcribe', id: ++id, audio }, [audio.buffer]) }
     const settled = () => { if (stopped && pending === 0) { onStatus(''); settle?.(text) } }
     w.onmessage = ({ data }) => {

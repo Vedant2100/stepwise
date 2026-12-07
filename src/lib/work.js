@@ -29,8 +29,4 @@ export function normalizeGrading(raw, count) {
 }
 
 const CREDIT = { brilliant: 1, good: 1, inaccuracy: 0.8 }
-export function stepCredit(step) {
-  if (step.grade === 'fixed') return step.reasoned ? 0.35 : 0.2
-  return (CREDIT[step.grade] ?? 0) * (step.hinted ? 0.7 : 1)
-}
-export const workScore = (accepted) => (accepted.length ? Math.round((accepted.reduce((s, x) => s + stepCredit(x), 0) / accepted.length) * 100) : 0)
+export const workScore = (accepted) => (accepted.length ? Math.round((accepted.reduce((s, x) => s + (x.grade === 'fixed' ? (x.reasoned ? 0.35 : 0.2) : (CREDIT[x.grade] ?? 0) * (x.hinted ? 0.7 : 1)), 0) / accepted.length) * 100) : 0)

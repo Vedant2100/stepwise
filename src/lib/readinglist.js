@@ -37,17 +37,6 @@ async function digest(page) {
   return { title: page.title, url: page.url, summary: typeof d.summary === 'string' ? d.summary : '', points }
 }
 
-function cleanMap(raw, n) {
-  const seen = new Set()
-  const steps = (Array.isArray(raw?.steps) ? raw.steps : [])
-    .filter((s) => Number.isInteger(s?.doc) && s.doc >= 0 && s.doc < n && !seen.has(s.doc) && seen.add(s.doc))
-    .map((s) => ({ doc: s.doc, ideas: (Array.isArray(s.ideas) ? s.ideas : []).filter((x) => typeof x === 'string').slice(0, 3) }))
-  for (let i = 0; i < n; i++) if (!seen.has(i)) steps.push({ doc: i, ideas: [] })
-  const links = (Array.isArray(raw?.links) ? raw.links : []).filter((l) => Number.isInteger(l?.from) && Number.isInteger(l?.to) && l.from !== l.to && l.from < n && l.to < n && l.from >= 0 && l.to >= 0)
-  const themes = (Array.isArray(raw?.themes) ? raw.themes : []).filter((t) => typeof t === 'string').slice(0, 4)
-  return { steps, links, themes }
-}
-
 export async function readList(all) {
   const { articles: urls, skipped: notArticles } = pickArticles(all)
   if (!urls.length) throw new Error('None of those links look like articles (they’re notebooks, social posts, videos, job listings or logins), so there’s nothing to read.')
@@ -59,13 +48,21 @@ export async function readList(all) {
   const failed = tried.filter((u, i) => results[i].status === 'rejected' || !results[i].value.text?.trim())
   if (!pages.length) throw new Error('None of those links could be opened. They may need a login or block automated access.')
   const digests = await Promise.all(pages.map(digest))
-  const map = cleanMap(await ask(system(), mapPrompt(digests), { variant: 0, model: 'haiku' }), digests.length)
+  const raw = await ask(system(), mapPrompt(digests), { variant: 0, model: 'haiku' })
+  const n = digests.length
+  const seen = new Set()
+  const steps = (Array.isArray(raw?.steps) ? raw.steps : [])
+    .filter((s) => Number.isInteger(s?.doc) && s.doc >= 0 && s.doc < n && !seen.has(s.doc) && seen.add(s.doc))
+    .map((s) => ({ doc: s.doc, ideas: (Array.isArray(s.ideas) ? s.ideas : []).filter((x) => typeof x === 'string').slice(0, 3) }))
+  for (let i = 0; i < n; i++) if (!seen.has(i)) steps.push({ doc: i, ideas: [] })
+  const links = (Array.isArray(raw?.links) ? raw.links : []).filter((l) => Number.isInteger(l?.from) && Number.isInteger(l?.to) && l.from !== l.to && l.from < n && l.to < n && l.from >= 0 && l.to >= 0)
+  const themes = (Array.isArray(raw?.themes) ? raw.themes : []).filter((t) => typeof t === 'string').slice(0, 4)
   const text = digests.map((d) => `## ${d.title}\n${d.url}\n${d.summary}\n${d.points.map((p) => `- ${p.point} "${p.quote}"`).join('\n')}`).join('\n\n')
   return {
     name: `${pages.length} posts`,
     text,
     pages: pages.map((p) => ({ title: p.title, url: p.url, text: p.text.slice(0, PAGE_CHARS) })),
-    map: { ...map, docs: digests.map(({ title, url, summary }) => ({ title, url, summary })) },
+    map: { steps, links, themes, docs: digests.map(({ title, url, summary }) => ({ title, url, summary })) },
     skipped: urls.length - tried.length,
     notArticles,
     failed,

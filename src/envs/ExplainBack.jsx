@@ -10,12 +10,6 @@ function passage(source, quote) {
   return source.slice(Math.max(0, at - 300), at + quote.length + 300).trim()
 }
 
-const shortPoint = (t) => {
-  const head = t.split(/:|\s\(|;|, so |, while /)[0].trim()
-  const words = head.split(/\s+/)
-  return words.length > 9 ? `${words.slice(0, 8).join(' ')}…` : head
-}
-
 export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
   const [answer, setAnswer] = useState('')
   const [shown, setShown] = useState(null)
@@ -46,12 +40,14 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
         <ul className="points">
           {exercise.rubric.map((point, k) => {
             const p = result?.points[k]
+            const head = point.split(/:|\s\(|;|, so |, while /)[0].trim()
+            const words = head.split(/\s+/)
             const open = shown === k
             return (
               <li key={k} className={p ? (p.met ? 'met' : 'missed') : ''}>
                 <button type="button" className="point-row" disabled={!result} aria-expanded={open} onClick={() => setShown(open ? null : k)}>
                   <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
-                  <span className="grow">{result ? shortPoint(point) : '…'}</span>
+                  <span className="grow">{result ? (words.length > 9 ? `${words.slice(0, 8).join(' ')}…` : head) : '…'}</span>
                 </button>
                 {open && <div className="nudge"><p>{point}</p>{p?.note && <p className="why">{p.note}</p>}</div>}
               </li>

@@ -7,9 +7,6 @@ const USERS = 'push:users'
 const subsKey = (userId) => `push:sub:${userId}`
 const MAX_SUBS = 5
 
-const validSub = (s) => typeof s?.endpoint === 'string' && s.endpoint.startsWith('https://') && s.endpoint.length < 1000
-  && typeof s.keys?.p256dh === 'string' && s.keys.p256dh.length < 200 && typeof s.keys?.auth === 'string' && s.keys.auth.length < 100
-
 async function editUsers(store, fn) {
   for (let i = 0; i < 5; i++) {
     const cur = (await store.get(USERS)) ?? { version: 0, items: [] }
@@ -25,7 +22,8 @@ export async function handlePush({ method, body, cookie }, store, env = process.
   const subs = (await store.get(subsKey(s.userId))) ?? []
   if (method === 'POST') {
     const sub = body?.subscription
-    if (!validSub(sub)) return { status: 400, data: { error: 'That browser can’t take reminders.' } }
+    if (!(typeof sub?.endpoint === 'string' && sub.endpoint.startsWith('https://') && sub.endpoint.length < 1000
+      && typeof sub.keys?.p256dh === 'string' && sub.keys.p256dh.length < 200 && typeof sub.keys?.auth === 'string' && sub.keys.auth.length < 100)) return { status: 400, data: { error: 'That browser can’t take reminders.' } }
     const next = [{ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, ...subs.filter((x) => x.endpoint !== sub.endpoint)].slice(0, MAX_SUBS)
     await store.set(subsKey(s.userId), next)
     if (!subs.length) await editUsers(store, (items) => [...new Set([...items, s.userId])])

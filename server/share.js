@@ -27,15 +27,6 @@ const count = async (store, k) => Number((await store.get(k)) ?? 0)
 
 export const rank = (c) => (c.finished + 1) / (c.started + 3)
 
-async function addToCatalog(store, entry) {
-  for (let i = 0; i < 5; i++) {
-    const cur = (await store.get(CATALOG)) ?? { version: 0, items: [] }
-    const items = [entry, ...cur.items.filter((x) => x.id !== entry.id)].slice(0, CATALOG_MAX)
-    if (await store.swapIfVersion(CATALOG, cur.version, { version: cur.version + 1, items })) return true
-  }
-  return false
-}
-
 export async function listClimbs(store) {
   const hit = await store.get('climbs:list')
   if (hit) return hit
@@ -46,21 +37,17 @@ export async function listClimbs(store) {
   return sorted
 }
 
-async function recordStat(store, id, stat, ip) {
-  const snap = await store.get(`share:${id}`)
-  if (!snap?.listed) return { status: 404, data: { error: 'That climb isn’t listed.' } }
-  if (await store.set(`climbstat:${id}:${stat}:${ip || 'unknown'}`, 1, { ttl: TTL, nx: true })) {
-    await store.incr(`climbstat:${id}:${stat}`)
-    await store.del('climbs:list')
-  }
-  return { status: 200, data: { ok: true } }
-}
-
 export async function handleShare({ method, body, query, ip }, store) {
   if (method === 'GET' && query?.list) return { status: 200, data: { climbs: await listClimbs(store) } }
   if (method === 'POST' && query?.stat) {
     if (!ID.test(query.id ?? '') || !STATS.includes(query.stat)) return { status: 400, data: { error: 'Bad request.' } }
-    return recordStat(store, query.id, query.stat, ip)
+    const { id, stat } = query
+    if (!(await store.get(`share:${id}`))?.listed) return { status: 404, data: { error: 'That climb isn’t listed.' } }
+    if (await store.set(`climbstat:${id}:${stat}:${ip || 'unknown'}`, 1, { ttl: TTL, nx: true })) {
+      await store.incr(`climbstat:${id}:${stat}`)
+      await store.del('climbs:list')
+    }
+    return { status: 200, data: { ok: true } }
   }
   if (method === 'GET') {
     const id = query?.id
@@ -78,8 +65,15 @@ export async function handleShare({ method, body, query, ip }, store) {
   for (let i = 0; i < 3; i++) {
     const id = [...randomBytes(10)].map((b) => ALPHABET[b % ALPHABET.length]).join('')
     if (!(await store.set(`share:${id}`, snap, { ...(!listed && { ttl: TTL }), nx: true }))) continue
-    if (listed) await store.del('climbs:list')
-    if (listed && !(await addToCatalog(store, { id, title: snap.title, objective: snap.objective, steps: snap.concepts.length, publishedAt: snap.sharedAt }))) return { status: 503, data: { error: 'Your link works, but the Climbs page is busy. Try publishing again in a moment.' } }
+    if (!listed) return { status: 200, data: { id } }
+    await store.del('climbs:list')
+    const entry = { id, title: snap.title, objective: snap.objective, steps: snap.concepts.length, publishedAt: snap.sharedAt }
+    let added = false
+    for (let j = 0; j < 5 && !added; j++) {
+      const cur = (await store.get(CATALOG)) ?? { version: 0, items: [] }
+      added = await store.swapIfVersion(CATALOG, cur.version, { version: cur.version + 1, items: [entry, ...cur.items.filter((x) => x.id !== id)].slice(0, CATALOG_MAX) })
+    }
+    if (!added) return { status: 503, data: { error: 'Your link works, but the Climbs page is busy. Try publishing again in a moment.' } }
     return { status: 200, data: { id } }
   }
   return { status: 500, data: { error: 'Couldn’t create a link. Try again.' } }

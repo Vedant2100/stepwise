@@ -29,18 +29,16 @@ async function pdfText(bytes, onProgress) {
   return text
 }
 
-async function shrink(file) {
-  const img = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) })
-  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
-}
-
 export async function readFile(file, onProgress) {
   if (file.size > MAX_FILE) throw new Error(`That file is ${Math.round(file.size / 1e6)} MB; the limit is 200 MB. Try a smaller part of it.`)
   const name = file.name || 'Pasted image'
-  if (file.type.startsWith('image/')) return post({ image: { mediaType: 'image/jpeg', data: await shrink(file), name } })
+  if (file.type.startsWith('image/')) {
+    const img = await createImageBitmap(file)
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) })
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    return post({ image: { mediaType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1], name } })
+  }
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) return { title: name, text: await pdfText(new Uint8Array(await file.arrayBuffer()), onProgress) }
   if (name.endsWith('.docx')) {
     const mammoth = await import('mammoth')

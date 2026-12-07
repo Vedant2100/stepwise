@@ -23,13 +23,6 @@ const ENV_COMPONENTS = {
 
 const IDLE_MS = 75_000
 
-function nudgeReason(concept, track) {
-  if ((concept.misses ?? 0) > 0) return 'stuck'
-  const last = track.log.slice(-3)
-  if (last.length === 3 && last.every((l) => l.env === last[0].env && l.score >= 85)) return 'bored'
-  return null
-}
-
 const NUDGE = {
   stuck: 'Not clicking yet? The same idea from a different angle often helps.',
   idle: 'Stuck? Try this concept another way.',
@@ -56,7 +49,8 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
 
   useEffect(() => {
     if (!open) return
-    const why = nudgeReason(concept, track)
+    const last = track.log.slice(-3)
+    const why = concept.misses > 0 ? 'stuck' : last.length === 3 && last.every((l) => l.env === last[0].env && l.score >= 85) ? 'bored' : null
     const t = why && setTimeout(() => show(why), 1500)
     const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(() => show('idle'), IDLE_MS) }
     reset()
