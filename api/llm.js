@@ -20,7 +20,6 @@ function conversation(history, prompt) {
   return out
 }
 
-// The learner picks Sonnet (default) or Haiku in settings; anything else falls back to the default.
 // Compares in constant time, so response timing can't reveal how much of a guessed code was right.
 const sameSecret = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 

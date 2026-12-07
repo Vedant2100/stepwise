@@ -153,8 +153,6 @@ export default function App() {
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
-  // The old "Liquid glass" look was retired with the redesign.
-  useEffect(() => localStorage.removeItem('stepwise.look'), [])
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)

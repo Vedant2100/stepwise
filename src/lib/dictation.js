@@ -7,7 +7,6 @@ const PREF = 'stepwise.stt'
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 
 export const canDictate = () => Boolean(SR || navigator.mediaDevices?.getUserMedia)
-const preferLocal = () => !SR || Boolean(navigator.brave) || localStorage.getItem(PREF) === 'local'
 const join = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(' ')
 
 // Cut the recording at pauses, so each piece is transcribed while the learner keeps talking.
@@ -153,7 +152,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
   }
 
   return {
-    start() { engine = preferLocal() ? deviceEngine() : browserEngine() },
+    start() { engine = !SR || navigator.brave || localStorage.getItem(PREF) === 'local' ? deviceEngine() : browserEngine() },
     stop: () => (engine ? engine.stop() : Promise.resolve('')),
   }
 }

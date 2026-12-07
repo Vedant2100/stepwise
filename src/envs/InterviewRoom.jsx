@@ -18,9 +18,6 @@ function speak(text, on) {
 // A follow-up is only asked if it reads as a real question, not a template with [placeholders].
 const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
 
-// "Hiring manager, Robotics Field Engineering (warehouse fleets)" → "Hiring manager"
-const shortRole = (role) => (typeof role === 'string' && role.split(/[,(]/)[0].trim()) || 'Interviewer'
-
 export default function InterviewRoom({ exercise, track, onDone }) {
   const [i, setI] = useState(0)
   const [followup, setFollowup] = useState(false)
@@ -145,7 +142,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     <div className="panes center">
       <section className="pane interview">
         <div className="iv-top">
-          <span className="why">{shortRole(exercise.role)} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
+          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
           {window.speechSynthesis && (
             <button className="icon-btn" aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />
