@@ -131,7 +131,7 @@ Secrets live in GitHub (Settings → Secrets → Actions) alongside `VERCEL_TOKE
 | Variable | Required | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | yes | Used only on the server, by `/api/llm` and `/api/ingest` |
-| `STEPWISE_ACCESS_CODE` | recommended | If set, users enter it under Settings before the app calls the model, so strangers can't spend your key |
+| `STEPWISE_ACCESS_CODE` | recommended | If set, users enter it under Settings before the app calls the model |
 | `STEPWISE_MODEL`, `STEPWISE_HAIKU_MODEL` | no | Model ids; default to `claude-sonnet-5-5` and `claude-haiku-5-5` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for reminders | Web Push keys (`npx web-push generate-vapid-keys`) and a contact URL or `mailto:` |
 | `CRON_SECRET` | for reminders | Vercel Cron sends it to `/api/remind`; any long random string |
