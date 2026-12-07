@@ -1,4 +1,3 @@
-// Slash commands: one for each kind of input, so the learner can say exactly what they mean.
 export const COMMANDS = [
   { name: 'read', alias: ['blog', 'post'], args: 'links', hint: 'Read posts in key lines, one after another' },
   { name: 'climb', args: 'links and a goal', hint: 'Build one climb from a set of posts' },
@@ -10,7 +9,6 @@ export const COMMANDS = [
   { name: 'resume', args: 'with your resume attached', hint: 'Grade interview answers against your resume', needsGoal: true },
 ]
 
-// "/blog https://a.com" -> { name: 'read', rest: 'https://a.com' }; anything else -> null.
 export function parseCommand(text) {
   const m = text.match(/^\s*\/([a-z]+)\b\s*([\s\S]*)$/i)
   if (!m) return null
@@ -19,7 +17,6 @@ export function parseCommand(text) {
   return cmd ? { name: cmd.name, rest: m[2].trim() } : null
 }
 
-// What the menu offers for what's been typed so far ("/" alone shows them all).
 export function matchCommands(text, hasGoal) {
   const m = text.match(/^\/([a-z]*)$/i)
   if (!m) return []

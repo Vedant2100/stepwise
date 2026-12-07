@@ -1,4 +1,3 @@
-// Usage: URL=https://... CODE=... node scripts/live-check.mjs
 import { readFileSync } from 'node:fs'
 import { loadPyodide } from 'pyodide'
 import { parseJSON } from '../src/lib/llm.js'

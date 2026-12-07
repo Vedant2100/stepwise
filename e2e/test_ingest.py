@@ -15,7 +15,6 @@ def ingest(route):
     if 'url' in body: return route.fulfill(json={"title": "Softmax - Wikipedia", "text": "The softmax function has a unique sentence about exponentials."})
     route.fulfill(json={"title": body['image']['name'], "text": "Whiteboard: a unique sentence about attention."})
 
-# a one-page PDF with a text layer
 PDF = b"""%PDF-1.4
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj

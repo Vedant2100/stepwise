@@ -7,7 +7,6 @@ const ID = /^[A-Za-z0-9]{10}$/
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= max
-// Rebuilds the snapshot from whitelisted fields only, so nothing else a client sends gets published.
 export function cleanShare(body) {
   const { title, objective, concepts, startedAt } = body ?? {}
   if (!str(title, 200) || !str(objective, 500) || !Array.isArray(concepts) || !concepts.length || concepts.length > 40) return null
@@ -26,7 +25,6 @@ const CATALOG_MAX = 500
 const STATS = ['start', 'finish']
 const count = async (store, k) => Number((await store.get(k)) ?? 0)
 
-// Finishing counts for more than starting, and a few starts with no finishes don't sink a climb.
 export const rank = (c) => (c.finished + 1) / (c.started + 3)
 
 async function addToCatalog(store, entry) {
@@ -38,7 +36,6 @@ async function addToCatalog(store, entry) {
   return false
 }
 
-// The list with its counts is cached for a minute, so opening Climbs is one read, not two per climb.
 export async function listClimbs(store) {
   const hit = await store.get('climbs:list')
   if (hit) return hit
@@ -49,7 +46,6 @@ export async function listClimbs(store) {
   return sorted
 }
 
-// One start and one finish per network per climb, so refreshing a page doesn't inflate the counts.
 async function recordStat(store, id, stat, ip) {
   const snap = await store.get(`share:${id}`)
   if (!snap?.listed) return { status: 404, data: { error: 'That climb isn’t listed.' } }

@@ -300,7 +300,6 @@ describe('work it out', () => {
     expect(g.fork).toBe(null)
     expect(g.steps.map((s) => s.grade)).toEqual(['good', 'good', 'unchecked'])
     expect(g.complete).toBe(false)
-    // the reference route, with the grader skipping its last step but calling it complete
     const ref = normalizeGrading({ steps: [1, 2, 3, 4, 5].map((n) => ({ n, grade: 'good' })), fork: null, complete: true }, 6)
     expect(ref.fork).toBe(null)
     expect(ref.complete).toBe(true)

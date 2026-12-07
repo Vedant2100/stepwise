@@ -22,16 +22,12 @@ function Options({ q, picked, onPick }) {
   )
 }
 
-// The post itself, read in order. Right before each key passage you guess what it will say; once you
-// answer, the passage is highlighted and the text continues. At the end you recall every idea.
-// (Guessing first helps most for the ideas asked about, so every key idea gets its own question.)
 const STATE_WORDS = { read: 'Read', cur: 'Now', ok: 'Recalled', miss: 'Missed' }
 
-// While the post is being read: an honest estimate from its length, never claiming to be done.
 function ReadingProgress({ title, words, since }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
-  const expected = 12 + words / 120 // seconds, roughly: longer posts take longer
+  const expected = 12 + words / 120
   const t = (now - since) / 1000
   const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / (expected / 2)))))
   const phase = pct < 25 ? 'Reading the post' : pct < 60 ? 'Finding its key ideas' : pct < 85 ? 'Writing your questions' : 'Almost there'
@@ -50,14 +46,14 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   const [ideas, setIdeas] = useState(null)
   const [title, setTitle] = useState(page.title)
   const [error, setError] = useState('')
-  const [phase, setPhase] = useState('read') // read → recall → done
-  const [gate, setGate] = useState(0) // the idea whose guess is pending; ideas.length once all are answered
-  const [guesses, setGuesses] = useState([]) // option index per idea
-  const [i, setI] = useState(0) // recall position
+  const [phase, setPhase] = useState('read')
+  const [gate, setGate] = useState(0)
+  const [guesses, setGuesses] = useState([])
+  const [i, setI] = useState(0)
   const [chosen, setChosen] = useState(null)
-  const [results, setResults] = useState([]) // per idea: { predicted, recalled }
+  const [results, setResults] = useState([])
   const [asking, setAsking] = useState(false)
-  const [mode, setMode] = useState('skim') // skim: the post with ideas highlighted and their flow; study: guess first
+  const [mode, setMode] = useState('skim')
   const [extra, setExtra] = useState({ flow: [], highlights: [], glosses: {} })
   const card = useRef(null)
   const reader = useRef(null)
@@ -68,12 +64,10 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
     if (started.current) return
     started.current = true
     if (page.saved) {
-      // Reopened from Reading: everything was saved, so no model call.
       const placed = placeIdeas(page.text, page.saved.ideas)
       setParas(placed.paras)
       setIdeas(placed.ideas)
       setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [], glosses: page.saved.glosses ?? {} })
-      // Saved before speech bubbles existed: write them once (cached), then keep them with the post.
       if (!page.saved.glosses) {
         const hl = page.saved.highlights ?? []
         ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { variant: 0, long: true, model: 'haiku' })
@@ -85,14 +79,13 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
             setExtra((e) => ({ ...e, glosses }))
             onGlosses?.(page.saved.ideas.map((x, k) => ({ ...x, gloss: g[k] ?? '' })), glosses)
           })
-          .catch(() => {}) // bubbles are a nicety; the post reads fine without them
+          .catch(() => {})
       }
       return
     }
     extract()
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Finding the post's ideas: one model call. A failure offers Try again, which asks afresh.
   const [tries, setTries] = useState(0)
   const [startedAt, setStartedAt] = useState(() => Date.now())
   function extract(again = false) {
@@ -113,10 +106,8 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   }
 
   const all = ideas?.length ?? 0
-  // Remembering a post turns it into its own climb (saved as you go). You've just skimmed it, so it
-  // goes straight to recall: the fastest route from reading to keeping. Reviews are then spaced out.
   function study() { onRemember?.(); setGate(all); setPhase('recall'); setI(0) }
-  const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length // paragraphs before this are shown
+  const shownUpTo = ideas && gate < all ? ideas[gate].para : paras.length
 
   function guess(k, option) {
     if (guesses[k] !== undefined) return

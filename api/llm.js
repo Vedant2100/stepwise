@@ -1,6 +1,3 @@
-// Stored replies are served without the access code (they're the same for everyone and cost nothing),
-// which is what lets a visitor start a starter climb straight away. Anything that reaches the model
-// still needs the code.
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { clientIp, safely } from '../server/http.js'
@@ -20,7 +17,6 @@ function conversation(history, prompt) {
   return out
 }
 
-// Compares in constant time, so response timing can't reveal how much of a guessed code was right.
 const sameSecret = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 
 export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' : env.STEPWISE_MODEL || 'claude-sonnet-5-5')
@@ -48,21 +44,16 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (key && !share.fresh) {
     const hit = await store.get(key).catch(() => null)
     if (typeof hit === 'string') return { status: 200, data: { text: hit, cached: true } }
-    // Haiku can use an answer Sonnet already wrote for the same request (ready-made climbs are warmed with Sonnet).
     if (pick === 'haiku') {
       const better = await store.get(strong).catch(() => null)
       if (typeof better === 'string') return { status: 200, data: { text: better, cached: true } }
     }
-    // Running locally: ask the site's shared cache by key alone (a hash), so ready-made climbs open
-    // instantly; the request itself, and any material in it, never leaves this machine.
     const shared = upstream ? await upstream(strong) : null
     if (typeof shared === 'string') {
       await store.set(key, shared, { ttl: TTL }).catch(() => {})
       return { status: 200, data: { text: shared, cached: true } }
     }
   }
-  // Running locally and signed in with ChatGPT: the learner's own plan answers, no access code needed.
-  // Its answers are cached under their own key, never mixed into the shared Claude cache.
   if (chatgpt && (await chatgpt.status()).signedIn) {
     const tier = pick === 'haiku' ? 'quick' : 'strong'
     const own = share ? keyFor('chatgpt', tier, system, prompt, variant, ...extra) : null
@@ -83,7 +74,6 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
   }
 
-  // Model calls per network are capped, so one access code can't drain the budget.
   if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
     return { status: 429, data: { error: 'That’s a lot of requests from this network in the last hour. Try again later.' } }
   }
@@ -98,7 +88,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     },
     body: JSON.stringify({
       model,
-      max_tokens: long ? 12000 : 4096, // reading a long post into ideas, questions and bubbles needs room
+      max_tokens: long ? 12000 : 4096,
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       messages: conversation(history, prompt),
     }),
@@ -113,7 +103,6 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (res.status === 401 || res.status === 403) return { status: 500, data: { error: 'The server’s model key isn’t working. Tell whoever runs this Stepwise.' } }
   if (!res.ok || !Array.isArray(data?.content)) return { status: 502, data: { error: data?.error?.message || 'The model request failed. Try again.' } }
   const text = data.content.map((c) => c.text ?? '').join('')
-  // A reply cut off at the token limit is never cached, so the next try gets a fresh one.
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})
   return { status: 200, data: { text, cached: false } }
 }
@@ -121,7 +110,6 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
 const CALLS_PER_IP_PER_HOUR = 400
 const limits = sharedStore()
 
-// A shared reply by its key: lets Stepwise running locally use the shared cache without sending its request.
 export async function cachedByKey(key, store = cache) {
   if (!KEY.test(key ?? '')) return { status: 400, data: { error: 'Bad key.' } }
   const text = await store.get(key).catch(() => null)

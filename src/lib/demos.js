@@ -1,6 +1,3 @@
-// Hand-written demo climbs. They ship with the app, so they open instantly, cost nothing and are the
-// same every time. Each step is written for a different workspace on purpose: the point of the demo
-// is that the kind of practice changes with the kind of thing being learned.
 import { BKT } from './learner.js'
 
 const GD = 'Gradient descent, from scratch'
@@ -136,7 +133,6 @@ export const DEMOS = {
   },
 }
 
-// A fresh track for a demo climb. Its first exercise for each step is the hand-written one.
 export function demoTrack(objective, now = Date.now()) {
   const d = DEMOS[objective]
   return {

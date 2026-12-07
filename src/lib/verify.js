@@ -1,6 +1,5 @@
 import * as browser from './runner.js'
 
-
 export async function verifyReadCode(x, { runCode, runTests } = browser) {
   const snippets = []
   for (const s of x.snippets) {

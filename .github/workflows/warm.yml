@@ -1,7 +1,5 @@
 name: Warm starter climbs
 
-# Pre-generates the starter climbs into production's shared cache (scripts/warm.mjs).
-# Run after changing prompts, the model, or src/lib/starters.js. Cached entries last 30 days.
 on:
   workflow_dispatch:
   schedule:

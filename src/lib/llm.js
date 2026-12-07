@@ -1,12 +1,8 @@
 import { jsonrepair } from 'jsonrepair'
-// The app picks the model per task: Haiku for quick, simple calls, Sonnet where judgment matters.
-// Pass { model: 'haiku' } to use Haiku; a call is only cached when it names a variant.
 export const ACCESS_KEY = 'stepwise.access'
 const TIMEOUT_MS = 90_000
 const inflight = new Set()
 
-// Inside a JSON string, a quote that isn't followed by , } ] or : must be part of the text (code like
-// assert f("a") == 1), so escape it; raw newlines and tabs in strings are escaped too.
 export function escapeStrays(body) {
   let out = ''
   let inStr = false
@@ -26,8 +22,6 @@ export function escapeStrays(body) {
   return out
 }
 
-// Model replies with code inside JSON strings sometimes slip (an unescaped quote or newline in a test).
-// Repair those before giving up; a reply that still isn't JSON is retried once by ask().
 export function parseJSON(text) {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
@@ -36,9 +30,8 @@ export function parseJSON(text) {
   try {
     return JSON.parse(body)
   } catch (e) {
-    try { return JSON.parse(escapeStrays(body)) } catch { /* try a general repair */ }
-    try { return JSON.parse(jsonrepair(escapeStrays(body))) } catch { /* maybe cut off mid-way */ }
-    // A reply cut off mid-way: close what was open and keep the complete parts.
+    try { return JSON.parse(escapeStrays(body)) } catch {}
+    try { return JSON.parse(jsonrepair(escapeStrays(body))) } catch {}
     try { return JSON.parse(jsonrepair(escapeStrays(text.slice(start)))) } catch { throw e }
   }
 }
@@ -49,9 +42,7 @@ export async function ask(system, prompt, share, history) {
   try {
     return await askOnce(system, prompt, share, history)
   } catch (e) {
-    // The model busy, or unreachable for a moment: wait briefly and ask once more before showing an error.
     if (e.status === 503 || e.status === 502) { await new Promise((r) => setTimeout(r, 2500)); return askOnce(system, prompt, share, history) }
-    // A reply that isn't valid JSON is usually a one-off; ask once more (a fresh variant, so a cached bad reply isn't reused).
     if (!(e instanceof SyntaxError) && e.message !== 'The model did not return JSON.') throw e
     return askOnce(system, prompt, share && { ...share, variant: ((share.variant ?? 0) + 1) % 10 }, history)
   }

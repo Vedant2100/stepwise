@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Runs Stepwise on this machine: `npx stepwise` (or `npm run local`). Serves the built app and the API on
-// 127.0.0.1 only, so you can sign in with ChatGPT and use your own plan (server/chatgpt.js).
-// Options: --port 5199, --no-open. An ANTHROPIC_API_KEY in .env still works when you're not signed in.
 import { spawnSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -15,7 +12,6 @@ const DIST = join(ROOT, 'dist')
 const args = process.argv.slice(2)
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null }
 
-// .env next to the app, for an optional Anthropic key; values already in the environment win.
 if (existsSync(join(ROOT, '.env'))) {
   for (const line of readFileSync(join(ROOT, '.env'), 'utf8').split('\n')) {
     const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/)
@@ -23,7 +19,6 @@ if (existsSync(join(ROOT, '.env'))) {
   }
 }
 
-// Accounts, Climbs and cached answers persist in one owner-only file next to the ChatGPT sign-in.
 process.env.STEPWISE_STORE_FILE ||= join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'stepwise', 'data.json')
 
 if (!existsSync(join(DIST, 'index.html'))) {
@@ -41,7 +36,6 @@ const { sharedStore } = await import('../server/store.js')
 const { chatgpt } = await import('../server/chatgpt.js')
 
 const store = sharedStore()
-// The site's shared cache, asked by key only; offline or a miss just means the model answers instead.
 const sharedReply = (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) })
   .then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null)
 const gpt = chatgpt()
@@ -81,7 +75,6 @@ function start(port) {
   const origin = `http://127.0.0.1:${port}`
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, origin)
-    // Only this machine's own pages may use the API: no other site (or a DNS-rebound name) can reach your sign-in.
     const local = req.headers.host === `127.0.0.1:${port}` && (!req.headers.origin || req.headers.origin === origin)
     if ((url.pathname.startsWith('/api/') || url.pathname === '/auth/callback') && !local) return respond(res, { status: 403, data: { error: 'Not allowed.' } }, false)
     const query = Object.fromEntries(url.searchParams)
@@ -100,9 +93,9 @@ function start(port) {
     const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store) }[url.pathname]
     if (route) return answer(async () => route({ method: req.method, body: req.method === 'GET' ? null : await readJSON(req), query, ip: '127.0.0.1', cookie }))
     if (url.pathname.startsWith('/api/')) return respond(res, { status: 404, data: { error: 'Not available when running locally.' } }, false)
-    if (url.pathname === '/demo.mp4' && !existsSync(join(DIST, 'demo.mp4'))) { res.writeHead(302, { location: `${SITE}/demo.mp4` }); return res.end() } // kept out of the package; streamed from the site
+    if (url.pathname === '/demo.mp4' && !existsSync(join(DIST, 'demo.mp4'))) { res.writeHead(302, { location: `${SITE}/demo.mp4` }); return res.end() }
     if (url.pathname !== '/' && await serveFile(res, url.pathname)) return
-    await serveFile(res, '/index.html') // every page address is the app; it routes itself
+    await serveFile(res, '/index.html')
   })
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE' && !flag('--port')) return start(port + 1)

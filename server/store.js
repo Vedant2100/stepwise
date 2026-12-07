@@ -62,10 +62,9 @@ function redisStore(redis) {
   }
 }
 
-// Stepwise running on your own computer keeps everything in one file readable only by you.
 export function fileStore(path) {
   let m = new Map()
-  try { m = new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8'))).filter(([, e]) => !e.exp || e.exp > Date.now())) } catch { /* first run */ }
+  try { m = new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8'))).filter(([, e]) => !e.exp || e.exp > Date.now())) } catch {}
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   const save = () => {
     for (const [k, e] of m) if (e.exp && e.exp <= Date.now()) m.delete(k)

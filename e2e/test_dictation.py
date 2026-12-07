@@ -2,9 +2,6 @@ import json
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors, route_reply
 
-# Brave (and the Android app) have no working speech service: the interview room records the
-# microphone itself and transcribes on the device. Chrome's fake microphone plays a beep; the
-# speech model is replaced by a stub worker so the test needs no download.
 PLAN = {"title": "Binary search interview", "concepts": [{"id": "sorted", "name": "Sorted-input precondition", "type": "interview", "summary": "Why sorted input.", "prereqs": []}]}
 IV = {"role": "Software engineer interviewer", "questions": [{"ask": "Why does binary search need sorted input?", "seconds": 30, "strong": ["halving relies on order"], "followup": ""}]}
 graded = []
@@ -41,7 +38,7 @@ with sync_playwright() as pw:
     expect(ws.get_by_role('button', name='Start answering')).to_be_visible()
     ws.get_by_role('button', name='Start answering').click()
     expect(ws.locator('.live')).to_be_visible()
-    p.wait_for_timeout(4500)  # a few seconds of the fake microphone's beeps
+    p.wait_for_timeout(4500)
     ws.get_by_role('button', name='Done answering').click()
     expect(ws.locator('.score')).to_contain_text('82', timeout=20000)
     stt = p.evaluate('window.__stt')

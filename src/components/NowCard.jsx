@@ -5,7 +5,6 @@ import Staircase from './Staircase.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-// The focus screen: the one step to do now beside the climb it belongs to, then every step of that climb.
 export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onSkip, onPick, onReps }) {
   const shown = open ?? (pick && { env: pick.env, concept: pick.step.concept, mode: pick.step.mode, track: pick.track })
   const goal = shown?.track ?? track

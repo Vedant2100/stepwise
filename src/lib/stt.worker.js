@@ -1,6 +1,3 @@
-// Speech-to-text on the learner's own device, for browsers without a working speech service
-// (Brave, Android WebView, Electron). Whisper base.en via transformers.js, loaded from its CDN only
-// when first needed; the model is cached by the browser after the first download.
 const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2'
 const MODEL = 'Xenova/whisper-base.en'
 

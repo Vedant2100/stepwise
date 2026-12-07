@@ -13,20 +13,19 @@ async function makeSet(track) {
   return normalizeReps(await ask(system(track), repsPrompt(concepts), { variant: repsVariant(track.id), model: 'haiku' }), concepts)
 }
 
-// A stream of 10-second items: tap, see right away, keep going. The next set loads while you play.
 export default function QuickReps({ track, onClose, onDone }) {
   const [items, setItems] = useState(null)
   const [i, setI] = useState(0)
-  const [chosen, setChosen] = useState(null) // option index, or {text, ok} for recall
-  const [results, setResults] = useState([]) // {concept, correct}
+  const [chosen, setChosen] = useState(null)
+  const [results, setResults] = useState([])
   const [combo, setCombo] = useState(0)
   const [best, setBest] = useState(0)
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
-  const next = useRef(null) // the prefetched next set
+  const next = useRef(null)
   const recorded = useRef(false)
   const started = useRef(false)
-  const latest = useRef(track) // the goal as of now (mastery changes after each set)
+  const latest = useRef(track)
   latest.current = track
 
   const load = useCallback(async (prefetched) => {

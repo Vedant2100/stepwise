@@ -16,7 +16,6 @@ export function load() {
   }
 }
 
-// Reading preferences that follow the account: colour, text size and reading font, newest wins.
 export const FONTS = ['literata', 'baskerville', 'garamond', 'sans', 'dyslexic']
 export function validPrefs(p) {
   if (!p || typeof p !== 'object') return null

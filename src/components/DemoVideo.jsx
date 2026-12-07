@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 
-// The one-minute walkthrough of the demo climb, served with the site.
 export default function DemoVideo({ onClose }) {
   const close = useRef(null)
   useEffect(() => {

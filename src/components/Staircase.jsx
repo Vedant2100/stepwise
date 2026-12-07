@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { BKT, MASTERED, isMastered } from '../lib/learner.js'
 
-// The climb: one riser per concept, filled with marigold as it's mastered; the blaze marks where you are.
 export default function Staircase({ concepts, here, onPick, now = Date.now() }) {
   const n = concepts.length
   const W = 264, H = 120, gap = 3
   const w = (W - gap * (n - 1)) / n
   const geo = (i) => ({ x: i * (w + gap), h: ((i + 1) / n) * H })
   const at = concepts.findIndex((c) => c.id === here)
-  const [tip, setTip] = useState(null) // the step under the pointer: its name and how far along it is
-  const [reach, setReach] = useState(-1) // hovering a step lights the climb up to it
+  const [tip, setTip] = useState(null)
+  const [reach, setReach] = useState(-1)
   const label = (c) => `${isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}${c.review && c.review.due <= now ? ', review due' : ''}`
   return (
     <span className="stair-wrap" onMouseLeave={() => { setTip(null); setReach(-1) }}>

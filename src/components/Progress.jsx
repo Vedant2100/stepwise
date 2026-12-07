@@ -40,7 +40,6 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
   )
 }
 
-// All climbs in one sheet: what is mastered, what is next, and when reviews come back.
 export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick }) {
   const close = useRef(null)
   const [openIds, setOpenIds] = useState(() => new Set(activeId ? [activeId] : []))
@@ -70,7 +69,6 @@ export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick
   )
 }
 
-// Older sessions may still have a progress item in their history; it shows the same list inline.
 export default function Progress({ tracks, actions, busy }) {
   if (!tracks.length) return <p className="why">No climbs yet.</p>
   return <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={() => {}} />)}</div>

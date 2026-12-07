@@ -5,7 +5,7 @@ export const TASK_TYPES = ['concept', 'procedure', 'skill', 'recall', 'intuition
 export const ENVIRONMENTS = {
   explain: { label: 'Explain it back', for: 'concept' },
   work: { label: 'Work it out', for: 'procedure' },
-  steps: { label: 'Step workspace' }, // offered as an alternative to Work it out
+  steps: { label: 'Step workspace' },
   code: { label: 'Code sandbox', for: 'skill' },
   drill: { label: 'Retrieval drill', for: 'recall' },
   sim: { label: 'Simulation', for: 'intuition' },
@@ -27,8 +27,6 @@ export function alternativesFor(env, tracks) {
   return [...ALTERNATIVES[env]].sort((a, b) => used.has(a) - used.has(b))
 }
 
-// The three workspaces a concept is best practiced in: its type's own workspace first, then the
-// model's picks for this concept, then the usual alternatives.
 export const topEnvs = (type, picked = []) => {
   const own = Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === type)
   return [...new Set([own, ...picked, ...(ALTERNATIVES[own] ?? [])].filter(Boolean))].slice(0, 3)

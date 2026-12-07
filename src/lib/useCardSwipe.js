@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react'
 
-// Swipe a card away, like turning a page: it follows your finger, flies off when you let go past
-// the threshold (then the next card slides in), or springs back. Only once the card is answered.
 export default function useCardSwipe(onNext, enabled) {
   const from = useRef(null)
   const [dx, setDx] = useState(0)

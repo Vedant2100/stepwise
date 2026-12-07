@@ -5,24 +5,18 @@ import TypeMenu from './TypeMenu.jsx'
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
-// Skim the post itself. The key sentences stay in full ink and the rest goes soft, so the eye lands
-// on what matters. A spine runs down the left margin through each main idea, sidenotes in the right
-// margin name each idea and how it connects, and the idea you're reading lights up. Scroll on past
-// the end to go to the next post. On phones it pages like a book: swipe or tap the edges to turn.
-
-
 export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
   const [goalId, setGoalId] = useState('')
   const [added, setAdded] = useState('')
-  const [full, setFull] = useState(false) // focus keeps key lines sharp and hazes the rest
-  const [openNotes, setOpenNotes] = useState(() => new Set()) // speech bubbles the reader opened by tapping a highlight
-  const [shownFolds, setShownFolds] = useState(() => new Set()) // folded runs of other text and figures the reader opened
-  const [shownRests, setShownRests] = useState(() => new Set()) // key paragraphs whose other sentences the reader opened
+  const [full, setFull] = useState(false)
+  const [openNotes, setOpenNotes] = useState(() => new Set())
+  const [shownFolds, setShownFolds] = useState(() => new Set())
+  const [shownRests, setShownRests] = useState(() => new Set())
   const toggle = (set) => (id) => set((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const [opened, setOpened] = useState(() => new Set()) // hazy paragraphs the reader tapped into focus
+  const [opened, setOpened] = useState(() => new Set())
   const root = useRef(null)
   const end = useRef(null)
   const atEnd = useRef(false)
@@ -45,7 +39,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     return () => mq.removeEventListener('change', on)
   }, [])
 
-  // Pages: the post flows into screen-wide columns; count them whenever the layout changes.
   useLayoutEffect(() => {
     if (!paged || !root.current || !pageFlow.current) return
     const measure = () => {
@@ -67,8 +60,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     return () => { ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
   }, [paged, full, opened, paras, ideas])
 
-  // Turning a page, like a book: a copy of the page you're leaving lifts off and flips away over
-  // the next one, which is already in place underneath. Reduced motion just switches pages.
   const [leaf, setLeaf] = useState(null)
   const turn = (d) => {
     const n = page + d
@@ -81,7 +72,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     setTimeout(() => { setTurning(''); setLeaf(null) }, 620)
   }
 
-  // Which idea is on this page, and how far through the post you are.
   useEffect(() => {
     if (!paged || !root.current) return
     setProgress(pages > 1 ? page / (pages - 1) : 1)
@@ -119,7 +109,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     const dx = t.clientX - s0.x
     const dy = t.clientY - s0.y
     if (s0.dir === 'x' && Math.abs(dx) > 40) return turn(dx < 0 ? 1 : -1)
-    // A tap on an edge turns the page, unless it lands on something to open (a fold, a "…", blurred text, a highlight).
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - s0.at < 350 && !e.target.closest('button, a, select, input, .im-list li, [role="button"], [data-para]')) {
       const w = root.current.clientWidth
       const d = t.clientX > w * 0.72 ? 1 : t.clientX < w * 0.28 ? -1 : 0
@@ -141,7 +130,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     return () => { io.disconnect(); el.removeEventListener('scroll', onScroll) }
   }, [ideas, paged])
 
-  // Past the end: keep scrolling (wheel, swipe or arrow keys) to go to the next post.
   useEffect(() => {
     if (!more || !end.current || paged) return
     const io = new IntersectionObserver(([e]) => { atEnd.current = e.intersectionRatio > 0.9; if (!atEnd.current) { pull.current = 0; setPulling(0) } }, { root: root.current, threshold: [0, 0.9, 1] })
@@ -178,8 +166,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   const open = (key) => setOpened((o) => new Set(o).add(key))
   const words = (t) => (t.match(/\S+/g) ?? []).length
 
-  // Turn the post into blocks. Everything stays; in focus, what isn't a key line goes soft and
-  // blurred, and comes back into focus on hover or tap.
   const blocks = []
   let shown = 0
   let total = 0
@@ -189,9 +175,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     const caption = raw.startsWith('_')
     const bullet = raw.startsWith('• ')
     const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : caption ? raw.slice(1) : raw
-    // Before the post really starts: its title again (often with its own link), the author's name,
-    // their handle, a bare link. The header already has the title and the original link, so in key
-    // lines mode these go; the full post keeps them.
     const bare = (t) => t.replace(/https?:\/\/\S+/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
     const early = idx < Math.min(first, 8)
     if (!full && early && !img) {
@@ -208,12 +191,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     blocks.push({ idx, img, heading, caption, bullet, text, spans, here, whole })
   })
 
-  // Speech bubbles for key lines that lean on context: a short plain line that makes the highlight
-  // make sense on its own. Tap the highlight to open it right above the line; tap again to close.
   const glossOf = (b, sp) => (sp.idea >= 0 ? ideas[sp.idea].gloss : glosses[b.text.slice(sp.start, sp.end)])
   const toggleNote = (key) => setOpenNotes((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
 
-  // Key lines show; the rest of their paragraph waits behind a small "…" (open it: blurred; click it: clear).
   const sentence = (b) => {
     const clear = full || opened.has(b.idx) || b.whole
     const restShown = clear || shownRests.has(b.idx) || !b.spans.length
@@ -243,7 +223,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     )
   }
 
-  // One row of the post: gutter (idea dots), the text or figure, and the margin note.
   const row = (b) => {
       const k = b.here[0]?.[1]
       const onSpine = b.idx >= first && b.idx <= last
@@ -271,8 +250,6 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
       )
   }
 
-  // Focus mode folds each run of other paragraphs and figures into one strip, in its place in the post.
-  // Headings and key paragraphs always show; the full post shows everything.
   const quiet = (b) => !full && !b.heading && !b.spans.length && !b.whole && !b.here.length && !opened.has(b.idx)
   const items = []
   for (const b of blocks) {

@@ -136,7 +136,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           )}
         </section>
 
-
         <section>
           <h2>Appearance</h2>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]} /></div>

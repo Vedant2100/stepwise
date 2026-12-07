@@ -1,4 +1,3 @@
-// The ready-made climbs: the three that show Stepwise best. A link is a post to read.
 export const BLOG = 'https://lilianweng.github.io/posts/2023-06-23-agent/'
 export const STARTERS = [
   'Gradient descent, from scratch',

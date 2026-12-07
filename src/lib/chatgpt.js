@@ -1,4 +1,3 @@
-// Talks to the ChatGPT sign-in on the local server (bin/stepwise.mjs). Elsewhere status() is null.
 async function call(method, body, query = '') {
   const res = await fetch(`/api/chatgpt${query}`, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body && JSON.stringify(body) })
   const data = await res.json().catch(() => null)

@@ -1,6 +1,6 @@
 import { bookText, passagesFor } from './book.js'
 const SOURCE_LIMIT = 15_000
-const MAP_LIMIT = 30_000 // a long document's map can be up to twice a normal source
+const MAP_LIMIT = 30_000
 
 export function system(track) {
   return [
@@ -88,7 +88,6 @@ const SHAPES = {
 
 const ENV_NAMES = { explain: 'Explain it back', work: 'Work it out', steps: 'Step workspace', code: 'Code sandbox', drill: 'Retrieval drill', sim: 'Simulation', readcode: 'Read & debug', sort: 'Sort & sequence', notebook: 'Data notebook', trace: 'Algorithm tracer', interview: 'Interview room', absorb: 'Read & retain', ingest: 'Ingest pass' }
 
-// The learner's last few attempts at this concept, so a retry or a review aims at what they got wrong.
 export function pastBlock(track, concept) {
   const past = track.log.filter((l) => l.conceptId === concept.id && l.env !== 'reps').slice(-3)
   if (!past.length) return ''
@@ -96,7 +95,6 @@ export function pastBlock(track, concept) {
   return `Their earlier attempts at this concept:\n${lines.join('\n')}\nAim this exercise at what they got wrong, from a new angle; don't repeat an earlier exercise.\n`
 }
 
-// What separates an expert's exercise from a textbook's. Applies to every workspace.
 export const QUALITY = `Write it the way a senior practitioner in this field would, not a textbook:
 - Test the part an expert knows matters: a failure mode, an edge case, a tradeoff, a "what happens if", not a definition.
 - Every question or prompt asks one thing, in one or two short sentences. No preamble ("Suppose I hand you…", "Imagine that…"), no stacked questions, no restating what the learner can already see.

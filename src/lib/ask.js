@@ -1,10 +1,5 @@
-// "Ask" inside a workspace: the model sees the exercise, the learner's work on screen and their
-// question, and answers with the smallest hint that gets them moving.
-
 const MAX_WORK = 5000
 
-// What the learner has on screen right now: their typed answers, code in the editor, and what the
-// workspace shows (graded steps, feedback). Read from the DOM so it works for every workspace.
 export function workOnScreen(root) {
   if (!root) return ''
   const typed = [...root.querySelectorAll('textarea, input[type="text"], input:not([type])')]
@@ -23,6 +18,5 @@ THEIR QUESTION: """${question}"""
 Answer like a good tutor sitting next to them who can see their screen. Use their actual work: point at the specific line, step or word that matters. Give the smallest hint that gets them moving, not the answer. Only if they plainly ask for the answer, give it, with the reason in one or two sentences. If they ask about something else (a term, why this matters), just answer it. At most four short sentences; markdown and $math$ are fine.
 Return: {"answer":"..."}`
 
-// The thread so far, in the shape the model proxy takes (it allows up to 12 messages).
 export const askHistory = (thread) =>
   thread.slice(-5).flatMap((t) => [{ role: 'user', content: t.q.slice(0, 600) }, { role: 'assistant', content: t.a.slice(0, 800) }])

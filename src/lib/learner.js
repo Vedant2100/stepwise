@@ -5,7 +5,6 @@ const DAY = 86_400_000
 
 export const isMastered = (c) => c.pL >= MASTERED
 
-// The learning bonus applies only to correct answers, so a failed attempt never raises mastery.
 export function updateMastery(pL, correct) {
   const { learn, slip, guess } = BKT
   if (!correct) return (pL * slip) / (pL * slip + (1 - pL) * (1 - guess))

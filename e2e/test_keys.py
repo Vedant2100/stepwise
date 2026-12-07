@@ -1,7 +1,6 @@
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors
 
-# The top bar from the keyboard, and Home: one key each, never while typing.
 errs = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
@@ -22,7 +21,7 @@ with sync_playwright() as pw:
     p.keyboard.press('p'); expect(p).to_have_url(BASE + '/progress')
     p.keyboard.press('p'); expect(p).not_to_have_url(BASE + '/progress')
     p.keyboard.press('/'); expect(p.get_by_role('listbox', name='Commands')).to_be_visible()
-    p.get_by_label('Message').fill('hg'); expect(p.locator('.topbar-glass')).to_be_visible()  # typing doesn't trigger keys
+    p.get_by_label('Message').fill('hg'); expect(p.locator('.topbar-glass')).to_be_visible()
     p.get_by_label('Message').fill(''); p.locator('h1').first.click()
     p.keyboard.press('Shift+?'); expect(p.get_by_role('heading', name='Keyboard shortcuts')).to_be_visible(); p.keyboard.press('Escape')
     print('1. \\ G , / ? all work from the keyboard, and not while typing')

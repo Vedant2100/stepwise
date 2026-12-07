@@ -1,5 +1,3 @@
-# Runs the learner's code, then each test in a copy of its namespace.
-# Ported from Straight Shot's test_harness.py. Inputs: USER (code), TESTS_JSON.
 import sys, io, json, time, traceback
 
 _res = {"setup": None, "tests": [], "stdout": ""}

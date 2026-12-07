@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { chatgptModels, chatgptSetModels, chatgptSignIn, chatgptSignOut, chatgptStatus } from '../lib/chatgpt.js'
 
-// Only on Stepwise running locally: sign in with ChatGPT, then pick a model for quick tasks and one for
-// tasks that need judgment (planning, writing and grading exercises).
 const INSTALL = 'npx getstepwise'
 
-// On the hosted site: how to run Stepwise on your own computer, where ChatGPT sign-in works.
 function RunLocally() {
   const [copied, setCopied] = useState(false)
   const copy = () => navigator.clipboard.writeText(INSTALL).then(() => setCopied(true), () => {})

@@ -46,9 +46,8 @@ with sync_playwright() as pw:
         page.get_by_role('button', name='Steps and progress').click()
         page.locator('.pg-step', has_text=name).click()
 
-    # read & debug (first concept opens automatically)
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Read & debug', timeout=120000)
-    expect(ws().get_by_text('Snippet 1 of 2')).to_be_visible()      # the erroring snippet was dropped
+    expect(ws().get_by_text('Snippet 1 of 2')).to_be_visible()
     ws().get_by_label('Predicted output').fill('12'); ws().get_by_role('button', name='Check').click()
     expect(ws().get_by_text('Correct.')).to_be_visible(); ws().get_by_role('button', name='Next snippet').click()
     ws().get_by_label('Predicted output').fill('0 1 2 3'); ws().get_by_role('button', name='Check').click()
@@ -61,10 +60,9 @@ with sync_playwright() as pw:
     page.keyboard.insert_text("def largest(xs):\n    m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\n")
     expect(ws().locator('.score')).to_contain_text('2/2', timeout=60000)
     ws().get_by_role('button', name=re.compile('^Record')).click()
-    expect(page.get_by_text('85/100 on Reading loops')).to_be_visible()   # predictions 0.75*60 + 100*0.4
+    expect(page.get_by_text('85/100 on Reading loops')).to_be_visible()
     print('read & debug: real outputs, bad snippet dropped, retry credit, bug fix reruns as typed, score 85')
 
-    # sort & sequence with keyboard arrows
     open_concept('Steps of merge sort'); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Sort & sequence')
     expect(ws().locator('.sortitem')).to_have_count(3)
     want = ["Split the list in half", "Sort each half recursively", "Merge the two sorted halves"]
@@ -76,9 +74,8 @@ with sync_playwright() as pw:
     expect(ws().get_by_text('3/3')).to_be_visible(); shot('sort'); ws().get_by_role('button', name='Record it').click()
     print('sort & sequence: reordered with arrow buttons, 3/3')
 
-    # notebook
     open_concept('Summary statistics'); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Data notebook')
-    expect(ws().get_by_text('Broken check')).to_have_count(0)        # its check failed on its own solution
+    expect(ws().get_by_text('Broken check')).to_have_count(0)
     cell = ws().locator('.cell').nth(1).locator('.cm-content')
     cell.click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
     page.keyboard.insert_text("avg = sum(scores) / len(scores)\nprint('mean is', avg)\navg * 2"); page.keyboard.press('Shift+Enter')
@@ -88,12 +85,11 @@ with sync_playwright() as pw:
     ws().get_by_role('button', name='Record 100/100').click()
     print('notebook: setup ran, shared namespace, value + stdout shown, hidden check passed, broken task removed')
 
-    # tracer
     open_concept('Bubble sort'); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Algorithm tracer')
     expect(ws().get_by_text('Step 1 of 2')).to_be_visible()
     ws().get_by_label('Value of array').fill('[1, 3, 2]'); ws().get_by_label('Value of array').press('Enter')
     expect(ws().get_by_text('Right.')).to_be_visible(); ws().get_by_role('button', name='Next step').click()
-    expect(ws().get_by_label('Value of array')).to_have_value('[1,3,2]')   # prefilled with the previous state
+    expect(ws().get_by_label('Value of array')).to_have_value('[1,3,2]')
     ws().get_by_label('Value of array').fill('(1, 2, 3)'); ws().get_by_role('button', name='Check step').click()
     expect(ws().get_by_text('Right.')).to_be_visible(); shot('trace-step')
     ws().get_by_role('button', name='On to the questions').click()

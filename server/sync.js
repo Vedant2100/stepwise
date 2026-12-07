@@ -1,5 +1,3 @@
-// Each account stores one document: { version, tracks, deleted, prefs }. A save must name the version it was based on;
-// if another device saved first, the server answers 409 with its copy and the client merges and retries.
 import { validPrefs, validTracks } from '../src/lib/storage.js'
 
 const MAX_BYTES = 1_000_000

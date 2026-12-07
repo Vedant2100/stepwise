@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import FeedItem from './FeedItem.jsx'
 
-// Everything that happened this session, kept out of the way of the work.
 export default function HistorySheet({ feed, data, actions, busy, openWs, onClose }) {
   const close = useRef(null)
   const end = useRef(null)

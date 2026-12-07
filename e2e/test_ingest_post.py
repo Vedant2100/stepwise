@@ -2,8 +2,6 @@ import json
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors, route_reply
 
-# The ingestion engine: a post on its own is taken in idea by idea (guess, read the author's words,
-# recall at the end) and becomes a climb grounded in the post. Ideas whose quote isn't in the post are dropped.
 POST = ("A short intro paragraph that sets the scene for the reader.\n\n"
         "Attention lets every token look at every other token. That is the core move.\n\n"
         "Scores are scaled by the square root of the key size so softmax does not saturate.\n\n"
@@ -41,14 +39,12 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-progress li')).to_have_count(3)
     print('1. the post is read for its ideas; the one whose quote is not in the post is dropped (3 of 4 kept)')
 
-    # skim first: the whole post, main ideas highlighted and numbered, key sentences marked, the rest hazed
     expect(d.locator('.skim-text .key:not(.soft)')).to_have_count(3)
     expect(d.locator('.skim-text .key.soft')).to_have_count(1)
-    expect(d.locator('.gloss')).to_have_count(0)  # bubbles stay closed until a highlight is tapped
+    expect(d.locator('.gloss')).to_have_count(0)
     d.locator('.key.has-note').click()
     expect(d.locator('.gloss')).to_have_text("Each word's vector is compared with every other word's.")
     d.locator('.gloss').click(); expect(d.locator('.gloss')).to_have_count(0)
-    # no key line in it: folded into a blurred strip in its place; open it, then click it clear
     expect(d.locator('p', has_text='A short intro paragraph')).to_have_count(0)
     expect(d.locator('.fold-text', has_text='A short intro paragraph')).to_have_count(1)
     d.locator('.fold').first.click()
@@ -89,7 +85,6 @@ with sync_playwright() as pw:
     assert t['concepts'][0]['pL'] > t['concepts'][1]['pL'], [c['pL'] for c in t['concepts']]
     print('4. the post becomes a climb grounded in it; what you recalled starts further up')
 
-    # reopening from Reading costs no model call
     n = len(calls)
     p.get_by_role('button', name='Goals and reading').click()
     p.locator('.side-read-open', has_text='Attention, briefly').click()
@@ -98,7 +93,6 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Stop').click()
     print('5. reopening a post from Reading is instant: no model call')
 
-    # several links on their own: skim one, scroll on into the next; one goes into an existing goal
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
     p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
     d = p.locator('.ingest')

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// Test hosts resolve to a public address; the link-safety test checks literal IPs, which skip DNS.
 vi.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '93.184.215.14', family: 4 }] }))
 import { handleIngest } from './ingest.js'
 import { createStore } from '../server/store.js'
@@ -56,7 +55,7 @@ describe('ingest', () => {
     const b = await handleIngest({ url: 'https://a.com/x' }, 'c', env, store)
     expect(a.data).toEqual({ title: 'X', text: 'page text' })
     expect(b.data).toEqual(a.data)
-    expect(fetch).toHaveBeenCalledTimes(2) // the direct read (which fails here), then the model
+    expect(fetch).toHaveBeenCalledTimes(2)
     expect(JSON.parse(fetch.mock.calls[1][1].body).tools[0].type).toBe('web_fetch_20250910')
   })
 
@@ -74,7 +73,6 @@ describe('ingest', () => {
     expect(r.data).toEqual({ title: 'board.png', text: '# Notes' })
   })
 })
-
 
 describe('link safety', () => {
   it('refuses private and local addresses, including names that resolve to them', async () => {

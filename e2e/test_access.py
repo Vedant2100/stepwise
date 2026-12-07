@@ -2,7 +2,6 @@ import json
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors
 
-# Without a code the message is held; entering the code in the chat sends it, with no retyping.
 calls = []
 def llm(route):
     req = route.request

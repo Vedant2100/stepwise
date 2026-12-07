@@ -1,6 +1,3 @@
-// Builds the sandboxed page for a simulation. The model supplies only `compute`; our harness draws sliders and bars.
-// The iframe gets sandbox="allow-scripts" (no same-origin: no access to Stepwise's storage or cookies)
-// and this CSP blocks all network requests.
 const CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'"
 
 export function simPage(sim, dark) {

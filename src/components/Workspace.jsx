@@ -40,13 +40,12 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envFor(concept.type)
-  // The rail: the three workspaces that suit this concept best (the model's picks), then every other one.
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
   const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
   const rest = Object.keys(ENVIRONMENTS).filter((k) => !suggested.includes(k))
   const [nudge, setNudge] = useState(null)
-  const [pending, setPending] = useState(null) // {env} or {concept} while the replacement is being built
+  const [pending, setPending] = useState(null)
   const seen = useRef(false)
   const idle = useRef(null)
   const stepMenu = useRef(null)

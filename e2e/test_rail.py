@@ -3,8 +3,6 @@ import json, time
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors
 
-# Switching the kind of practice, or jumping to another step, happens inside the open workspace:
-# it shows a loading state there and the new workspace replaces it, without going back to the main screen.
 now = int(time.time() * 1000)
 def con(i, n, t): return {"id": i, "name": n, "type": t, "summary": "s", "prereqs": [], "pL": 0.1, "attempts": 0, "misses": 0, "review": None}
 DATA = {"tracks": [{"id": "t1", "title": "Attention", "objective": "Attention", "source": "", "concepts": [con("w", "Weighted sums", "concept"), con("s", "Scaling factor", "recall")], "log": [], "createdAt": now}], "deleted": []}
@@ -21,7 +19,6 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(DATA))}); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') }}")
     p.route('**/api/llm', llm)
-    # slow model replies (in the page, so the test thread stays free) to see the loading state
     p.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/llm') ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o)")
     p.goto(BASE + '/')
     p.get_by_role('button', name='Steps and progress').click()
