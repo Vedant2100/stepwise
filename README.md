@@ -156,7 +156,7 @@ android/, ios/   Capacitor apps
 
 ## Credits
 
-Built for CS205 at UC Riverside (Fall 2026). How AI tools were used is in [AI_USAGE.md](AI_USAGE.md). The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+The redesign followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 
 ## License
 
