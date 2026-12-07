@@ -8,7 +8,7 @@
 
 ## Why
 
-AI makes people faster at producing work but not at understanding it: learners who lean on an assistant finish sooner and then score lower once it's gone. What holds up is doing the thinking yourself, with feedback at the point you go wrong. Stepwise trains people the way models are trained with on-policy distillation and DAgger: you produce the attempt, a stronger model grades each step of it, and you're corrected at the step where you went off course. The reasoning is in [docs/THESIS.md](docs/THESIS.md).
+AI makes people faster at producing work but not at understanding it: learners who lean on an assistant finish sooner and then score lower once it's gone. What holds up is doing the thinking yourself, with feedback at the point you go wrong. Stepwise trains people the way models are trained with on-policy distillation and DAgger: you produce the attempt, a stronger model grades each step of it, and you're corrected at the step where you went off course.
 
 ## Workspaces
 
