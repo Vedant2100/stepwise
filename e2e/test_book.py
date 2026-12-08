@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.locator('input[type=file]').set_input_files({'name': 'book.txt', 'mimeType': 'text/plain', 'buffer': BOOK.encode()})
-    expect(p.locator('.pkg', has_text='attached')).to_contain_text('book.txt')
+    expect(p.locator('.file-chip')).to_contain_text('book.txt')
     msg = p.get_by_role('textbox').first; msg.fill('Learn this book'); msg.press('Enter')
     expect(p.locator('.ws.open')).to_have_count(1, timeout=30000)
     maps = [c for c in calls if "consecutive sections of" in c["prompt"]]

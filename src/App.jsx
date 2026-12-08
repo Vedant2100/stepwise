@@ -54,6 +54,7 @@ export default function App() {
   const [feed, setFeed] = useState([])
   const [since, setSince] = useState(0)
   const [adding, setAdding] = useState(false)
+  const [planning, setPlanning] = useState(false)
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
@@ -229,6 +230,8 @@ export default function App() {
   }
 
   async function learnBook(objective, src) {
+    let created = false
+    setPlanning(true)
     await run('Mapping', async () => {
       const name = src.name || 'Your document'
       const map = await buildMap(name, src.text, ask, (f) => setBusy(`Mapping ${name}, ${Math.round(f * 100)}%`))
@@ -240,9 +243,12 @@ export default function App() {
       const track = { id, objective: objective.replace(/\s+/g, ' ').trim(), source, book: { title: name, chars: src.text.length, map }, ...plan, log: [], createdAt: Date.now() }
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
+      created = true
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
     })
+    setPlanning(false)
+    if (!created) { setAdding('home'); setSource(src) }
   }
 
   async function planFor(objective, text, context, interview) {
@@ -251,24 +257,31 @@ export default function App() {
   }
 
   async function learn(objective, src, context = '') {
-    if (src?.long) return learnBook(objective, src)
-    const text = (src?.text ?? '').slice(0, SOURCE_MAX)
+    const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
+    if (src?.long && !interview) return learnBook(objective, src)
+    const material = (src?.text ?? '').slice(0, SOURCE_MAX)
+    const text = interview ? '' : material
+    if (interview && material) context = material
     const have = !text && !context && sameGoal(objective)
     if (have) { setActiveId(have.id); setAdding(false); return say('You already have this goal, so I opened it.') }
+    let created = false
+    setPlanning(true)
     await run('Planning', async () => {
       objective = objective.replace(/\s+/g, ' ').trim()
-      const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
       const plan = interview && interview !== 'technical'
         ? seededPlan(interview, objective)
         : await planFor(objective, text, context, interview)
       const track = { id: crypto.randomUUID(), objective, source: text, ...(interview && { interview }), ...(context && { context }), ...(src?.pages && { pages: src.pages, map: src.map }), ...plan, log: [], createdAt: Date.now() }
       changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
+      created = true
       if (interview && !context) say('Your questions are ready. Add your resume with + and send /resume, and the feedback on each answer will check it against your real experience.')
       setSource(null)
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
     })
+    setPlanning(false)
+    if (!created) { setAdding('home'); if (src) setSource(src) }
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -500,27 +513,30 @@ export default function App() {
     }
   }
 
-  async function send(text, resent) {
-    const again = () => send(text, true)
+  async function send(text, resent, src = source) {
+    const again = () => send(text, true, src)
     if (!resent) mark()
     const cmd = parseCommand(text)
     if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
-    if (!resent) push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text }))
+    if (!resent) {
+      push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
+      if (src && !cmd) setSource(null)
+    }
     if (cmd) { pending.current = null; return runCommand(cmd, again) }
     const waiting = pending.current
     if (waiting) {
       pending.current = null
-      const skip = /^\s*(go|skip|plan|continue|without|no)\b/i.test(text) && !source
-      const more = [source?.text, skip ? '' : text].filter(Boolean).join('\n\n')
+      const skip = /^\s*(go|skip|plan|continue|without|no)\b/i.test(text) && !src
+      const more = [src?.text, skip ? '' : text].filter(Boolean).join('\n\n')
       return learn(waiting.objective, null, [waiting.context, more].filter(Boolean).join('\n\n').slice(0, SOURCE_MAX))
     }
-    if (source && !source.pages && isReadingList(source.text)) {
-      const list = await readingList(findUrls(source.text), again)
+    if (src && !src.pages && isReadingList(src.text)) {
+      const list = await readingList(findUrls(src.text), again)
       if (!list) return
       setSource(null)
       return learn(text, list)
     }
-    const urls = source ? [] : findUrls(text)
+    const urls = src ? [] : findUrls(text)
     const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
     if (urls.length >= 2 && (isReadingList(text) || rest.split(' ').length < 3)) return readPages(urls, again)
     if (urls.length >= 2) {
@@ -530,7 +546,7 @@ export default function App() {
       setSource(list)
       return say('What do you want to be able to do with these posts?')
     }
-    const link = !source && findUrls(text).length === 1 && text.match(URL_RE)
+    const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
     if (link) {
       let page
       setBusy('Reading the link')
@@ -546,7 +562,7 @@ export default function App() {
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
       return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
     }
-    if (!source && text.length > PASTE_AS_SOURCE) {
+    if (!src && text.length > PASTE_AS_SOURCE) {
       let read
       setBusy('Reading')
       try {
@@ -568,7 +584,7 @@ export default function App() {
       return learn(read.objective, null, text)
     }
 
-    if (source) return learn(text, source)
+    if (src) return learn(text, src)
 
     let r
     setBusy('Thinking')
@@ -778,7 +794,7 @@ export default function App() {
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
-  const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me')
+  const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
@@ -870,6 +886,12 @@ export default function App() {
             <div className="hero">
               <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
+            {notice.some((x) => x.err) && (
+              <div className="home"><div className="feed notice" aria-live="polite">
+                {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n, k) => <span key={k} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
+                {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
+              </div></div>
+            )}
             <HomeStart goals={goals} starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
             {composer}
           </>
@@ -877,22 +899,18 @@ export default function App() {
           <>
             <header className="main-head">
               <div>
-                {active && (
-                  <>
-                    <h1>{active.title}</h1>
-                  </>
-                )}
+                {active && !planning && <h1>{active.title}</h1>}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}><MapIcon /> Reading map</button>}
-                {active && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
+                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
                 <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
               </div>
             </header>
             <div className="wrap now">
               {(notice.some((x) => x.kind !== 'me') || busy) && (
                 <div className="feed notice" aria-live="polite">
-                  {echo && <p className="echo">{echo.text}</p>}
+                  {echo && <p className="echo">{echo.files && <span className="msg-files">{echo.files.map((n, k) => <span key={k} className="file-chip">{n}</span>)}</span>}{echo.text}</p>}
                   {notice.filter((x) => x.kind !== 'me').map((it) => (
                     <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />
                   ))}

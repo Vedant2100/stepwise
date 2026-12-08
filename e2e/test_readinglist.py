@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.locator('input[type=file]').set_input_files({'name': 'blogs.txt', 'mimeType': 'text/plain', 'buffer': LIST.encode()})
-    expect(p.locator('.pkg', has_text='attached')).to_contain_text('blogs.txt')
+    expect(p.locator('.file-chip')).to_contain_text('blogs.txt')
     p.get_by_label('Message').fill('Teach me the key ideas from these'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_text('Read 3 of 4 posts. Couldn’t open: https://blog.example/private.')).to_be_visible()
     nodes = p.locator('.rmap-node a')

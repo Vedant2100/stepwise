@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { readFile } from '../lib/ingest.js'
 import { matchCommands } from '../lib/commands.js'
+import { CrossIcon, FileIcon } from './Icons.jsx'
 
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true }) {
   const [text, setText] = useState('')
@@ -35,13 +36,18 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     onSend(t)
   }
 
+  function joined(parts) {
+    const text = parts.length > 1 ? parts.map((p) => `${p.name}:\n${p.text}`).join('\n\n') : parts[0].text
+    return { name: parts.map((p) => p.name).join(' and '), text: text.slice(0, BOOK_MAX), long: text.length > sourceMax, parts: parts.map(({ name, text }) => ({ name, text })) }
+  }
+
   async function attach(f) {
     setError('')
     setNote('')
     setReading({ name: f.name || 'your image', pct: 0, where: '' })
     try {
       const doc = await readFile(f, (pct, where) => setReading({ name: f.name, pct, where }))
-      setSource({ name: doc.title, text: doc.text.slice(0, BOOK_MAX), long: doc.text.length > sourceMax })
+      setSource((had) => joined([...(had?.parts ?? (had ? [had] : [])), { name: doc.title, text: doc.text }]))
       if (doc.text.length > BOOK_MAX) setNote(`${doc.title} is past the 300-page limit, so Stepwise uses its first ${Math.round((BOOK_MAX / doc.text.length) * 100)}%. Attach the part you care about to use that instead.`)
     } catch (e) {
       setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
@@ -49,11 +55,11 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     setReading(null)
   }
 
-  function dropped(e) {
-    const f = [...(e.clipboardData ?? e.dataTransfer).files][0]
-    if (!f) return
+  async function dropped(e) {
+    const files = [...(e.clipboardData ?? e.dataTransfer).files]
+    if (!files.length) return
     e.preventDefault()
-    attach(f)
+    for (const f of files) await attach(f)
   }
 
   return (
@@ -66,9 +72,13 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         </div>
       )}
       {source && (
-        <div className="pkg">
-          <span><b>{source.name}</b> attached ({source.text.length.toLocaleString()} characters). Now say what you want to be able to do with it.</span>
-          <button type="button" className="btn ghost sm" onClick={() => setSource(null)}>Remove</button>
+        <div className="files" aria-label="Attached files">
+          {(source.parts ?? [source]).map((p, k) => (
+            <span key={k} className="file-chip" title={`${p.text.length.toLocaleString()} characters`}>
+              <FileIcon /><span className="file-name">{p.name}</span>
+              <button type="button" onClick={() => setSource((had) => { const parts = (had.parts ?? [had]).filter((_, i) => i !== k); return parts.length ? joined(parts) : null })} aria-label={`Remove ${p.name}`}><CrossIcon /></button>
+            </span>
+          ))}
         </div>
       )}
       {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="btn ghost sm" onClick={() => setError('')}>Dismiss</button></div>}
@@ -86,13 +96,13 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
       )}
       <div className="cbar">
         <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes or an image" aria-label="Attach notes">+</button>
-        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" hidden onChange={(e) => { if (e.target.files[0]) attach(e.target.files[0]); e.target.value = '' }} />
+        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
         <textarea
           ref={box}
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
+          placeholder={source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')
