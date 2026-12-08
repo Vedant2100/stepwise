@@ -41,13 +41,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     return { name: parts.map((p) => p.name).join(' and '), text: text.slice(0, BOOK_MAX), long: text.length > sourceMax, parts: parts.map(({ name, text }) => ({ name, text })) }
   }
 
-  function drop(k) {
-    setSource((had) => {
-      const parts = (had.parts ?? [had]).filter((_, i) => i !== k)
-      return parts.length ? joined(parts) : null
-    })
-  }
-
   async function attach(f) {
     setError('')
     setNote('')
@@ -83,7 +76,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           {(source.parts ?? [source]).map((p, k) => (
             <span key={k} className="file-chip" title={`${p.text.length.toLocaleString()} characters`}>
               <FileIcon /><span className="file-name">{p.name}</span>
-              <button type="button" onClick={() => drop(k)} aria-label={`Remove ${p.name}`}><CrossIcon /></button>
+              <button type="button" onClick={() => setSource((had) => { const parts = (had.parts ?? [had]).filter((_, i) => i !== k); return parts.length ? joined(parts) : null })} aria-label={`Remove ${p.name}`}><CrossIcon /></button>
             </span>
           ))}
         </div>
