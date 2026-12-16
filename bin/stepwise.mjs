@@ -91,8 +91,8 @@ function start(port) {
       })
     }
     if (url.pathname === '/api/llm') return answer(async () => callLLM(await readJSON(req), req.headers['x-access-code'], process.env, store, { chatgpt: gpt, upstream: (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null) }))
-    if (url.pathname === '/api/colab/signin') return answer(async () => finishColabSignIn(await readJSON(req)))
-    if (url.pathname === '/api/colab') return answer(async () => runOnColab(await readJSON(req), HARNESS))
+    if (url.pathname === '/api/pytorch/signin') return answer(async () => finishColabSignIn(await readJSON(req)))
+    if (url.pathname === '/api/pytorch') return answer(async () => runOnColab(await readJSON(req), HARNESS))
     if (url.pathname === '/api/ingest') return answer(async () => handleIngest(await readJSON(req), req.headers['x-access-code'], process.env, store))
     const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store) }[url.pathname]
     if (route) return answer(async () => route({ method: req.method, body: req.method === 'GET' ? null : await readJSON(req), query, ip: '127.0.0.1', cookie }))

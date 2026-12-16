@@ -278,8 +278,8 @@ export default function App() {
     changeTracks((ts) => [track, ...ts])
     setActiveId(track.id)
     setAdding(false)
-    const colab = xs.filter((x) => x.runtime === 'colab').length
-    say(`Imported ${xs.length} exercises from ${pack.title}.${colab ? ` ${colab} need ${[...new Set(xs.flatMap((x) => x.needs))].join(', ')}, so they run on Google Colab.` : ''}`)
+    const server = xs.filter((x) => x.runtime === 'server').length
+    say(`Imported ${xs.length} exercises from ${pack.title}.${server ? ` ${server} need ${[...new Set(xs.flatMap((x) => x.needs))].join(', ')}, so their tests run on a machine with it installed.` : ''}`)
     push(item('plan', { trackId: track.id }))
     await run('Thinking', () => start(track, nextStep(track.concepts, Date.now())))
   }
@@ -389,7 +389,7 @@ export default function App() {
     const own = env === envFor(step.concept.type)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
-      ? seeded.runtime === 'colab' ? seeded : await verified(env, seeded)
+      ? seeded.runtime === 'server' ? seeded : await verified(env, seeded)
       : await makeExercise(env, step.concept, track, step.mode)
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)

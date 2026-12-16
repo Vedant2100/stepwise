@@ -1567,7 +1567,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .climb-cards .card-copy p { display: none; }
   .climb-cards .card-go { align-self: center; margin: 0; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
 }
-}
 
 .staircase .glow { fill: var(--gold); opacity: 0; transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); pointer-events: none;
   transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; transition-delay: calc(var(--r) * 22ms); }

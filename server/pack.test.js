@@ -58,7 +58,7 @@ describe('exercise packs', () => {
     expect(pack.title).toBe('Practice set')
     expect(pack.exercises.map((x) => [x.id, x.title, x.section, x.difficulty, x.runtime])).toEqual([
       ['ex/01_basics/ex01_add', 'Add Two Numbers', 'Basics', 'Easy', 'browser'],
-      ['ex/02_torch/ex01_mm', 'MM', 'Torch', '', 'colab'],
+      ['ex/02_torch/ex01_mm', 'MM', 'Torch', '', 'server'],
     ])
     expect(pack.exercises[0].files.tests.text).toBe(tests)
     expect(pack.exercises[0].module).toBe('solution.py')
@@ -70,7 +70,7 @@ describe('exercise packs', () => {
     const [x] = buildPack([{ path: 'scripts/assignments/vit.py', text }], { url: '', owner: 'a', repo: 'b', ref: SHA, path: '' }).exercises
     expect(x.title).toBe('Tiny ViT from scratch')
     expect(x.brief).toBe('Paper: An Image is Worth 16x16 Words\n\nGoal: build it')
-    expect(x.runtime).toBe('colab')
+    expect(x.runtime).toBe('server')
     expect(x.files.problem.text).toMatch(/raise AssertionError\("TODO"\)\n$/)
     expect(x.files.problem.text).not.toMatch(/def test_shape/)
     expect(x.files.tests.text).toBe('from .solution import *\n\nN = 2\n\n\ndef test_shape():\n    assert patchify(N) == N\n')

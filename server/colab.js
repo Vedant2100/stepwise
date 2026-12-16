@@ -17,6 +17,22 @@ const colab = (args, bin) => new Promise((resolve) => {
   p.on('close', (code) => resolve({ code, out, err }))
 })
 
+export function badRun(body) {
+  const { code, tests, module } = body ?? {}
+  if (typeof code !== 'string' || typeof module !== 'string' || !/^[\w.-]+\.py$/.test(module) || !Array.isArray(tests) || !tests.length || tests.length > 200
+    || !tests.every((t) => typeof t?.name === 'string' && typeof t.code === 'string') || code.length + tests.reduce((n, t) => n + t.code.length, 0) > 5_000_000) {
+    return { status: 400, data: { error: 'Send code, a module name and tests.' } }
+  }
+  return null
+}
+
+export const runScript = ({ code, tests, module }, harness) => `USER = ${JSON.stringify(code)}\nTESTS_JSON = ${JSON.stringify(JSON.stringify(tests))}\nMODULE = ${JSON.stringify(module)}\n${harness}\nprint(${JSON.stringify(MARK)} + json.dumps(_res))\n`
+
+export function readResult(out) {
+  const line = out.split('\n').find((l) => l.startsWith(MARK))
+  return line ? JSON.parse(line.slice(MARK.length)) : null
+}
+
 let ready = null
 let pending = null
 
@@ -54,11 +70,8 @@ export async function finishColabSignIn(body) {
 }
 
 export async function runOnColab(body, harness, bin = 'colab') {
-  const { code, tests, module } = body ?? {}
-  if (typeof code !== 'string' || typeof module !== 'string' || !/^[\w.-]+\.py$/.test(module) || !Array.isArray(tests) || !tests.length || tests.length > 200
-    || !tests.every((t) => typeof t?.name === 'string' && typeof t.code === 'string') || code.length + tests.reduce((n, t) => n + t.code.length, 0) > 5_000_000) {
-    return { status: 400, data: { error: 'Send code, a module name and tests.' } }
-  }
+  const bad = badRun(body)
+  if (bad) return bad
   if (pending) return { status: 401, data: { signIn: pending.url } }
   for (let attempt = 0; attempt < 2; attempt++) {
     ready ??= colab(['sessions'], bin).then(async (s) => {
@@ -75,11 +88,11 @@ export async function runOnColab(body, harness, bin = 'colab') {
     }
     const dir = mkdtempSync(join(tmpdir(), 'stepwise-colab-'))
     const file = join(dir, 'run.py')
-    writeFileSync(file, `USER = ${JSON.stringify(code)}\nTESTS_JSON = ${JSON.stringify(JSON.stringify(tests))}\nMODULE = ${JSON.stringify(module)}\n${harness}\nprint(${JSON.stringify(MARK)} + json.dumps(_res))\n`)
+    writeFileSync(file, runScript(body, harness))
     const ran = await colab(['exec', '-s', SESSION, '-f', file, '--timeout', '600'], bin)
     rmSync(dir, { recursive: true, force: true })
-    const line = ran.out.split('\n').find((l) => l.startsWith(MARK))
-    if (line) return { status: 200, data: JSON.parse(line.slice(MARK.length)) }
+    const result = readResult(ran.out)
+    if (result) return { status: 200, data: result }
     ready = null
     if (attempt) return { status: 502, data: { error: `Colab didn’t return results. ${(ran.err || ran.out).trim().slice(-300)}` } }
   }

@@ -21,7 +21,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
   const latest = useRef(code)
-  const colab = exercise.runtime === 'colab'
+  const torch = exercise.runtime === 'server'
   latest.current = code
 
   const passed = result ? result.tests.filter((t) => t.ok).length : 0
@@ -32,15 +32,15 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
     setBusy(true)
     setError('')
     try {
-      if (colab) {
-        const res = await fetch('/api/colab', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: latest.current, tests: exercise.tests, module: exercise.module }) })
+      if (torch) {
+        const res = await fetch('/api/pytorch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: latest.current, tests: exercise.tests, module: exercise.module }) })
         const data = await res.json().catch(() => ({}))
         if (res.status === 401 && data.signIn) {
           setSignIn(data.signIn)
           setBusy(false)
           return
         }
-        if (!res.ok) throw new Error(res.status === 404 ? `This exercise needs ${exercise.needs.join(', ')}, so it runs on Google Colab. That works in the version on your computer: run npx getstepwise with the Colab CLI installed (uv tool install google-colab-cli).` : data.error || 'Colab didn’t answer.')
+        if (!res.ok) throw new Error(data.error || `This exercise needs ${exercise.needs.join(', ')}, which couldn’t run just now. Try again.`)
         setResult(data)
       } else {
         setResult(await runTests(latest.current, exercise.tests, exercise.module))
@@ -56,7 +56,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    const res = await fetch('/api/colab/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: authCode }) })
+    const res = await fetch('/api/pytorch/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: authCode }) })
     const data = await res.json().catch(() => ({}))
     setSignIn('')
     setAuthCode('')
@@ -69,7 +69,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   }
 
   useEffect(() => {
-    if (!runs || !active || colab) return
+    if (!runs || !active || torch) return
     const t = setTimeout(run, 1200)
     return () => clearTimeout(t)
   }, [code]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,7 +108,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
         </div>
         <div className="tbar">
           <button className="btn sm" title="⌘/Ctrl + Enter" onClick={run} disabled={busy}>
-            {busy ? (colab ? 'Running on Colab…' : runs ? 'Running…' : 'Loading Python…') : colab ? 'Run tests on Colab' : 'Run tests'}
+            {busy ? (torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…') : 'Run tests'}
           </button>
         </div>
       </section>

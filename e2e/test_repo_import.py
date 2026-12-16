@@ -11,7 +11,7 @@ EXERCISES = [
     {"id": "ex/01_basics/ex01_add", "title": "Add and divide", "section": "Basics", "difficulty": "Easy", "brief": PROBLEM.split('"""')[1].strip(), "runtime": "browser", "needs": [],
      "files": {"problem": {"path": "ex/01_basics/ex01_add/problem.py", "text": PROBLEM}, "solution": {"path": "ex/01_basics/ex01_add/solution.py", "text": SOLUTION}, "tests": {"path": "ex/01_basics/ex01_add/test_solution.py", "text": TESTS}},
      "tests": [{"name": "Add: small", "call": method("TestAdd", "test_small")}, {"name": "Add: float", "call": method("TestAdd", "test_float")}, {"name": "div zero", "call": "test_div_zero()"}], "module": "solution.py"},
-    {"id": "ex/02_torch/ex01_rmsnorm", "title": "RMSNorm", "section": "Torch", "difficulty": "Medium", "brief": "Implement RMSNorm.", "runtime": "colab", "needs": ["torch"],
+    {"id": "ex/02_torch/ex01_rmsnorm", "title": "RMSNorm", "section": "Torch", "difficulty": "Medium", "brief": "Implement RMSNorm.", "runtime": "server", "needs": ["torch"],
      "files": {"problem": {"path": "ex/02_torch/ex01_rmsnorm/problem.py", "text": "import torch\n\ndef rms_norm(x):\n    pass\n"}, "solution": {"path": "ex/02_torch/ex01_rmsnorm/solution.py", "text": "import torch\n"}, "tests": {"path": "ex/02_torch/ex01_rmsnorm/test_solution.py", "text": "import torch\n\ndef test_shape():\n    pass\n"}},
      "tests": [{"name": "shape", "call": "test_shape()"}], "module": "solution.py"},
 ]
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
-    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so they run on Google Colab.')).to_be_visible()
+    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so their tests run on a machine with it installed.')).to_be_visible()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
     expect(ws().locator('.cm-content')).to_contain_text('def safe_div(a, b):')
@@ -52,11 +52,11 @@ with sync_playwright() as pw:
     print('1. a GitHub repo link imports its own exercises: the starter file, the task text, and its pytest tests run unchanged against your code (0/3, then 3/3)')
     ws().get_by_role('button', name='Record 100/100').click()
     p.get_by_role('button', name='Start', exact=True).click()
-    run = lambda: ws().get_by_role('button', name='Run tests on Colab')
+    run = lambda: ws().get_by_role('button', name='Run tests')
     expect(run()).to_be_visible(timeout=60000)
-    p.route('**/api/colab', lambda r: r.fulfill(status=404, json={"error": "Not available"}))
+    p.route('**/api/pytorch', lambda r: r.fulfill(status=503, json={"error": "PyTorch runs aren’t available right now. Try again later."}))
     run().click()
-    expect(ws().get_by_text('so it runs on Google Colab. That works in the version on your computer')).to_be_visible()
+    expect(ws().get_by_text('PyTorch runs aren’t available right now.')).to_be_visible()
     sent, codes = [], []
     def colab(route):
         sent.append(json.loads(route.request.post_data))
@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     def signin(route):
         codes.append(json.loads(route.request.post_data)['code'])
         route.fulfill(json={"ok": True})
-    p.unroute('**/api/colab'); p.route('**/api/colab', colab); p.route('**/api/colab/signin', signin)
+    p.unroute('**/api/pytorch'); p.route('**/api/pytorch', colab); p.route('**/api/pytorch/signin', signin)
     run().click()
     expect(ws().get_by_role('link', name='Sign in with Google')).to_have_attribute('href', 'https://accounts.google.com/o/oauth2/auth?x=1')
     expect(ws().get_by_role('button', name='Solution (caps score at 50)')).to_be_visible()
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     assert codes == ['4/abc'] and len(sent) == 2, (codes, sent)
     assert sent[0]['module'] == 'solution.py' and sent[0]['code'].startswith('import torch') and 'test_shape()' in sent[0]['tests'][0]['code'], sent
     ws().get_by_role('button', name='Record 100/100').click()
-    print('2. a PyTorch exercise runs its own tests on Colab through the local server, signing in to Google in the page, and the hosted site says to use the local version')
+    print('2. a PyTorch exercise runs its own tests on the server, shows its errors, and signs in to Google inside the page when the local version uses Colab')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
