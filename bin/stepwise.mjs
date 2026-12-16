@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
@@ -35,13 +35,29 @@ const { respond, safely } = await import('../server/http.js')
 const { sharedStore } = await import('../server/store.js')
 const { chatgpt } = await import('../server/chatgpt.js')
 const { finishColabSignIn, runOnColab } = await import('../server/colab.js')
+const { handlePush, sendReminders } = await import('../server/push.js')
+const { generateVAPIDKeys } = await import('web-push')
 const HARNESS = readFileSync(join(ROOT, 'src/lib/harness.py'), 'utf8')
 
 const store = sharedStore()
+const VAPID_FILE = join(dirname(process.env.STEPWISE_STORE_FILE), 'vapid.json')
+if (!existsSync(VAPID_FILE)) {
+  mkdirSync(dirname(VAPID_FILE), { recursive: true })
+  writeFileSync(VAPID_FILE, JSON.stringify(generateVAPIDKeys()), { mode: 0o600 })
+}
+const vapid = JSON.parse(readFileSync(VAPID_FILE, 'utf8'))
+const PUSH_ENV = { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:stepwise@localhost' }
+let remindedOn = ''
+setInterval(() => {
+  const now = new Date()
+  if (now.getHours() < 9 || remindedOn === now.toDateString()) return
+  remindedOn = now.toDateString()
+  sendReminders(store, PUSH_ENV).catch(() => {})
+}, 15 * 60_000).unref()
 const gpt = chatgpt()
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.py': 'text/plain', '.zip': 'application/zip' }
 const MAX_BODY = 20_000_000
-const SITE = 'https://trystepwise.vercel.app'
+const SITE = process.env.STEPWISE_SITE || 'https://trystepwise.vercel.app'
 
 async function readJSON(req) {
   let raw = ''
@@ -92,9 +108,16 @@ function start(port) {
     }
     if (url.pathname === '/api/llm') return answer(async () => callLLM(await readJSON(req), req.headers['x-access-code'], process.env, store, { chatgpt: gpt, upstream: (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null) }))
     if (url.pathname === '/api/pytorch/signin') return answer(async () => finishColabSignIn(await readJSON(req)))
-    if (url.pathname === '/api/pytorch') return answer(async () => runOnColab(await readJSON(req), HARNESS))
+    if (url.pathname === '/api/pytorch') {
+      return answer(async () => {
+        const body = await readJSON(req)
+        const hosted = await fetch(`${SITE}/api/pytorch`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(290_000) })
+          .then(async (r) => ({ status: r.status, data: await r.json() }), () => null)
+        return hosted && hosted.status < 500 ? hosted : runOnColab(body, HARNESS)
+      })
+    }
     if (url.pathname === '/api/ingest') return answer(async () => handleIngest(await readJSON(req), req.headers['x-access-code'], process.env, store))
-    const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store) }[url.pathname]
+    const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store), '/api/push': (r) => handlePush(r, store, PUSH_ENV) }[url.pathname]
     if (route) return answer(async () => route({ method: req.method, body: req.method === 'GET' ? null : await readJSON(req), query, ip: '127.0.0.1', cookie }))
     if (url.pathname.startsWith('/api/')) return respond(res, { status: 404, data: { error: 'Not available when running locally.' } }, false)
     if (url.pathname === '/demo.mp4' && !existsSync(join(DIST, 'demo.mp4'))) { res.writeHead(302, { location: `${SITE}/demo.mp4` }); return res.end() }
