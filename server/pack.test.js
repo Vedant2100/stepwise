@@ -77,5 +77,26 @@ describe('exercise packs', () => {
     expect(x.files.solution).toBeNull()
     expect(x.tests).toEqual([{ name: 'shape', call: 'test_shape()' }])
   })
+
+  it('reads NeetCode’s problem list in roadmap order, with its Python solutions and hints', () => {
+    const list = JSON.stringify([
+      { problem: 'Contains Duplicate', pattern: 'Arrays & Hashing', link: 'contains-duplicate/', difficulty: 'Easy', code: '0217-contains-duplicate', neetcode150: true },
+      { problem: 'Not in the 150', pattern: 'Arrays & Hashing', link: 'other/', difficulty: 'Easy', code: '0999-other' },
+      { problem: 'Two Sum', pattern: 'Arrays & Hashing', link: 'two-sum/', difficulty: 'Easy', code: '0001-two-sum', neetcode150: true },
+    ])
+    const files = [
+      { path: '.problemSiteData.json', text: list },
+      { path: 'python/0217-contains-duplicate.py', text: 'class Solution:\n    def containsDuplicate(self, nums):\n        return len(set(nums)) < len(nums)\n' },
+      { path: 'python/0999-other.py', text: 'x' },
+      { path: 'python/0001-two-sum.py', text: 'class Solution:\n    pass\n' },
+      { path: 'hints/contains-duplicate.md', text: '<details>\n<summary>Recommended Time & Space Complexity</summary>\n<p>O(n)</p>\n</details>\n<details>\n<summary>Hint 1</summary>\n<p>Try a <code>set</code>.</p>\n</details>' },
+    ]
+    const pack = buildPack(files, { url: '', owner: 'neetcode-gh', repo: 'leetcode', ref: SHA, path: '' })
+    expect(pack.title).toBe('NeetCode 150')
+    expect(pack.exercises.map((x) => x.title)).toEqual(['Contains Duplicate', 'Two Sum'])
+    const [x] = pack.exercises
+    expect(x).toMatchObject({ id: 'python/0217-contains-duplicate.py', section: 'Arrays & Hashing', link: 'https://leetcode.com/problems/contains-duplicate/', hints: ['Try a `set`.'], write: true, runtime: 'browser', tests: [] })
+    expect(x.files.solution.text).toMatch(/containsDuplicate/)
+  })
 })
 

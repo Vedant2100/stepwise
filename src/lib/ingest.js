@@ -68,6 +68,20 @@ export async function packExercise(source, id) {
   const pack = await readRepo(`${source.url}/tree/${source.ref}${source.path ? `/${source.path}` : ''}`)
   const x = pack.exercises.find((e) => e.id === id)
   if (!x) throw new Error('That exercise is no longer in the repository.')
+  if (x.write) {
+    return {
+      title: x.title,
+      section: x.section,
+      difficulty: x.difficulty,
+      brief: `Practice version of [${x.title}](${x.link}). Reference solution: [NeetCode](${source.url}/blob/${source.ref}/${x.files.solution.path}) (MIT).`,
+      solution: x.files.solution.text,
+      hints: x.hints,
+      module: '',
+      runtime: 'browser',
+      needs: [],
+      write: true,
+    }
+  }
   const testFile = x.files.tests.path.split('/').at(-1)
   return {
     title: x.title,

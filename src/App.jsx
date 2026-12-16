@@ -8,7 +8,7 @@ import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { updateQuick } from './lib/reps.js'
-import { STARTERS, isLinkStarter } from './lib/starters.js'
+import { NEETCODE, STARTERS, isLinkStarter } from './lib/starters.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
@@ -17,7 +17,7 @@ import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
-import { makeExercise, verified } from './lib/exercise.js'
+import { fromSolution, makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
@@ -389,7 +389,7 @@ export default function App() {
     const own = env === envFor(step.concept.type)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
-      ? seeded.runtime === 'server' ? seeded : await verified(env, seeded)
+      ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
       : await makeExercise(env, step.concept, track, step.mode)
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
@@ -826,7 +826,7 @@ export default function App() {
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
-  const starters = STARTERS
+  const starters = STARTERS.filter((s) => s !== NEETCODE)
   const open = openExercise()
   const openStep = open && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)

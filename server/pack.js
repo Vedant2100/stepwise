@@ -111,6 +111,29 @@ export function buildPack(files, source) {
       module: 'solution.py',
     })
   }
+  const list = files.find((f) => f.path === '.problemSiteData.json')
+  if (list && !exercises.length) {
+    const byPath = new Map(files.map((f) => [f.path, f.text]))
+    for (const p of JSON.parse(list.text).filter((x) => x.neetcode150 && byPath.has(`python/${x.code}.py`))) {
+      const slug = p.link.replace(/\/$/, '')
+      exercises.push({
+        id: `python/${p.code}.py`,
+        title: p.problem,
+        section: p.pattern,
+        difficulty: p.difficulty,
+        brief: '',
+        link: `https://leetcode.com/problems/${slug}/`,
+        hints: [...(byPath.get(`hints/${slug}.md`) ?? '').matchAll(/<summary>Hint \d+<\/summary>\s*<p>([\s\S]*?)<\/p>/g)].map((m) => m[1].replace(/<code>(.*?)<\/code>/g, '`$1`').replace(/<[^>]+>/g, '').trim()),
+        runtime: 'browser',
+        needs: [],
+        files: { problem: null, solution: { path: `python/${p.code}.py`, text: byPath.get(`python/${p.code}.py`) }, tests: null },
+        tests: [],
+        module: '',
+        write: true,
+      })
+    }
+    return { kind: 'stepwise.exercise-pack', version: 1, source, title: 'NeetCode 150', exercises }
+  }
   const readme = files.find((f) => /^readme\.md$/i.test(f.path))?.text ?? ''
   const title = readme.match(/^#\s+(.+)$/m)?.[1].trim() || source.repo
   return { kind: 'stepwise.exercise-pack', version: 1, source, title: source.path ? `${title}: ${pretty(source.path.split('/').at(-1))}` : title, exercises }

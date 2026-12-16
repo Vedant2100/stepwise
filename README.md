@@ -34,6 +34,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 - One input takes a goal, notes, links, a file or a change of plan ("less theory", "make it a recruiter screen"); a router picks the action and validates it before anything runs.
 - Links, PDFs, Word files and photos. Documents up to 300 pages are mapped once, the climb is planned from the map, and each step gets only the passages about its own concept.
 - A GitHub link to a repo of coding exercises (a problem, solution and test file per folder) imports them as they are: each becomes a Code sandbox step, its own pytest file runs against your code, and exercises that need PyTorch run their tests on a Vercel Sandbox with PyTorch installed (on Google Colab through the Colab CLI in the version on your computer, `npx getstepwise`).
+- The NeetCode repo link (`https://github.com/neetcode-gh/leetcode`) imports the NeetCode 150 in roadmap order. Stepwise writes each problem's description and tests in its own words and keeps only the tests NeetCode's MIT-licensed Python solution passes, with NeetCode's hints and a link to the problem on LeetCode.
 - A message that's mostly links is read as a reading list: each post is digested with checked quotes and mapped as a reading order.
 - Three ready-made climbs open instantly from the shared cache: *Gradient descent, from scratch* (hand-written, eight steps in eight workspaces), a robotics recruiter screen, and a long blog post.
 - Change a climb by asking; steps that stay keep their progress.
