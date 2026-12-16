@@ -98,7 +98,7 @@ export async function fromSolution(x, concept, track, mode) {
     if (typeof made?.brief !== 'string' || typeof made.starter !== 'string' || !nonEmpty(made.tests) || !made.tests.every((t) => typeof t?.code === 'string')) continue
     try {
       const checked = await verifyCode({ ...x, brief: `${made.brief}\n\n${x.brief}`, starter: made.starter, reference: LEETCODE + x.solution, tests: made.tests.map((t, i) => ({ name: t.name || `Test ${i + 1}`, code: t.code })) })
-      return { ...checked, reference: x.solution }
+      return { ...checked, reference: `# Solution by NeetCode, MIT License: https://github.com/neetcode-gh/leetcode\n${x.solution}` }
     } catch (e) {
       if (/reference solution does not run/.test(e.message)) return makeExercise('code', concept, track, mode)
     }

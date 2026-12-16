@@ -39,11 +39,13 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
-    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so their tests run on a machine with it installed.')).to_be_visible()
+    expect(p.get_by_text('Imported 2 exercises from Drills.', exact=True)).to_be_visible()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
     expect(ws().locator('.cm-content')).to_contain_text('def safe_div(a, b):')
-    expect(ws().locator('code.language-text')).to_contain_text('Implement add(a, b) and safe_div(a, b).')
+    expect(ws().get_by_text('Implement add(a, b) and safe_div(a, b).')).to_be_visible()
+    assert ws().locator('.pane').first.locator('a').count() == 0, 'the task pane has no file links'
+    assert '"""' not in ws().locator('.cm-content').inner_text(), 'the description is not repeated in the editor'
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().locator('.score')).to_contain_text('0/3', timeout=120000)
     ws().locator('.cm-content').click(); p.keyboard.press('Control+A'); p.keyboard.press('Delete')

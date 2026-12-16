@@ -1476,6 +1476,10 @@ body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 .cmd-menu small { font-size: 13px; color: var(--ink-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 760px) { .cmd-menu button { grid-template-columns: auto 1fr; } .cmd-args { display: none; } }
 .ready-title { margin: 0 0 10px; font: 600 13px var(--body); color: var(--mute); letter-spacing: 0; }
+.ready-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.import-btn { all: unset; cursor: pointer; margin-bottom: 10px; font: 600 13px var(--body); color: var(--ink-2); }
+.import-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.import-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .home > ul.ready { margin-top: 12px; list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .your-goals { margin-bottom: 28px; }
 .your-goals b { overflow: hidden; text-overflow: ellipsis; }
@@ -1558,13 +1562,16 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 @media (max-width: 760px) { .climb-cards { grid-template-columns: 1fr; } .climb-card { grid-template-rows: 90px 1fr; } }
 @media (min-width: 761px) {
   .climb-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .climb-cards .climb-card { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: none; }
-  .climb-cards .card-art { min-height: 72px; overflow: hidden; }
-  .climb-cards .mini-wave { transform: scale(.55); }
-  .climb-cards .mini-page { transform: scale(.45); }
-  .climb-cards .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; }
-  .climb-cards .card-copy h3 { flex: 1; min-width: 0; font-size: 16px; }
+  .climb-cards .climb-card { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: none; }
+  .climb-cards .card-art { min-height: 56px; overflow: hidden; }
+  .climb-cards .card-art > * { position: absolute; left: 50%; top: 50%; }
+  .climb-cards .mini-wave { transform: translate(-50%, -50%) scale(.34); }
+  .climb-cards .mini-page { transform: translate(-50%, -50%) scale(.34); }
+  .climb-cards .mini-bubble { display: none; }
+  .climb-cards .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 8px 14px; }
+  .climb-cards .card-copy h3 { flex: 1; min-width: 0; font-size: 16px; line-height: 1.2; }
   .climb-cards .card-copy p { display: none; }
+  .climb-cards .climb-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .climb-cards .card-go { align-self: center; margin: 0; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
 }
 
@@ -1603,8 +1610,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .card-head h1 { font-size: 26px; line-height: 1.15; flex: 1 1 0; min-width: 0; }
   .card-head .pg-all { order: 3; margin: 0; }
   .climb-cards { gap: 8px; margin-top: 8px; }
-  .climb-card { grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
-  .card-art { min-height: 66px; }
+  .climb-card { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
+  .card-art { min-height: 50px; }
   .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
   .card-copy h3 { flex: 1; font-size: 15px; min-width: 0; }
   .card-copy p { display: none; }

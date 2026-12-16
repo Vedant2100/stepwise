@@ -64,6 +64,8 @@ export function readRepo(url) {
   return packs.get(url)
 }
 
+const withoutHeader = (code) => code.replace(/^(?:[ \t]*#[^\n]*\n|[ \t]*\n)*/, '').replace(/^[rRuU]?("""|''')[\s\S]*?\1[ \t]*\n+/, '')
+
 export async function packExercise(source, id) {
   const pack = await readRepo(`${source.url}/tree/${source.ref}${source.path ? `/${source.path}` : ''}`)
   const x = pack.exercises.find((e) => e.id === id)
@@ -73,7 +75,7 @@ export async function packExercise(source, id) {
       title: x.title,
       section: x.section,
       difficulty: x.difficulty,
-      brief: `Practice version of [${x.title}](${x.link}). Reference solution: [NeetCode](${source.url}/blob/${source.ref}/${x.files.solution.path}) (MIT).`,
+      brief: '',
       solution: x.files.solution.text,
       hints: x.hints,
       module: '',
@@ -85,8 +87,8 @@ export async function packExercise(source, id) {
   const testFile = x.files.tests.path.split('/').at(-1)
   return {
     title: x.title,
-    brief: `${'```text'}\n${x.brief || x.title}\n${'```'}\n\n[${x.files.problem.path}](${source.url}/blob/${source.ref}/${x.files.problem.path})`,
-    starter: x.files.problem.text,
+    brief: x.brief,
+    starter: withoutHeader(x.files.problem.text),
     reference: x.files.solution?.text ?? '',
     module: x.module,
     runtime: x.runtime,

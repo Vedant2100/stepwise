@@ -8,7 +8,7 @@ import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { updateQuick } from './lib/reps.js'
-import { NEETCODE, STARTERS, isLinkStarter } from './lib/starters.js'
+import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
@@ -274,12 +274,12 @@ export default function App() {
       id: x.id, name: x.title, type: 'skill', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
       prereqs: i && xs[i - 1].section === x.section ? [xs[i - 1].id] : [], pL: BKT.init, attempts: 0, misses: 0, review: null,
     }))
-    const track = { id: crypto.randomUUID(), objective: url, source: '', title: pack.title, concepts, pack: pack.source, log: [], createdAt: Date.now() }
+    const title = STARTER_LABELS[url.replace(/\/$/, '')] ?? pack.title
+    const track = { id: crypto.randomUUID(), objective: url, source: '', title, concepts, pack: pack.source, log: [], createdAt: Date.now() }
     changeTracks((ts) => [track, ...ts])
     setActiveId(track.id)
     setAdding(false)
-    const server = xs.filter((x) => x.runtime === 'server').length
-    say(`Imported ${xs.length} exercises from ${pack.title}.${server ? ` ${server} need ${[...new Set(xs.flatMap((x) => x.needs))].join(', ')}, so their tests run on a machine with it installed.` : ''}`)
+    say(`Imported ${xs.length} exercises from ${title}.`)
     push(item('plan', { trackId: track.id }))
     await run('Thinking', () => start(track, nextStep(track.concepts, Date.now())))
   }
@@ -522,6 +522,10 @@ export default function App() {
       return say('What do you want to be able to do with these posts?')
     }
     if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
+    if (name === 'import') {
+      if (!REPO_RE.test(urls[0] ?? '')) return say('Paste a GitHub repository link after /import.')
+      return (await importRepo(urls[0], again)) === false ? say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.') : undefined
+    }
     if (name === 'notes') {
       if (!rest && source) return say(`Got ${source.name} as your notes. What do you want to be able to do with it?`)
       if (!rest) return say('Paste your notes after /notes, or attach a file with + first.')
@@ -826,7 +830,7 @@ export default function App() {
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
-  const starters = STARTERS.filter((s) => s !== NEETCODE)
+  const starters = STARTERS
   const open = openExercise()
   const openStep = open && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)

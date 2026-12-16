@@ -79,12 +79,14 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
       <section className="pane">
         <p className="label">Task</p>
         <Md>{exercise.brief}</Md>
-        <p className="label">Hints</p>
+        {(exercise.hints?.length > 0 || exercise.reference) && <p className="label">Hints</p>}
         {exercise.hints?.slice(0, hints).map((h) => <p key={h} className="nudge">{h}</p>)}
         <div className="row" style={{ margin: 0 }}>
-          <button className="btn ghost sm" onClick={() => setHints(hints + 1)} disabled={hints >= (exercise.hints?.length ?? 0)}>
-            {hints ? 'Another hint' : 'Show a hint'}
-          </button>
+          {exercise.hints?.length > 0 && (
+            <button className="btn ghost sm" onClick={() => setHints(hints + 1)} disabled={hints >= exercise.hints.length}>
+              {hints ? 'Another hint' : 'Show a hint'}
+            </button>
+          )}
           {exercise.reference && (
             <button className="btn ghost sm" onClick={() => setRevealed(true)} disabled={runs === 0 || revealed} title={runs ? '' : 'Run your code first'}>
               Solution (caps score at 50)

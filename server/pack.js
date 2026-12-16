@@ -60,6 +60,73 @@ export function testsFrom(text) {
 
 const pretty = (s) => s.replace(/^(ex|exercise)?\d+[_-]*/i, '').replace(/[_-]+/g, ' ').replace(/\b[^\WaeiouAEIOU\d]{2,}\b/g, (w) => w.toUpperCase()).replace(/^\w/, (c) => c.toUpperCase()).trim() || s
 
+const esc = (t) => t.replace(/([*\\`])/g, '\\$1')
+
+export function docMarkdown(doc) {
+  const out = []
+  let item = null
+  let field = false
+  let top = -1
+  const flush = () => { if (item) out.push(`${item.nested ? '   ' : ''}${item.marker} ${item.text}`); item = null }
+  for (const raw of doc.split('\n')) {
+    const line = raw.trimEnd()
+    const text = line.trim()
+    const indent = line.length - line.trimStart().length
+    if (!text) { flush(); top = -1; if (out.at(-1) !== '') out.push(''); continue }
+    if (/^exercise\s*\d+\s*[:.-]/i.test(text) || /^(difficulty|framework):/i.test(text) || /^[=~-]{3,}$/.test(text)) continue
+    const label = text.match(/^([A-Z][\w /&'()-]{0,40}):$/)
+    if (label && /^(background|description|overview|problem|context|summary)$/i.test(label[1])) { flush(); top = -1; field = false; continue }
+    if (label) { flush(); top = -1; if (out.length && out.at(-1) !== '') out.push(''); field = /^(args|arguments|parameters|params|returns?|given|inputs?|outputs?|raises|yields)$/i.test(label[1]); out.push(`**${label[1]}**`, ''); continue }
+    const listed = text.match(/^(\d+[.)]|[-*•])\s+(.*)$/)
+    const named = field && text.match(/^([A-Za-z_]\w*):\s+(.*)$/)
+    if (listed || named) {
+      const wasItem = Boolean(item)
+      flush()
+      const nested = top >= 0 && indent > top && (wasItem || /^ {3}|^(\d+\.|-) /.test(out.at(-1) ?? ''))
+      if (!nested) top = indent
+      item = listed ? { marker: /\d/.test(listed[1]) ? `${parseInt(listed[1], 10)}.` : '-', text: esc(listed[2]), indent, nested } : { marker: '-', text: `\`${named[1]}\`: ${esc(named[2])}`, indent, nested }
+      continue
+    }
+    if (item && indent > item.indent) { item.text += /=|->/.test(text) && text.length < 90 && !/^\(|[.,)]$/.test(text) ? ` \`${text}\`` : ` ${esc(text)}`; continue }
+    flush()
+    top = -1
+    const last = out.at(-1)
+    if (last && !last.startsWith('**') && !/^(\d+\.|-) /.test(last)) out[out.length - 1] = `${last} ${esc(text)}`
+    else out.push(esc(text))
+  }
+  flush()
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+function describedElsewhere(files, title) {
+  const needle = `"title": ${JSON.stringify(title)}`
+  for (const f of files) {
+    if (!/\.(js|mjs|json)$/.test(f.path)) continue
+    let at = f.text.indexOf(needle)
+    if (at < 0) continue
+    let depth = 0
+    while (at > 0 && !(f.text[at] === '{' && depth === 0)) { if (f.text[at] === '}') depth++; else if (f.text[at] === '{') depth--; at-- }
+    let end = at
+    let inString = false
+    for (depth = 0; end < f.text.length; end++) {
+      const c = f.text[end]
+      if (inString) { if (c === '\\') end++; else if (c === '"') inString = false; continue }
+      if (c === '"') inString = true
+      else if (c === '{') depth++
+      else if (c === '}' && --depth === 0) break
+    }
+    try {
+      const o = JSON.parse(f.text.slice(at, end + 1))
+      const tasks = Array.isArray(o.tasks) ? o.tasks.filter((t) => typeof t === 'string').map((t, i) => `${i + 1}. ${esc(t.replace(/^task\s*\d+\s*:\s*/i, ''))}`) : []
+      const body = [o.context, o.learning_objective].find((t) => typeof t === 'string' && t.trim())
+      if (body || tasks.length) return [body && esc(body), tasks.join('\n'), o.paper_ref && `Paper: *${esc(o.paper_ref)}*`].filter(Boolean).join('\n\n')
+    } catch {
+      continue
+    }
+  }
+  return ''
+}
+
 export function buildPack(files, source) {
   const scoped = files.filter((f) => !source.path || f.path === source.path || f.path.startsWith(`${source.path}/`))
   const dirs = new Map()
@@ -80,10 +147,10 @@ export function buildPack(files, source) {
     const parts = dir.split('/')
     exercises.push({
       id: dir || base(problem),
-      title: (doc.split('\n')[0].replace(/^exercise\s*\d+\s*[:.-]\s*/i, '').trim() || pretty(parts.at(-1))).slice(0, 120),
+      title: (doc.split('\n')[0].replace(/^exercise\s*\d+\s*[:.-]\s*/i, '').replace(/\s*\((?:easy|medium|hard)\b[^)]*\)\s*$/i, '').trim() || pretty(parts.at(-1))).slice(0, 120),
       section: parts.length > 1 ? pretty(parts.at(-2)) : '',
       difficulty: doc.match(/^\s*difficulty:\s*(.+)$/im)?.[1].trim() ?? '',
-      brief: doc,
+      brief: docMarkdown(doc),
       runtime: needs.length ? 'server' : 'browser',
       needs,
       files: { problem: { path: problem.path, text: problem.text }, solution: { path: solution.path, text: solution.text }, tests: { path: tests.path, text: tests.text } },
@@ -103,7 +170,7 @@ export function buildPack(files, source) {
       title: (head.Project || pretty(parts.at(-1).replace(/\.py$/, ''))).slice(0, 120),
       section: parts.length > 1 ? pretty(parts.at(-2)) : '',
       difficulty: '',
-      brief: ['Paper', 'Goal', 'Compute'].filter((k) => head[k]).map((k) => `${k}: ${head[k]}`).join('\n\n'),
+      brief: describedElsewhere(files, head.Project) || ['Paper', 'Goal'].filter((k) => head[k]).map((k) => `${k}: ${esc(head[k])}`).join('\n\n'),
       runtime: needs.length ? 'server' : 'browser',
       needs,
       files: { problem: { path: f.path, text: `${f.text.slice(0, cut.index).trimEnd()}\n` }, solution: null, tests: { path: f.path, text: testText } },

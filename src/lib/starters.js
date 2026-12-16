@@ -16,7 +16,7 @@ export const STARTER_LABELS = {
   'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'Robotics recruiter screen',
   [BLOG]: 'Read a post: LLM-powered autonomous agents',
   [REPO]: 'LLM and RL training exercises',
-  [RIE]: 'PyTorch Research Engine',
+  [RIE]: 'Papers from scratch in PyTorch',
   [NEETCODE]: 'NeetCode 150',
 }
 

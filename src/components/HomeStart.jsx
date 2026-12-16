@@ -1,16 +1,17 @@
 import { DEMOS } from '../lib/demos.js'
 import { isMastered } from '../lib/learner.js'
 import { envFor } from '../lib/planner.js'
-import { BLOG, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
+import { BLOG, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
 import { EnvIcon, PlayIcon } from './Icons.jsx'
 
 const DEMO = 'Gradient descent, from scratch'
 const VERB = { sim: 'Play', work: 'Derive', drill: 'Recall', code: 'Code', trace: 'Trace', readcode: 'Debug', sort: 'Order', interview: 'Speak', explain: 'Explain', notebook: 'Analyse' }
 const CARDS = {
-  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': { kind: 'interview', about: 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.', go: 'Start the screen' },
-  [BLOG]: { kind: 'read', title: 'LLM-powered autonomous agents', about: 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.', go: 'Read it' },
-  [RIE]: { kind: 'code', about: 'Seven papers built from scratch in PyTorch, from ViT and GPT to Mamba and DPO, each with its training pipeline and tests.', go: 'Start coding' },
-  [REPO]: { kind: 'code', about: '117 coding exercises from Taosheng-ty/llm_exercise, from GAE to GRPO, each checked by the repo’s own tests.', go: 'Start coding' },
+  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': { kind: 'interview', about: 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.', go: 'Start' },
+  [BLOG]: { kind: 'read', title: 'LLM-powered autonomous agents', about: 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.', go: 'Read' },
+  [RIE]: { kind: 'code', about: 'Seven papers built from scratch in PyTorch, from ViT and GPT to Mamba and DPO, each with its training pipeline and tests.', go: 'Start' },
+  [REPO]: { kind: 'code', about: '117 coding exercises from Taosheng-ty/llm_exercise, from GAE to GRPO, each checked by the repo’s own tests.', go: 'Start' },
+  [NEETCODE]: { kind: 'code', about: 'The 150 interview problems in NeetCode’s roadmap order, with tests checked against NeetCode’s solutions.', go: 'Start' },
 }
 
 export default function HomeStart({ goals = [], starters, started = {}, busy, onStarter, onContinue, onWatch }) {
@@ -38,7 +39,10 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
           </ul>
         </>
       )}
-      <h2 id="ready-title" className="ready-title">Ready-made climbs</h2>
+      <div className="ready-head">
+        <h2 id="ready-title" className="ready-title">Ready-made climbs</h2>
+        <button type="button" className="import-btn" onClick={() => window.dispatchEvent(new CustomEvent('stepwise:compose', { detail: '/import ' }))}>Import from GitHub</button>
+      </div>
       {demo && (
         <article className="climb-hero">
           <div className="climb-copy">
