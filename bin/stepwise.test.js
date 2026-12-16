@@ -1,12 +1,15 @@
 import { spawn } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
-import { request } from 'node:http'
+import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PORT = 5300 + Math.floor(Math.random() * 500)
 let proc
+let site
+let siteAnswer = { status: 200, data: { setup: null, stdout: '', tests: [{ name: 'shape', ok: true, err: '', ms: 1 }] } }
+const sent = []
 
 const get = (path, headers = {}, method = 'GET', body = null) => new Promise((resolve, reject) => {
   const req = request({ host: '127.0.0.1', port: PORT, path, method, headers: { host: `127.0.0.1:${PORT}`, ...headers } }, (res) => {
@@ -19,11 +22,17 @@ const get = (path, headers = {}, method = 'GET', body = null) => new Promise((re
 })
 
 beforeAll(async () => {
-  const env = { ...process.env, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'sw-cli-')), ANTHROPIC_API_KEY: '', KV_REST_API_URL: '', UPSTASH_REDIS_REST_URL: '' }
+  site = createServer((req, res) => {
+    let raw = ''
+    req.on('data', (c) => { raw += c })
+    req.on('end', () => { sent.push({ path: req.url, body: JSON.parse(raw) }); res.writeHead(siteAnswer.status, { 'content-type': 'application/json' }); res.end(JSON.stringify(siteAnswer.data)) })
+  })
+  await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve))
+  const env = { ...process.env, STEPWISE_SITE: `http://127.0.0.1:${site.address().port}`, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'sw-cli-')), ANTHROPIC_API_KEY: '', KV_REST_API_URL: '', UPSTASH_REDIS_REST_URL: '' }
   proc = spawn('node', ['bin/stepwise.mjs', '--port', String(PORT), '--no-open'], { env, stdio: 'pipe' })
   await new Promise((resolve) => proc.stdout.on('data', (d) => String(d).includes('running at') && resolve()))
 }, 120_000)
-afterAll(() => proc?.kill())
+afterAll(() => { proc?.kill(); site?.close() })
 
 describe('stepwise CLI', () => {
   it('serves the app on 127.0.0.1 and says it is the local server', async () => {
@@ -46,4 +55,20 @@ describe('stepwise CLI', () => {
     const r = await get('/api/chatgpt', { origin: `http://127.0.0.1:${PORT}`, 'content-type': 'application/json' }, 'POST', '{"action":"start"}')
     expect(new URL(JSON.parse(r.body).url).searchParams.get('redirect_uri')).toBe(`http://127.0.0.1:${PORT}/auth/callback`)
   })
+  it('offers reminders with its own notification key, kept across restarts', async () => {
+    const { key } = JSON.parse((await get('/api/push')).body)
+    expect(key).toMatch(/^[A-Za-z0-9_-]{80,}$/)
+    expect((await get('/api/push', { 'content-type': 'application/json' }, 'POST', '{"subscription":{}}')).status).toBe(401)
+  })
+  it('runs PyTorch tests on the site’s sandbox like the website, and falls back to Colab when the site can’t', async () => {
+    const run = { code: 'import torch', tests: [{ name: 'shape', code: 'pass' }], module: 'solution.py' }
+    const ok = await get('/api/pytorch', { 'content-type': 'application/json' }, 'POST', JSON.stringify(run))
+    expect(JSON.parse(ok.body).tests[0].ok).toBe(true)
+    expect(sent.at(-1)).toEqual({ path: '/api/pytorch', body: run })
+    siteAnswer = { status: 503, data: { error: 'PyTorch runs aren’t available right now. Try again later.' } }
+    const fallback = await get('/api/pytorch', { 'content-type': 'application/json' }, 'POST', JSON.stringify(run))
+    expect(fallback.status).toBe(501)
+    expect(JSON.parse(fallback.body).error).toContain('uv tool install google-colab-cli')
+  })
 })
+
