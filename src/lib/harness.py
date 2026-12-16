@@ -4,13 +4,14 @@ _res = {"setup": None, "tests": [], "stdout": ""}
 if MODULE:
     import shutil, importlib
     sys.dont_write_bytecode = True
-    shutil.rmtree("/ex/__pycache__", ignore_errors=True)
+    _ex = os.environ.get("STEPWISE_EX", "/ex")
+    shutil.rmtree(_ex + "/__pycache__", ignore_errors=True)
     importlib.invalidate_caches()
-    os.makedirs("/ex", exist_ok=True)
-    with open("/ex/" + MODULE, "w") as _f:
+    os.makedirs(_ex, exist_ok=True)
+    with open(_ex + "/" + MODULE, "w") as _f:
         _f.write(USER)
-    open("/ex/__init__.py", "w").close()
-    for _p in ("/ex", "/"):
+    open(_ex + "/__init__.py", "w").close()
+    for _p in (_ex, os.path.dirname(_ex)):
         if _p not in sys.path:
             sys.path.insert(0, _p)
     for _m in (MODULE[:-3], "ex", "ex." + MODULE[:-3]):

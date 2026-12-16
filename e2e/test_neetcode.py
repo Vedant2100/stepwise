@@ -37,6 +37,7 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     p.get_by_role('button', name='Import from GitHub').click()
     expect(p.get_by_label('Message')).to_have_value('/import ')
+    expect(p.get_by_label('Message')).to_be_focused()
     p.keyboard.type('https://github.com/neetcode-gh/leetcode'); p.keyboard.press('Enter')
     expect(p.get_by_text('Imported 2 exercises from NeetCode 150.')).to_be_visible(timeout=20000)
     ws = lambda: p.locator('.ws.open')

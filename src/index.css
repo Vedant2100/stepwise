@@ -236,26 +236,36 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .task-pane code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--raised); }
 .task-pane .katex { font-size: 1.04em; }
 .task-actions { margin: 4px 0 0; }
-.ide { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(150px, 34%); min-height: 0; border: 1.5px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.ide { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(150px, 34%); min-height: 0; border: 1px solid var(--ide-line); border-radius: var(--r-lg); overflow: hidden; background: var(--ide-bg); color: var(--ide-ink); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
 .ide-editor { min-height: 0; overflow: auto; }
 .ide-editor .cm-editor { height: 100%; font: 14px/1.65 var(--mono); }
-.ide-editor .cm-gutters { border-right: none; }
-.ide-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1.5px solid var(--line); background: var(--raised); }
+.ide-editor .cm-gutters { border-right: none; background: var(--ide-bg); }
+.ide-editor .cm-scroller { padding-top: 6px; }
+.ide-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--ide-line); background: color-mix(in srgb, var(--ide-bg) 88%, var(--ide-ink)); }
+.ide-bar .btn { background: var(--ide-ink); color: var(--ide-bg); border-color: transparent; }
+.ide-bar .btn:disabled { opacity: .45; }
+.ide-bar > * { flex: none; white-space: nowrap; }
+.ide-theme { width: auto; min-width: 0; height: auto; font: 500 12.5px var(--body); color: var(--ide-ink); background: transparent; border: 1px solid var(--ide-line); border-radius: 7px; padding: 5px 8px; }
+.ide-theme option { color: #111; background: #fff; }
 .ide-bar .score { margin: 0 auto 0 0; font: 600 15px/1 var(--body); letter-spacing: 0; }
-.ide-bar .score small { font-size: 13px; font-weight: 500; }
+.ide-bar .score { color: var(--ide-ink); }
+.ide-bar .score small { font-size: 13px; font-weight: 500; color: var(--ide-mute); }
 .ide-bar .score.good { color: var(--leaf); }
-.ide-panel { display: flex; flex-direction: column; min-height: 0; border-top: 1.5px solid var(--line); }
+.ide-panel { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--ide-line); }
 .ide-tabs { display: flex; gap: 2px; padding: 6px 8px 0; }
-.ide-tabs button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 7px 7px 0 0; font: 600 13px var(--body); color: var(--mute); }
-.ide-tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.ide-tabs button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 7px 7px 0 0; font: 600 13px var(--body); color: var(--ide-mute); }
+.ide-tabs button[aria-selected="true"] { color: var(--ide-ink); box-shadow: inset 0 -2px 0 var(--ide-ink); }
 .ide-tabs button:focus-visible { outline: 2px solid var(--focus); }
 .ide-out { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 12px; }
 .ide-out .tests { margin: 0; }
+.ide-out .tt { border-color: var(--ide-line); color: var(--ide-ink); }
+.ide-out .tt.wait b { background: var(--ide-mute); }
+.ide-out .tt pre, .ide-out .console { color: var(--ide-ink); background: color-mix(in srgb, var(--ide-bg) 92%, var(--ide-ink)); border-radius: 8px; padding: 8px 10px; }
 .ide-out .tt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 7px 0; font-size: 14px; }
 .ide-out .tt:first-child { border-top: none; }
 .ide-out .tt b { min-width: 0; margin: 0; padding: 0; width: 8px; height: 8px; border-radius: 50%; font-size: 0; align-self: center; }
 .ide-out .tt pre { flex-basis: 100%; margin: 6px 0 2px; font-size: 12.5px; white-space: pre-wrap; }
-.ide-out .console { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; background: none; padding: 0; }
+.ide-out .console { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; min-height: 40px; }
 .panes.three { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr) minmax(250px, 1.1fr); }
 .panes.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .panes.center { grid-template-columns: minmax(0, 680px); justify-content: center; }

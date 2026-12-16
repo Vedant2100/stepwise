@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { finishColabSignIn, runOnColab } from './colab.js'
 
+process.env.STEPWISE_EX = join(mkdtempSync(join(tmpdir(), 'stepwise-ex-')), 'ex')
+
 const harness = readFileSync(new URL('../src/lib/harness.py', import.meta.url), 'utf8')
 
 function fakeColab() {

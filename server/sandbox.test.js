@@ -1,7 +1,11 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { runInSandbox } from './sandbox.js'
+
+process.env.STEPWISE_EX = join(mkdtempSync(join(tmpdir(), 'stepwise-ex-')), 'ex')
 
 const harness = readFileSync(new URL('../src/lib/harness.py', import.meta.url), 'utf8')
 const TESTS = 'from .solution import add\n\ndef test_adds():\n    assert add(1, 2) == 3\n'

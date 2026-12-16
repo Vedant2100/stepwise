@@ -81,7 +81,7 @@ const tex = (expr) => expr
   .replace(/>=/g, '\\ge ').replace(/<=/g, '\\le ').replace(/!=/g, '\\ne ')
 const isFormula = (t) => t.length < 140 && /^[\w\s{}()+\-*/^=<>.,|']+$/.test(t) && /=|sigmoid\(|\blog\b/.test(t) && /[+\-*/]/.test(t) && !/\b(the|and|for|of|is|are|each|with|where|when)\b|[a-z]-[a-z]{2}/i.test(t)
 const mathify = (line) => line.replace(/(:\s+)([^:]+?)(?=\.\s|\.$|\s\((?=[a-z]{3,}\s)|;|$)/g, (all, pre, body) => (isFormula(body.trim()) ? `${pre}$${tex(body.trim())}$` : all))
-const prose = (t) => mathify(t).split(/(\$[^$]+\$)/).map((part, i) => (i % 2 ? part : esc(part))).join('')
+const prose = (t) => mathify(t.replace(/\s*\([\w./-]+\/[\w./-]+\.(?:py|js|ts|cc|cpp|cu)\)/g, '')).split(/(\$[^$]+\$)/).map((part, i) => (i % 2 ? part : esc(part))).join('')
 
 export function docMarkdown(doc) {
   const out = []
@@ -89,11 +89,15 @@ export function docMarkdown(doc) {
   let field = false
   let top = -1
   const flush = () => { if (item) out.push(`${item.nested ? '   ' : ''}${item.marker} ${item.text}`); item = null }
+  let skipping = false
   for (const raw of doc.split('\n')) {
     const line = raw.trimEnd()
     const text = line.trim()
     const indent = line.length - line.trimStart().length
-    if (!text) { flush(); top = -1; if (out.at(-1) !== '') out.push(''); continue }
+    if (!text) { skipping = false; flush(); top = -1; if (out.at(-1) !== '') out.push(''); continue }
+    if (/^also see:/i.test(text) || (/^reference:/i.test(text) && /[\w-]+\/[\w./-]+\.(py|js|ts|cc|cpp|cu)\b/.test(text))) { skipping = true; continue }
+    if (skipping && indent > 0 && !/^(\d+[.)]|[-*•])\s/.test(text)) continue
+    skipping = false
     if (/^exercise\s*\d+\s*[:.-]/i.test(text) || /^(difficulty|framework):/i.test(text) || /^[=~-]{3,}$/.test(text)) continue
     const label = text.match(/^([A-Z][\w /&'()-]{0,40}):$/)
     if (label && /^(background|description|overview|problem|context|summary)$/i.test(label[1])) { flush(); top = -1; field = false; continue }

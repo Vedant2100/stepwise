@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
-import { vscodeDark, vscodeLight } from '@uiw/codemirror-theme-vscode'
+import { vscodeDark } from '@uiw/codemirror-theme-vscode'
+import { tokyoNight } from '@uiw/codemirror-theme-tokyo-night'
+import { githubDark, githubLight } from '@uiw/codemirror-theme-github'
+import { dracula } from '@uiw/codemirror-theme-dracula'
+import { oneDark } from '@codemirror/theme-one-dark'
 import { python } from '@codemirror/lang-python'
 import Md from '../components/Md.jsx'
 import { runTests } from '../lib/runner.js'
 
 const extensions = [python()]
-const isDark = () => {
-  const t = document.documentElement.dataset.theme
-  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+const THEMES = {
+  'Tokyo Night': { ext: tokyoNight, bg: '#1a1b26', ink: '#c0caf5', mute: '#737aa2', line: '#292e42' },
+  'One Dark': { ext: oneDark, bg: '#282c34', ink: '#abb2bf', mute: '#7f848e', line: '#3a3f4b' },
+  Dracula: { ext: dracula, bg: '#282a36', ink: '#f8f8f2', mute: '#7a86b6', line: '#44475a' },
+  'GitHub Dark': { ext: githubDark, bg: '#0d1117', ink: '#c9d1d9', mute: '#8b949e', line: '#30363d' },
+  'VS Code Dark+': { ext: vscodeDark, bg: '#1e1e1e', ink: '#d4d4d4', mute: '#9d9d9d', line: '#333333' },
+  'GitHub Light': { ext: githubLight, bg: '#ffffff', ink: '#24292f', mute: '#6e7781', line: '#d0d7de' },
 }
+const THEME_KEY = 'stepwise.editorTheme'
 
 export default function CodeWorkspace({ exercise, onDone, active }) {
   const [code, setCode] = useState(exercise.starter || '')
@@ -20,6 +29,8 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('tests')
+  const [themeName, setThemeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : 'Tokyo Night'))
+  const theme = THEMES[themeName]
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
   const latest = useRef(code)
@@ -100,6 +111,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
 
       <section
         className="ide"
+        style={{ '--ide-bg': theme.bg, '--ide-ink': theme.ink, '--ide-mute': theme.mute, '--ide-line': theme.line }}
         onKeyDownCapture={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault()
@@ -108,13 +120,16 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
         }}
       >
         <div className="ide-editor">
-          <CodeMirror value={code} height="100%" style={{ height: '100%' }} extensions={extensions} theme={isDark() ? vscodeDark : vscodeLight} onChange={setCode} />
+          <CodeMirror value={code} height="100%" style={{ height: '100%' }} extensions={extensions} theme={theme.ext} onChange={setCode} />
         </div>
         <div className="ide-bar">
           <button className="btn sm" title="⌘/Ctrl + Enter" onClick={run} disabled={busy}>
             {busy ? (torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…') : 'Run tests'}
           </button>
           <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`}>{passed}/{total} <small>passing</small></p>
+          <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); localStorage.setItem(THEME_KEY, e.target.value) }}>
+            {Object.keys(THEMES).map((t) => <option key={t}>{t}</option>)}
+          </select>
           <button className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</button>
         </div>
         <div className="ide-panel">
