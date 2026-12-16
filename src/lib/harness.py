@@ -1,6 +1,54 @@
-import sys, io, json, time, traceback
+import sys, io, json, time, traceback, os, types
 
 _res = {"setup": None, "tests": [], "stdout": ""}
+if MODULE:
+    os.makedirs("/ex", exist_ok=True)
+    with open("/ex/" + MODULE, "w") as _f:
+        _f.write(USER)
+    open("/ex/__init__.py", "w").close()
+    for _p in ("/ex", "/"):
+        if _p not in sys.path:
+            sys.path.insert(0, _p)
+    for _m in (MODULE[:-3], "ex", "ex." + MODULE[:-3]):
+        sys.modules.pop(_m, None)
+    try:
+        import pytest
+    except ImportError:
+        import math, re
+        _pt = types.ModuleType("pytest")
+        class _Approx:
+            def __init__(self, expected, rel=None, abs=None):
+                self.e, self.rel, self.abs = expected, 1e-6 if rel is None else rel, 1e-12 if abs is None else abs
+            def __eq__(self, actual):
+                try:
+                    import numpy as np
+                    return bool(np.allclose(actual, self.e, rtol=self.rel, atol=self.abs))
+                except ImportError:
+                    return math.isclose(actual, self.e, rel_tol=self.rel, abs_tol=self.abs)
+            def __repr__(self):
+                return "approx(%r)" % (self.e,)
+        class _Raises:
+            def __init__(self, kind, match=None):
+                self.kind, self.match = kind, match
+            def __enter__(self):
+                return self
+            def __exit__(self, kind, value, tb):
+                if kind is None:
+                    raise AssertionError("DID NOT RAISE %s" % (self.kind,))
+                if not issubclass(kind, self.kind):
+                    return False
+                if self.match and not re.search(self.match, str(value)):
+                    raise AssertionError("%r does not match %r" % (str(value), self.match))
+                self.value = value
+                return True
+        class _Skip(Exception):
+            pass
+        def _skip(reason=""):
+            raise _Skip(reason)
+        _pt.approx, _pt.raises, _pt.skip = _Approx, _Raises, _skip
+        _pt.fixture = lambda *a, **k: a[0] if a and callable(a[0]) else (lambda f: f)
+        _pt.mark = types.SimpleNamespace(parametrize=lambda *a, **k: (lambda f: f), skip=lambda *a, **k: (lambda f: f), slow=lambda f: f)
+        sys.modules["pytest"] = _pt
 _ns = {"__name__": "__main__"}
 _buf = io.StringIO()
 _old = sys.stdout

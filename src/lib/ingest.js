@@ -54,3 +54,31 @@ export async function readLink(url) {
   return page
 }
 
+
+export const REPO_RE = /^https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?(?:\/tree\/[^\s]*)?\/?$/i
+
+const packs = new Map()
+
+export function readRepo(url) {
+  if (!packs.has(url)) packs.set(url, post({ repo: url }).catch((e) => { packs.delete(url); throw e }))
+  return packs.get(url)
+}
+
+export async function packExercise(source, id) {
+  const pack = await readRepo(`${source.url}/tree/${source.ref}${source.path ? `/${source.path}` : ''}`)
+  const x = pack.exercises.find((e) => e.id === id)
+  if (!x) throw new Error('That exercise is no longer in the repository.')
+  const testFile = x.files.tests.path.split('/').at(-1)
+  return {
+    title: x.title,
+    brief: `${'```text'}\n${x.brief || x.title}\n${'```'}\n\n[${x.files.problem.path}](${source.url}/blob/${source.ref}/${x.files.problem.path})`,
+    starter: x.files.problem.text,
+    reference: x.files.solution.text,
+    module: x.module,
+    runtime: x.runtime,
+    needs: x.needs,
+    testFile: { name: testFile, text: x.files.tests.text },
+    tests: x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` })),
+    hints: [],
+  }
+}

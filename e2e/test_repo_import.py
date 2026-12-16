@@ -1,0 +1,71 @@
+import json
+from playwright.sync_api import sync_playwright, expect
+from _env import BASE, LAUNCH, PYO, check_errors, route_reply
+
+SHA = 'c' * 40
+PROBLEM = '"""\nExercise 01: Add and divide\n\nDifficulty: Easy\n\nImplement add(a, b) and safe_div(a, b).\n"""\n\ndef add(a, b):\n    pass\n\ndef safe_div(a, b):\n    pass\n'
+SOLUTION = 'def add(a, b):\n    return a + b\n\ndef safe_div(a, b):\n    return a / b\n'
+TESTS = 'import pytest\nfrom .solution import add, safe_div\n\nclass TestAdd:\n    def test_small(self):\n        assert add(1, 2) == 3\n\n    def test_float(self):\n        assert add(0.1, 0.2) == pytest.approx(0.3)\n\ndef test_div_zero():\n    with pytest.raises(ZeroDivisionError):\n        safe_div(1, 0)\n'
+method = lambda c, m: f"_t = {c}()\nif hasattr(_t, 'setup_method'): _t.setup_method(None)\n_t.{m}()"
+EXERCISES = [
+    {"id": "ex/01_basics/ex01_add", "title": "Add and divide", "section": "Basics", "difficulty": "Easy", "brief": PROBLEM.split('"""')[1].strip(), "runtime": "browser", "needs": [],
+     "files": {"problem": {"path": "ex/01_basics/ex01_add/problem.py", "text": PROBLEM}, "solution": {"path": "ex/01_basics/ex01_add/solution.py", "text": SOLUTION}, "tests": {"path": "ex/01_basics/ex01_add/test_solution.py", "text": TESTS}},
+     "tests": [{"name": "Add: small", "call": method("TestAdd", "test_small")}, {"name": "Add: float", "call": method("TestAdd", "test_float")}, {"name": "div zero", "call": "test_div_zero()"}], "module": "solution.py"},
+    {"id": "ex/02_torch/ex01_rmsnorm", "title": "RMSNorm", "section": "Torch", "difficulty": "Medium", "brief": "Implement RMSNorm.", "runtime": "colab", "needs": ["torch"],
+     "files": {"problem": {"path": "ex/02_torch/ex01_rmsnorm/problem.py", "text": "import torch\n\ndef rms_norm(x):\n    pass\n"}, "solution": {"path": "ex/02_torch/ex01_rmsnorm/solution.py", "text": "import torch\n"}, "tests": {"path": "ex/02_torch/ex01_rmsnorm/test_solution.py", "text": "import torch\n\ndef test_shape():\n    pass\n"}},
+     "tests": [{"name": "shape", "call": "test_shape()"}], "module": "solution.py"},
+]
+PACK = {"kind": "stepwise.exercise-pack", "version": 1, "source": {"url": "https://github.com/acme/drills", "owner": "acme", "repo": "drills", "ref": SHA, "path": ""}, "title": "Drills", "exercises": EXERCISES}
+asked = []
+def ingest(route):
+    body = json.loads(route.request.post_data); asked.append(body.get('repo'))
+    route.fulfill(json=PACK)
+def llm(route):
+    p = json.loads(route.request.post_data)["prompt"]
+    if route_reply(p): return route.fulfill(json={"text": json.dumps(route_reply(p))})
+    raise AssertionError('an imported exercise asked the model for: ' + p[:80])
+def cdn(route):
+    f = PYO / route.request.url.split('/full/')[1].split('?')[0]
+    if not f.exists(): return route.fulfill(status=404, body='')
+    ct = {'.wasm': 'application/wasm', '.json': 'application/json', '.zip': 'application/zip'}.get(f.suffix, 'text/javascript')
+    route.fulfill(body=f.read_bytes(), headers={'content-type': ct, 'access-control-allow-origin': '*'})
+
+errors = []
+with sync_playwright() as pw:
+    b = pw.chromium.launch(**LAUNCH)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 820}, accept_downloads=True)
+    ctx.route('https://colab.research.google.com/**', lambda r: r.fulfill(body='colab'))
+    p = ctx.new_page()
+    p.route('**/api/ingest', ingest); p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.goto(BASE + '/')
+    p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
+    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so they open in Colab.')).to_be_visible()
+    ws = lambda: p.locator('.ws.open')
+    expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
+    expect(ws().locator('.cm-content')).to_contain_text('def safe_div(a, b):')
+    expect(ws().locator('code.language-text')).to_contain_text('Implement add(a, b) and safe_div(a, b).')
+    ws().get_by_role('button', name='Run tests').click()
+    expect(ws().locator('.score')).to_contain_text('0/3', timeout=120000)
+    ws().locator('.cm-content').click(); p.keyboard.press('Control+A'); p.keyboard.press('Delete')
+    p.keyboard.insert_text(SOLUTION)
+    expect(ws().locator('.score')).to_contain_text('3/3', timeout=60000)
+    print('1. a GitHub repo link imports its own exercises: the starter file, the task text, and its pytest tests run unchanged against your code (0/3, then 3/3)')
+    ws().get_by_role('button', name='Record 100/100').click()
+    p.get_by_role('button', name='Start', exact=True).click()
+    expect(ws().get_by_role('button', name='Open in Colab')).to_be_visible(timeout=60000)
+    expect(ws().get_by_text('Needs torch')).to_be_visible()
+    with p.expect_download() as dl, ctx.expect_page():
+        ws().get_by_role('button', name='Open in Colab').click()
+    nb = json.loads(open(dl.value.path()).read())
+    src = [''.join(c['source']) for c in nb['cells']]
+    assert src[2].startswith('%%writefile ex/solution.py\nimport torch') and src[3] == '%%writefile ex/test_solution.py\n' + EXERCISES[1]['files']['tests']['text'] and src[4] == '!python -m pytest -q ex/test_solution.py', src
+    ws().get_by_role('button', name='All passed in Colab').click()
+    print('2. a PyTorch exercise downloads a Colab notebook with your code and its untouched test file, then records the result')
+    p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
+    expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
+    t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
+    assert len(t) == 1 and t[0]['pack']['ref'] == SHA and 'seeded' not in t[0] and len(json.dumps(t[0])) < 3000, t
+    print('3. the climb stores only the repo and commit, not the files, and the same link opens it instead of importing twice')
+    check_errors(errors)
+    b.close()

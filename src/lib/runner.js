@@ -27,7 +27,7 @@ function call(message, limit) {
   })
 }
 
-export const runTests = (code, tests) => call({ op: 'tests', code, tests: tests.map(({ name, code }) => ({ name, code })) })
+export const runTests = (code, tests, module = '') => call({ op: 'tests', code, module, tests: tests.map(({ name, code }) => ({ name, code })) })
 
 export const runCode = (code) => call({ op: 'run', code })
 
@@ -37,7 +37,7 @@ export const checkCell = (nb, code) => call({ op: 'cell', nb, code, mode: 'check
 export const resetNotebook = (nb) => call({ op: 'cell', nb, code: '', mode: 'reset' })
 
 export async function verifyCode(exercise) {
-  const result = await runTests(exercise.reference, exercise.tests)
+  const result = await runTests(exercise.reference, exercise.tests, exercise.module)
   if (result.setup) throw new Error('The reference solution does not run, so the tests could not be checked.')
   const tests = exercise.tests.filter((_, i) => result.tests[i].ok)
   if (tests.length < 2) throw new Error('Too few tests agreed with the reference solution.')
