@@ -2,6 +2,10 @@ import sys, io, json, time, traceback, os, types
 
 _res = {"setup": None, "tests": [], "stdout": ""}
 if MODULE:
+    import shutil, importlib
+    sys.dont_write_bytecode = True
+    shutil.rmtree("/ex/__pycache__", ignore_errors=True)
+    importlib.invalidate_caches()
     os.makedirs("/ex", exist_ok=True)
     with open("/ex/" + MODULE, "w") as _f:
         _f.write(USER)

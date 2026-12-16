@@ -20,6 +20,7 @@
     "src/lib/ingestion.js",
     "src/lib/reps.js",
     "src/lib/storage.js",
+    "src/lib/harness.py",
     "dist/",
     "!dist/demo.mp4"
   ],

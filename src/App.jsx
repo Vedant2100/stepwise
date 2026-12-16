@@ -279,7 +279,7 @@ export default function App() {
     setActiveId(track.id)
     setAdding(false)
     const colab = xs.filter((x) => x.runtime === 'colab').length
-    say(`Imported ${xs.length} exercises from ${pack.title}.${colab ? ` ${colab} need ${[...new Set(xs.flatMap((x) => x.needs))].join(', ')}, so they open in Colab.` : ''}`)
+    say(`Imported ${xs.length} exercises from ${pack.title}.${colab ? ` ${colab} need ${[...new Set(xs.flatMap((x) => x.needs))].join(', ')}, so they run on Google Colab.` : ''}`)
     push(item('plan', { trackId: track.id }))
     await run('Thinking', () => start(track, nextStep(track.concepts, Date.now())))
   }

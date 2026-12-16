@@ -77,7 +77,6 @@ export async function packExercise(source, id) {
     module: x.module,
     runtime: x.runtime,
     needs: x.needs,
-    testFile: { name: testFile, text: x.files.tests.text },
     tests: x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` })),
     hints: [],
   }

@@ -33,14 +33,13 @@ def cdn(route):
 errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
-    ctx = b.new_context(viewport={'width': 1280, 'height': 820}, accept_downloads=True)
-    ctx.route('https://colab.research.google.com/**', lambda r: r.fulfill(body='colab'))
+    ctx = b.new_context(viewport={'width': 1280, 'height': 820})
     p = ctx.new_page()
     p.route('**/api/ingest', ingest); p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
-    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so they open in Colab.')).to_be_visible()
+    expect(p.get_by_text('Imported 2 exercises from Drills. 1 need torch, so they run on Google Colab.')).to_be_visible()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
     expect(ws().locator('.cm-content')).to_contain_text('def safe_div(a, b):')
@@ -53,15 +52,21 @@ with sync_playwright() as pw:
     print('1. a GitHub repo link imports its own exercises: the starter file, the task text, and its pytest tests run unchanged against your code (0/3, then 3/3)')
     ws().get_by_role('button', name='Record 100/100').click()
     p.get_by_role('button', name='Start', exact=True).click()
-    expect(ws().get_by_role('button', name='Open in Colab')).to_be_visible(timeout=60000)
-    expect(ws().get_by_text('Needs torch')).to_be_visible()
-    with p.expect_download() as dl, ctx.expect_page():
-        ws().get_by_role('button', name='Open in Colab').click()
-    nb = json.loads(open(dl.value.path()).read())
-    src = [''.join(c['source']) for c in nb['cells']]
-    assert src[2].startswith('%%writefile ex/solution.py\nimport torch') and src[3] == '%%writefile ex/test_solution.py\n' + EXERCISES[1]['files']['tests']['text'] and src[4] == '!python -m pytest -q ex/test_solution.py', src
-    ws().get_by_role('button', name='All passed in Colab').click()
-    print('2. a PyTorch exercise downloads a Colab notebook with your code and its untouched test file, then records the result')
+    run = lambda: ws().get_by_role('button', name='Run tests on Colab')
+    expect(run()).to_be_visible(timeout=60000)
+    p.route('**/api/colab', lambda r: r.fulfill(status=404, json={"error": "Not available"}))
+    run().click()
+    expect(ws().get_by_text('so it runs on Google Colab. That works in the version on your computer')).to_be_visible()
+    sent = []
+    def colab(route):
+        sent.append(json.loads(route.request.post_data))
+        route.fulfill(json={"setup": None, "stdout": "torch 2.6", "tests": [{"name": "shape", "ok": True, "err": "", "ms": 3.1}]})
+    p.unroute('**/api/colab'); p.route('**/api/colab', colab)
+    run().click()
+    expect(ws().locator('.score')).to_contain_text('1/1')
+    assert sent[0]['module'] == 'solution.py' and sent[0]['code'].startswith('import torch') and 'test_shape()' in sent[0]['tests'][0]['code'], sent
+    ws().get_by_role('button', name='Record 100/100').click()
+    print('2. a PyTorch exercise runs its own tests on Colab through the local server, and the hosted site says to use the local version')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
