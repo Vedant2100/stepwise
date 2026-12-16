@@ -54,3 +54,46 @@ export async function readLink(url) {
   return page
 }
 
+
+export const REPO_RE = /^https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?(?:\/tree\/[^\s]*)?\/?$/i
+
+const packs = new Map()
+
+export function readRepo(url) {
+  if (!packs.has(url)) packs.set(url, post({ repo: url }).catch((e) => { packs.delete(url); throw e }))
+  return packs.get(url)
+}
+
+const withoutHeader = (code) => code.replace(/^(?:[ \t]*#[^\n]*\n|[ \t]*\n)*/, '').replace(/^[rRuU]?("""|''')[\s\S]*?\1[ \t]*\n+/, '')
+
+export async function packExercise(source, id) {
+  const pack = await readRepo(`${source.url}/tree/${source.ref}${source.path ? `/${source.path}` : ''}`)
+  const x = pack.exercises.find((e) => e.id === id)
+  if (!x) throw new Error('That exercise is no longer in the repository.')
+  if (x.write) {
+    return {
+      title: x.title,
+      section: x.section,
+      difficulty: x.difficulty,
+      brief: '',
+      solution: x.files.solution.text,
+      hints: x.hints,
+      module: '',
+      runtime: 'browser',
+      needs: [],
+      write: true,
+    }
+  }
+  const testFile = x.files.tests.path.split('/').at(-1)
+  return {
+    title: x.title,
+    brief: x.brief,
+    starter: withoutHeader(x.files.problem.text),
+    reference: x.files.solution?.text ?? '',
+    module: x.module,
+    runtime: x.runtime,
+    needs: x.needs,
+    tests: x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` })),
+    hints: [],
+  }
+}

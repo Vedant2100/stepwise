@@ -3,6 +3,7 @@ export const COMMANDS = [
   { name: 'climb', args: 'links and a goal', hint: 'Build one climb from a set of posts' },
   { name: 'goal', args: 'what to learn', hint: 'Start a climb for a goal' },
   { name: 'notes', args: 'your notes', hint: 'Use your own notes as the material' },
+  { name: 'import', args: 'a GitHub link', hint: 'Import coding exercises from a GitHub repository' },
   { name: 'reps', args: '', hint: 'Quick reps on this goal', needsGoal: true },
   { name: 'next', args: '', hint: 'The next step on this goal', needsGoal: true },
   { name: 'progress', args: '', hint: 'Steps and progress' },

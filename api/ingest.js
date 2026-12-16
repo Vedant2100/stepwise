@@ -3,6 +3,7 @@ import { isIP } from 'node:net'
 import { safely } from '../server/http.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
+import { buildPack, parseGitHub, untar } from '../server/pack.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -75,10 +76,36 @@ export async function assertPublic(url) {
 }
 const MAX_BODY = 25_000_000
 
+async function fetchPublic(link, headers, ms) {
+  let res
+  for (let hop = 0; hop < 5; hop++) {
+    await assertPublic(link)
+    res = await fetch(link, { redirect: 'manual', signal: AbortSignal.timeout(ms), headers })
+    if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
+    link = new URL(res.headers.get('location'), link).href
+  }
+  return { res, link }
+}
+
 export async function handleIngest(body, accessCode, env = process.env, store = cache) {
   if (env.STEPWISE_ACCESS_CODE && accessCode !== env.STEPWISE_ACCESS_CODE) return { status: 401, data: { error: 'Wrong or missing access code.' } }
-  if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
   try {
+    if (typeof body?.repo === 'string') {
+      const gh = body.repo.length <= 2000 && parseGitHub(body.repo)
+      if (!gh) return { status: 400, data: { error: 'That isn’t a link to a GitHub repository.' } }
+      const keyOf = (ref) => createHash('sha256').update(`pack:${gh.owner}/${gh.repo}@${ref}:${gh.path}`).digest('hex')
+      const hit = /^[0-9a-f]{40}$/.test(gh.ref) && (await store.get(keyOf(gh.ref)).catch(() => null))
+      if (hit) return { status: 200, data: hit }
+      const { res } = await fetchPublic(`https://github.com/${gh.owner}/${gh.repo}/archive/${gh.ref}.tar.gz`, { 'user-agent': 'StepwiseReader/1.0' }, 20000)
+      if (!res.ok) return { status: 422, data: { error: res.status === 404 ? 'That repository wasn’t found, or it isn’t public.' : 'That repository couldn’t be downloaded.' } }
+      const buf = +(res.headers.get('content-length') ?? 0) <= MAX_BODY ? Buffer.from(await res.arrayBuffer()) : null
+      if (!buf || buf.length > MAX_BODY) return { status: 413, data: { error: 'That repository is over 25 MB.' } }
+      const { commit, files } = untar(buf)
+      const pack = buildPack(files, { url: `https://github.com/${gh.owner}/${gh.repo}`, owner: gh.owner, repo: gh.repo, ref: commit ?? gh.ref, path: gh.path })
+      if (commit) await store.set(keyOf(commit), pack, { ttl: FETCH_TTL, name: 'stepwise exercise pack' }).catch(() => {})
+      return { status: 200, data: pack }
+    }
+    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }
@@ -88,13 +115,9 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (hit) return { status: 200, data: hit }
       let page = null
       try {
-        let res
-        for (let hop = 0; hop < 5; hop++) {
-          await assertPublic(link)
-          res = await fetch(link, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' } })
-          if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
-          link = new URL(res.headers.get('location'), link).href
-        }
+        const got = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' }, 10000)
+        const res = got.res
+        link = got.link
         const type = res.headers.get('content-type') ?? ''
         const buf = res.ok && +(res.headers.get('content-length') ?? 0) <= MAX_BODY ? Buffer.from(await res.arrayBuffer()) : null
         if (buf && buf.length <= MAX_BODY && type.includes('pdf')) page = { title: link, pdf: buf.toString('base64') }

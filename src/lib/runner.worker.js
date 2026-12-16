@@ -5,7 +5,7 @@ import CELL from './harness_cell.py?raw'
 
 let py
 
-onmessage = async ({ data: { id, op, code, tests = [], nb, mode } }) => {
+onmessage = async ({ data: { id, op, code, tests = [], nb, mode, module = '' } }) => {
   try {
     py ??= await loadPyodide({ indexURL: `https://cdn.jsdelivr.net/pyodide/v${version}/full/` })
     await py.loadPackagesFromImports([code, ...tests.map((t) => t.code)].join('\n'))
@@ -13,6 +13,7 @@ onmessage = async ({ data: { id, op, code, tests = [], nb, mode } }) => {
     if (op === 'tests') {
       py.globals.set('USER', code)
       py.globals.set('TESTS_JSON', JSON.stringify(tests))
+      py.globals.set('MODULE', module)
       harness = TESTS
     } else if (op === 'run') {
       py.globals.set('CODE', code)

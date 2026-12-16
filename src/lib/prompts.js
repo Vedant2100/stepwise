@@ -152,3 +152,14 @@ STEPS SO FAR: ${accepted.map((a, i) => `\n${i + 1}. ${a}`).join('')}
 THE NEXT STEP (shown to the learner after they got stuck): ${fix}
 The learner explains in their own words why this is the right next step: """${reason}"""
 Does their explanation show they understand why this step is right (not just restate it)? Be fair: short and informal is fine. Return: {"ok":true|false,"feedback":"one sentence: what they got, or what their reason misses"}`
+
+export const fromSolutionPrompt = (x) => `Problem: ${x.title} (${x.difficulty}, ${x.section}). It is LeetCode's "${x.title}".
+A correct reference solution, which the tests will be checked against:
+\`\`\`python
+${x.solution}
+\`\`\`
+Write a practice version of this problem as a Python coding exercise.
+- "brief": the task in your own words, in markdown, with one small worked example of your own. Never copy LeetCode's statement or examples.
+- "starter": self-contained Python the learner edits: the imports it needs (e.g. from typing import List, Optional), the ListNode or TreeNode class if the problem uses one (fields val/next, val/left/right), then class Solution with the reference's method signature and a pass body.
+- "tests": 6–8 tests, each plain assert code calling Solution().<method>(...) on fresh inputs, covering edge cases. Build linked lists and trees inside the test from Python lists with a small helper you write in that test. When several answers are valid, assert on a canonical form (sorted, set, length).
+Return: {"brief":"","starter":"","tests":[{"name":"short name","code":""}]}`

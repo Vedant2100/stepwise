@@ -8,7 +8,7 @@ import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { updateQuick } from './lib/reps.js'
-import { STARTERS, isLinkStarter } from './lib/starters.js'
+import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
@@ -17,13 +17,13 @@ import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
-import { makeExercise, verified } from './lib/exercise.js'
+import { fromSolution, makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
-import { URL_RE, readLink } from './lib/ingest.js'
+import { REPO_RE, URL_RE, packExercise, readLink, readRepo } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
@@ -256,6 +256,34 @@ export default function App() {
     return interview ? asInterview(plan, interview === 'technical') : plan
   }
 
+  async function importRepo(url, again) {
+    let pack
+    setBusy('Reading the repository')
+    try {
+      pack = await readRepo(url)
+    } catch (e) {
+      setBusy('')
+      return e.status === 401 ? needCode(again) : say(e.message, { err: true })
+    }
+    setBusy('')
+    if (!pack.exercises.length) return false
+    const have = dataRef.current.tracks.find((t) => t.pack?.url === pack.source.url && t.pack.path === pack.source.path)
+    if (have) { setActiveId(have.id); setAdding(false); return say('You already imported these exercises, so I opened them.') }
+    const xs = pack.exercises
+    const concepts = xs.map((x, i) => ({
+      id: x.id, name: x.title, type: 'skill', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
+      prereqs: i && xs[i - 1].section === x.section ? [xs[i - 1].id] : [], pL: BKT.init, attempts: 0, misses: 0, review: null,
+    }))
+    const title = STARTER_LABELS[url.replace(/\/$/, '')] ?? pack.title
+    const track = { id: crypto.randomUUID(), objective: url, source: '', title, concepts, pack: pack.source, log: [], createdAt: Date.now() }
+    changeTracks((ts) => [track, ...ts])
+    setActiveId(track.id)
+    setAdding(false)
+    say(`Imported ${xs.length} exercises from ${title}.`)
+    push(item('plan', { trackId: track.id }))
+    await run('Thinking', () => start(track, nextStep(track.concepts, Date.now())))
+  }
+
   async function learn(objective, src, context = '') {
     const interview = isInterview(objective) ? (interviewFormat(objective) ?? 'technical') : null
     if (src?.long && !interview) return learnBook(objective, src)
@@ -358,9 +386,10 @@ export default function App() {
 
   async function start(track, step, env = envFor(step.concept.type), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
-    const seeded = track.seeded?.[step.concept.id]
-    const exercise = seeded && env === envFor(step.concept.type) && !step.concept.attempts
-      ? await verified(env, seeded)
+    const own = env === envFor(step.concept.type)
+    const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
+    const exercise = seeded && own && (track.pack || !step.concept.attempts)
+      ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
       : await makeExercise(env, step.concept, track, step.mode)
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
@@ -493,6 +522,10 @@ export default function App() {
       return say('What do you want to be able to do with these posts?')
     }
     if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
+    if (name === 'import') {
+      if (!REPO_RE.test(urls[0] ?? '')) return say('Paste a GitHub repository link after /import.')
+      return (await importRepo(urls[0], again)) === false ? say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.') : undefined
+    }
     if (name === 'notes') {
       if (!rest && source) return say(`Got ${source.name} as your notes. What do you want to be able to do with it?`)
       if (!rest) return say('Paste your notes after /notes, or attach a file with + first.')
@@ -547,6 +580,7 @@ export default function App() {
       return say('What do you want to be able to do with these posts?')
     }
     const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
+    if (link && REPO_RE.test(link[0]) && text.trim() === link[0] && (await importRepo(link[0], again)) !== false) return
     if (link) {
       let page
       setBusy('Reading the link')

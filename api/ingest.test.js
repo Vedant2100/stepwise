@@ -15,6 +15,37 @@ describe('ingest', () => {
     expect((await handleIngest({ url: 'not a url' }, 'c', env, createStore({}))).status).toBe(400)
   })
 
+  it('imports a GitHub repo’s exercises without the model, then serves that commit from the cache', async () => {
+    const { gzipSync } = await import('node:zlib')
+    const entry = (name, body, type = '0') => {
+      const head = Buffer.alloc(512)
+      head.write(name, 0)
+      head.write(Buffer.byteLength(body).toString(8).padStart(11, '0'), 124)
+      head.write(type, 156)
+      const data = Buffer.from(body)
+      return [head, data, Buffer.alloc((512 - (data.length % 512)) % 512)]
+    }
+    const sha = 'b'.repeat(40)
+    const tarball = gzipSync(Buffer.concat([
+      ...entry('pax_global_header', `52 comment=${sha}\n`, 'g'),
+      ...entry('drills-main/ex/add/problem.py', 'def add(a, b):\n    pass\n'),
+      ...entry('drills-main/ex/add/solution.py', 'def add(a, b):\n    return a + b\n'),
+      ...entry('drills-main/ex/add/test_solution.py', 'def test_add():\n    assert add(1, 2) == 3\n'),
+      Buffer.alloc(1024),
+    ]))
+    const fetch = vi.fn(async () => new Response(tarball))
+    vi.stubGlobal('fetch', fetch)
+    const store = createStore({})
+    expect((await handleIngest({ repo: 'https://gitlab.com/a/b' }, 'c', env, store)).status).toBe(400)
+    const a = await handleIngest({ repo: 'https://github.com/acme/drills' }, 'c', {}, store)
+    expect(a.status).toBe(200)
+    expect(fetch.mock.calls[0][0]).toBe('https://github.com/acme/drills/archive/HEAD.tar.gz')
+    expect(a.data.source).toMatchObject({ url: 'https://github.com/acme/drills', ref: sha, path: '' })
+    expect(a.data.exercises.map((x) => [x.id, x.tests.length])).toEqual([['ex/add', 1]])
+    await handleIngest({ repo: `https://github.com/acme/drills/tree/${sha}` }, 'c', {}, store)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
   it('reads a plain page directly, without the model, and caches it', async () => {
     const html = `<html><head><title>Post</title><script>x()</script></head><body><nav>menu</nav><article><h1>Big idea</h1><p>${'Real words. '.repeat(60)}</p><p>Second &amp; last.</p></article></body></html>`
     const fetch = vi.fn(async () => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }))

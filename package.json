@@ -20,6 +20,7 @@
     "src/lib/ingestion.js",
     "src/lib/reps.js",
     "src/lib/storage.js",
+    "src/lib/harness.py",
     "dist/",
     "!dist/demo.mp4"
   ],
@@ -47,8 +48,15 @@
     "provenance": true
   },
   "dependencies": {
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@uiw/codemirror-theme-dracula": "^4.25.14",
+    "@uiw/codemirror-theme-github": "^4.25.14",
+    "@uiw/codemirror-theme-tokyo-night": "^4.25.14",
+    "@uiw/codemirror-theme-vscode": "^4.25.14",
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.11.3",
+    "@vercel/sandbox": "^5.3.1",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
@@ -85,6 +93,7 @@
   },
   "overrides": {
     "katex": "$katex",
-    "tar": "^8.1.0"
+    "tar": "^8.1.0",
+    "zod": "^4.6.7"
   }
 }
