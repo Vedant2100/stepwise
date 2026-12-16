@@ -64,4 +64,18 @@ describe('exercise packs', () => {
     expect(pack.exercises[0].module).toBe('solution.py')
     expect(buildPack(files, { url: '', owner: 'a', repo: 'b', ref: SHA, path: 'ex/02_torch' }).exercises).toHaveLength(1)
   })
+
+  it('splits a single-file assignment into its scaffold and its tests', () => {
+    const text = '# Project: Tiny ViT from scratch\n# Paper: An Image is Worth 16x16 Words\n# Goal: build it\n\nimport torch\n\n# ====\n# STUDENT CODE STARTS HERE\n# ====\n\ndef patchify(x):\n    raise AssertionError("TODO")\n\n\n# ====\n# STUDENT CODE ENDS HERE\n# TESTS START BELOW\n# ====\n\nN = 2\n\n\ndef test_shape():\n    assert patchify(N) == N\n\n\ndef run_all_tests():\n    test_shape()\n\n\nif __name__ == "__main__":\n    run_all_tests()\n'
+    const [x] = buildPack([{ path: 'scripts/assignments/vit.py', text }], { url: '', owner: 'a', repo: 'b', ref: SHA, path: '' }).exercises
+    expect(x.title).toBe('Tiny ViT from scratch')
+    expect(x.brief).toBe('Paper: An Image is Worth 16x16 Words\n\nGoal: build it')
+    expect(x.runtime).toBe('colab')
+    expect(x.files.problem.text).toMatch(/raise AssertionError\("TODO"\)\n$/)
+    expect(x.files.problem.text).not.toMatch(/def test_shape/)
+    expect(x.files.tests.text).toBe('from .solution import *\n\nN = 2\n\n\ndef test_shape():\n    assert patchify(N) == N\n')
+    expect(x.files.solution).toBeNull()
+    expect(x.tests).toEqual([{ name: 'shape', call: 'test_shape()' }])
+  })
 })
+

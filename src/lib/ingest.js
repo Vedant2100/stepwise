@@ -73,7 +73,7 @@ export async function packExercise(source, id) {
     title: x.title,
     brief: `${'```text'}\n${x.brief || x.title}\n${'```'}\n\n[${x.files.problem.path}](${source.url}/blob/${source.ref}/${x.files.problem.path})`,
     starter: x.files.problem.text,
-    reference: x.files.solution.text,
+    reference: x.files.solution?.text ?? '',
     module: x.module,
     runtime: x.runtime,
     needs: x.needs,

@@ -91,6 +91,26 @@ export function buildPack(files, source) {
       module: base(solution),
     })
   }
+  for (const f of scoped) {
+    const cut = f.path.endsWith('.py') && /STUDENT CODE STARTS HERE/.test(f.text) && f.text.match(/^#[ \t]*=+[ \t]*\n#[ \t]*STUDENT CODE ENDS HERE[^\n]*\n(?:#[^\n]*\n)*/m)
+    if (!cut) continue
+    const testText = `from .solution import *\n\n${f.text.slice(cut.index + cut[0].length).replace(/\n(def run_all_tests\(|if __name__ == )[\s\S]*$/, '').trim()}\n`
+    const head = Object.fromEntries([...f.text.matchAll(/^#\s*(Project|Paper|Goal|Compute):\s*(.+)$/gm)].map((m) => [m[1], m[2].trim()]))
+    const needs = [...new Set(imports(f.text))].filter((m) => NOT_IN_BROWSER.has(m))
+    const parts = f.path.split('/')
+    exercises.push({
+      id: f.path,
+      title: (head.Project || pretty(parts.at(-1).replace(/\.py$/, ''))).slice(0, 120),
+      section: parts.length > 1 ? pretty(parts.at(-2)) : '',
+      difficulty: '',
+      brief: ['Paper', 'Goal', 'Compute'].filter((k) => head[k]).map((k) => `${k}: ${head[k]}`).join('\n\n'),
+      runtime: needs.length ? 'colab' : 'browser',
+      needs,
+      files: { problem: { path: f.path, text: `${f.text.slice(0, cut.index).trimEnd()}\n` }, solution: null, tests: { path: f.path, text: testText } },
+      tests: testsFrom(testText),
+      module: 'solution.py',
+    })
+  }
   const readme = files.find((f) => /^readme\.md$/i.test(f.path))?.text ?? ''
   const title = readme.match(/^#\s+(.+)$/m)?.[1].trim() || source.repo
   return { kind: 'stepwise.exercise-pack', version: 1, source, title: source.path ? `${title}: ${pretty(source.path.split('/').at(-1))}` : title, exercises }

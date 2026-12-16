@@ -1,14 +1,20 @@
 export const BLOG = 'https://lilianweng.github.io/posts/2023-06-23-agent/'
+export const REPO = 'https://github.com/Taosheng-ty/llm_exercise'
+export const RIE = 'https://github.com/Vedant2100/research-implementation-engine'
 export const STARTERS = [
   'Gradient descent, from scratch',
   'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro',
   BLOG,
+  REPO,
+  RIE,
 ]
 
 export const STARTER_LABELS = {
   'Gradient descent, from scratch': 'Gradient descent, from scratch',
   'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'Robotics recruiter screen',
   [BLOG]: 'Read a post: LLM-powered autonomous agents',
+  [REPO]: 'LLM and RL training exercises',
+  [RIE]: 'PyTorch Research Engine',
 }
 
 export const isLinkStarter = (s) => /^https?:\/\//.test(s)

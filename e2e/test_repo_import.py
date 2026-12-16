@@ -57,16 +57,25 @@ with sync_playwright() as pw:
     p.route('**/api/colab', lambda r: r.fulfill(status=404, json={"error": "Not available"}))
     run().click()
     expect(ws().get_by_text('so it runs on Google Colab. That works in the version on your computer')).to_be_visible()
-    sent = []
+    sent, codes = [], []
     def colab(route):
         sent.append(json.loads(route.request.post_data))
+        if not codes: return route.fulfill(status=401, json={"error": "Sign in to Google to use Colab.", "signIn": "https://accounts.google.com/o/oauth2/auth?x=1"})
         route.fulfill(json={"setup": None, "stdout": "torch 2.6", "tests": [{"name": "shape", "ok": True, "err": "", "ms": 3.1}]})
-    p.unroute('**/api/colab'); p.route('**/api/colab', colab)
+    def signin(route):
+        codes.append(json.loads(route.request.post_data)['code'])
+        route.fulfill(json={"ok": True})
+    p.unroute('**/api/colab'); p.route('**/api/colab', colab); p.route('**/api/colab/signin', signin)
     run().click()
+    expect(ws().get_by_role('link', name='Sign in with Google')).to_have_attribute('href', 'https://accounts.google.com/o/oauth2/auth?x=1')
+    expect(ws().get_by_role('button', name='Solution (caps score at 50)')).to_be_visible()
+    ws().get_by_label('Google authorization code').fill('4/abc')
+    ws().get_by_role('button', name='Continue').click()
     expect(ws().locator('.score')).to_contain_text('1/1')
+    assert codes == ['4/abc'] and len(sent) == 2, (codes, sent)
     assert sent[0]['module'] == 'solution.py' and sent[0]['code'].startswith('import torch') and 'test_shape()' in sent[0]['tests'][0]['code'], sent
     ws().get_by_role('button', name='Record 100/100').click()
-    print('2. a PyTorch exercise runs its own tests on Colab through the local server, and the hosted site says to use the local version')
+    print('2. a PyTorch exercise runs its own tests on Colab through the local server, signing in to Google in the page, and the hosted site says to use the local version')
     p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']

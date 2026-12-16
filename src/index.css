@@ -1529,11 +1529,16 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 }
 :is(p.nudge, div.nudge) { inset: auto; width: auto; z-index: auto; box-shadow: none; }
 
-.climb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.climb-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
 .climb-card { display: grid; grid-template-rows: 120px 1fr; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
 .card-art { display: grid; place-items: center; position: relative; }
 .is-interview .card-art { background: radial-gradient(120% 100% at 0% 100%, #3a2a10 0%, transparent 60%), #1d1a14; }
 .is-read .card-art { background: #efe6d2; }
+.is-code .card-art { background: #1b2027; }
+.mini-page.mini-code { background: #262c35; box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
+.mini-page.mini-code i { background: #4a5462; filter: none; }
+.mini-page.mini-code i.hl { background: #8fd19e; box-shadow: none; }
+.mini-code .mini-bubble { border-color: #2f7a43; color: #2f7a43; }
 .card-copy { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
 .card-copy h3 { margin: 0; font: 600 18px/1.2 var(--display); color: var(--ink); }
 .card-copy p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
@@ -1551,6 +1556,18 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .mini-page i.short { width: 60%; }
 .mini-bubble { position: absolute; right: -40px; top: -6px; padding: 4px 9px; border-radius: 10px; background: #fff; border: 1.5px solid #3a2e1d; font: 600 10.5px var(--body); color: #3a2e1d; white-space: nowrap; box-shadow: 1px 2px 0 rgb(58 46 29 / .2); }
 @media (max-width: 760px) { .climb-cards { grid-template-columns: 1fr; } .climb-card { grid-template-rows: 90px 1fr; } }
+@media (min-width: 761px) {
+  .climb-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .climb-cards .climb-card { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: none; }
+  .climb-cards .card-art { min-height: 72px; overflow: hidden; }
+  .climb-cards .mini-wave { transform: scale(.55); }
+  .climb-cards .mini-page { transform: scale(.45); }
+  .climb-cards .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; }
+  .climb-cards .card-copy h3 { flex: 1; min-width: 0; font-size: 16px; }
+  .climb-cards .card-copy p { display: none; }
+  .climb-cards .card-go { align-self: center; margin: 0; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+}
+}
 
 .staircase .glow { fill: var(--gold); opacity: 0; transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); pointer-events: none;
   transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; transition-delay: calc(var(--r) * 22ms); }
@@ -1587,8 +1604,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .card-head h1 { font-size: 26px; line-height: 1.15; flex: 1 1 0; min-width: 0; }
   .card-head .pg-all { order: 3; margin: 0; }
   .climb-cards { gap: 8px; margin-top: 8px; }
-  .climb-card { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
-  .card-art { min-height: 76px; }
+  .climb-card { grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
+  .card-art { min-height: 66px; }
   .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
   .card-copy h3 { flex: 1; font-size: 15px; min-width: 0; }
   .card-copy p { display: none; }
@@ -1716,3 +1733,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .msg-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
 .msg-files .file-chip { padding: 3px 10px; border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; }
 .echo .msg-files { white-space: normal; }
+
+.colab-signin { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.colab-signin p { margin: 0; }
+.colab-signin a { justify-self: start; text-decoration: none; }
+.colab-signin input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }

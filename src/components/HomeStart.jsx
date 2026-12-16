@@ -1,13 +1,16 @@
 import { DEMOS } from '../lib/demos.js'
 import { isMastered } from '../lib/learner.js'
 import { envFor } from '../lib/planner.js'
-import { STARTER_LABELS, isLinkStarter } from '../lib/starters.js'
+import { BLOG, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
 import { EnvIcon, PlayIcon } from './Icons.jsx'
 
 const DEMO = 'Gradient descent, from scratch'
 const VERB = { sim: 'Play', work: 'Derive', drill: 'Recall', code: 'Code', trace: 'Trace', readcode: 'Debug', sort: 'Order', interview: 'Speak', explain: 'Explain', notebook: 'Analyse' }
-const ABOUT = {
-  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.',
+const CARDS = {
+  'Recruiter screen for a robotics field engineer role at a warehouse robotics company like Nimble or Contoro': { kind: 'interview', about: 'The first call for a field engineer role: background, work authorization, start date. Answer out loud.', go: 'Start the screen' },
+  [BLOG]: { kind: 'read', title: 'LLM-powered autonomous agents', about: 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.', go: 'Read it' },
+  [RIE]: { kind: 'code', about: 'Seven papers built from scratch in PyTorch, from ViT and GPT to Mamba and DPO, each with its training pipeline and tests.', go: 'Start coding' },
+  [REPO]: { kind: 'code', about: '117 coding exercises from Taosheng-ty/llm_exercise, from GAE to GRPO, each checked by the repo’s own tests.', go: 'Start coding' },
 }
 
 export default function HomeStart({ goals = [], starters, started = {}, busy, onStarter, onContinue, onWatch }) {
@@ -57,14 +60,19 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
       {rest.length > 0 && (
         <div className="climb-cards">
           {rest.map((s) => {
-            const link = isLinkStarter(s)
+            const card = CARDS[s] ?? { kind: 'interview', about: '', go: 'Start' }
             return (
-              <article key={s} className={`climb-card ${link ? 'is-read' : 'is-interview'}`}>
+              <article key={s} className={`climb-card is-${card.kind}`} title={card.about}>
                 <div className="card-art" aria-hidden="true">
-                  {link ? (
+                  {card.kind === 'read' ? (
                     <span className="mini-page">
                       <i /><i /><i className="hl" /><i /><i className="short" />
                       <span className="mini-bubble">what it means</span>
+                    </span>
+                  ) : card.kind === 'code' ? (
+                    <span className="mini-page mini-code">
+                      <i className="short" /><i /><i className="hl" /><i className="short" /><i />
+                      <span className="mini-bubble">6/6 passing</span>
                     </span>
                   ) : (
                     <span className="mini-wave">
@@ -74,9 +82,9 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
                   )}
                 </div>
                 <div className="card-copy">
-                  <h3>{link ? 'LLM-powered autonomous agents' : STARTER_LABELS[s]}</h3>
-                  <p>{link ? 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.' : ABOUT[s]}</p>
-                  <button className="card-go" onClick={() => go(s)} disabled={busy} title={s}>{started[s] ? 'Continue' : link ? 'Read it' : 'Start the screen'}</button>
+                  <h3>{card.title ?? STARTER_LABELS[s]}</h3>
+                  <p>{card.about}</p>
+                  <button className="card-go" onClick={() => go(s)} disabled={busy} title={s}>{started[s] ? 'Continue' : card.go}</button>
                 </div>
               </article>
             )

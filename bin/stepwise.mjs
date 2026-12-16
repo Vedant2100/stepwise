@@ -34,7 +34,7 @@ const { handleShare } = await import('../server/share.js')
 const { respond, safely } = await import('../server/http.js')
 const { sharedStore } = await import('../server/store.js')
 const { chatgpt } = await import('../server/chatgpt.js')
-const { runOnColab } = await import('../server/colab.js')
+const { finishColabSignIn, runOnColab } = await import('../server/colab.js')
 const HARNESS = readFileSync(join(ROOT, 'src/lib/harness.py'), 'utf8')
 
 const store = sharedStore()
@@ -91,6 +91,7 @@ function start(port) {
       })
     }
     if (url.pathname === '/api/llm') return answer(async () => callLLM(await readJSON(req), req.headers['x-access-code'], process.env, store, { chatgpt: gpt, upstream: (key) => fetch(`${SITE}/api/llm?key=${key}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text ?? null, () => null) }))
+    if (url.pathname === '/api/colab/signin') return answer(async () => finishColabSignIn(await readJSON(req)))
     if (url.pathname === '/api/colab') return answer(async () => runOnColab(await readJSON(req), HARNESS))
     if (url.pathname === '/api/ingest') return answer(async () => handleIngest(await readJSON(req), req.headers['x-access-code'], process.env, store))
     const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store) }[url.pathname]

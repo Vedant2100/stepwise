@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { runOnColab } from './colab.js'
+import { finishColabSignIn, runOnColab } from './colab.js'
 
 const harness = readFileSync(new URL('../src/lib/harness.py', import.meta.url), 'utf8')
 
@@ -37,5 +37,23 @@ describe('running tests on Colab', () => {
     expect(missing.status).toBe(501)
     expect(missing.data.error).toContain('uv tool install google-colab-cli')
     expect((await runOnColab({ code: 'x', tests: [], module: '../x.py' }, harness)).status).toBe(400)
+  })
+
+  it('passes Google’s sign-in link to the page and the pasted code back to the Colab CLI', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fake-colab-'))
+    const bin = join(dir, 'colab')
+    writeFileSync(bin, `#!/bin/sh\ncase "$1" in\n  sessions) [ -f ${dir}/authed ] && echo 'stepwise  CPU  running' ;;\n  new)\n    echo 'To authorize colab-cli, visit this URL in any browser:' >&2\n    echo '  https://accounts.google.com/o/oauth2/auth?client_id=x&scope=y' >&2\n    read code\n    [ "$code" = right ] && touch ${dir}/authed ;;\n  exec) python3 "$5" ;;\nesac\n`)
+    chmodSync(bin, 0o755)
+    const body = { code: 'def add(a, b):\n    return a + b\n', tests: tests(TESTS), module: 'solution.py' }
+    const first = await runOnColab(body, harness, bin)
+    expect(first.status).toBe(401)
+    expect(first.data.signIn).toBe('https://accounts.google.com/o/oauth2/auth?client_id=x&scope=y')
+    expect((await runOnColab(body, harness, bin)).data.signIn).toBe(first.data.signIn)
+    expect((await finishColabSignIn({ code: 'wrong' })).status).toBe(400)
+    expect((await finishColabSignIn({ code: 'right' })).status).toBe(409)
+    expect((await runOnColab(body, harness, bin)).status).toBe(401)
+    expect((await finishColabSignIn({ code: ' right ' })).status).toBe(200)
+    const ran = await runOnColab(body, harness, bin)
+    expect(ran.data.tests.map((t) => t.ok)).toEqual([true, true])
   })
 })
