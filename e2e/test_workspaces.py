@@ -125,9 +125,10 @@ with sync_playwright() as pw:
     ws().locator('.cm-content').click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
     page.keyboard.insert_text("import math\ndef softmax(xs):\n    e=[math.exp(x) for x in xs]\n    print('ran')\n    return [v/sum(e) for v in e]\n")
     expect(ws().locator('.score')).to_contain_text('2/2', timeout=60000)
-    expect(ws().locator('pre').last).to_contain_text('ran')
+    ws().get_by_role('tab', name='Console').click()
+    expect(ws().locator('.console')).to_contain_text('ran')
     shot('code'); record().click()
-    print('code IDE: three panes, reran tests as I typed, console output')
+    print('code IDE: task beside the editor, tests and console in tabs under it, reran tests as I typed')
 
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')

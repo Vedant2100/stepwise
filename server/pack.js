@@ -61,6 +61,27 @@ export function testsFrom(text) {
 const pretty = (s) => s.replace(/^(ex|exercise)?\d+[_-]*/i, '').replace(/[_-]+/g, ' ').replace(/\b[^\WaeiouAEIOU\d]{2,}\b/g, (w) => w.toUpperCase()).replace(/^\w/, (c) => c.toUpperCase()).trim() || s
 
 const esc = (t) => t.replace(/([*\\`])/g, '\\$1')
+const GREEK = /^(alpha|beta|gamma|delta|epsilon|eta|theta|lambda|lambd|mu|pi|rho|sigma|tau|phi|psi|omega)$/
+const FUNCS = /^(log|exp|sin|cos|tanh|max|min)$/
+const words = (s) => `\\text{${s.replace(/_/g, '\\_')}}`
+function atom(w) {
+  const m = w.match(/^([A-Za-z]+)(?:_(\{[^}]*\}|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*))?$/)
+  if (!m) return w
+  const [, head, tail] = m
+  const s = tail?.startsWith('{') ? tail.slice(1, -1) : tail
+  if (GREEK.test(head)) return `\\${head === 'lambd' ? 'lambda' : head}${s ? `_{${/[a-z]{2}/i.test(s) ? words(s) : s}}` : ''}`
+  if (head === 'sigmoid' && !s) return '\\sigma'
+  if (FUNCS.test(head) && !s) return `\\${head}`
+  if (head.length > 1) return words(s ? `${head}_${s}` : head)
+  return s ? `${head}_{${/[a-z]{2}/i.test(s) ? words(s) : s}}` : head
+}
+const tex = (expr) => expr
+  .replace(/[A-Za-z]+(?:_(?:\{[^}]*\}|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*))?/g, atom)
+  .replace(/\s*\*\s*/g, ' \\cdot ')
+  .replace(/>=/g, '\\ge ').replace(/<=/g, '\\le ').replace(/!=/g, '\\ne ')
+const isFormula = (t) => t.length < 140 && /^[\w\s{}()+\-*/^=<>.,|']+$/.test(t) && /=|sigmoid\(|\blog\b/.test(t) && /[+\-*/]/.test(t) && !/\b(the|and|for|of|is|are|each|with|where|when)\b|[a-z]-[a-z]{2}/i.test(t)
+const mathify = (line) => line.replace(/(:\s+)([^:]+?)(?=\.\s|\.$|\s\((?=[a-z]{3,}\s)|;|$)/g, (all, pre, body) => (isFormula(body.trim()) ? `${pre}$${tex(body.trim())}$` : all))
+const prose = (t) => mathify(t).split(/(\$[^$]+\$)/).map((part, i) => (i % 2 ? part : esc(part))).join('')
 
 export function docMarkdown(doc) {
   const out = []
@@ -84,15 +105,15 @@ export function docMarkdown(doc) {
       flush()
       const nested = top >= 0 && indent > top && (wasItem || /^ {3}|^(\d+\.|-) /.test(out.at(-1) ?? ''))
       if (!nested) top = indent
-      item = listed ? { marker: /\d/.test(listed[1]) ? `${parseInt(listed[1], 10)}.` : '-', text: esc(listed[2]), indent, nested } : { marker: '-', text: `\`${named[1]}\`: ${esc(named[2])}`, indent, nested }
+      item = listed ? { marker: /\d/.test(listed[1]) ? `${parseInt(listed[1], 10)}.` : '-', text: prose(listed[2]), indent, nested } : { marker: '-', text: `\`${named[1]}\`: ${prose(named[2])}`, indent, nested }
       continue
     }
-    if (item && indent > item.indent) { item.text += /=|->/.test(text) && text.length < 90 && !/^\(|[.,)]$/.test(text) ? ` \`${text}\`` : ` ${esc(text)}`; continue }
+    if (item && indent > item.indent) { item.text += isFormula(text) ? ` $${tex(text)}$` : ` ${prose(text)}`; continue }
     flush()
     top = -1
     const last = out.at(-1)
-    if (last && !last.startsWith('**') && !/^(\d+\.|-) /.test(last)) out[out.length - 1] = `${last} ${esc(text)}`
-    else out.push(esc(text))
+    if (last && !last.startsWith('**') && !/^(\d+\.|-) /.test(last)) out[out.length - 1] = `${last} ${prose(text)}`
+    else out.push(prose(text))
   }
   flush()
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
@@ -117,9 +138,9 @@ function describedElsewhere(files, title) {
     }
     try {
       const o = JSON.parse(f.text.slice(at, end + 1))
-      const tasks = Array.isArray(o.tasks) ? o.tasks.filter((t) => typeof t === 'string').map((t, i) => `${i + 1}. ${esc(t.replace(/^task\s*\d+\s*:\s*/i, ''))}`) : []
+      const tasks = Array.isArray(o.tasks) ? o.tasks.filter((t) => typeof t === 'string').map((t, i) => `${i + 1}. ${prose(t.replace(/^task\s*\d+\s*:\s*/i, ''))}`) : []
       const body = [o.context, o.learning_objective].find((t) => typeof t === 'string' && t.trim())
-      if (body || tasks.length) return [body && esc(body), tasks.join('\n'), o.paper_ref && `Paper: *${esc(o.paper_ref)}*`].filter(Boolean).join('\n\n')
+      if (body || tasks.length) return [body && prose(body), tasks.join('\n'), o.paper_ref && `Paper: *${esc(o.paper_ref)}*`].filter(Boolean).join('\n\n')
     } catch {
       continue
     }

@@ -4,16 +4,13 @@ import { gradeInterviewPrompt, system } from '../lib/prompts.js'
 import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
+import { speakAloud, stopVoice, warmVoice } from '../lib/voice.js'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-function speak(text, on) {
-  if (!on || !window.speechSynthesis) return
-  speechSynthesis.cancel()
-  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { rate: 1.02 }))
-}
+const speak = (text, on) => on && speakAloud(text)
 
 const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
 
@@ -43,9 +40,9 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const asked = followup ? probeText : q.ask
   const target = Math.max(20, Math.min(240, Number(q.seconds) || 90))
 
-  useEffect(() => localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'), [voice])
+  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice() }, [voice])
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { window.speechSynthesis?.cancel(); dictation.current?.stop() }, [])
+  useEffect(() => () => { stopVoice(); dictation.current?.stop() }, [])
   useEffect(() => {
     if (phase !== 'answering') return
     const t = setInterval(() => setElapsed((Date.now() - started.current) / 1000), 250)
@@ -75,7 +72,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   }
 
   function begin() {
-    window.speechSynthesis?.cancel()
+    stopVoice()
     setAnswer('')
     setError('')
     setElapsed(0)
@@ -141,7 +138,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       <section className="pane interview">
         <div className="iv-top">
           <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
-          {window.speechSynthesis && (
+          {(window.speechSynthesis || window.AudioContext) && (
             <button className="icon-btn" aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />
             </button>
@@ -152,7 +149,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           <>
             <div className="row">
               <button className="btn" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
-              {voice && window.speechSynthesis && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
+              {voice && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
             </div>
           </>
         )}

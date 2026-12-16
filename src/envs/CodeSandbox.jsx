@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
+import { vscodeDark, vscodeLight } from '@uiw/codemirror-theme-vscode'
 import { python } from '@codemirror/lang-python'
 import Md from '../components/Md.jsx'
 import { runTests } from '../lib/runner.js'
@@ -18,6 +19,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [revealed, setRevealed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [tab, setTab] = useState('tests')
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
   const latest = useRef(code)
@@ -75,29 +77,29 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   }, [code]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="panes three">
-      <section className="pane">
-        <p className="label">Task</p>
+    <div className="panes code-ws">
+      <section className="pane task-pane">
         <Md>{exercise.brief}</Md>
-        {(exercise.hints?.length > 0 || exercise.reference) && <p className="label">Hints</p>}
         {exercise.hints?.slice(0, hints).map((h) => <p key={h} className="nudge">{h}</p>)}
-        <div className="row" style={{ margin: 0 }}>
-          {exercise.hints?.length > 0 && (
-            <button className="btn ghost sm" onClick={() => setHints(hints + 1)} disabled={hints >= exercise.hints.length}>
-              {hints ? 'Another hint' : 'Show a hint'}
-            </button>
-          )}
-          {exercise.reference && (
-            <button className="btn ghost sm" onClick={() => setRevealed(true)} disabled={runs === 0 || revealed} title={runs ? '' : 'Run your code first'}>
-              Solution (caps score at 50)
-            </button>
-          )}
-        </div>
+        {(exercise.hints?.length > 0 || exercise.reference) && (
+          <div className="row task-actions">
+            {exercise.hints?.length > 0 && (
+              <button className="btn ghost sm" onClick={() => setHints(hints + 1)} disabled={hints >= exercise.hints.length}>
+                {hints ? 'Another hint' : 'Show a hint'}
+              </button>
+            )}
+            {exercise.reference && (
+              <button className="btn ghost sm" onClick={() => setRevealed(true)} disabled={runs === 0 || revealed} title={runs ? '' : 'Run your code first'}>
+                Solution (caps score at 50)
+              </button>
+            )}
+          </div>
+        )}
         {revealed && <Md>{'```python\n' + exercise.reference + '\n```'}</Md>}
       </section>
 
       <section
-        className="pane flush"
+        className="ide"
         onKeyDownCapture={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault()
@@ -105,41 +107,47 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
           }
         }}
       >
-        <div className="grow" style={{ overflow: 'auto' }}>
-          <CodeMirror value={code} height="100%" style={{ height: '100%' }} extensions={extensions} theme={isDark() ? 'dark' : 'light'} onChange={setCode} />
+        <div className="ide-editor">
+          <CodeMirror value={code} height="100%" style={{ height: '100%' }} extensions={extensions} theme={isDark() ? vscodeDark : vscodeLight} onChange={setCode} />
         </div>
-        <div className="tbar">
+        <div className="ide-bar">
           <button className="btn sm" title="⌘/Ctrl + Enter" onClick={run} disabled={busy}>
             {busy ? (torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…') : 'Run tests'}
           </button>
+          <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`}>{passed}/{total} <small>passing</small></p>
+          <button className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</button>
         </div>
-      </section>
-
-      <section className="pane">
-        <p className="label">Tests</p>
-        <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`} style={{ fontSize: 26 }}>{passed}/{total} <small>passing</small></p>
-        {error && <p className="bad">{error}</p>}
-        {signIn && (
-          <form className="colab-signin" onSubmit={finishSignIn}>
-            <p>Colab needs your Google account.</p>
-            <a className="btn sm" href={signIn} target="_blank" rel="noreferrer">Sign in with Google</a>
-            <input value={authCode} onChange={(e) => setAuthCode(e.target.value)} placeholder="Paste the code Google shows" aria-label="Google authorization code" autoComplete="off" />
-            <button className="btn sm" disabled={!authCode.trim() || busy}>Continue</button>
-          </form>
-        )}
-        {result?.setup && <pre className="bad">{result.setup}</pre>}
-        <div className="tests">
-          {(result?.tests ?? exercise.tests.map((t) => ({ name: t.name }))).map((t) => (
-            <div key={t.name} className={`tt ${t.ok === undefined ? 'wait' : t.ok ? 'pass' : 'fail'}`}>
-              <b>{t.ok === undefined ? '…' : t.ok ? 'pass' : 'fail'}</b>
-              {t.name}
-              {t.ok === false && <pre>{t.err}</pre>}
-            </div>
-          ))}
+        <div className="ide-panel">
+          <div className="ide-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === 'tests'} onClick={() => setTab('tests')}>Tests</button>
+            <button role="tab" aria-selected={tab === 'console'} onClick={() => setTab('console')}>Console</button>
+          </div>
+          <div className="ide-out">
+            {error && <p className="bad">{error}</p>}
+            {signIn && (
+              <form className="colab-signin" onSubmit={finishSignIn}>
+                <p>Colab needs your Google account.</p>
+                <a className="btn sm" href={signIn} target="_blank" rel="noreferrer">Sign in with Google</a>
+                <input value={authCode} onChange={(e) => setAuthCode(e.target.value)} placeholder="Paste the code Google shows" aria-label="Google authorization code" autoComplete="off" />
+                <button className="btn sm" disabled={!authCode.trim() || busy}>Continue</button>
+              </form>
+            )}
+            {result?.setup && <pre className="bad">{result.setup}</pre>}
+            {tab === 'tests' ? (
+              <div className="tests">
+                {(result?.tests ?? exercise.tests.map((t) => ({ name: t.name }))).map((t) => (
+                  <div key={t.name} className={`tt ${t.ok === undefined ? 'wait' : t.ok ? 'pass' : 'fail'}`}>
+                    <b>{t.ok === undefined ? '…' : t.ok ? 'pass' : 'fail'}</b>
+                    {t.name}
+                    {t.ok === false && <pre>{t.err}</pre>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <pre className="console">{result?.stdout ?? ''}</pre>
+            )}
+          </div>
         </div>
-        <p className="label">Console</p>
-        <pre className="grow" style={{ minHeight: 60 }}>{result?.stdout || ' '}</pre>
-        <button className="btn" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</button>
       </section>
     </div>
   )

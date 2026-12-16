@@ -22,7 +22,7 @@ def llm(route):
 FAKE_SR = """
 class FakeSR { constructor(){ this.onresult=null; this.onend=null } start(){ window.__sr = this; setTimeout(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: 'I like robots that work in real warehouses' }], { isFinal: true })] }), 200) }
   stop(){ setTimeout(() => this.onend && this.onend(), 10) } abort(){} }
-window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR; Object.defineProperty(window, "speechSynthesis", { value: { speak(u){ (window.__spoken ||= []).push(u.text) }, cancel(){} } });
+window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR; Object.defineProperty(window, "speechSynthesis", { value: { speak(u){ (window.__spoken ||= []).push(u.text) }, cancel(){}, getVoices(){ return [] } } });
 """
 errors = []
 with sync_playwright() as pw:

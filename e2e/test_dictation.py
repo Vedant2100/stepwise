@@ -16,7 +16,7 @@ def llm(route):
 
 BRAVE = """
 Object.defineProperty(navigator, 'brave', { value: { isBrave: () => Promise.resolve(true) } });
-Object.defineProperty(window, 'speechSynthesis', { value: { speak(){}, cancel(){} } });
+Object.defineProperty(window, 'speechSynthesis', { value: { speak(){}, cancel(){}, getVoices(){ return [] } } });
 window.__stt = { loads: 0, pieces: 0 };
 window.__stepwiseSttWorker = () => {
   const w = { onmessage: null, postMessage(m) {

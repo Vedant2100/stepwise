@@ -227,6 +227,35 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .ws-head .btn.ghost:hover { background: #ffffff14; }
 .ws-body { flex: 1; min-height: 0; padding: 16px clamp(12px, 2vw, 24px); overflow: auto; }
 .panes { display: grid; gap: 16px; height: 100%; }
+.panes.code-ws { grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.6fr); }
+.task-pane { gap: 12px; font-size: 15px; line-height: 1.6; }
+.task-pane > :first-child { margin-top: 0; }
+.task-pane p, .task-pane li { max-width: 68ch; }
+.task-pane ol, .task-pane ul { padding-left: 1.3em; margin: 0; display: grid; gap: 4px; }
+.task-pane strong { font-weight: 650; }
+.task-pane code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--raised); }
+.task-pane .katex { font-size: 1.04em; }
+.task-actions { margin: 4px 0 0; }
+.ide { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(150px, 34%); min-height: 0; border: 1.5px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.ide-editor { min-height: 0; overflow: auto; }
+.ide-editor .cm-editor { height: 100%; font: 14px/1.65 var(--mono); }
+.ide-editor .cm-gutters { border-right: none; }
+.ide-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1.5px solid var(--line); background: var(--raised); }
+.ide-bar .score { margin: 0 auto 0 0; font: 600 15px/1 var(--body); letter-spacing: 0; }
+.ide-bar .score small { font-size: 13px; font-weight: 500; }
+.ide-bar .score.good { color: var(--leaf); }
+.ide-panel { display: flex; flex-direction: column; min-height: 0; border-top: 1.5px solid var(--line); }
+.ide-tabs { display: flex; gap: 2px; padding: 6px 8px 0; }
+.ide-tabs button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 7px 7px 0 0; font: 600 13px var(--body); color: var(--mute); }
+.ide-tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.ide-tabs button:focus-visible { outline: 2px solid var(--focus); }
+.ide-out { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 12px; }
+.ide-out .tests { margin: 0; }
+.ide-out .tt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 7px 0; font-size: 14px; }
+.ide-out .tt:first-child { border-top: none; }
+.ide-out .tt b { min-width: 0; margin: 0; padding: 0; width: 8px; height: 8px; border-radius: 50%; font-size: 0; align-self: center; }
+.ide-out .tt pre { flex-basis: 100%; margin: 6px 0 2px; font-size: 12.5px; white-space: pre-wrap; }
+.ide-out .console { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; background: none; padding: 0; }
 .panes.three { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr) minmax(250px, 1.1fr); }
 .panes.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .panes.center { grid-template-columns: minmax(0, 680px); justify-content: center; }
@@ -273,7 +302,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
   .main-head { display: flex; gap: 12px; align-items: center; padding-top: 14px; }
   .launch { margin-left: 0; grid-template-columns: 40px minmax(0, 1fr); }
   .launch > :last-child { grid-column: 1 / -1; justify-self: start; }
-  .panes.three, .panes.two { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .panes.three, .panes.two, .panes.code-ws { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .ide { grid-template-rows: 420px auto minmax(160px, auto); }
   .pane.flush { min-height: 360px; }
   .hero { margin-top: 6vh; }
 }
@@ -1230,7 +1260,7 @@ path.im-edge.on { stroke: color-mix(in srgb, var(--gold) 80%, var(--bg)); stroke
 :root {
   --body: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --display: "Literata Variable", Georgia, serif;
-  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 :is(.hero h1, .main-head h1, .climb-copy h2, .now-card h2, .now h2, .skim-head h1, .ws-head h1, .ws-head h2) {
