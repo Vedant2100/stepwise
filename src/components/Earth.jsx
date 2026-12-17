@@ -443,6 +443,20 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     )
   }
 
+  if (glError) {
+    return (
+      <div className="earth" role="dialog" aria-modal="true" aria-label="Your world">
+        <div className="earth-status">
+          <section className="earth-card" role="alert">
+            <h2>The map can’t be drawn here</h2>
+            <p>{glError}</p>
+            <div className="earth-actions"><button className="btn" onClick={onClose}>Close</button></div>
+          </section>
+        </div>
+      </div>
+    )
+  }
+
   const summits = world.ideas.filter((x) => x.level === SUMMIT).length
   const fading = world.ideas.filter((x) => x.fading).length
   const stop = world.fuzzy[0]
@@ -457,7 +471,6 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}>{x.name}</button>
         ))}
         {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
-        {glError && <section className="earth-card earth-loading"><p>{glError}</p></section>}
       </div>
 
       <section className="earth-card earth-head" aria-label="Where you are">
