@@ -55,3 +55,5 @@ export const SunIcon = () => svg(<><circle cx="12" cy="12" r="4" /><path d="M12 
 export const PlayIcon = () => svg(<path d="M8 5.5v13l10.5-6.5z" />, 20)
 export const MoonIcon = () => svg(<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />, 20)
 export const BoltIcon = () => svg(<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />, 16)
+
+export const WorldIcon = () => svg(<><path d="M2.5 19.5 8.5 10l3.5 5 2.5-3.5 7 8z" /><path d="M8.5 10V5.5l3 1.2-3 1.2" /></>)

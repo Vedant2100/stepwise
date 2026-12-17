@@ -41,6 +41,7 @@ const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
 const SettingsScreen = later(() => import('./components/Settings.jsx'))
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
+const Earth = later(() => import('./components/Earth.jsx'))
 const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
@@ -63,6 +64,7 @@ export default function App() {
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [climbsOpen, setClimbsOpen] = useState(false)
+  const [earthOpen, setEarthOpen] = useState(false)
   const [summit, setSummit] = useState(null)
   const closeSummit = useCallback(() => setSummit(null), [])
   const closeClimbs = useCallback(() => setClimbsOpen(false), [])
@@ -115,7 +117,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (openWs || ingesting || repsFor || watching || authOpen || summit) return
+      if (openWs || ingesting || repsFor || watching || authOpen || summit || (earthOpen && e.key.toLowerCase() !== 'e')) return
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
@@ -123,6 +125,7 @@ export default function App() {
         n: () => newObjective(),
         p: () => { if (progressOpen) setProgressOpen(false); else if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
         c: () => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) },
+        e: () => { const open = !earthOpen; closeSheets(); setEarthOpen(open) },
         h: () => goHome(),
         ',': () => { if (settingsOpen) setSettingsOpen(false); else { setSideOpen(false); setSettingsOpen('top') } },
         d: () => setPrefs({ theme: dark ? 'light' : 'dark' }),
@@ -137,7 +140,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false) }
+  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
@@ -776,6 +779,7 @@ export default function App() {
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
             : progressOpen ? '/progress'
               : climbsOpen ? '/climbs'
+              : earthOpen ? '/earth'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname)
@@ -797,6 +801,7 @@ export default function App() {
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
+    setEarthOpen(top === 'earth')
     setAdding(top === 'new' || top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
@@ -891,6 +896,23 @@ export default function App() {
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
       {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
+      {earthOpen && (
+        <Earth
+          tracks={data.tracks}
+          dark={dark}
+          onClose={() => setEarthOpen(false)}
+          onCheck={(trackId, conceptId) => {
+            const track = data.tracks.find((t) => t.id === trackId)
+            const concept = track?.concepts.find((c) => c.id === conceptId)
+            if (!concept) return
+            setEarthOpen(false)
+            setAdding(false)
+            practice(track, concept)
+          }}
+          onRead={(trackId) => { const t = data.tracks.find((x) => x.id === trackId); if (t) { setEarthOpen(false); openReading(t) } }}
+          onOpen={(trackId) => { setEarthOpen(false); setAdding(false); setActiveId(trackId) }}
+        />
+      )}
       {keysOpen && <KeysSheet onClose={() => setKeysOpen(false)} />}
       <TopBar
         hidden={barHidden}
@@ -902,6 +924,8 @@ export default function App() {
         onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
         onWatch={() => { closeSheets(); setWatching(true) }}
         onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
+        onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
+        hasWorld={data.tracks.length > 0}
         onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
         dark={dark}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}

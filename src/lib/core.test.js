@@ -329,6 +329,71 @@ describe('importing links', async () => {
   })
 })
 
+describe('knowledge earth', async () => {
+  const { earnedLevel, levelOf, buildWorld, FOG, OUTLINE, GIST, DETAIL, SUMMIT } = await import('./earth.js')
+  const { updateQuick } = await import('./reps.js')
+  const { BKT } = await import('./learner.js')
+  const DAY = 86_400_000
+  const c = (id, pL, extra = {}) => ({ id, name: id, summary: `${id} in a line`, prereqs: [], pL, attempts: 0, misses: 0, review: null, ...extra })
+
+  it('earns resolution through the steps Stepwise already has', () => {
+    expect(earnedLevel(c('a', BKT.init))).toBe(FOG)
+    const predicted = updateQuick(BKT.init, true)
+    expect(earnedLevel(c('a', predicted))).toBe(OUTLINE)
+    expect(earnedLevel(c('a', updateQuick(predicted, true)))).toBe(GIST)
+    expect(earnedLevel(c('a', 0.6), [{ conceptId: 'a', env: 'explain', score: 80 }])).toBe(DETAIL)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'absorb', score: 90 }])).toBe(DETAIL)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'code', score: 90 }])).toBe(SUMMIT)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'code', score: 40 }, { conceptId: 'b', env: 'code', score: 90 }])).toBe(DETAIL)
+  })
+
+  it('blurs again as reviews go overdue, but never back to fog', () => {
+    const log = [{ conceptId: 'a', env: 'code', score: 90 }]
+    const now = 100 * DAY
+    const fresh = c('a', 0.97, { review: { due: now + DAY, interval: 6 } })
+    expect(levelOf(fresh, log, now)).toEqual({ earned: SUMMIT, level: SUMMIT, fading: false })
+    expect(levelOf({ ...fresh, review: { due: now - DAY, interval: 6 } }, log, now)).toMatchObject({ level: DETAIL, fading: true })
+    expect(levelOf({ ...fresh, review: { due: now - 7 * DAY, interval: 6 } }, log, now)).toMatchObject({ level: GIST, fading: true })
+    expect(levelOf(c('b', 0.6, { review: { due: 0, interval: 1 } }), [], now)).toMatchObject({ level: OUTLINE, fading: true })
+  })
+
+  it('keeps old land in place and puts new posts at the edge, in fog', () => {
+    const goal = { id: 'g', title: 'Attention', createdAt: 1, log: [], concepts: [c('x', 0.6), c('y', BKT.init, { prereqs: ['x'] })] }
+    const post = { id: 'r', kind: 'reading', title: 'New post', createdAt: 2, concepts: [], log: [], reading: { url: 'https://p.example', ideas: [{ name: 'Idea one', takeaway: 't', excerpt: 'e' }] } }
+    const empty = { id: 'e', title: 'Nothing yet', createdAt: 0, log: [], concepts: [] }
+    const before = buildWorld([goal, empty])
+    const after = buildWorld([post, goal, empty])
+    expect(after.regions.map((r) => r.id)).toEqual(['g', 'r'])
+    expect(after.regions[0].ideas.map(({ x, z }) => [x, z])).toEqual(before.regions[0].ideas.map(({ x, z }) => [x, z]))
+    expect(Math.hypot(after.regions[1].x, after.regions[1].z)).toBeGreaterThan(0)
+    expect(after.regions[1].ideas[0]).toMatchObject({ name: 'Idea one', level: FOG, url: 'https://p.example', conceptId: null })
+    expect(after.roads.map((r) => [r.from.name, r.to.name])).toEqual([['x', 'y']])
+    expect(after.fuzzy.map((x) => x.name)).toEqual(['y', 'Idea one'])
+  })
+})
+
+describe('island terrain', async () => {
+  const { buildWorld, SUMMIT } = await import('./earth.js')
+  const { makeTerrain, landColor } = await import('./terrain.js')
+  const c = (id, pL) => ({ id, name: id, prereqs: [], pL, attempts: 1, misses: 0, review: null })
+  const tracks = [{ id: 'g', title: 'G', createdAt: 0, log: [{ conceptId: 'top', env: 'code', score: 90 }], concepts: [c('top', 0.97), c('low', 0.1), c('mid', 0.55)] }]
+  const world = buildWorld(tracks)
+  const t = makeTerrain(world)
+  const [top, low] = world.ideas
+
+  it('raises mastered ideas into the tallest peaks and keeps the sea around the island', () => {
+    expect(top.level).toBe(SUMMIT)
+    expect(t.peak(top)).toBeGreaterThan(t.peak(low) + 1)
+    expect(t.height(world.regions[0].x + 40, world.regions[0].z).h).toBeLessThan(t.sea)
+  })
+
+  it('draws land you have not learned at low resolution and grey, mastered land sharp', () => {
+    const wiggle = (x0, z0) => Math.max(...Array.from({ length: 12 }, (_, k) => Math.abs(t.height(x0 + k * 0.05, z0).h - t.height(x0 + k * 0.05 + 0.05, z0).h)))
+    expect(wiggle(low.x, low.z)).toBeLessThan(wiggle(top.x - 0.3, top.z))
+    expect(landColor(0.6, 0)).not.toEqual(landColor(0.6, SUMMIT))
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {

@@ -1799,3 +1799,51 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .colab-signin p { margin: 0; }
 .colab-signin a { justify-self: start; text-decoration: none; }
 .colab-signin input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+
+/* Your world: a map of ideas whose resolution is your mastery */
+.earth { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: var(--bg); }
+.earth-stage { position: relative; overflow: hidden; touch-action: none; }
+.earth-stage canvas { display: block; width: 100%; height: 100%; }
+.earth-label { all: unset; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 500 13px var(--body); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.earth-label.region { font: 500 17px var(--display); padding: 4px 12px; }
+.earth-label.region.is-small { font-size: 13px; opacity: .75; }
+.earth-label.idea.lvl-0 { color: var(--mute); font-style: italic; }
+.earth-label.idea.lvl-4::after { content: " ⚑"; color: #e0a930; }
+.earth-label.idea.fading { outline: 1.5px dashed #d9822b; }
+.earth-label.idea.on { background: var(--primary); color: var(--on-primary); }
+.earth-loading { font: 500 18px var(--display); }
+.earth-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--mute); }
+.earth-side { border-left: 1px solid var(--line); background: var(--surface); padding: 20px; overflow-y: auto; }
+.earth-side h1 { font: 500 22px var(--display); margin: 0; }
+.earth-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.earth-panel-head h2 { font: 500 20px var(--display); margin: 0; }
+.earth-stats { margin: 2px 0 0; color: var(--mute); font-size: 14px; }
+.earth-h { font: 600 13px var(--body); color: var(--mute); margin: 20px 0 8px; }
+.earth-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.earth-list li + li { border-top: 1px solid var(--line); }
+.earth-list button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; }
+.earth-list button:hover { background: var(--raised); }
+.earth-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.earth-list b { font: 500 15px var(--display); color: var(--ink); }
+.earth-list span { font-size: 13px; color: var(--mute); }
+.earth-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.earth-legend li { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: baseline; }
+.earth-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.earth-legend span { color: var(--mute); }
+.earth-panel { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.earth-panel p { margin: 10px 0 0; }
+.earth-panel blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink-2); }
+.earth-level { font: 600 13px var(--body); text-transform: uppercase; letter-spacing: .04em; color: light-dark(var(--pine), var(--gold)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.earth-fading { text-transform: none; letter-spacing: 0; font-weight: 500; color: #b8661c; background: color-mix(in srgb, #d9822b 15%, transparent); border-radius: 6px; padding: 1px 8px; }
+.earth-note { font-size: 14px; color: var(--mute); }
+.earth-links { font-size: 14px; }
+.earth-summit { font-weight: 500; }
+.earth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width: 800px) {
+  .earth { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .earth-side { border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
+}
+.earth-hud { position: absolute; top: 14px; left: 14px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 85%, transparent); box-shadow: 0 2px 8px rgb(0 0 0 / .12); pointer-events: none; z-index: 2; }
+.earth-hud-n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); font: 600 12px var(--body); color: var(--mute); }
+.earth-hud b { font: 500 16px var(--display); text-transform: uppercase; letter-spacing: .05em; }
+.earth-hud small { color: var(--mute); font-size: 12px; }
