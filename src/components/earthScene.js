@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { Water } from 'three/examples/jsm/objects/Water.js'
 import { FOG, OUTLINE, SUMMIT } from '../lib/earth.js'
 import { landColor, makeTerrain } from '../lib/terrain.js'
 
@@ -12,45 +13,7 @@ function rand(seed) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
 }
 
-function waterNormals() {
-  const n = 256
-  const waves = Array.from({ length: 48 }, (_, k) => {
-    const r = rand(k + 7)
-    const f = 2 + k * 0.45
-    const ang = r() * Math.PI * 2
-    return { kx: Math.round(Math.cos(ang) * f) || 1, kz: Math.round(Math.sin(ang) * f) || 1, a: 1 / f, p: r() * Math.PI * 2 }
-  })
-  const h = (x, z) => waves.reduce((s, w) => s + w.a * Math.sin((2 * Math.PI * (w.kx * x + w.kz * z)) / n + w.p), 0)
-  const data = new Uint8Array(n * n * 4)
-  for (let z = 0; z < n; z++) {
-    for (let x = 0; x < n; x++) {
-      const dx = h(x + 1, z) - h(x - 1, z), dz = h(x, z + 1) - h(x, z - 1)
-      const v = new THREE.Vector3(-dx * 3, 1, -dz * 3).normalize()
-      const i = (z * n + x) * 4
-      data[i] = (v.x * 0.5 + 0.5) * 255; data[i + 1] = (-v.z * 0.5 + 0.5) * 255; data[i + 2] = (v.y * 0.5 + 0.5) * 255; data[i + 3] = 255
-    }
-  }
-  const tex = new THREE.DataTexture(data, n, n)
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-  tex.needsUpdate = true
-  return tex
-}
-
-function puffTexture() {
-  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
-  const g = c.getContext('2d')
-  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62)
-  grad.addColorStop(0, 'rgba(255,255,255,0.95)')
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 128, 128)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
-export function buildScene(world, dark, renderer) {
+export function buildScene(world, dark, renderer, wake = () => {}) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 3000)
 
@@ -100,11 +63,13 @@ export function buildScene(world, dark, renderer) {
   geo.rotateX(-Math.PI / 2)
   const pos = geo.attributes.position
   const levels = new Uint8Array(pos.count)
+  const sharpness = new Float32Array(pos.count)
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k) + mid.x, z = pos.getZ(k) + mid.z
-    const { h, level } = terrain.height(x, z)
+    const { h, level, sharp } = terrain.height(x, z)
     pos.setXYZ(k, x, h, z)
     levels[k] = level
+    sharpness[k] = sharp
   }
   geo.computeVertexNormals()
   const nrm = geo.attributes.normal
@@ -116,23 +81,38 @@ export function buildScene(world, dark, renderer) {
     colors.set([tint.r, tint.g, tint.b], k * 3)
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  const land = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 }))
+  geo.setAttribute('sharp', new THREE.BufferAttribute(sharpness, 1))
+  const loader = new THREE.TextureLoader()
+  const detail = loader.load('/earth/detail.jpg', wake)
+  detail.wrapS = detail.wrapT = THREE.RepeatWrapping
+  detail.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 })
+  ground.onBeforeCompile = (shader) => {
+    shader.uniforms.detailMap = { value: detail }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float sharp;\nvarying float vSharp;\nvarying vec2 vGround;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSharp = sharp;\nvGround = (modelMatrix * vec4(position, 1.0)).xz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;\nvarying float vSharp;\nvarying vec2 vGround;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float fine = texture2D(detailMap, vGround * 0.42).g;
+        float broad = texture2D(detailMap, vGround * 0.07 + 0.31).g;
+        float detail = mix(fine, broad, 0.45);
+        diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * detail, smoothstep(0.15, 0.9, vSharp));`)
+  }
+  const land = new THREE.Mesh(geo, ground)
   land.receiveShadow = true
   land.castShadow = true
   scene.add(land)
 
-  const normals = waterNormals()
-  normals.repeat.set(220, 220)
-  const normals2 = normals.clone()
-  normals2.repeat.set(97, 97)
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshPhysicalMaterial({
-    color: dark ? '#0a1c2a' : '#164f6b', roughness: 0.32, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.35, envMapIntensity: 0.7,
-    normalMap: normals, normalScale: new THREE.Vector2(0.8, 0.8), clearcoatNormalMap: normals2, clearcoatNormalScale: new THREE.Vector2(0.25, 0.25),
-    transparent: true, opacity: 0.94,
-  }))
+  const waves = new THREE.TextureLoader().load('/earth/waternormals.jpg', wake)
+  waves.wrapS = waves.wrapT = THREE.RepeatWrapping
+  const water = new Water(new THREE.PlaneGeometry(6000, 6000), {
+    textureWidth: 512, textureHeight: 512, waterNormals: waves, sunDirection: sunDir.clone(),
+    sunColor: dark ? 0xffc08a : 0xffffff, waterColor: dark ? 0x061826 : 0x0b3a4f, distortionScale: 3.2, fog: true,
+  })
   water.rotation.x = -Math.PI / 2
-  water.position.set(mid.x, terrain.sea, mid.z)
-  water.receiveShadow = true
+  water.position.y = terrain.sea
   scene.add(water)
 
   const r = rand(world.ideas.length * 97 + 13)
@@ -177,7 +157,16 @@ export function buildScene(world, dark, renderer) {
   }
 
   const top = new Map(world.ideas.map((x) => [x.id, Math.max(0.3, terrain.peak(x))]))
-  const puff = puffTexture()
+  const puffCanvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
+  const brush = puffCanvas.getContext('2d')
+  const grad = brush.createRadialGradient(64, 64, 4, 64, 64, 62)
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)')
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  brush.fillStyle = grad
+  brush.fillRect(0, 0, 128, 128)
+  const puff = new THREE.CanvasTexture(puffCanvas)
+  puff.colorSpace = THREE.SRGBColorSpace
   const clouds = []
   const cloud = (x, y, z, size, opacity) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: dark ? '#b8b4c8' : '#ffffff', transparent: true, opacity, depthWrite: false, fog: true }))
@@ -187,7 +176,7 @@ export function buildScene(world, dark, renderer) {
     clouds.push({ sp, x, z, speed: 0.15 + r() * 0.2, phase: r() * 6.28 })
   }
   for (const x of world.ideas) {
-    if (x.level !== FOG) continue
+    if (x.level !== FOG || x.revealed) continue
     const h = top.get(x.id)
     for (let k = 0; k < 7; k++) cloud(x.x + (r() - 0.5) * 2.6, h + 0.6 + r() * 1.1, x.z + (r() - 0.5) * 2.6, 2 + r() * 1.8, 0.75)
   }
@@ -222,8 +211,7 @@ export function buildScene(world, dark, renderer) {
   }
 
   const animate = (t) => {
-    normals.offset.set(t * 0.004, t * 0.0025)
-    normals2.offset.set(-t * 0.003, t * 0.0035)
+    water.material.uniforms.time.value = t * 0.8
     for (const c of clouds) {
       c.sp.position.x = c.x + Math.sin(t * c.speed * 0.2 + c.phase) * 0.8
       c.sp.position.z = c.z + Math.cos(t * c.speed * 0.15 + c.phase) * 0.5
@@ -231,5 +219,5 @@ export function buildScene(world, dark, renderer) {
     for (const f of flags) f.rotation.y = Math.sin(t * 2.2) * 0.25
   }
 
-  return { scene, camera, land, mid, span, top, animate }
+  return { scene, camera, land, mid, span, top, animate, terrain }
 }

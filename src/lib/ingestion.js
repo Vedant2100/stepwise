@@ -62,7 +62,7 @@ export function normalizeIngest(raw, text, rand = Math.random) {
   return { title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '', ideas, flow, highlights, glosses }
 }
 
-const slug = (s, i) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea'}-${i + 1}`
+export const slug = (s, i) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea'}-${i + 1}`
 
 export function ingestConcepts(ideas, results = [], prefix = '') {
   const id = (x, i) => prefix + slug(x.name, i)

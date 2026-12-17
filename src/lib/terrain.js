@@ -8,16 +8,18 @@ function hash(x, z) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
   return s - Math.floor(s)
 }
-function noise(x, z) {
-  const xi = Math.floor(x), zi = Math.floor(z)
-  const xf = x - xi, zf = z - zi
-  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf)
-  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1)
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
-}
-export function fbm(x, z, octaves = 4) {
+function fbm(x, z, octaves = 4) {
   let sum = 0, amp = 0.5, f = 1
-  for (let i = 0; i < octaves; i++) { sum += amp * (noise(x * f, z * f) * 2 - 1); amp *= 0.5; f *= 2 }
+  for (let i = 0; i < octaves; i++) {
+    const nx = x * f, nz = z * f
+    const xi = Math.floor(nx), zi = Math.floor(nz)
+    const xf = nx - xi, zf = nz - zi
+    const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf)
+    const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1)
+    sum += amp * ((a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1)
+    amp *= 0.5
+    f *= 2
+  }
   return sum
 }
 
@@ -25,7 +27,6 @@ const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1
 
 export function makeTerrain(world) {
   const ideas = world.ideas
-  const regions = world.regions
 
   const sharpness = (x, z) => {
     let w = 0, s = 0
@@ -40,10 +41,10 @@ export function makeTerrain(world) {
 
   const raw = (x, z, level) => {
     let land = -1.2
-    for (const r of regions) {
-      if (Math.abs(x - r.x) > r.radius + 4 || Math.abs(z - r.z) > r.radius + 4) continue
-      const d = Math.hypot(x - r.x, z - r.z) / (r.radius + 1.5)
-      const coast = 1 - smooth(0.55, 1.05, d + 0.28 * fbm(x * 0.22 + r.x, z * 0.22 + r.z, 3))
+    const wobble = 0.3 * fbm(x * 0.22, z * 0.22, 3)
+    for (const i of ideas) {
+      if (Math.abs(x - i.x) > 5 || Math.abs(z - i.z) > 5) continue
+      const coast = 1 - smooth(0.5, 1.05, Math.hypot(x - i.x, z - i.z) / 3.3 + wobble)
       land = Math.max(land, -1.2 + 1.5 * coast)
     }
     let hills = 0
@@ -55,24 +56,22 @@ export function makeTerrain(world) {
       if (k > hills) { hills = k; ridge = i.level / SUMMIT }
     }
     const ridged = 1 - Math.abs(fbm(x * 0.55 + 31, z * 0.55 - 17, 4))
-    hills *= 0.75 + 0.45 * ridge * ridged * ridged
+    hills *= 0.7 + 0.65 * ridge * ridged * ridged
     const rough = land > 0 ? (0.12 + 0.1 * level) * fbm(x * 0.9, z * 0.9, 2 + level) : 0
     return land + hills * smooth(-0.2, 0.3, land) + rough
   }
 
   const grid = new Map()
-  const coarse = (gx, gz, level) => {
-    const key = `${level}:${gx}:${gz}`
-    let h = grid.get(key)
-    if (h === undefined) { h = raw(gx * CELL[level], gz * CELL[level], level); grid.set(key, h) }
-    return h
-  }
   const sample = (x, z, level) => {
     const cell = CELL[level]
     if (!cell) return raw(x, z, level)
     const gx = Math.floor(x / cell), gz = Math.floor(z / cell)
     const fx = x / cell - gx, fz = z / cell - gz
-    const at = (i, j) => coarse(gx + i, gz + j, level)
+    const at = (i, j) => {
+      const key = `${level}:${gx + i}:${gz + j}`
+      if (!grid.has(key)) grid.set(key, raw((gx + i) * cell, (gz + j) * cell, level))
+      return grid.get(key)
+    }
     return at(0, 0) * (1 - fx) * (1 - fz) + at(1, 0) * fx * (1 - fz) + at(0, 1) * (1 - fx) * fz + at(1, 1) * fx * fz
   }
 
@@ -80,7 +79,7 @@ export function makeTerrain(world) {
     const s = sharpness(x, z)
     const lo = Math.floor(s), hi = Math.min(SUMMIT, lo + 1), t = s - lo
     const h = t < 0.02 || lo === hi ? sample(x, z, lo) : sample(x, z, lo) * (1 - t) + sample(x, z, hi) * t
-    return { h, level: Math.round(s) }
+    return { h, level: Math.round(s), sharp: s / SUMMIT }
   }
 
   const peak = (i) => raw(i.x, i.z, i.level)
@@ -89,13 +88,13 @@ export function makeTerrain(world) {
 
 const C = {
   deep: [0.16, 0.32, 0.42], sand: [0.86, 0.8, 0.62], grass: [0.52, 0.66, 0.36], forest: [0.33, 0.5, 0.28],
-  rock: [0.6, 0.57, 0.52], snow: [0.97, 0.97, 0.96], fog: [0.66, 0.68, 0.7],
+  rock: [0.52, 0.49, 0.44], snow: [0.97, 0.97, 0.96], fog: [0.66, 0.68, 0.7],
 }
 const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
 
 export function landColor(h, level, up = 1) {
-  const c = h < 0.03 ? C.deep : h < 0.16 ? C.sand : h < 1.0 ? mix(C.grass, C.forest, smooth(0.45, 1.0, h)) : h < 2.0 ? mix(C.forest, C.rock, smooth(1.25, 1.95, h)) : mix(C.rock, C.snow, smooth(2.0, 2.45, h))
+  const c = h < 0.03 ? C.deep : h < 0.16 ? C.sand : h < 1.0 ? mix(C.grass, C.forest, smooth(0.45, 1.0, h)) : h < 2.0 ? mix(C.forest, C.rock, smooth(1.25, 1.95, h)) : mix(C.rock, C.snow, level >= SUMMIT - 1 ? smooth(1.9, 2.35, h) : 0)
   const steep = h > 0.25 && h < 2.1 ? smooth(0.86, 0.6, up) : 0
   const grey = [0.6, 0.4, 0.2, 0.05, 0][level]
-  return mix(mix(c, C.rock, steep * 0.8), C.fog, grey)
+  return mix(mix(c, C.rock, steep * 0.5), C.fog, grey)
 }
