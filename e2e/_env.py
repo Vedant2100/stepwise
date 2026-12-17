@@ -34,8 +34,10 @@ FAKE_EMBED = """window.__stepwiseEmbedWorker = () => {
   const vec = (t) => {
     const v = new Float32Array(64)
     for (const w of t.toLowerCase().match(/[a-z]{3,}/g) || []) { let h = 7; for (const c of w.replace(/s$/, '')) h = (h * 31 + c.charCodeAt(0)) % 64; v[h] += 1 }
-    const n = Math.hypot(...v) || 1
-    return v.map((x) => x / n)
+    const mean = v.reduce((a, b) => a + b, 0) / v.length
+    const c = v.map((x) => x - mean)
+    const n = Math.hypot(...c) || 1
+    return c.map((x) => x / n)
   }
   return {
     addEventListener: (_, f) => ls.add(f),

@@ -27,7 +27,7 @@ export async function vectorsFor(texts, onProgress) {
       worker.addEventListener('message', on)
       worker.postMessage({ id, texts: batch })
     })
-    missing.forEach((k, i) => { cache[k] = btoa(String.fromCharCode(...Int8Array.from(vecs[i], (x) => Math.max(-127, Math.min(127, Math.round(x * 127)))).map((b) => b & 255))) })
+    missing.forEach((k, i) => { cache[k] = btoa(String.fromCharCode(...Uint8Array.from(vecs[i], (x) => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255))) })
     localStorage.setItem(KEY, JSON.stringify(cache))
   }
   return keys.map((k) => Float32Array.from(atob(cache[k]), (c) => ((c.charCodeAt(0) << 24) >> 24) / 127))
