@@ -28,8 +28,7 @@ function Idea({ idea, docs }) {
     <details className="rmap-idea">
       <summary>
         <b>{idea.name}</b>
-        {idea.posts > 1 && <span className="rmap-count">{idea.posts} posts</span>}
-        {idea.split && <span className="rmap-count is-split">Posts differ</span>}
+        <span className="rmap-count">{idea.split ? 'Posts disagree' : idea.posts > 1 ? `In ${idea.posts} posts` : 'In 1 post'}</span>
         <span className="rmap-gist">{idea.gist}</span>
       </summary>
       {idea.split && <p className="rmap-split">{idea.split}</p>}
@@ -64,7 +63,7 @@ export default function ReadingMap({ map }) {
         </section>
       ))}
       <details className="rmap-order">
-        <summary>Reading order, if you want the posts themselves</summary>
+        <summary>Reading order</summary>
         <ReadingOrder map={map} />
       </details>
     </div>
