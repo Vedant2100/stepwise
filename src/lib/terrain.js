@@ -1,6 +1,6 @@
 import { FOG, SUMMIT } from './earth.js'
 
-const PEAK = [0.5, 0.9, 1.4, 2.0, 2.9]
+const PEAK = [0.45, 0.8, 1.2, 1.7, 2.5]
 const CELL = [2.2, 1.4, 0.8, 0.35, 0]
 const SEA = 0
 
@@ -52,7 +52,7 @@ export function makeTerrain(world) {
     for (const i of ideas) {
       if (Math.abs(x - i.x) > 6 || Math.abs(z - i.z) > 6) continue
       const d2 = (x - i.x) ** 2 + (z - i.z) ** 2
-      const k = PEAK[i.level] * Math.exp(-d2 / (i.level === SUMMIT ? 1.6 : 2.1))
+      const k = PEAK[i.level] * Math.exp(-d2 / (i.level === SUMMIT ? 2.4 : 3.2))
       if (k > hills) { hills = k; ridge = i.level / SUMMIT }
     }
     const ridged = 1 - Math.abs(fbm(x * 0.55 + 31, z * 0.55 - 17, 4))
@@ -87,14 +87,18 @@ export function makeTerrain(world) {
 }
 
 const C = {
-  deep: [0.16, 0.32, 0.42], sand: [0.86, 0.8, 0.62], grass: [0.52, 0.66, 0.36], forest: [0.33, 0.5, 0.28],
-  rock: [0.52, 0.49, 0.44], snow: [0.97, 0.97, 0.96], fog: [0.66, 0.68, 0.7],
+  deep: [0.16, 0.32, 0.42], sand: [0.84, 0.78, 0.6], lush: [0.33, 0.52, 0.22], dry: [0.6, 0.62, 0.36], forest: [0.2, 0.36, 0.18],
+  rock: [0.55, 0.52, 0.47], snow: [0.96, 0.97, 0.98], fog: [0.62, 0.67, 0.56],
 }
 const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
 
-export function landColor(h, level, up = 1) {
-  const c = h < 0.03 ? C.deep : h < 0.16 ? C.sand : h < 1.0 ? mix(C.grass, C.forest, smooth(0.45, 1.0, h)) : h < 2.0 ? mix(C.forest, C.rock, smooth(1.25, 1.95, h)) : mix(C.rock, C.snow, level >= SUMMIT - 1 ? smooth(1.9, 2.35, h) : 0)
-  const steep = h > 0.25 && h < 2.1 ? smooth(0.86, 0.6, up) : 0
-  const grey = [0.6, 0.4, 0.2, 0.05, 0][level]
-  return mix(mix(c, C.rock, steep * 0.5), C.fog, grey)
+export function landColor(h, level, up = 1, x = 0, z = 0) {
+  const patch = smooth(-0.35, 0.35, fbm(x * 0.35 + 7, z * 0.35 - 3, 3))
+  const meadow = mix(C.lush, C.dry, patch * 0.7)
+  const ground = h < 0.03 ? C.deep : h < 0.16 ? C.sand : mix(meadow, C.forest, smooth(0.5, 1.3, h) * (1 - patch * 0.5))
+  const steep = h > 0.25 ? smooth(0.9, 0.62, up) : 0
+  const high = smooth(1.4, 2.0, h)
+  const snow = level >= SUMMIT - 1 ? smooth(1.85, 2.2, h) * smooth(0.55, 0.8, up) : 0
+  const grey = [0.55, 0.35, 0.15, 0.04, 0][level]
+  return mix(mix(mix(ground, C.rock, Math.max(steep * 0.85, high * 0.6)), C.snow, snow), C.fog, grey)
 }

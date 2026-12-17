@@ -76,7 +76,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   const colors = new Float32Array(pos.count * 3)
   const tint = new THREE.Color()
   for (let k = 0; k < pos.count; k++) {
-    const [r, g, b] = landColor(pos.getY(k), levels[k], nrm.getY(k))
+    const [r, g, b] = landColor(pos.getY(k), levels[k], nrm.getY(k), pos.getX(k), pos.getZ(k))
     tint.setRGB(r, g, b, THREE.SRGBColorSpace)
     colors.set([tint.r, tint.g, tint.b], k * 3)
   }
@@ -98,7 +98,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
         float fine = texture2D(detailMap, vGround * 0.42).g;
         float broad = texture2D(detailMap, vGround * 0.07 + 0.31).g;
         float detail = mix(fine, broad, 0.45);
-        diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * detail, smoothstep(0.15, 0.9, vSharp));`)
+        diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * detail, smoothstep(0.15, 0.9, vSharp));`)
   }
   const land = new THREE.Mesh(geo, ground)
   land.receiveShadow = true
@@ -125,31 +125,52 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
     const level = levels[k], up = nrm.getY(k)
     const jx = pos.getX(k) + (r() - 0.5) * cellSize, jz = pos.getZ(k) + (r() - 0.5) * cellSize
     const scale = (k % row) % 2 ? 1 : 0.85
-    if (h < 1.9 && up > 0.82 && r() < TREES[level] * 0.55) trees.push([jx, h, jz, (0.7 + r() * 0.6) * scale, r()])
-    else if (h > 0.9 && up < 0.8 && r() < ROCKS[level]) rocks.push([jx, h, jz, 0.08 + r() * 0.12, r()])
+    if (h < 1.6 && up > 0.84 && r() < TREES[level] * 0.55) trees.push([jx, h, jz, (0.55 + r() * 0.55) * scale, r(), h < 0.75 && r() < 0.45])
+    else if (h > 0.6 && up < 0.82 && r() < ROCKS[level] * 0.6) rocks.push([jx, h, jz, 0.06 + r() * 0.1, r()])
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3()
   if (trees.length) {
-    const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.55, 6), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), trees.length)
-    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.18, 5), new THREE.MeshStandardMaterial({ color: '#5a4330', roughness: 1 }), trees.length)
+    const pines = trees.filter((t) => !t[5]), oaks = trees.filter((t) => t[5])
+    const leaf = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true })
+    const lower = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 0.42, 7), leaf, pines.length)
+    const upper = new THREE.InstancedMesh(new THREE.ConeGeometry(0.14, 0.36, 7), leaf, pines.length)
+    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }), oaks.length)
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.032, 0.22, 5), new THREE.MeshStandardMaterial({ color: '#5a4330', roughness: 1 }), trees.length)
     const shade = new THREE.Color()
+    const up = new THREE.Vector3(0, 1, 0)
     trees.forEach(([x, h, z, k, c], i) => {
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), c * 6.28)
-      m.compose(p.set(x, h + 0.09 * k + 0.27 * k, z), q, s.set(k, k * (0.9 + c * 0.4), k))
-      crown.setMatrixAt(i, m)
-      m.compose(p.set(x, h + 0.09 * k, z), q, s.set(k, k, k))
+      q.setFromAxisAngle(up, c * 6.28)
+      m.compose(p.set(x, h + 0.08 * k, z), q, s.set(k, k, k))
       trunk.setMatrixAt(i, m)
-      crown.setColorAt(i, shade.setRGB(0.22 + c * 0.12, 0.42 + c * 0.14, 0.2 + c * 0.06, THREE.SRGBColorSpace))
     })
-    crown.castShadow = trunk.castShadow = true
-    crown.receiveShadow = true
-    scene.add(crown, trunk)
+    pines.forEach(([x, h, z, k, c], i) => {
+      q.setFromAxisAngle(up, c * 6.28)
+      const tall = 0.9 + c * 0.35
+      m.compose(p.set(x, h + 0.36 * k * tall, z), q, s.set(k, k * tall, k))
+      lower.setMatrixAt(i, m)
+      m.compose(p.set(x, h + 0.62 * k * tall, z), q, s.set(k, k * tall, k))
+      upper.setMatrixAt(i, m)
+      shade.setRGB(0.12 + c * 0.08, 0.3 + c * 0.1, 0.16 + c * 0.04, THREE.SRGBColorSpace)
+      lower.setColorAt(i, shade)
+      upper.setColorAt(i, shade)
+    })
+    oaks.forEach(([x, h, z, k, c], i) => {
+      q.setFromAxisAngle(up, c * 6.28)
+      m.compose(p.set(x, h + 0.34 * k, z), q, s.set(k * (1 + c * 0.3), k * 0.85, k * (1 + (1 - c) * 0.3)))
+      crowns.setMatrixAt(i, m)
+      crowns.setColorAt(i, shade.setRGB(0.3 + c * 0.15, 0.48 + c * 0.12, 0.18 + c * 0.05, THREE.SRGBColorSpace))
+    })
+    for (const mesh of [lower, upper, crowns, trunk]) {
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      scene.add(mesh)
+    }
   }
   if (rocks.length) {
-    const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#a39b8e', roughness: 1, flatShading: true }), rocks.length)
+    const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8d877d', roughness: 1, flatShading: true }), rocks.length)
     rocks.forEach(([x, h, z, k, c], i) => {
       q.setFromEuler(new THREE.Euler(c * 3, c * 5, c * 2))
-      m.compose(p.set(x, h + k * 0.3, z), q, s.set(k, k * 0.7, k * 1.1))
+      m.compose(p.set(x, h - k * 0.15, z), q, s.set(k * 1.2, k * 0.6, k))
       stones.setMatrixAt(i, m)
     })
     stones.castShadow = true
