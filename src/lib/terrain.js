@@ -25,7 +25,6 @@ const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1
 
 export function makeTerrain(world) {
   const ideas = world.ideas
-  const regions = world.regions
 
   const sharpness = (x, z) => {
     let w = 0, s = 0
@@ -40,10 +39,10 @@ export function makeTerrain(world) {
 
   const raw = (x, z, level) => {
     let land = -1.2
-    for (const r of regions) {
-      if (Math.abs(x - r.x) > r.radius + 4 || Math.abs(z - r.z) > r.radius + 4) continue
-      const d = Math.hypot(x - r.x, z - r.z) / (r.radius + 1.5)
-      const coast = 1 - smooth(0.55, 1.05, d + 0.28 * fbm(x * 0.22 + r.x, z * 0.22 + r.z, 3))
+    const wobble = 0.3 * fbm(x * 0.22, z * 0.22, 3)
+    for (const i of ideas) {
+      if (Math.abs(x - i.x) > 5 || Math.abs(z - i.z) > 5) continue
+      const coast = 1 - smooth(0.5, 1.05, Math.hypot(x - i.x, z - i.z) / 3.3 + wobble)
       land = Math.max(land, -1.2 + 1.5 * coast)
     }
     let hills = 0

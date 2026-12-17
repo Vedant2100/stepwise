@@ -394,6 +394,47 @@ describe('island terrain', async () => {
   })
 })
 
+describe('placing ideas by meaning', async () => {
+  const { lexVector, cosine, place, islands, ideaText, NEAR } = await import('./semantic.js')
+  const { buildWorld, worldItems } = await import('./earth.js')
+  const c = (id, name, summary, prereqs = []) => ({ id, name, summary, prereqs, pL: 0.1, attempts: 0, misses: 0, review: null })
+  const attention = { id: 'a', title: 'Attention', createdAt: 1, log: [], concepts: [c('qk', 'Query key scores', 'Attention scores come from query and key dot products'), c('soft', 'Softmax attention weights', 'Softmax turns attention scores into weights', ['qk'])] }
+  const cooking = { id: 'b', title: 'Sourdough', createdAt: 2, log: [], concepts: [c('starter', 'Feeding a starter', 'Flour and water keep the yeast culture alive')] }
+  const post = { id: 'r', kind: 'reading', title: 'Flash attention post', createdAt: 3, concepts: [], log: [], reading: { url: 'https://p.example', ideas: [{ name: 'Fused softmax attention', takeaway: 'Computes softmax attention weights in tiles without storing scores', excerpt: '' }] } }
+
+  it('scores related ideas closer than unrelated ones', () => {
+    const v = (t) => lexVector(t)
+    expect(cosine(v('softmax attention weights'), v('attention scores softmax'))).toBeGreaterThan(NEAR.lex)
+    expect(cosine(v('softmax attention weights'), v('feeding a sourdough starter'))).toBeLessThan(NEAR.lex)
+  })
+
+  const layout = (tracks, cache = {}) => {
+    const items = worldItems(tracks)
+    return { items, places: place(items, items.map((x) => lexVector(ideaText(x))), cache, 'lex') }
+  }
+
+  it('lands a new post on the island it relates to, and unrelated goals on a new island', () => {
+    const { places } = layout([attention, cooking, post])
+    const world = buildWorld([attention, cooking, post], Date.now(), places)
+    const islandOf = (name) => world.ideas.find((x) => x.name === name).island
+    expect(islandOf('Fused softmax attention')).toBe(islandOf('Softmax attention weights'))
+    expect(islandOf('Feeding a starter')).not.toBe(islandOf('Query key scores'))
+    expect(world.regions.find((r) => r.id === islandOf('Fused softmax attention'))).toMatchObject({ name: 'Attention', tracks: 2 })
+  })
+
+  it('never moves land that is already placed', () => {
+    const first = layout([attention, cooking]).places
+    const again = layout([attention, cooking, post], first).places
+    for (const id of Object.keys(first)) expect(again[id]).toEqual(first[id])
+    const upgraded = place(worldItems([attention]), worldItems([attention]).map((x) => lexVector(ideaText(x))), { ...first, 'a:qk': { ...first['a:qk'], m: 'mini' } }, 'mini')
+    expect(upgraded['a:qk']).toEqual({ ...first['a:qk'], m: 'mini' })
+  })
+
+  it('groups touching land into one island', () => {
+    expect(islands([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 30, z: 0 }]).map((g) => g.length).sort()).toEqual([1, 2])
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {

@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         p = b.new_page(viewport={'width': 1280, 'height': 820}, color_scheme='dark' if dark else 'light')
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.route('**/api/llm', llm)
-        p.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(data))}); sessionStorage.seeded = 1 }}")
+        p.add_init_script("window.__stepwiseNoEmbedModel = true"); p.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(data))}); sessionStorage.seeded = 1 }}")
         p.goto(BASE + '/')
         p.get_by_role('button', name='Your world').click()
         w = p.get_by_role('dialog', name='Your world')

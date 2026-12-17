@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
-import { DETAIL, FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld } from '../lib/earth.js'
+import { DETAIL, FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, worldItems } from '../lib/earth.js'
+import { ideaText, place as placeIdeas } from '../lib/semantic.js'
+import { lexical, semanticVectors } from '../lib/embed.js'
 import { buildScene } from './earthScene.js'
 
 const LOOK = ['Under cloud', 'Coarse, blocky land', 'Smoother hills', 'Fine terrain', 'Snowy peak, flag planted']
@@ -54,8 +56,35 @@ function Panel({ idea, world, onCheck, onRead, onOpen, onClose }) {
   )
 }
 
+const PLACES = 'stepwise.places'
+const EMPTY = { regions: [], roads: [], ideas: [], fuzzy: [] }
+function readPlaces() {
+  try { return JSON.parse(localStorage.getItem(PLACES) || '{}') } catch { return {} }
+}
+function savePlaces(p) {
+  try { localStorage.setItem(PLACES, JSON.stringify({ ...readPlaces(), ...p })) } catch { /* positions are recomputed next time */ }
+}
+
 export default function Earth({ tracks, dark, onClose, onCheck, onRead, onOpen }) {
-  const world = useMemo(() => buildWorld(tracks), [tracks])
+  const [places, setPlaces] = useState(null)
+  useEffect(() => {
+    let live = true
+    const items = worldItems(tracks)
+    const texts = items.map(ideaText)
+    const quick = placeIdeas(items, lexical(texts), readPlaces(), 'lex')
+    savePlaces(quick)
+    setPlaces(quick)
+    semanticVectors(texts)
+      .then((vecs) => {
+        if (!live) return
+        const better = placeIdeas(items, vecs, readPlaces(), 'mini')
+        savePlaces(better)
+        if (items.some((x) => better[x.id].x !== quick[x.id].x || better[x.id].z !== quick[x.id].z)) setPlaces(better)
+      })
+      .catch(() => {})
+    return () => { live = false }
+  }, [tracks])
+  const world = useMemo(() => (places ? buildWorld(tracks, Date.now(), places) : EMPTY), [tracks, places])
   const [picked, setPicked] = useState(null)
   const [noGL, setNoGL] = useState(false)
   const [ready, setReady] = useState(false)
@@ -262,9 +291,9 @@ export default function Earth({ tracks, dark, onClose, onCheck, onRead, onOpen }
             <small>W A S D or drag to move · scroll to zoom · click a hill</small>
           </div>
         )}
-        {!ready && world.regions.length > 0 && <p className="earth-empty earth-loading">Raising the islands…</p>}
+        {(!places || (!ready && world.regions.length > 0)) && <p className="earth-empty earth-loading">Raising the islands…</p>}
         {noGL && <p className="earth-empty">This browser can’t draw the 3D map, so use the list.</p>}
-        {!world.regions.length && <p className="earth-empty">Your world is empty. Add posts or a goal, and they appear here as new land in fog.</p>}
+        {places && !world.regions.length && <p className="earth-empty">Your world is empty. Add posts or a goal, and they appear here as new land in fog.</p>}
       </div>
       <aside className="earth-side">
         <div className="earth-panel-head">
@@ -286,7 +315,7 @@ export default function Earth({ tracks, dark, onClose, onCheck, onRead, onOpen }
                     <li key={x.id}>
                       <button onClick={() => setPicked(x.id)}>
                         <b>{x.name}</b>
-                        <span>{x.fading ? `Fading since ${day(x.since)}` : LEVELS[x.level].name} · {world.regions.find((r) => r.id === x.trackId)?.name}</span>
+                        <span>{x.fading ? `Fading since ${day(x.since)}` : LEVELS[x.level].name} · {x.islandName}</span>
                       </button>
                     </li>
                   ))}
