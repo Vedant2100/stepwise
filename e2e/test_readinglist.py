@@ -22,7 +22,9 @@ def llm(route):
         first = text.split('. ')[0]
         out = {'summary': f'About {title}.', 'points': [{'point': 'main idea', 'quote': first}, {'point': 'made up', 'quote': 'words that are not in the post at all'}]}
     elif 'reading list' in p:
-        out = {'themes': ['Attention basics'], 'steps': [{'doc': 1, 'ideas': ['scores to weights']}, {'doc': 0, 'ideas': ['tokens look at tokens']}, {'doc': 2, 'ideas': ['parallel heads']}], 'links': [{'from': 1, 'to': 0, 'why': 'weights feed attention'}]}
+        out = {'themes': [{'name': 'Attention basics', 'ideas': [
+          {'name': 'Scores become weights', 'gist': 'Raw scores turn into weights.', 'from': ['1.0', '0.0'], 'split': ''},
+          {'name': 'Parallel heads', 'gist': 'Heads attend to different relations.', 'from': ['2.0', '2.1', '9.9'], 'split': ''}]}], 'steps': [{'doc': 1, 'ideas': ['scores to weights']}, {'doc': 0, 'ideas': ['tokens look at tokens']}, {'doc': 2, 'ideas': ['parallel heads']}], 'links': [{'from': 1, 'to': 0, 'why': 'weights feed attention'}]}
     elif 'Break the objective' in p:
         out = {'title': 'Attention from the blogs', 'concepts': [{'id': 'heads', 'name': 'Multi-head attention', 'type': 'absorb', 'summary': 's', 'prereqs': [], 'quote': 'Several heads attend in parallel to different relations'}]}
     elif 'read-and-retain' in p:
@@ -45,14 +47,20 @@ with sync_playwright() as pw:
     expect(p.locator('.file-chip')).to_contain_text('blogs.txt')
     p.get_by_label('Message').fill('Teach me the key ideas from these'); p.get_by_label('Message').press('Enter')
     expect(p.get_by_text('Read 3 of 4 posts. Couldn’t open: https://blog.example/private.')).to_be_visible()
+    expect(p.get_by_text('The big picture across 3 posts')).to_be_visible()
+    ideas = p.locator('.rmap-idea > summary b')
+    expect(ideas).to_have_text(['Scores become weights', 'Parallel heads'])
+    expect(p.locator('.rmap-idea').first.locator('.rmap-count')).to_have_text('In 2 posts')
+    expect(p.locator('.rmap-idea').first.locator('.rmap-quotes a')).to_have_text(['Why softmax', 'Attention explained'])
+    expect(p.locator('.rmap-idea').nth(1).locator('.rmap-quotes li')).to_have_count(1)
     nodes = p.locator('.rmap-node a')
     expect(nodes).to_have_text(['Why softmax', 'Attention explained', 'Multi-head attention'])
     expect(p.locator('.rmap-link')).to_have_text(['Builds on 1: weights feed attention'])
-    p.screenshot(path='e2e/out/reading-map.png', full_page=True)
-    print('1. a .txt of links: 3 of 4 read, the dead link named; flowchart in a suggested order with links')
+    print('1. a .txt of links: 3 of 4 read, the dead link named; ideas merged across posts with their quotes; reading order folded below')
     expect(p.locator('.ws.open')).to_have_count(1)
     plan = next(x for x in prompts if 'Break the objective' in x)
     assert 'Several heads attend in parallel' in plan and 'words that are not in the post' not in plan
+    assert 'The big picture across these posts' in plan and 'Parallel heads: Heads attend to different relations.' in plan
     ex = next(x for x in prompts if 'read-and-retain' in x)
     assert 'Their outputs are concatenated and projected' in ex and 'Dividing by the square root' not in ex
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'][0]
@@ -74,7 +82,13 @@ with sync_playwright() as pw:
     expect(p.get_by_text('85/100 on Multi-head attention')).to_be_visible()
     print('2b. Read & retain: invented excerpt dropped; read, recall, connect; recall weighted (40/60) -> 85')
     p.get_by_role('button', name='Reading map').click()
-    expect(p.locator('.notice .rmap')).to_have_count(1); p.locator('.rmap').last.scroll_into_view_if_needed(); p.screenshot(path='e2e/out/reading-map.png')
-    print('3. the map reopens from the sidebar')
+    expect(p.locator('.notice .rmap')).to_have_count(1)
+    m = p.locator('.notice .rmap')
+    m.locator('.rmap-idea > summary').first.click()
+    expect(m.locator('.rmap-quotes').first).to_be_visible()
+    m.get_by_text('Reading order').click()
+    expect(m.locator('.rmap-node').first).to_be_visible()
+    m.scroll_into_view_if_needed(); p.screenshot(path='e2e/out/big-picture.png')
+    print('3. the big picture reopens from the sidebar; an idea opens to its quotes and the reading order unfolds')
     b.close()
 check_errors(errors)

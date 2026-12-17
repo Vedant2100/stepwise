@@ -48,7 +48,23 @@ export async function readList(all) {
   const failed = tried.filter((u, i) => results[i].status === 'rejected' || !results[i].value.text?.trim())
   if (!pages.length) throw new Error('None of those links could be opened. They may need a login or block automated access.')
   const digests = await Promise.all(pages.map(digest))
-  const raw = await ask(system(), mapPrompt(digests), { variant: 0, model: 'haiku' })
+  const raw = await ask(system(), mapPrompt(digests), { variant: 0, long: true })
+  const map = normalizeMap(raw, digests)
+  const text = [bigPictureText(map, digests), ...digests.map((d) => `## ${d.title}\n${d.url}\n${d.summary}\n${d.points.map((p) => `- ${p.point} "${p.quote}"`).join('\n')}`)].filter(Boolean).join('\n\n')
+  return {
+    name: `${pages.length} posts`,
+    text,
+    pages: pages.map((p) => ({ title: p.title, url: p.url, text: p.text.slice(0, PAGE_CHARS) })),
+    map,
+    skipped: urls.length - tried.length,
+    notArticles,
+    failed,
+  }
+}
+
+const str = (x) => (typeof x === 'string' ? x.trim() : '')
+
+export function normalizeMap(raw, digests) {
   const n = digests.length
   const seen = new Set()
   const steps = (Array.isArray(raw?.steps) ? raw.steps : [])
@@ -56,15 +72,30 @@ export async function readList(all) {
     .map((s) => ({ doc: s.doc, ideas: (Array.isArray(s.ideas) ? s.ideas : []).filter((x) => typeof x === 'string').slice(0, 3) }))
   for (let i = 0; i < n; i++) if (!seen.has(i)) steps.push({ doc: i, ideas: [] })
   const links = (Array.isArray(raw?.links) ? raw.links : []).filter((l) => Number.isInteger(l?.from) && Number.isInteger(l?.to) && l.from !== l.to && l.from < n && l.to < n && l.from >= 0 && l.to >= 0)
-  const themes = (Array.isArray(raw?.themes) ? raw.themes : []).filter((t) => typeof t === 'string').slice(0, 4)
-  const text = digests.map((d) => `## ${d.title}\n${d.url}\n${d.summary}\n${d.points.map((p) => `- ${p.point} "${p.quote}"`).join('\n')}`).join('\n\n')
-  return {
-    name: `${pages.length} posts`,
-    text,
-    pages: pages.map((p) => ({ title: p.title, url: p.url, text: p.text.slice(0, PAGE_CHARS) })),
-    map: { steps, links, themes, docs: digests.map(({ title, url, summary }) => ({ title, url, summary })) },
-    skipped: urls.length - tried.length,
-    notArticles,
-    failed,
+  const point = (id) => {
+    const m = /^(\d+)\.(\d+)$/.exec(str(id))
+    const p = m && digests[+m[1]]?.points[+m[2]]
+    return p ? { doc: +m[1], quote: p.quote } : null
   }
+  const themes = (Array.isArray(raw?.themes) ? raw.themes : [])
+    .map((t) => {
+      const ideas = (Array.isArray(t?.ideas) ? t.ideas : [])
+        .map((x) => {
+          const cited = new Set()
+          const from = (Array.isArray(x?.from) ? x.from : []).map(point).filter((p) => p && !cited.has(p.quote) && cited.add(p.quote))
+          return { name: str(x?.name), gist: str(x?.gist), split: str(x?.split), from }
+        })
+        .filter((x) => x.name && x.gist && x.from.length)
+        .map((x) => ({ ...x, posts: new Set(x.from.map((p) => p.doc)).size }))
+        .sort((a, b) => b.posts - a.posts)
+      return { name: str(t?.name), ideas }
+    })
+    .filter((t) => t.name && t.ideas.length)
+    .slice(0, 4)
+  return { themes, steps, links, docs: digests.map(({ title, url, summary }) => ({ title, url, summary })) }
+}
+
+export function bigPictureText(map, digests) {
+  if (!map.themes.length) return ''
+  return `## The big picture across these posts\n${map.themes.map((t) => `### ${t.name}\n${t.ideas.map((x) => `- ${x.name}: ${x.gist}${x.split ? ` Posts differ: ${x.split}` : ''} (${x.from.map((p) => `${digests[p.doc].title}: "${p.quote}"`).join('; ')})`).join('\n')}`).join('\n')}`
 }

@@ -1,5 +1,6 @@
 export const COMMANDS = [
   { name: 'read', alias: ['blog', 'post'], args: 'links', hint: 'Read posts in key lines, one after another' },
+  { name: 'overview', alias: ['distill'], args: 'links', hint: 'The big picture across many posts, merged by idea' },
   { name: 'climb', args: 'links and a goal', hint: 'Build one climb from a set of posts' },
   { name: 'goal', args: 'what to learn', hint: 'Start a climb for a goal' },
   { name: 'notes', args: 'your notes', hint: 'Use your own notes as the material' },

@@ -44,8 +44,37 @@ export async function readFile(file, onProgress) {
     const mammoth = await import('mammoth')
     return { title: name, text: (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value.trim() }
   }
+  if (file.type === 'text/html' || /\.html?$/i.test(name)) return { title: name, text: htmlText(await file.text()) }
   if (file.type.startsWith('text/') || /\.(txt|md|markdown|csv|json)$/i.test(name)) return { title: name, text: await file.text() }
   throw new Error('Stepwise can read PDFs, Word (.docx), text and Markdown files, and images.')
+}
+
+const unescape = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+
+export function htmlLinks(html) {
+  const out = []
+  const seen = new Set()
+  for (const m of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const url = unescape(m[1])
+    if (seen.has(url)) continue
+    seen.add(url)
+    const title = unescape(m[2].replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim()
+    out.push(title && title !== url ? `${title} - ${url}` : url)
+  }
+  return out
+}
+
+export function htmlText(html) {
+  const links = htmlLinks(html)
+  if (/NETSCAPE-Bookmark-file/i.test(html) || links.length >= 5) return links.join('\n')
+  return unescape(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
+}
+
+export function droppedLinks(data) {
+  const list = data.getData('text/uri-list')
+  const urls = list ? list.split(/\r?\n/).filter((l) => /^https?:\/\//.test(l.trim())) : []
+  if (urls.length) return urls.map((u) => u.trim())
+  return [...new Set(data.getData('text/plain').match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])]
 }
 
 export async function readLink(url) {

@@ -54,10 +54,11 @@ Their request overrides the earlier plan. If they narrow the focus (for example 
 export const digestPrompt = (title) => `The SOURCE is a post titled "${title}". Pull out what a learner should take from it.
 Return: {"summary":"one or two plain sentences","points":[{"point":"a key idea in your words","quote":"5-25 words copied exactly from the SOURCE that support it"}]} with 4-8 points, most important first.`
 
-export const mapPrompt = (digests) => `A learner is working through this reading list:
-${digests.map((d, i) => `[${i}] ${d.title}: ${d.summary} Key ideas: ${d.points.map((p) => p.point).join('; ')}`).join('\n')}
-Lay out a high-level map: the best order to read them, the 2-3 ideas to take from each, and which posts build on which.
-Return: {"themes":["2-4 short themes the list covers"],"steps":[{"doc":0,"ideas":["2-3 short ideas"]}],"links":[{"from":0,"to":1,"why":"a few words"}]} where steps cover every post once in reading order and links only connect posts that genuinely build on each other.`
+export const mapPrompt = (digests) => `A learner gave you this reading list and wants the big picture, not one post after another. Each key idea has an id in brackets.
+${digests.map((d, i) => `[${i}] ${d.title}: ${d.summary}\n${d.points.map((p, k) => `  (${i}.${k}) ${p.point}`).join('\n')}`).join('\n')}
+1. Consolidate: merge ideas that say the same thing across posts into one idea, and group the ideas under 2-4 themes. Each idea cites the ids of every key idea above that supports it. Put the ideas most posts agree on first. If posts disagree or answer the same question differently, say how in "split" (one sentence); otherwise "split" is "". Use only what the key ideas say.
+2. Also give the best order to read the posts, the 2-3 ideas to take from each, and which posts build on which.
+Return: {"themes":[{"name":"2-5 words","ideas":[{"name":"2-6 words","gist":"one plain sentence","from":["0.1","2.0"],"split":""}]}],"steps":[{"doc":0,"ideas":["2-3 short ideas"]}],"links":[{"from":0,"to":1,"why":"a few words"}]} where every id in "from" appears above, steps cover every post once in reading order, and links only connect posts that genuinely build on each other.`
 
 export function sourceFor(track, concept) {
   if (track.book) {

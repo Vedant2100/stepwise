@@ -2,7 +2,7 @@ import { BOOK_MAX } from '../lib/book.js'
 import { useEffect, useRef, useState } from 'react'
 
 import { STARTER_LABELS } from '../lib/starters.js'
-import { readFile } from '../lib/ingest.js'
+import { droppedLinks, readFile } from '../lib/ingest.js'
 import { matchCommands } from '../lib/commands.js'
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
@@ -57,6 +57,14 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
 
   async function dropped(e) {
     const files = [...(e.clipboardData ?? e.dataTransfer).files]
+    if (!files.length && e.dataTransfer) {
+      const urls = droppedLinks(e.dataTransfer)
+      if (!urls.length) return
+      e.preventDefault()
+      setText((t) => [t.trim(), ...urls].filter(Boolean).join('\n'))
+      setTimeout(() => box.current?.focus())
+      return
+    }
     if (!files.length) return
     e.preventDefault()
     for (const f of files) await attach(f)
@@ -95,8 +103,8 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         </ul>
       )}
       <div className="cbar">
-        <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes or an image" aria-label="Attach notes">+</button>
-        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,image/*,text/plain,text/markdown,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
+        <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)" aria-label="Attach notes">+</button>
+        <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,.html,.htm,image/*,text/plain,text/markdown,text/html,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
         <textarea
           ref={box}
           rows={1}

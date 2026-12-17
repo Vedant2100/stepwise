@@ -259,6 +259,76 @@ https://jobs.ashbyhq.com/somewhere/123/application`
   })
 })
 
+describe('big picture across posts', async () => {
+  const { normalizeMap, bigPictureText } = await import('./readinglist.js')
+  const digests = [
+    { title: 'A', url: 'https://a.example', summary: 'a', points: [{ point: 'p0', quote: 'heads attend in parallel' }, { point: 'p1', quote: 'softmax makes weights' }] },
+    { title: 'B', url: 'https://b.example', summary: 'b', points: [{ point: 'q0', quote: 'many heads look at different things' }] },
+  ]
+  const raw = {
+    themes: [
+      { name: 'Attention', ideas: [
+        { name: 'Weights', gist: 'Scores become weights.', from: ['0.1'], split: '' },
+        { name: 'Parallel heads', gist: 'Heads split the work.', from: ['0.0', '1.0', '1.0', '7.0', '0.9', 'x'], split: 'B says heads specialise; A does not.' },
+        { name: 'Invented', gist: 'No backing.', from: ['5.5'] },
+      ] },
+      { name: 'Empty theme', ideas: [] },
+      'an old-style string theme',
+    ],
+    steps: [{ doc: 1, ideas: ['x'] }],
+    links: [{ from: 1, to: 0, why: 'w' }, { from: 0, to: 0 }],
+  }
+
+  it('merges ideas across posts using only verified quotes, most-shared first', () => {
+    const m = normalizeMap(raw, digests)
+    expect(m.themes).toHaveLength(1)
+    const [heads, weights] = m.themes[0].ideas
+    expect(heads).toMatchObject({ name: 'Parallel heads', posts: 2, split: 'B says heads specialise; A does not.' })
+    expect(heads.from).toEqual([{ doc: 0, quote: 'heads attend in parallel' }, { doc: 1, quote: 'many heads look at different things' }])
+    expect(weights).toMatchObject({ name: 'Weights', posts: 1 })
+    expect(m.steps.map((s) => s.doc)).toEqual([1, 0])
+    expect(m.links).toEqual([{ from: 1, to: 0, why: 'w' }])
+  })
+
+  it('writes the overview into the planning text with each post’s own words', () => {
+    const t = bigPictureText(normalizeMap(raw, digests), digests)
+    expect(t).toContain('- Parallel heads: Heads split the work. Posts differ: B says heads specialise; A does not.')
+    expect(t).toContain('B: "many heads look at different things"')
+    expect(bigPictureText(normalizeMap({}, digests), digests)).toBe('')
+  })
+})
+
+describe('importing links', async () => {
+  const { htmlLinks, htmlText, droppedLinks } = await import('./ingest.js')
+  const { isReadingList } = await import('./readinglist.js')
+  const bookmarks = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<TITLE>Bookmarks</TITLE><DL><p>
+<DT><H3>AI</H3>
+<DL><p>
+<DT><A HREF="https://a.example/post?x=1&amp;y=2" ADD_DATE="1">Post <b>A</b></A>
+<DT><A HREF="https://b.example/b">https://b.example/b</A>
+<DT><A HREF="https://a.example/post?x=1&amp;y=2">dupe</A>
+<DT><A HREF="javascript:void(0)">bookmarklet</A>
+</DL><p>`
+
+  it('turns an exported bookmarks file into a reading list', () => {
+    expect(htmlLinks(bookmarks)).toEqual(['Post A - https://a.example/post?x=1&y=2', 'https://b.example/b'])
+    expect(htmlText(bookmarks)).toBe('Post A - https://a.example/post?x=1&y=2\nhttps://b.example/b')
+    expect(isReadingList(htmlText(bookmarks))).toBe(true)
+  })
+
+  it('reads an ordinary saved page as text, not links', () => {
+    expect(htmlText('<html><style>p{}</style><p>Attention is <a href="https://x.example">all</a> you need.</p><script>x()</script></html>')).toBe('Attention is all you need.')
+  })
+
+  it('takes tabs and links dragged in', () => {
+    const data = (types) => ({ getData: (t) => types[t] ?? '' })
+    expect(droppedLinks(data({ 'text/uri-list': '# comment\nhttps://a.example\r\nhttps://b.example' }))).toEqual(['https://a.example', 'https://b.example'])
+    expect(droppedLinks(data({ 'text/plain': 'see https://c.example and https://c.example' }))).toEqual(['https://c.example'])
+    expect(droppedLinks(data({ 'text/plain': 'no links' }))).toEqual([])
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {
@@ -501,6 +571,7 @@ describe('slash commands', () => {
     expect(parseCommand('not a command')).toBeNull()
     expect(matchCommands('/', false).map((c) => c.name)).not.toContain('reps')
     expect(matchCommands('/b', true).map((c) => c.name)).toEqual(['read'])
+    expect(parseCommand('/distill https://a.com https://b.com')).toEqual({ name: 'overview', rest: 'https://a.com https://b.com' })
     expect(matchCommands('/read x', true)).toEqual([])
   })
 })
