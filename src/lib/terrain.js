@@ -8,16 +8,18 @@ function hash(x, z) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
   return s - Math.floor(s)
 }
-function noise(x, z) {
-  const xi = Math.floor(x), zi = Math.floor(z)
-  const xf = x - xi, zf = z - zi
-  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf)
-  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1)
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
-}
-export function fbm(x, z, octaves = 4) {
+function fbm(x, z, octaves = 4) {
   let sum = 0, amp = 0.5, f = 1
-  for (let i = 0; i < octaves; i++) { sum += amp * (noise(x * f, z * f) * 2 - 1); amp *= 0.5; f *= 2 }
+  for (let i = 0; i < octaves; i++) {
+    const nx = x * f, nz = z * f
+    const xi = Math.floor(nx), zi = Math.floor(nz)
+    const xf = nx - xi, zf = nz - zi
+    const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf)
+    const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1)
+    sum += amp * ((a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1)
+    amp *= 0.5
+    f *= 2
+  }
   return sum
 }
 
@@ -60,18 +62,16 @@ export function makeTerrain(world) {
   }
 
   const grid = new Map()
-  const coarse = (gx, gz, level) => {
-    const key = `${level}:${gx}:${gz}`
-    let h = grid.get(key)
-    if (h === undefined) { h = raw(gx * CELL[level], gz * CELL[level], level); grid.set(key, h) }
-    return h
-  }
   const sample = (x, z, level) => {
     const cell = CELL[level]
     if (!cell) return raw(x, z, level)
     const gx = Math.floor(x / cell), gz = Math.floor(z / cell)
     const fx = x / cell - gx, fz = z / cell - gz
-    const at = (i, j) => coarse(gx + i, gz + j, level)
+    const at = (i, j) => {
+      const key = `${level}:${gx + i}:${gz + j}`
+      if (!grid.has(key)) grid.set(key, raw((gx + i) * cell, (gz + j) * cell, level))
+      return grid.get(key)
+    }
     return at(0, 0) * (1 - fx) * (1 - fz) + at(1, 0) * fx * (1 - fz) + at(0, 1) * (1 - fx) * fz + at(1, 1) * fx * fz
   }
 

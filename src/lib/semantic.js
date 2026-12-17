@@ -17,14 +17,6 @@ export function place(items, vectors, cache = {}) {
   const placed = []
   const free = (x, z) => placed.every((p) => Math.hypot(p.x - x, p.z - z) >= SPACING)
   let slot = 0
-  const nextIsland = () => {
-    for (;;) {
-      const i = slot++
-      const r = i === 0 ? 0 : ISLAND_GAP * Math.sqrt(i)
-      const x = r * Math.cos(i * GOLDEN), z = r * Math.sin(i * GOLDEN)
-      if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.7)) return [x, z]
-    }
-  }
   const near = (ax, az) => {
     for (let k = 0; k < 400; k++) {
       const r = k === 0 ? 0 : SPACING * (0.9 + 0.45 * Math.sqrt(k))
@@ -44,7 +36,15 @@ export function place(items, vectors, cache = {}) {
     const scored = placed.map((p) => ({ p, s: cosine(v, vectors[p.i]) })).filter((x) => x.s >= NEAR).sort((a, b) => b.s - a.s).slice(0, 3)
     const prev = it.after && placed.find((p) => items[p.i].id === it.after)
     let x, z
-    if (!scored.length && !prev) [x, z] = nextIsland()
+    if (!scored.length && !prev) {
+      for (;;) {
+        const k = slot++
+        const r = k === 0 ? 0 : ISLAND_GAP * Math.sqrt(k)
+        x = r * Math.cos(k * GOLDEN)
+        z = r * Math.sin(k * GOLDEN)
+        if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.7)) break
+      }
+    }
     else {
       const anchors = [...scored.map(({ p, s }) => ({ p, w: s })), ...(prev ? [{ p: prev, w: NEAR }] : [])]
       const w = anchors.reduce((n, a) => n + a.w, 0)

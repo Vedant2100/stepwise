@@ -34,13 +34,6 @@ export function levelOf(concept, log = [], now = Date.now()) {
   return { earned, level, fading: true, since: review.due }
 }
 
-function sourceUrl(track, quote) {
-  if (track.reading?.url) return track.reading.url
-  if (!quote || !track.pages?.length) return ''
-  const q = quote.toLowerCase().replace(/\s+/g, ' ')
-  return track.pages.find((p) => p.text.toLowerCase().replace(/\s+/g, ' ').includes(q))?.url ?? ''
-}
-
 const quiz = (q) => Array.isArray(q?.options) && q.options.length > 1 && Number.isInteger(q.answer)
 
 function cardOf(x, idx) {
@@ -48,27 +41,32 @@ function cardOf(x, idx) {
   return { idx, predict: x.predict, recall: x.recall, excerpt: x.excerpt, takeaway: x.takeaway, gloss: x.gloss ?? '' }
 }
 
-function ideasOf(track, now) {
-  if (isReading(track)) {
-    const ids = track.reading.ideas.map((x, j) => `${track.id}:${slug(x.name, j)}`)
-    return track.reading.ideas.map((x, j) => ({
-      id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],
-      earned: FOG, level: FOG, fading: false, card: cardOf(x, j),
-    }))
-  }
-  const read = track.reading?.ideas ?? []
-  return track.concepts.map((c, j) => ({
-    id: `${track.id}:${c.id}`, conceptId: c.id, name: c.name, summary: c.summary ?? '', quote: c.quote ?? '', prereqs: c.prereqs.map((p) => `${track.id}:${p}`),
-    pL: c.pL, due: c.review?.due ?? null, ...levelOf(c, track.log, now),
-    card: read[j] && slug(read[j].name, j) === c.id ? cardOf(read[j], j) : null,
-  }))
-}
-
-const hasIdeas = (t) => (isReading(t) ? t.reading?.ideas?.length : t.concepts?.length)
-const byAge = (tracks) => [...tracks].filter(hasIdeas).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
-
 export function worldItems(tracks, now = Date.now()) {
-  return byAge(tracks).flatMap((t) => ideasOf(t, now).map((x, j, all) => ({ ...x, trackId: t.id, trackName: t.title || t.objective, url: sourceUrl(t, x.quote), after: j ? all[j - 1].id : null })))
+  return tracks
+    .filter((t) => (isReading(t) ? t.reading.ideas.length : t.concepts.length))
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+    .flatMap((t) => {
+      const read = t.reading?.ideas ?? []
+      const ids = isReading(t) ? read.map((x, j) => `${t.id}:${slug(x.name, j)}`) : []
+      const ideas = isReading(t)
+        ? read.map((x, j) => ({
+          id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],
+          earned: FOG, level: FOG, fading: false, card: cardOf(x, j),
+        }))
+        : t.concepts.map((c, j) => ({
+          id: `${t.id}:${c.id}`, conceptId: c.id, name: c.name, summary: c.summary ?? '', quote: c.quote ?? '', prereqs: c.prereqs.map((p) => `${t.id}:${p}`),
+          pL: c.pL, due: c.review?.due ?? null, ...levelOf(c, t.log, now),
+          card: read[j] && slug(read[j].name, j) === c.id ? cardOf(read[j], j) : null,
+        }))
+      const pages = (t.pages ?? []).map((p) => ({ url: p.url, text: p.text.toLowerCase().replace(/\s+/g, ' ') }))
+      return ideas.map((x, j) => ({
+        ...x,
+        trackId: t.id,
+        trackName: t.title || t.objective,
+        url: t.reading?.url || (x.quote && pages.find((p) => p.text.includes(x.quote.toLowerCase().replace(/\s+/g, ' ')))?.url) || '',
+        after: j ? ideas[j - 1].id : null,
+      }))
+    })
 }
 
 const REVEAL = 5

@@ -30,10 +30,6 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
   const [guess, setGuess] = useState()
   const [stage, setStage] = useState('predict')
   const [answer, setAnswer] = useState()
-  const pickRecall = (n) => {
-    setAnswer(n)
-    onDone({ predicted: guess === predict.answer, recalled: n === recall.answer })
-  }
   return (
     <section ref={cardRef} className="earth-card earth-learn" aria-label={`Learn ${idea.name}`}>
       <div className="earth-card-head">
@@ -61,7 +57,7 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
         <>
           {recall.setup && <p className="earth-links">{recall.setup}</p>}
           <p className="earth-ask">{recall.ask}</p>
-          <Options q={recall} picked={answer} onPick={pickRecall} />
+          <Options q={recall} picked={answer} onPick={(n) => { setAnswer(n); onDone({ predicted: guess === predict.answer, recalled: n === recall.answer }) }} />
           {answer !== undefined && (
             <>
               <p className="earth-change">{answer === recall.answer ? 'Recalled. The fog lifts here.' : 'Not this time. It stays hazy until you recall it.'}</p>
@@ -264,9 +260,8 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         camera.lookAt(facing())
         dirty = true
       }
-      const onGrab = (e) => { if (walk?.live) dragging = [e.clientX, e.clientY] }
       const onDrop = () => { dragging = null }
-      renderer.domElement.addEventListener('pointerdown', onGrab)
+      renderer.domElement.addEventListener('pointerdown', (e) => { if (walk?.live) dragging = [e.clientX, e.clientY] })
       window.addEventListener('pointermove', onLook)
       window.addEventListener('pointerup', onDrop)
 
@@ -285,8 +280,8 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
 
       const ray = new THREE.Raycaster()
       let down = null
-      const onDown = (e) => { down = [e.clientX, e.clientY] }
-      const onUp = (e) => {
+      renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY] })
+      renderer.domElement.addEventListener('pointerup', (e) => {
         if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return
         const box = renderer.domElement.getBoundingClientRect()
         ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), camera)
@@ -294,9 +289,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         if (!hit) return
         const near = world.ideas.reduce((b, x) => (Math.hypot(x.x - hit.point.x, x.z - hit.point.z) < Math.hypot(b.x - hit.point.x, b.z - hit.point.z) ? x : b))
         if (Math.hypot(near.x - hit.point.x, near.z - hit.point.z) < 2.2) { setChange(null); setPicked(near.id) }
-      }
-      renderer.domElement.addEventListener('pointerdown', onDown)
-      renderer.domElement.addEventListener('pointerup', onUp)
+      })
 
       const keys = new Set()
       const onKey = (e) => {
@@ -311,38 +304,6 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       window.addEventListener('keyup', onKey)
       const fwd = new THREE.Vector3()
       const side = new THREE.Vector3()
-      const drive = (dt) => {
-        if (!keys.size) return false
-        if (walk) {
-          if (!walk.live) return false
-          const f = new THREE.Vector3(Math.sin(walk.yaw), 0, Math.cos(walk.yaw))
-          const r = new THREE.Vector3(-f.z, 0, f.x)
-          const step = new THREE.Vector3()
-          if (keys.has('up')) step.add(f)
-          if (keys.has('down')) step.sub(f)
-          if (keys.has('right')) step.add(r)
-          if (keys.has('left')) step.sub(r)
-          step.setLength(2.4 * dt)
-          camera.position.add(step)
-          camera.position.y = ground(camera.position.x, camera.position.z)
-          camera.lookAt(facing())
-          return true
-        }
-        camera.getWorldDirection(fwd)
-        fwd.y = 0
-        fwd.normalize()
-        side.crossVectors(fwd, camera.up).normalize()
-        const move = new THREE.Vector3()
-        if (keys.has('up')) move.add(fwd)
-        if (keys.has('down')) move.sub(fwd)
-        if (keys.has('right')) move.add(side)
-        if (keys.has('left')) move.sub(side)
-        move.setLength(camera.position.distanceTo(controls.target) * 0.9 * dt)
-        controls.target.add(move)
-        camera.position.add(move)
-        return true
-      }
-
       let where = null
       const v = new THREE.Vector3()
       const layout = () => {
@@ -392,7 +353,34 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         last = now
         if (coveredRef.current) return
         if (fly.anim) { fly.anim(now); dirty = true }
-        if (drive(dt)) dirty = true
+        if (keys.size && walk?.live) {
+          const f = new THREE.Vector3(Math.sin(walk.yaw), 0, Math.cos(walk.yaw))
+          const r = new THREE.Vector3(-f.z, 0, f.x)
+          const step = new THREE.Vector3()
+          if (keys.has('up')) step.add(f)
+          if (keys.has('down')) step.sub(f)
+          if (keys.has('right')) step.add(r)
+          if (keys.has('left')) step.sub(r)
+          step.setLength(2.4 * dt)
+          camera.position.add(step)
+          camera.position.y = ground(camera.position.x, camera.position.z)
+          camera.lookAt(facing())
+          dirty = true
+        } else if (keys.size && !walk) {
+          camera.getWorldDirection(fwd)
+          fwd.y = 0
+          fwd.normalize()
+          side.crossVectors(fwd, camera.up).normalize()
+          const move = new THREE.Vector3()
+          if (keys.has('up')) move.add(fwd)
+          if (keys.has('down')) move.sub(fwd)
+          if (keys.has('right')) move.add(side)
+          if (keys.has('left')) move.sub(side)
+          move.setLength(camera.position.distanceTo(controls.target) * 0.9 * dt)
+          controls.target.add(move)
+          camera.position.add(move)
+          dirty = true
+        }
         if (!walk && controls.update()) dirty = true
         animate(now / 1000)
         renderer.render(scene, camera)

@@ -13,20 +13,6 @@ function rand(seed) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
 }
 
-function puffTexture() {
-  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
-  const g = c.getContext('2d')
-  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62)
-  grad.addColorStop(0, 'rgba(255,255,255,0.95)')
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 128, 128)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
 export function buildScene(world, dark, renderer, wake = () => {}) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 3000)
@@ -171,7 +157,16 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   }
 
   const top = new Map(world.ideas.map((x) => [x.id, Math.max(0.3, terrain.peak(x))]))
-  const puff = puffTexture()
+  const puffCanvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
+  const brush = puffCanvas.getContext('2d')
+  const grad = brush.createRadialGradient(64, 64, 4, 64, 64, 62)
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)')
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  brush.fillStyle = grad
+  brush.fillRect(0, 0, 128, 128)
+  const puff = new THREE.CanvasTexture(puffCanvas)
+  puff.colorSpace = THREE.SRGBColorSpace
   const clouds = []
   const cloud = (x, y, z, size, opacity) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: dark ? '#b8b4c8' : '#ffffff', transparent: true, opacity, depthWrite: false, fog: true }))
