@@ -1,11 +1,9 @@
 import { BKT, MASTERED, PASS } from './learner.js'
 import { isReading } from './reading.js'
 import { islands } from './semantic.js'
+import { slug } from './ingestion.js'
 
 const DAY = 86_400_000
-const GOLDEN = Math.PI * (3 - Math.sqrt(5))
-const REGION_GAP = 20
-const REGION_MAX = 8
 
 export const LEVELS = [
   { name: 'Fog', earn: 'Add the posts' },
@@ -36,12 +34,6 @@ export function levelOf(concept, log = [], now = Date.now()) {
   return { earned, level, fading: true, since: review.due }
 }
 
-function place(i, gap) {
-  if (i === 0) return [0, 0]
-  const r = gap * Math.sqrt(i)
-  return [r * Math.cos(i * GOLDEN), r * Math.sin(i * GOLDEN)]
-}
-
 function sourceUrl(track, quote) {
   if (track.reading?.url) return track.reading.url
   if (!quote || !track.pages?.length) return ''
@@ -49,16 +41,26 @@ function sourceUrl(track, quote) {
   return track.pages.find((p) => p.text.toLowerCase().replace(/\s+/g, ' ').includes(q))?.url ?? ''
 }
 
+const quiz = (q) => Array.isArray(q?.options) && q.options.length > 1 && Number.isInteger(q.answer)
+
+function cardOf(x, idx) {
+  if (!x || !quiz(x.predict) || !quiz(x.recall)) return null
+  return { idx, predict: x.predict, recall: x.recall, excerpt: x.excerpt, takeaway: x.takeaway, gloss: x.gloss ?? '' }
+}
+
 function ideasOf(track, now) {
   if (isReading(track)) {
-    return (track.reading?.ideas ?? []).map((x, j) => ({
-      id: `${track.id}:${j}`, conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [`${track.id}:${j - 1}`] : [],
-      earned: FOG, level: FOG, fading: false,
+    const ids = track.reading.ideas.map((x, j) => `${track.id}:${slug(x.name, j)}`)
+    return track.reading.ideas.map((x, j) => ({
+      id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],
+      earned: FOG, level: FOG, fading: false, card: cardOf(x, j),
     }))
   }
-  return track.concepts.map((c) => ({
+  const read = track.reading?.ideas ?? []
+  return track.concepts.map((c, j) => ({
     id: `${track.id}:${c.id}`, conceptId: c.id, name: c.name, summary: c.summary ?? '', quote: c.quote ?? '', prereqs: c.prereqs.map((p) => `${track.id}:${p}`),
     pL: c.pL, due: c.review?.due ?? null, ...levelOf(c, track.log, now),
+    card: read[j] && slug(read[j].name, j) === c.id ? cardOf(read[j], j) : null,
   }))
 }
 
@@ -69,34 +71,28 @@ export function worldItems(tracks, now = Date.now()) {
   return byAge(tracks).flatMap((t) => ideasOf(t, now).map((x, j, all) => ({ ...x, trackId: t.id, trackName: t.title || t.objective, url: sourceUrl(t, x.quote), after: j ? all[j - 1].id : null })))
 }
 
+const REVEAL = 5
+
 function finish(regions, ideas) {
+  const known = ideas.filter((x) => x.level >= DETAIL)
+  for (const x of ideas) {
+    if (x.level !== FOG) continue
+    const near = known.map((k) => ({ k, d: Math.hypot(k.x - x.x, k.z - x.z) })).filter((n) => n.d < REVEAL).sort((a, b) => a.d - b.d)[0]
+    if (near) { x.revealed = true; x.headStart = near.k.name }
+  }
   const byId = new Map(ideas.map((x) => [x.id, x]))
   const roads = ideas.flatMap((x) => x.prereqs.filter((p) => byId.has(p)).map((p) => ({ from: byId.get(p), to: x })))
-  const fuzzy = ideas.filter((x) => x.fading || x.level < GIST).sort((a, b) => b.fading - a.fading || (a.due ?? Infinity) - (b.due ?? Infinity) || a.level - b.level)
+  const frontier = (x) => (known.length ? Math.min(...known.map((k) => Math.hypot(k.x - x.x, k.z - x.z))) : 0)
+  const fuzzy = ideas
+    .filter((x) => x.fading || x.level < GIST)
+    .map((x) => ({ x, d: frontier(x) }))
+    .sort((a, b) => b.x.fading - a.x.fading || (a.x.due ?? Infinity) - (b.x.due ?? Infinity) || Boolean(b.x.revealed) - Boolean(a.x.revealed) || a.d - b.d || b.x.level - a.x.level)
+    .map(({ x }) => x)
   return { regions, roads, ideas, fuzzy }
 }
 
-export function buildWorld(tracks, now = Date.now(), places = null) {
-  if (places) return semanticWorld(tracks, now, places)
-  const order = byAge(tracks)
-  const regions = order.map((t, i) => {
-    const raw = ideasOf(t, now)
-    const radius = Math.min(REGION_MAX, 2.5 + 1.4 * Math.sqrt(raw.length))
-    const spread = (radius - 1.2) / Math.sqrt(Math.max(1, raw.length))
-    const [cx, cz] = place(i, REGION_GAP)
-    const name = t.title || t.objective
-    const ideas = raw.map((x, j) => {
-      const r = spread * Math.sqrt(j + 0.5)
-      return { ...x, trackId: t.id, island: t.id, islandName: name, url: sourceUrl(t, x.quote), x: cx + r * Math.cos(j * GOLDEN), z: cz + r * Math.sin(j * GOLDEN) }
-    })
-    const known = ideas.reduce((n, x) => n + x.level, 0) / (ideas.length * SUMMIT)
-    return { id: t.id, name, x: cx, z: cz, radius, ideas, known }
-  })
-  return finish(regions, regions.flatMap((r) => r.ideas))
-}
-
-function semanticWorld(tracks, now, places) {
-  const items = worldItems(tracks, now).filter((x) => places[x.id])
+export function buildWorld(tracks, places, now = Date.now()) {
+  const items = worldItems(tracks, now)
   const placed = items.map((x) => ({ ...x, x: places[x.id].x, z: places[x.id].z }))
   const regions = islands(placed).map((group) => {
     const ideas = group.map((i) => placed[i])

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(DATA))}); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') }}")
     p.route('**/api/llm', llm)
     p.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/llm') ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o)")
-    p.goto(BASE + '/')
+    p.goto(BASE + '/goal/t1')
     p.get_by_role('button', name='Steps and progress').click()
     expect(p.get_by_role('dialog').locator('.pg-env svg')).to_have_count(2)
     p.get_by_role('button', name='Close steps and progress').click()

@@ -27,3 +27,23 @@ if os.environ.get('SCALE'):
     Browser.new_context = lambda self, **kw: _new_context(self, **{'device_scale_factor': float(os.environ['SCALE']), **kw})
     _new_page = Browser.new_page
     Browser.new_page = lambda self, **kw: _new_page(self, **{'device_scale_factor': float(os.environ['SCALE']), **kw})
+
+
+FAKE_EMBED = """window.__stepwiseEmbedWorker = () => {
+  const ls = new Set()
+  const vec = (t) => {
+    const v = new Float32Array(64)
+    for (const w of t.toLowerCase().match(/[a-z]{3,}/g) || []) { let h = 7; for (const c of w.replace(/s$/, '')) h = (h * 31 + c.charCodeAt(0)) % 64; v[h] += 1 }
+    const n = Math.hypot(...v) || 1
+    return v.map((x) => x / n)
+  }
+  return {
+    addEventListener: (_, f) => ls.add(f),
+    removeEventListener: (_, f) => ls.delete(f),
+    postMessage: ({ id, texts }) => setTimeout(() => {
+      const data = new Float32Array(texts.length * 64)
+      texts.forEach((t, i) => data.set(vec(t), i * 64))
+      ls.forEach((f) => f({ data: { id, dim: 64, data } }))
+    }, 0),
+  }
+}"""

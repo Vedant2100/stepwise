@@ -181,7 +181,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
     clouds.push({ sp, x, z, speed: 0.15 + r() * 0.2, phase: r() * 6.28 })
   }
   for (const x of world.ideas) {
-    if (x.level !== FOG) continue
+    if (x.level !== FOG || x.revealed) continue
     const h = top.get(x.id)
     for (let k = 0; k < 7; k++) cloud(x.x + (r() - 0.5) * 2.6, h + 0.6 + r() * 1.1, x.z + (r() - 0.5) * 2.6, 2 + r() * 1.8, 0.75)
   }
@@ -224,5 +224,5 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
     for (const f of flags) f.rotation.y = Math.sin(t * 2.2) * 0.25
   }
 
-  return { scene, camera, land, mid, span, top, animate }
+  return { scene, camera, land, mid, span, top, animate, terrain }
 }

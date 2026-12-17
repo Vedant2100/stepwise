@@ -1,11 +1,12 @@
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors
+from _env import BASE, LAUNCH, FAKE_EMBED, check_errors
 
 errs = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     p = b.new_page(viewport={'width': 1280, 'height': 820})
     p.on('pageerror', lambda e: errs.append(str(e)))
+    p.add_init_script(FAKE_EMBED)
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); sessionStorage.setItem('seeded', '1') } } catch {}")
     p.goto(BASE + '/')
     p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
@@ -26,11 +27,13 @@ with sync_playwright() as pw:
     p.keyboard.press('Shift+?'); expect(p.get_by_role('heading', name='Keyboard shortcuts')).to_be_visible(); p.keyboard.press('Escape')
     print('1. \\ G , / ? all work from the keyboard, and not while typing')
     p.get_by_role('button', name='Home').click()
-    expect(p).to_have_url(BASE + '/home')
+    expect(p).to_have_url(BASE + '/earth')
+    expect(p.get_by_role('dialog', name='Your world')).to_be_visible()
+    p.keyboard.press('e'); expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
+    p.keyboard.press('n'); expect(p).to_have_url(BASE + '/home')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     p.locator('.your-goals button').first.click()
     expect(p.locator('.now-card')).to_be_visible()
-    p.keyboard.press('h'); expect(p).to_have_url(BASE + '/home')
-    print('2. Home (and New goal) is one screen: your goals to continue, then the ready-made climbs')
+    print('2. with goals, Home opens your world; E toggles it; New goal is the screen with your goals and the ready-made climbs')
     b.close()
 check_errors(errs)

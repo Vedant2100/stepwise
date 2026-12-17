@@ -48,6 +48,7 @@ const SOURCE_MAX = 15_000
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
+const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export default function App() {
@@ -117,7 +118,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (openWs || ingesting || repsFor || watching || authOpen || summit || (earthOpen && e.key.toLowerCase() !== 'e')) return
+      if (openWs || ingesting || repsFor || watching || authOpen || summit || (earthOpen && !['e', '/', '?'].includes(e.key.toLowerCase()))) return
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
@@ -142,7 +143,8 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); setAdding('home') }
+  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
   const dark = theme ? theme === 'dark' : systemDark
@@ -830,7 +832,11 @@ export default function App() {
   goRef.current = go
   const booted = useRef(false)
   useEffect(() => {
-    if (!booted.current) { booted.current = true; if (location.pathname !== '/') goRef.current(location.pathname); else routing.current = null }
+    if (!booted.current) {
+      booted.current = true
+      if (location.pathname !== '/') goRef.current(location.pathname)
+      else { routing.current = null; if (mapHome()) setEarthOpen(true) }
+    }
     const back = () => goRef.current(location.pathname)
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
@@ -900,16 +906,25 @@ export default function App() {
         <Earth
           tracks={data.tracks}
           dark={dark}
+          covered={Boolean(openWs || ingesting || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
+          message={notice.findLast((x) => x.kind === 't')?.text}
+          composer={composer}
           onClose={() => setEarthOpen(false)}
-          onCheck={(trackId, conceptId) => {
+          onCheck={(trackId, conceptId, headStart) => {
             const track = data.tracks.find((t) => t.id === trackId)
-            const concept = track?.concepts.find((c) => c.id === conceptId)
-            if (!concept) return
-            setEarthOpen(false)
-            setAdding(false)
-            practice(track, concept)
+            const concept = track.concepts.find((c) => c.id === conceptId)
+            if (!headStart || concept.attempts || concept.pL >= HEAD_START) return practice(track, concept)
+            const started = { ...concept, pL: HEAD_START }
+            const updated = { ...track, concepts: track.concepts.map((c) => (c.id === conceptId ? started : c)) }
+            changeTracks((ts) => ts.map((t) => (t.id === trackId ? updated : t)))
+            practice(updated, started)
           }}
-          onRead={(trackId) => { const t = data.tracks.find((x) => x.id === trackId); if (t) { setEarthOpen(false); openReading(t) } }}
+          onLearn={(trackId, idx, result) => {
+            const results = []
+            results[idx] = result
+            changeTracks((ts) => ts.map((t) => (t.id !== trackId ? t : isReading(t) ? remembered(t, results) : withIngestResults(t, t.reading.ideas, results))))
+          }}
+          onRead={(trackId) => openReading(data.tracks.find((t) => t.id === trackId))}
           onOpen={(trackId) => { setEarthOpen(false); setAdding(false); setActiveId(trackId) }}
         />
       )}
