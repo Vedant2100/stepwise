@@ -54,7 +54,7 @@ export function makeTerrain(world) {
       if (k > hills) { hills = k; ridge = i.level / SUMMIT }
     }
     const ridged = 1 - Math.abs(fbm(x * 0.55 + 31, z * 0.55 - 17, 4))
-    hills *= 0.75 + 0.45 * ridge * ridged * ridged
+    hills *= 0.7 + 0.65 * ridge * ridged * ridged
     const rough = land > 0 ? (0.12 + 0.1 * level) * fbm(x * 0.9, z * 0.9, 2 + level) : 0
     return land + hills * smooth(-0.2, 0.3, land) + rough
   }
@@ -79,7 +79,7 @@ export function makeTerrain(world) {
     const s = sharpness(x, z)
     const lo = Math.floor(s), hi = Math.min(SUMMIT, lo + 1), t = s - lo
     const h = t < 0.02 || lo === hi ? sample(x, z, lo) : sample(x, z, lo) * (1 - t) + sample(x, z, hi) * t
-    return { h, level: Math.round(s) }
+    return { h, level: Math.round(s), sharp: s / SUMMIT }
   }
 
   const peak = (i) => raw(i.x, i.z, i.level)
@@ -88,13 +88,13 @@ export function makeTerrain(world) {
 
 const C = {
   deep: [0.16, 0.32, 0.42], sand: [0.86, 0.8, 0.62], grass: [0.52, 0.66, 0.36], forest: [0.33, 0.5, 0.28],
-  rock: [0.6, 0.57, 0.52], snow: [0.97, 0.97, 0.96], fog: [0.66, 0.68, 0.7],
+  rock: [0.52, 0.49, 0.44], snow: [0.97, 0.97, 0.96], fog: [0.66, 0.68, 0.7],
 }
 const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
 
 export function landColor(h, level, up = 1) {
-  const c = h < 0.03 ? C.deep : h < 0.16 ? C.sand : h < 1.0 ? mix(C.grass, C.forest, smooth(0.45, 1.0, h)) : h < 2.0 ? mix(C.forest, C.rock, smooth(1.25, 1.95, h)) : mix(C.rock, C.snow, smooth(2.0, 2.45, h))
+  const c = h < 0.03 ? C.deep : h < 0.16 ? C.sand : h < 1.0 ? mix(C.grass, C.forest, smooth(0.45, 1.0, h)) : h < 2.0 ? mix(C.forest, C.rock, smooth(1.25, 1.95, h)) : mix(C.rock, C.snow, level >= SUMMIT - 1 ? smooth(1.9, 2.35, h) : 0)
   const steep = h > 0.25 && h < 2.1 ? smooth(0.86, 0.6, up) : 0
   const grey = [0.6, 0.4, 0.2, 0.05, 0][level]
-  return mix(mix(c, C.rock, steep * 0.8), C.fog, grey)
+  return mix(mix(c, C.rock, steep * 0.5), C.fog, grey)
 }

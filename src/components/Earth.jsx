@@ -111,11 +111,11 @@ export default function Earth({ tracks, dark, onClose, onCheck, onRead, onOpen }
       }
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
       renderer.toneMapping = THREE.ACESFilmicToneMapping
-      renderer.toneMappingExposure = dark ? 0.5 : 0.55
+      renderer.toneMappingExposure = dark ? 0.5 : 0.5
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFShadowMap
       el.prepend(renderer.domElement)
-      const { scene, camera, land, mid, span, top, animate } = buildScene(world, dark, renderer)
+      const { scene, camera, land, mid, span, top, animate } = buildScene(world, dark, renderer, () => { dirty = true })
 
       const controls = new MapControls(camera, renderer.domElement)
       controls.enableDamping = true
