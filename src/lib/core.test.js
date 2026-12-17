@@ -298,6 +298,37 @@ describe('big picture across posts', async () => {
   })
 })
 
+describe('importing links', async () => {
+  const { htmlLinks, htmlText, droppedLinks } = await import('./ingest.js')
+  const { isReadingList } = await import('./readinglist.js')
+  const bookmarks = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<TITLE>Bookmarks</TITLE><DL><p>
+<DT><H3>AI</H3>
+<DL><p>
+<DT><A HREF="https://a.example/post?x=1&amp;y=2" ADD_DATE="1">Post <b>A</b></A>
+<DT><A HREF="https://b.example/b">https://b.example/b</A>
+<DT><A HREF="https://a.example/post?x=1&amp;y=2">dupe</A>
+<DT><A HREF="javascript:void(0)">bookmarklet</A>
+</DL><p>`
+
+  it('turns an exported bookmarks file into a reading list', () => {
+    expect(htmlLinks(bookmarks)).toEqual(['Post A - https://a.example/post?x=1&y=2', 'https://b.example/b'])
+    expect(htmlText(bookmarks)).toBe('Post A - https://a.example/post?x=1&y=2\nhttps://b.example/b')
+    expect(isReadingList(htmlText(bookmarks))).toBe(true)
+  })
+
+  it('reads an ordinary saved page as text, not links', () => {
+    expect(htmlText('<html><style>p{}</style><p>Attention is <a href="https://x.example">all</a> you need.</p><script>x()</script></html>')).toBe('Attention is all you need.')
+  })
+
+  it('takes tabs and links dragged in', () => {
+    const data = (types) => ({ getData: (t) => types[t] ?? '' })
+    expect(droppedLinks(data({ 'text/uri-list': '# comment\nhttps://a.example\r\nhttps://b.example' }))).toEqual(['https://a.example', 'https://b.example'])
+    expect(droppedLinks(data({ 'text/plain': 'see https://c.example and https://c.example' }))).toEqual(['https://c.example'])
+    expect(droppedLinks(data({ 'text/plain': 'no links' }))).toEqual([])
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {
