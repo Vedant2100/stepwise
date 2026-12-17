@@ -457,6 +457,23 @@ describe('placing ideas by meaning', async () => {
     for (const id of Object.keys(first)) expect(again[id]).toEqual(first[id])
   })
 
+  it('puts a related topic on its own island across a strait, and unrelated ones far away', async () => {
+    const { RELATED } = await import('./semantic.js')
+    const papers = { id: 'p', title: 'PyTorch papers', createdAt: 1, log: [], concepts: [c('dpo', 'DPO loss in PyTorch', 'Direct preference optimization trains the policy model from preference pairs')] }
+    const rl = { id: 'l', title: 'LLM RL exercises', createdAt: 2, log: [], concepts: [c('grpo', 'GRPO advantages', 'Group relative advantages train the policy model from preference rewards without a critic')] }
+    const bread = { id: 's', title: 'Sourdough', createdAt: 3, log: [], concepts: [c('starter', 'Feeding a starter', 'Flour and water keep the yeast culture alive')] }
+    const items = worldItems([papers, rl, bread]).map((x) => testVector(ideaText(x)))
+    const s = cosine(items[0], items[1])
+    expect(s).toBeGreaterThan(RELATED)
+    expect(s).toBeLessThan(NEAR)
+    const world = buildWorld([papers, rl, bread], await layoutFor([papers, rl, bread]))
+    const at = (name) => world.ideas.find((x) => x.name === name)
+    const d = (a, b) => Math.hypot(at(a).x - at(b).x, at(a).z - at(b).z)
+    expect(at('GRPO advantages').island).not.toBe(at('DPO loss in PyTorch').island)
+    expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeLessThan(9)
+    expect(d('Feeding a starter', 'DPO loss in PyTorch')).toBeGreaterThan(12)
+  })
+
   it('groups touching land into one island', () => {
     expect(islands([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 30, z: 0 }]).map((g) => g.length).sort()).toEqual([1, 2])
     expect(place([], [], {})).toEqual({})

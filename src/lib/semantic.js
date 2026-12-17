@@ -1,5 +1,7 @@
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 export const NEAR = 0.42
+export const RELATED = 0.2
+const STRAIT = 6.5
 const SPACING = 1.7
 const ISLAND_GAP = 18
 const TOUCH = 4.6
@@ -36,7 +38,17 @@ export function place(items, vectors, cache = {}) {
     const scored = placed.map((p) => ({ p, s: cosine(v, vectors[p.i]) })).filter((x) => x.s >= NEAR).sort((a, b) => b.s - a.s).slice(0, 3)
     const prev = it.after && placed.find((p) => items[p.i].id === it.after)
     let x, z
-    if (!scored.length && !prev) {
+    const kin = scored.length || prev ? [] : placed.map((p) => ({ p, s: cosine(v, vectors[p.i]) })).filter((x) => x.s >= RELATED).sort((a, b) => b.s - a.s).slice(0, 3)
+    if (kin.length) {
+      const w = kin.reduce((n, k) => n + k.s, 0)
+      const ax = kin.reduce((n, k) => n + k.p.x * k.s, 0) / w, az = kin.reduce((n, k) => n + k.p.z * k.s, 0) / w
+      for (let k = 0; ; k++) {
+        const r = STRAIT + 0.6 * Math.sqrt(k)
+        x = ax + r * Math.cos(k * GOLDEN)
+        z = az + r * Math.sin(k * GOLDEN)
+        if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= STRAIT)) break
+      }
+    } else if (!scored.length && !prev) {
       for (;;) {
         const k = slot++
         const r = k === 0 ? 0 : ISLAND_GAP * Math.sqrt(k)

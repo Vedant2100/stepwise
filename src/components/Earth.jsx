@@ -7,7 +7,7 @@ import { vectorsFor } from '../lib/embed.js'
 import { buildScene } from './earthScene.js'
 import Md from './Md.jsx'
 
-const PLACES = 'stepwise.places'
+const PLACES = 'stepwise.places.v2'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
 const NEAR = 34
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
@@ -70,7 +70,13 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
   )
 }
 
-function IdeaCard({ idea, world, change, street, onLearn, onStreet, onCheck, onRead, onOpen, onClose }) {
+function Primary({ idea, onLearn, onCheck, onRead }) {
+  if (idea.card && idea.level < GIST) return <button className="btn" onClick={onLearn}>Learn it here</button>
+  if (idea.conceptId) return <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
+  return <button className="btn" onClick={() => onRead(idea.trackId)}>Take in this post</button>
+}
+
+function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onOpen, onClose }) {
   const into = world.roads.filter((r) => r.to.id === idea.id).map((r) => r.from.name)
   const out = world.roads.filter((r) => r.from.id === idea.id).map((r) => r.to.name)
   const next = LEVELS[idea.earned + 1]
@@ -92,12 +98,8 @@ function IdeaCard({ idea, world, change, street, onLearn, onStreet, onCheck, onR
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
       {!idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
-        {idea.card && idea.level < GIST
-          ? <button className="btn" onClick={onLearn}>Learn it here</button>
-          : idea.conceptId
-            ? <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
-            : <button className="btn" onClick={() => onRead(idea.trackId)}>Take in this post</button>}
-        {!street && <button className="btn ghost" onClick={onStreet}>Street view</button>}
+        <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />
+        <button className="btn ghost" onClick={onStreet}>Street view</button>
         {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
       </div>
     </section>
@@ -210,7 +212,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       })
       ro.observe(el)
 
-      const EYE = 0.45
+      const EYE = 0.85
       const ground = (x, z) => Math.max(terrain.sea + 0.05, terrain.height(x, z).h) + EYE
       let walk = null
       let saved = null
@@ -235,13 +237,13 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           const toward = Math.atan2(camera.position.x - x, camera.position.z - z)
           const turns = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => toward + (k * Math.PI) / 6)
           const peak = top.get(id)
-          const fits = (a) => { const h = terrain.height(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6).h; return h > 0.25 && h < peak + 0.6 }
-          const away = turns.find(fits) ?? turns.reduce((b, a) => (terrain.height(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6).h < terrain.height(x + Math.sin(b) * 2.6, z + Math.cos(b) * 2.6).h ? a : b))
-          const sx = x + Math.sin(away) * 2.6, sz = z + Math.cos(away) * 2.6
+          const fits = (a) => { const h = terrain.height(x + Math.sin(a) * 3.2, z + Math.cos(a) * 3.2).h; return h > 0.25 && h < peak + 0.6 }
+          const away = turns.find(fits) ?? turns.reduce((b, a) => (terrain.height(x + Math.sin(a) * 3.2, z + Math.cos(a) * 3.2).h < terrain.height(x + Math.sin(b) * 3.2, z + Math.cos(b) * 3.2).h ? a : b))
+          const sx = x + Math.sin(away) * 3.2, sz = z + Math.cos(away) * 3.2
           const eye = ground(sx, sz)
-          walk = { yaw: away + Math.PI, pitch: Math.atan2(peak + 0.4 - eye, 2.6), live: false }
+          walk = { yaw: away + Math.PI, pitch: Math.atan2(peak + 0.4 - eye, 3.2), live: false }
           glide(new THREE.Vector3(sx, eye, sz), new THREE.Vector3(x, peak + 0.4, z), () => { walk.live = true })
-          setStreet(true)
+          setStreet(id)
         },
         leave: () => {
           if (!walk?.live) return
@@ -460,6 +462,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
   const summits = world.ideas.filter((x) => x.level === SUMMIT).length
   const fading = world.ideas.filter((x) => x.fading).length
   const stop = world.fuzzy[0]
+  const spot = street && (idea ?? world.ideas.find((x) => x.id === street))
 
   return (
     <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" aria-hidden={covered || undefined} onKeyDown={(e) => { if (e.key !== 'Escape') return; if (lesson) setLearning(null); else if (street) mode.current?.leave(); else if (idea) setPicked(null); else onClose() }}>
@@ -473,7 +476,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
       </div>
 
-      <section className="earth-card earth-head" aria-label="Where you are">
+      {!street && <section className="earth-card earth-head" aria-label="Where you are">
         <div className="earth-card-head">
           <p className="now-label">Your world</p>
           <button className="icon-btn" onClick={onClose} aria-label="Close your world">×</button>
@@ -495,14 +498,13 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
-      {idea && !lesson && (
+      {idea && !lesson && !street && (
         <IdeaCard
           idea={idea}
           world={world}
           change={change}
-          street={street}
           onLearn={() => { setLearning(idea.id); setPicked(null) }}
           onStreet={() => mode.current?.street(idea.x, idea.z, idea.id)}
           onCheck={onCheck}
@@ -520,13 +522,27 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           onClose={() => { setLearning(null); setPicked(lesson.id) }}
         />
       )}
-      {street && <button className="btn earth-leave" onClick={() => mode.current?.leave()}>Back to the map</button>}
+      {spot && (
+        <section className="earth-card earth-street" aria-label="Street view">
+          <div>
+            <p className="now-label">{spot.fading ? `Fading, was ${LEVELS[spot.earned].name}` : LEVELS[spot.level].name}</p>
+            <h2>{spot.name}</h2>
+            <p className="earth-meta earth-walk"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk, drag to look around</p>
+          </div>
+          <div className="earth-actions">
+            {!lesson && <Primary idea={spot} onLearn={() => { setLearning(spot.id); setPicked(null) }} onCheck={onCheck} onRead={onRead} />}
+            <button className="btn ghost" onClick={() => mode.current?.leave()}>Back to the map</button>
+          </div>
+        </section>
+      )}
 
-      <div className="earth-dock">
-        {message && <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>}
-        {composer}
-      </div>
-      <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {street ? 'to walk, drag to look around' : 'to move, scroll to zoom'}</p>
+      {!street && (
+        <div className={`earth-dock${idea ? ' is-busy' : ''}`}>
+          {message && <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>}
+          {composer}
+        </div>
+      )}
+      {!street && <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, scroll to zoom</p>}
     </div>
   )
 }

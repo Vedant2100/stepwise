@@ -79,7 +79,7 @@ with sync_playwright() as pw:
         p.wait_for_timeout(1500)
         card.get_by_role('button', name='Street view').click()
         expect(w.get_by_role('button', name='Back to the map')).to_be_visible()
-        expect(w.locator('.earth-hint')).to_contain_text('to walk, drag to look around')
+        expect(w.get_by_role('region', name='Street view')).to_contain_text('to walk, drag to look around')
         p.wait_for_timeout(1200); p.keyboard.down('w'); p.wait_for_timeout(500); p.keyboard.up('w'); p.wait_for_timeout(300)
         p.screenshot(path=f'{OUT}/earth-street.png')
         w.get_by_role('button', name='Back to the map').click()
