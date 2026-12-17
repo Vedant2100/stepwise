@@ -69,7 +69,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
     case 'map':
       return (
         <Teacher wide>
-          <p>Reading map</p>
+          <p>{it.map.themes.some((t) => typeof t === 'object') ? `The big picture across ${it.map.docs.length} posts` : 'Reading map'}</p>
           <ReadingMap map={it.map} />
         </Teacher>
       )

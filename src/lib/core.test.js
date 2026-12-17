@@ -259,6 +259,45 @@ https://jobs.ashbyhq.com/somewhere/123/application`
   })
 })
 
+describe('big picture across posts', async () => {
+  const { normalizeMap, bigPictureText } = await import('./readinglist.js')
+  const digests = [
+    { title: 'A', url: 'https://a.example', summary: 'a', points: [{ point: 'p0', quote: 'heads attend in parallel' }, { point: 'p1', quote: 'softmax makes weights' }] },
+    { title: 'B', url: 'https://b.example', summary: 'b', points: [{ point: 'q0', quote: 'many heads look at different things' }] },
+  ]
+  const raw = {
+    themes: [
+      { name: 'Attention', ideas: [
+        { name: 'Weights', gist: 'Scores become weights.', from: ['0.1'], split: '' },
+        { name: 'Parallel heads', gist: 'Heads split the work.', from: ['0.0', '1.0', '1.0', '7.0', '0.9', 'x'], split: 'B says heads specialise; A does not.' },
+        { name: 'Invented', gist: 'No backing.', from: ['5.5'] },
+      ] },
+      { name: 'Empty theme', ideas: [] },
+      'an old-style string theme',
+    ],
+    steps: [{ doc: 1, ideas: ['x'] }],
+    links: [{ from: 1, to: 0, why: 'w' }, { from: 0, to: 0 }],
+  }
+
+  it('merges ideas across posts using only verified quotes, most-shared first', () => {
+    const m = normalizeMap(raw, digests)
+    expect(m.themes).toHaveLength(1)
+    const [heads, weights] = m.themes[0].ideas
+    expect(heads).toMatchObject({ name: 'Parallel heads', posts: 2, split: 'B says heads specialise; A does not.' })
+    expect(heads.from).toEqual([{ doc: 0, quote: 'heads attend in parallel' }, { doc: 1, quote: 'many heads look at different things' }])
+    expect(weights).toMatchObject({ name: 'Weights', posts: 1 })
+    expect(m.steps.map((s) => s.doc)).toEqual([1, 0])
+    expect(m.links).toEqual([{ from: 1, to: 0, why: 'w' }])
+  })
+
+  it('writes the overview into the planning text with each post’s own words', () => {
+    const t = bigPictureText(normalizeMap(raw, digests), digests)
+    expect(t).toContain('- Parallel heads: Heads split the work. Posts differ: B says heads specialise; A does not.')
+    expect(t).toContain('B: "many heads look at different things"')
+    expect(bigPictureText(normalizeMap({}, digests), digests)).toBe('')
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {
@@ -501,6 +540,7 @@ describe('slash commands', () => {
     expect(parseCommand('not a command')).toBeNull()
     expect(matchCommands('/', false).map((c) => c.name)).not.toContain('reps')
     expect(matchCommands('/b', true).map((c) => c.name)).toEqual(['read'])
+    expect(parseCommand('/distill https://a.com https://b.com')).toEqual({ name: 'overview', rest: 'https://a.com https://b.com' })
     expect(matchCommands('/read x', true)).toEqual([])
   })
 })

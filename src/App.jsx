@@ -513,6 +513,13 @@ export default function App() {
     const urls = findUrls(rest)
     const words = urls.reduce((t, u) => t.replace(u, ''), rest).replace(/\s+/g, ' ').trim()
     if (name === 'read') return urls.length ? readPages(urls, again) : say('Paste one or more links after /read.')
+    if (name === 'overview') {
+      if (urls.length < 2) return say('Paste two or more links after /overview.')
+      const list = await readingList(urls, again)
+      if (!list) return
+      setSource(list)
+      return say('Open any idea to see what each post says about it. To master some of it, say what you want to be able to do.')
+    }
     if (name === 'climb') {
       if (!urls.length) return say('Paste the links after /climb, and say what you want to be able to do with them.')
       const list = await readingList(urls, again)
