@@ -9,16 +9,16 @@ const cookieOf = (r) => `sw_session=${r.token}`
 describe('accounts', () => {
   it('registers, signs in and out, and never stores the password', async () => {
     const db = createStore({})
-    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'Vedant', password: 'correct horse' } }, db)
-    expect(reg).toMatchObject({ status: 200, data: { username: 'vedant' } })
-    expect(JSON.stringify(await db.get('user:vedant'))).not.toContain('correct horse')
-    expect((await handleAuth({ method: 'GET', cookie: cookieOf(reg) }, db)).data.username).toBe('vedant')
+    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'Learner', password: 'correct horse' } }, db)
+    expect(reg).toMatchObject({ status: 200, data: { username: 'learner' } })
+    expect(JSON.stringify(await db.get('user:learner'))).not.toContain('correct horse')
+    expect((await handleAuth({ method: 'GET', cookie: cookieOf(reg) }, db)).data.username).toBe('learner')
 
     const out = await handleAuth({ method: 'POST', body: { action: 'logout' }, cookie: cookieOf(reg) }, db)
     expect(out.token).toBe('')
     expect((await handleAuth({ method: 'GET', cookie: cookieOf(reg) }, db)).data.username).toBeNull()
 
-    const back = await handleAuth({ method: 'POST', body: { action: 'login', username: 'vedant', password: 'correct horse' } }, db)
+    const back = await handleAuth({ method: 'POST', body: { action: 'login', username: 'learner', password: 'correct horse' } }, db)
     expect(back.status).toBe(200)
   })
 
