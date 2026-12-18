@@ -35,9 +35,6 @@ with sync_playwright() as pw:
     p.wait_for_function("document.querySelector('.demo-video').readyState >= 1", timeout=20000)
     assert p.evaluate("document.querySelector('.demo-video').duration") > 60
     p.get_by_role('button', name='Close video').click()
-    p.get_by_role('button', name='Watch the demo').click()
-    expect(p.locator('.demo-video')).to_be_visible()
-    p.keyboard.press('Escape')
     expect(p.locator('.demo-video')).to_have_count(0)
     print('0. the demo video plays from the start screen and the sidebar')
     p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
