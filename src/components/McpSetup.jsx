@@ -5,7 +5,7 @@ import './McpSetup.css'
 const url = 'https://trystepwise.vercel.app/api/mcp'
 const config = (server) => ({ mcpServers: { stepwise: server } })
 const clients = [
-  { name: 'Server URL', text: url, help: 'Add a remote MCP server named Stepwise. Choose Streamable HTTP and OAuth. In ChatGPT, use the custom MCP option if your workspace enables it.' },
+  { name: 'Server URL', text: url, help: 'Add a remote MCP server named Stepwise. Choose Streamable HTTP and OAuth. In ChatGPT Web, choose Plugins → Add → Add custom MCP server if available.' },
   { name: 'Claude Code', text: 'claude mcp add --transport http stepwise ' + url, help: 'Run in your terminal. Open /mcp in Claude Code and authenticate Stepwise.' },
   { name: 'Codex', text: 'codex mcp add stepwise --url ' + url, help: 'Run in your terminal. If sign-in doesn’t start, run codex mcp login stepwise.' },
   { name: 'Cursor', json: config({ url }), help: 'Add this server to .cursor/mcp.json in your project.' },
