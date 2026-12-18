@@ -46,8 +46,10 @@ with sync_playwright() as pw:
     print('3. the step menu jumps to another step in place')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name=re.compile(r'^(Light|Dark) mode$')).click()
-    print('4. theme toggles from the top bar')
+    theme = p.evaluate("document.documentElement.dataset.theme || ''")
+    p.keyboard.press('d')
+    expect(p.locator('html')).not_to_have_attribute('data-theme', theme)
+    print('4. theme toggles from the keyboard')
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.locator('.climb-hero')).not_to_have_count(0)

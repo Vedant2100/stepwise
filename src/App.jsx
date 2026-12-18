@@ -946,12 +946,9 @@ export default function App() {
         onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
         goalsOpen={sideOpen}
         onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
-        onWatch={() => { closeSheets(); setWatching(true) }}
         onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
-        onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
-        dark={dark}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
