@@ -1005,6 +1005,17 @@ b, strong { font-weight: 600; }
 .pg-state { text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; }
 .pg-steps li.is-done .pg-state { color: var(--ink); }
 .pg-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 2px 16px; }
+.grand { margin-top: 8px; padding: 4px 2px 14px; }
+.grand-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.grand-head h2 { font-size: 15px; font-weight: 500; margin: 0; }
+.grand-count { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+.grand-stairs { display: flex; align-items: flex-end; gap: 3px; height: 72px; margin: 12px 0; }
+.grand-step { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 6px; height: calc(var(--h) * 100%); position: relative; overflow: hidden; border-radius: 4px; background: var(--line); cursor: pointer; }
+.grand-step i { position: absolute; inset: auto 0 0; height: calc(var(--f) * 100%); background: var(--gold); opacity: .55; }
+.grand-step.topped i { opacity: 1; }
+.grand-step.here { outline: 2px solid var(--primary); outline-offset: 1px; }
+.grand-step:hover { filter: brightness(.95); }
+.grand-step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 600px) { .pg-step { grid-template-columns: minmax(0, 1fr) auto; } .pg-env { display: none; } }
 
 .demo-card { width: min(1040px, 100%); }
