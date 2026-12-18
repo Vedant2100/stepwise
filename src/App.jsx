@@ -151,9 +151,10 @@ export default function App() {
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)
   const [authOpen, setAuthOpen] = useState(false)
+  const [resetToken, setResetToken] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
-  const closeAuth = useCallback(() => setAuthOpen(false), [])
+  const closeAuth = useCallback(() => { setAuthOpen(false); setResetToken('') }, [])
   const [sharing, setSharing] = useState(null)
   const closeShare = useCallback(() => setSharing(null), [])
 
@@ -798,6 +799,14 @@ export default function App() {
   async function go(p) {
     routing.current = p
     const [top, id, sub, rest] = p.split('/').filter(Boolean).map(decodeURIComponent)
+    if (top === 'reset') {
+      const token = new URLSearchParams(location.search).get('token') ?? ''
+      setResetToken(token)
+      setAuthOpen('reset')
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     const tracks = dataRef.current.tracks
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
@@ -891,7 +900,7 @@ export default function App() {
           onClose={closeSettings}
         />
       )}
-      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} onClose={closeAuth} />}
+      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />

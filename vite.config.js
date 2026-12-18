@@ -34,7 +34,8 @@ function devApi(env) {
         server.middlewares.use(path, async (req, res) => {
           const body = req.method === 'GET' ? null : await readJSON(req)
           const query = Object.fromEntries(new URL(req.url, 'http://dev').searchParams)
-          respond(res, await handle({ method: req.method, body, query, ip: `dev-${Math.random()}`, cookie: req.headers.cookie ?? '' }), false)
+          const origin = `http://${req.headers.host || 'localhost:5173'}`
+          respond(res, await handle({ method: req.method, body, query, ip: `dev-${Math.random()}`, cookie: req.headers.cookie ?? '', origin }), false)
         })
       }
     },

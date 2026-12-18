@@ -63,7 +63,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 
 **Sharing and accounts**
 - Share a climb as a read-only page anyone can start a copy of; publish it to **Climbs**, ranked by how many people finish. Climbs built from your own files, notes or resume can't be published.
-- Optional accounts sync progress across devices, merging per goal. Change your password or delete your account in Settings.
+- Optional accounts sync progress across devices, merging per goal. Add an optional recovery email to reset a forgotten password, or change your password or delete your account in Settings.
 
 **Interface**
 - A floating top bar, an address for every screen, keyboard shortcuts (`?` lists them) and slash commands (`/read`, `/notes`, `/climb`, `/reps`, `/next`, `/progress`, `/resume`).
@@ -83,7 +83,7 @@ Haiku takes the quick calls (routing, quick reps, reader notes, single-step chec
 ## Security
 
 - The model API key lives only on the server. Model calls need an access code (compared in constant time) and are rate-limited per network.
-- Passwords are hashed with scrypt; sessions are HttpOnly cookies; sign-in is rate-limited; changing a password signs out other devices.
+- Passwords are hashed with scrypt; sessions are HttpOnly cookies; sign-in and password reset are rate-limited; password reset links are single-use, expire after 30 minutes, and are stored only as SHA-256 hashes; changing or resetting a password signs out other devices.
 - Fetched links are checked against private and local addresses at every redirect and resolved address, with a 25 MB cap.
 - Generated simulations run in a sandboxed frame that can't reach the network; Python runs in the learner's browser.
 - Security headers on every response; `npm audit` runs in CI.
@@ -137,6 +137,7 @@ Vercel deploys every push to `main`. GitHub Actions runs lint, tests, `npm audit
 | `STEPWISE_ACCESS_CODE` | recommended | Code users enter under Settings before the app calls the model |
 | `STEPWISE_MODEL`, `STEPWISE_HAIKU_MODEL` | no | Model ids; default `claude-sonnet-5-5` and `claude-haiku-5-5` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | for accounts | Upstash Redis |
+| `RESEND_API_KEY`, `RESEND_FROM` | for password reset | Resend API key (free tier: 100 emails/day) and optional sender address |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for reminders | Web Push keys (`npx web-push generate-vapid-keys`) and a `mailto:` contact |
 | `CRON_SECRET` | for reminders | Any long random string; Vercel Cron sends it to `/api/remind` |
 
