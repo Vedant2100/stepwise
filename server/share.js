@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { ENVIRONMENTS, TASK_TYPES, envFor } from '../src/lib/planner.js'
+import { normalizeReps } from '../src/lib/reps.js'
 import { cleanSeededExercise } from '../src/lib/schemas.js'
 
 const TTL = 60 * 60 * 24 * 365
@@ -9,7 +10,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= max
 export function cleanShare(body) {
-  const { title, objective, concepts, startedAt, seeded } = body ?? {}
+  const { title, objective, concepts, startedAt, seeded, seededReps } = body ?? {}
   if (!str(title, 200) || !str(objective, 500) || !Array.isArray(concepts) || !concepts.length || concepts.length > 40) return null
   const ids = new Set(concepts.map((c) => c?.id))
   const byId = new Map()
@@ -36,7 +37,13 @@ export function cleanShare(body) {
     }
     if (!Object.keys(cleanSeeded).length) cleanSeeded = null
   }
-  return { title, objective, concepts: out, ...(cleanSeeded ? { seeded: cleanSeeded } : {}), startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
+  let cleanReps = null
+  if (seededReps != null) {
+    if (!Array.isArray(seededReps)) return null
+    cleanReps = normalizeReps({ items: seededReps }, out, () => 0.5)
+    if (!cleanReps.length) return null
+  }
+  return { title, objective, concepts: out, ...(cleanSeeded ? { seeded: cleanSeeded } : {}), ...(cleanReps ? { seededReps: cleanReps } : {}), startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
 }
 
 const CATALOG = 'climbs:catalog'

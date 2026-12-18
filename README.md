@@ -135,9 +135,10 @@ When running `npx getstepwise` locally, the same Streamable HTTP endpoint is als
 ### Tools, resources, and prompts
 
 - **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
-- **Tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise`, `build_stepwise_import` (produces valid `Settings → Import JSON` files with `seeded` exercises), `share_stepwise_climb` (creates a one-click `/c/<id>` link carrying the seeded exercises), and `import_github_exercises`.
-- **Resources:** `stepwise://environments`, `stepwise://environments/{env}`, and `stepwise://track-format`.
-- **Prompts:** `convert_exercise` and `convert_exercise_set`.
+- **Exercise & import tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise` (with optional PyTorch sandbox check), `build_stepwise_import`, `import_github_exercises`, and `import_local_exercises` (local repos & adapter/test inventory).
+- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), and `build_quick_reps` (10-second drills attached as `seededReps`).
+- **Sharing, library sync & study loops:** `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (local JSON or synced account via `mergePlan`), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
+- **Resources & prompts:** `stepwise://environments`, `stepwise://environments/{env}`, `stepwise://track-format`, `convert_exercise`, and `convert_exercise_set`.
 
 ## Mobile apps
 

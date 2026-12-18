@@ -15,11 +15,32 @@ import {
   recommendEnvironments,
 } from '../src/lib/schemas.js'
 import { validTracks } from '../src/lib/storage.js'
+import { registerExtendedTools } from './mcp-tools.js'
 import { createStore } from './store.js'
 import { verifyExercisePayload } from './verify-local.js'
 
 export const MCP_NAME = 'stepwise'
 export const MCP_VERSION = '0.1.0'
+export const MCP_TOOLS = [
+  'list_environments',
+  'get_environment_schema',
+  'recommend_environment',
+  'verify_exercise',
+  'build_stepwise_import',
+  'share_stepwise_climb',
+  'import_github_exercises',
+  'import_local_exercises',
+  'build_reading_item',
+  'build_interview_climb',
+  'build_quick_reps',
+  'list_public_climbs',
+  'get_shared_climb',
+  'get_learner_progress',
+  'save_climb_to_library',
+  'chunk_document',
+  'extract_passages',
+  'score_practice_attempt',
+]
 
 const ENV_ENUM = z.enum(ALL_ENVS)
 const withoutHeader = (code) => code.replace(/^(?:[ \t]*#[^\n]*\n|[ \t]*\n)*/, '').replace(/^[rRuU]?("""|''')[\s\S]*?\1[ \t]*\n+/, '')
@@ -68,6 +89,7 @@ const TRACK_FORMAT_GUIDE = {
         seeded: {
           'kebab-case-id': 'Verified exercise object matching the environment schema (include "env": "steps" for Step workspace).',
         },
+        seededReps: 'Optional array of verified Quick Rep items (built via build_quick_reps).',
         log: [],
         createdAt: 1700000000000,
       },
@@ -77,11 +99,91 @@ const TRACK_FORMAT_GUIDE = {
     'Every concept in tracks[].concepts can have a pre-authored exercise in tracks[].seeded[concept.id].',
     'When opened in Stepwise, seeded exercises load immediately without needing an LLM call to generate them.',
     'Code, readcode, trace, and notebook exercises are verified by Stepwise in-browser (Pyodide) or on the PyTorch server sandbox when runtime="server".',
+    'Reading items use kind="reading" (built via build_reading_item); interview climbs attach interview and context (built via build_interview_climb).',
     'You can also share a climb with seeded exercises via share_stepwise_climb to get a one-click /c/<id> link.',
   ],
 }
 
-async function verifyAndBuild({ title, objective, source = '', steps, verify = true, dropFailing = false, allowExec = true }) {
+async function assertSafeOrigin(origin) {
+  let parsed
+  try {
+    parsed = new URL(origin)
+  } catch {
+    return 'Invalid base_url.'
+  }
+  const isLocal = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost'
+  if (!isLocal) {
+    if (parsed.protocol !== 'https:') return 'Remote base_url must use https://.'
+    try {
+      await assertPublic(parsed.href)
+    } catch (e) {
+      return e.message
+    }
+  }
+  return null
+}
+
+function packToTrack(pack, objective, limit) {
+  const slice = pack.exercises.slice(0, limit)
+  const needsAuthoring = slice.filter((x) => x.write)
+  if (needsAuthoring.length === slice.length) {
+    return {
+      ok: true,
+      title: pack.title,
+      totalInRepo: pack.exercises.length,
+      needsAuthoring: true,
+      note: 'This repository provides reference solutions without problem statements or tests (e.g. NeetCode). Convert each item into a Stepwise "code" exercise (brief, starter, reference, tests) and verify with verify_exercise.',
+      exercises: slice.map((x) => ({
+        id: x.id,
+        title: x.title,
+        section: x.section,
+        difficulty: x.difficulty,
+        link: x.link ?? '',
+        hints: x.hints ?? [],
+        solution: x.files.solution?.text ?? '',
+      })),
+    }
+  }
+
+  const steps = []
+  for (const [i, x] of slice.entries()) {
+    if (x.write || !x.files.problem || !x.files.tests) continue
+    const testFile = x.files.tests.path.split('/').at(-1)
+    const tests = x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` }))
+    if (!tests.length) continue
+    steps.push({
+      id: x.id,
+      name: x.title,
+      env: 'code',
+      summary: [x.section, x.difficulty].filter(Boolean).join(', '),
+      prereqs: i > 0 && slice[i - 1].section && slice[i - 1].section === x.section ? [slice[i - 1].id] : [],
+      exercise: {
+        brief: x.brief || `Solve **${x.title}**.`,
+        starter: withoutHeader(x.files.problem.text),
+        reference: x.files.solution?.text || withoutHeader(x.files.problem.text),
+        hints: x.hints ?? [],
+        tests,
+        module: x.module,
+        ...(x.runtime === 'server' ? { runtime: 'server' } : {}),
+        ...(x.needs?.length ? { needs: x.needs } : {}),
+      },
+    })
+  }
+
+  const built = buildTrackFromSteps({ title: pack.title, objective, steps })
+  if (!built.ok) return { ok: false, errors: built.errors, warnings: built.warnings }
+  built.track.pack = pack.source
+  return {
+    ok: true,
+    title: pack.title,
+    totalInRepo: pack.exercises.length,
+    importedCount: built.track.concepts.length,
+    warnings: built.warnings,
+    importJson: { tracks: [built.track] },
+  }
+}
+
+async function verifyAndBuild({ title, objective, source = '', steps, verify = true, dropFailing = false, allowExec = true, pytorchUrl = null }) {
   const verifiedSteps = []
   const verification = []
   const errors = []
@@ -93,7 +195,7 @@ async function verifyAndBuild({ title, objective, source = '', steps, verify = t
       verification.push({ step: i + 1, name: step.name, env: step.env, ok: true, runtimeChecked: false })
       continue
     }
-    const res = await verifyExercisePayload(step.env, step.exercise, { allowExec, dropFailing })
+    const res = await verifyExercisePayload(step.env, step.exercise, { allowExec, dropFailing, pytorchUrl })
     verification.push({
       step: i + 1,
       name: step.name,
@@ -133,6 +235,15 @@ export function createStepwiseMcpServer(options = {}) {
     share = null,
     store = createStore({}),
   } = options
+
+  const writeJsonFile = (outputPath, data) => {
+    if (!outputPath) return { savedTo: null, warning: null }
+    if (!allowWrite) return { savedTo: null, warning: 'output_path is only supported on the local stdio MCP; returning importJson inline instead.' }
+    const target = resolve(outputPath)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, JSON.stringify(data, null, 2) + '\n', 'utf8')
+    return { savedTo: target, warning: null }
+  }
 
   const server = new McpServer({ name: MCP_NAME, version: MCP_VERSION })
 
@@ -270,10 +381,19 @@ export function createStepwiseMcpServer(options = {}) {
         exercise: z.record(z.string(), z.unknown()).describe('Exercise JSON payload to validate and verify.'),
         run_checks: z.boolean().optional().describe('Execute runtime verification harnesses when available (default true).'),
         drop_failing: z.boolean().optional().describe('For code/notebook, drop individual failing tests/tasks if enough pass (default false).'),
+        use_pytorch_sandbox: z.boolean().optional().describe('If local Python lacks PyTorch on a server-runtime code exercise, run verification against Stepwise’s /api/pytorch sandbox (default false).'),
+        base_url: z.string().optional().describe('Stepwise origin for PyTorch sandbox verification when use_pytorch_sandbox is true.'),
       },
     },
-    async ({ env, exercise, run_checks = true, drop_failing = false }) => {
-      const res = await verifyExercisePayload(env, exercise, { allowExec: allowExec && run_checks, dropFailing: drop_failing })
+    async ({ env, exercise, run_checks = true, drop_failing = false, use_pytorch_sandbox = false, base_url }) => {
+      let pytorchUrl = null
+      if (use_pytorch_sandbox) {
+        const origin = String(base_url || baseUrl).replace(/\/+$/, '')
+        const bad = await assertSafeOrigin(origin)
+        if (bad) return jsonResult({ ok: false, error: bad }, true)
+        pytorchUrl = `${origin}/api/pytorch`
+      }
+      const res = await verifyExercisePayload(env, exercise, { allowExec: allowExec && run_checks, dropFailing: drop_failing, pytorchUrl })
       return jsonResult(res, !res.ok)
     },
   )
@@ -297,17 +417,8 @@ export function createStepwiseMcpServer(options = {}) {
       const res = await verifyAndBuild({ title, objective, source, steps, verify, dropFailing: drop_failing, allowExec })
       if (!res.ok) return jsonResult({ ok: false, errors: res.errors, warnings: res.warnings, verification: res.verification }, true)
 
-      let savedTo = null
-      if (output_path) {
-        if (!allowWrite) {
-          res.warnings.push('output_path is only supported on the local stdio MCP; returning importJson inline instead.')
-        } else {
-          const target = resolve(output_path)
-          mkdirSync(dirname(target), { recursive: true })
-          writeFileSync(target, JSON.stringify(res.importJson, null, 2) + '\n', 'utf8')
-          savedTo = target
-        }
-      }
+      const saved = writeJsonFile(output_path, res.importJson)
+      if (saved.warning) res.warnings.push(saved.warning)
 
       return jsonResult({
         ok: true,
@@ -317,7 +428,7 @@ export function createStepwiseMcpServer(options = {}) {
           steps: res.track.concepts.length,
           environments: res.track.concepts.map((c) => ({ id: c.id, name: c.name, env: res.track.seeded[c.id]?.env ?? Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === c.type) })),
         },
-        ...(savedTo ? { savedTo } : {}),
+        ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
         warnings: res.warnings,
         verification: res.verification,
         instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON, or pass importJson.tracks[0] to share_stepwise_climb for a one-click link.',
@@ -330,7 +441,7 @@ export function createStepwiseMcpServer(options = {}) {
     'share_stepwise_climb',
     {
       title: 'Create One-Click Stepwise Link',
-      description: 'Publish a validated Stepwise climb (including all seeded exercises) to Stepwise /api/share and return a one-click /c/<id> URL that opens the climb directly in Stepwise. Accepts either a pre-built track object or { title, objective, steps } directly.',
+      description: 'Publish a validated Stepwise climb (including all seeded exercises and Quick Reps) to Stepwise /api/share and return a one-click /c/<id> URL that opens the climb directly in Stepwise. Accepts either a pre-built track object or { title, objective, steps } directly.',
       inputSchema: {
         track: z.record(z.string(), z.unknown()).optional().describe('A Stepwise track object (e.g., importJson.tracks[0] from build_stepwise_import).'),
         title: z.string().optional().describe('Climb title (when passing steps directly instead of track).'),
@@ -373,6 +484,7 @@ export function createStepwiseMcpServer(options = {}) {
           pL: typeof pL === 'number' ? pL : BKT.init,
         })),
         ...(targetTrack.seeded && Object.keys(targetTrack.seeded).length ? { seeded: targetTrack.seeded } : {}),
+        ...(targetTrack.seededReps?.length ? { seededReps: targetTrack.seededReps } : {}),
       }
 
       const origin = String(base_url || baseUrl).replace(/\/+$/, '')
@@ -389,26 +501,14 @@ export function createStepwiseMcpServer(options = {}) {
           published: Boolean(publish),
           steps: targetTrack.concepts.length,
           seededCount: Object.keys(targetTrack.seeded ?? {}).length,
+          seededRepsCount: targetTrack.seededReps?.length ?? 0,
           warnings,
           ...(verification ? { verification } : {}),
         })
       }
 
-      let parsedOrigin
-      try {
-        parsedOrigin = new URL(origin)
-      } catch {
-        return jsonResult({ ok: false, error: 'Invalid base_url.' }, true)
-      }
-      const isLocal = parsedOrigin.hostname === '127.0.0.1' || parsedOrigin.hostname === 'localhost'
-      if (!isLocal) {
-        if (parsedOrigin.protocol !== 'https:') return jsonResult({ ok: false, error: 'Remote base_url must use https://.' }, true)
-        try {
-          await assertPublic(parsedOrigin.href)
-        } catch (e) {
-          return jsonResult({ ok: false, error: e.message }, true)
-        }
-      }
+      const bad = await assertSafeOrigin(origin)
+      if (bad) return jsonResult({ ok: false, error: bad }, true)
 
       try {
         const res = await fetch(`${origin}/api/share`, {
@@ -434,6 +534,7 @@ export function createStepwiseMcpServer(options = {}) {
           published: Boolean(publish),
           steps: targetTrack.concepts.length,
           seededCount: Object.keys(targetTrack.seeded ?? {}).length,
+          seededRepsCount: targetTrack.seededReps?.length ?? 0,
           warnings,
           ...(verification ? { verification } : {}),
         })
@@ -468,66 +569,24 @@ export function createStepwiseMcpServer(options = {}) {
           error: 'No Stepwise-recognized coding exercises found in this repository. Supported layouts: problem/solution/test files per folder, single-file STUDENT CODE STARTS HERE assignments, or NeetCode .problemSiteData.json.',
         }, true)
       }
-
-      const slice = pack.exercises.slice(0, limit)
-      const needsAuthoring = slice.filter((x) => x.write)
-      if (needsAuthoring.length === slice.length) {
-        return jsonResult({
-          ok: true,
-          title: pack.title,
-          totalInRepo: pack.exercises.length,
-          needsAuthoring: true,
-          note: 'This repository provides reference solutions without problem statements or tests (e.g. NeetCode). Convert each item into a Stepwise "code" exercise (brief, starter, reference, tests) and verify with verify_exercise.',
-          exercises: slice.map((x) => ({
-            id: x.id,
-            title: x.title,
-            section: x.section,
-            difficulty: x.difficulty,
-            link: x.link ?? '',
-            hints: x.hints ?? [],
-            solution: x.files.solution?.text ?? '',
-          })),
-        })
-      }
-
-      const steps = []
-      for (const [i, x] of slice.entries()) {
-        if (x.write || !x.files.problem || !x.files.tests) continue
-        const testFile = x.files.tests.path.split('/').at(-1)
-        const tests = x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` }))
-        if (!tests.length) continue
-        steps.push({
-          id: x.id,
-          name: x.title,
-          env: 'code',
-          summary: [x.section, x.difficulty].filter(Boolean).join(', '),
-          prereqs: i > 0 && slice[i - 1].section && slice[i - 1].section === x.section ? [slice[i - 1].id] : [],
-          exercise: {
-            brief: x.brief || `Solve **${x.title}**.`,
-            starter: withoutHeader(x.files.problem.text),
-            reference: x.files.solution?.text || withoutHeader(x.files.problem.text),
-            hints: x.hints ?? [],
-            tests,
-            module: x.module,
-            ...(x.runtime === 'server' ? { runtime: 'server' } : {}),
-            ...(x.needs?.length ? { needs: x.needs } : {}),
-          },
-        })
-      }
-
-      const built = buildTrackFromSteps({ title: pack.title, objective: repo_url, steps })
-      if (!built.ok) return jsonResult({ ok: false, errors: built.errors, warnings: built.warnings }, true)
-      built.track.pack = pack.source
-      return jsonResult({
-        ok: true,
-        title: pack.title,
-        totalInRepo: pack.exercises.length,
-        importedCount: built.track.concepts.length,
-        warnings: built.warnings,
-        importJson: { tracks: [built.track] },
-      })
+      const res = packToTrack(pack, repo_url, limit)
+      return jsonResult(res, !res.ok)
     },
   )
+
+  registerExtendedTools(server, {
+    allowExec,
+    allowWrite,
+    baseUrl,
+    share,
+    store,
+    STEP_INPUT,
+    verifyAndBuild,
+    packToTrack,
+    jsonResult,
+    writeJsonFile,
+    assertSafeOrigin,
+  })
 
   server.registerPrompt(
     'convert_exercise',

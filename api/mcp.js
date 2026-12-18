@@ -1,7 +1,7 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { ALL_ENVS, BASIC_ENVS, SPECIALIZED_ENVS } from '../src/lib/schemas.js'
 import { clientIp } from '../server/http.js'
-import { MCP_NAME, MCP_VERSION, createStepwiseMcpServer } from '../server/mcp.js'
+import { MCP_NAME, MCP_TOOLS, MCP_VERSION, createStepwiseMcpServer } from '../server/mcp.js'
 import { handleShare } from '../server/share.js'
 import { sharedStore } from '../server/store.js'
 
@@ -43,7 +43,7 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
       specializedEnvironments: SPECIALIZED_ENVS,
       allEnvironments: ALL_ENVS,
       runtimeVerification: allowExec,
-      tools: ['list_environments', 'get_environment_schema', 'recommend_environment', 'verify_exercise', 'build_stepwise_import', 'share_stepwise_climb', 'import_github_exercises'],
+      tools: MCP_TOOLS,
     }))
   }
 

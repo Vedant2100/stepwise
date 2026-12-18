@@ -120,7 +120,7 @@ const missingModule = (text, needs = []) => {
   return m && (needs.includes(m[1]) || ['torch', 'numpy', 'pandas', 'matplotlib'].includes(m[1])) ? m[1] : null
 }
 
-export async function verifyExercisePayload(env, raw, { allowExec = true, dropFailing = false } = {}) {
+export async function verifyExercisePayload(env, raw, { allowExec = true, dropFailing = false, pytorchUrl = null } = {}) {
   const schema = validateExercise(env, raw)
   if (!schema.ok) {
     return { ok: false, env, taskType: ENV_SPECS[env]?.taskType ?? null, runtimeChecked: false, errors: schema.errors, warnings: schema.warnings }
@@ -178,7 +178,27 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
   }
 
   if (env === 'code') {
-    const run = await runPython({ kind: 'tests', harness: HARNESS_TESTS, code: ex.reference, tests: ex.tests, module: ex.module ?? '' })
+    let run = await runPython({ kind: 'tests', harness: HARNESS_TESTS, code: ex.reference, tests: ex.tests, module: ex.module ?? '' })
+    let sandboxed = false
+    if ((run.unavailable || (run.result?.setup && missingModule(run.result.setup, ex.needs) && ex.runtime === 'server')) && pytorchUrl && ex.runtime === 'server') {
+      try {
+        const resp = await fetch(pytorchUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'user-agent': 'StepwiseMCP/1.0' },
+          body: JSON.stringify({ code: ex.reference, tests: ex.tests, module: ex.module ?? '' }),
+          signal: AbortSignal.timeout(120_000),
+        })
+        const data = await resp.json().catch(() => null)
+        if (resp.ok && data && Array.isArray(data.tests)) {
+          run = { result: data }
+          sandboxed = true
+        } else {
+          warnings.push(`PyTorch sandbox returned HTTP ${resp.status}: ${data?.error || 'unavailable'}.`)
+        }
+      } catch (e) {
+        warnings.push(`Could not reach PyTorch sandbox: ${e.message}`)
+      }
+    }
     if (run.unavailable) return { ok: true, env, taskType: 'skill', runtimeChecked: false, errors, warnings: [...warnings, run.error], exercise: ex }
     if (run.error) return { ok: false, env, taskType: 'skill', runtimeChecked: true, errors: [run.error], warnings, exercise: ex }
     const res = run.result
@@ -203,7 +223,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
       runtimeChecked: true,
       errors,
       warnings: dropFailing && failed.length ? [...warnings, `Dropped ${failed.length} failing test(s).`] : warnings,
-      stats: { passed: passed.length, total: ex.tests.length, tests: res.tests },
+      stats: { passed: passed.length, total: ex.tests.length, ...(sandboxed ? { sandbox: 'pytorch' } : {}), tests: res.tests },
       exercise: dropFailing ? { ...ex, tests: keptTests } : ex,
     }
   }

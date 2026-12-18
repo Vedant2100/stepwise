@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,11 +6,15 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { handleAuth } from '../api/auth.js'
+import { handleData } from '../api/data.js'
 import { handleMcpHttp } from '../api/mcp.js'
 import { envForConcept } from '../src/lib/planner.js'
 import { ALL_ENVS, BASIC_ENVS, ENV_SPECS, validateExercise } from '../src/lib/schemas.js'
 import { copyClimb } from '../src/lib/share.js'
 import { parseData, validTracks } from '../src/lib/storage.js'
+import { respond } from './http.js'
+import { MCP_TOOLS } from './mcp.js'
 import { cleanShare, handleShare } from './share.js'
 import { createStore } from './store.js'
 import { verifyExercisePayload } from './verify-local.js'
@@ -85,8 +89,8 @@ describe('Stepwise exercise schemas & local verification', () => {
   }, 20_000)
 })
 
-describe('seeded climbs in /api/share', () => {
-  it('validates, stores, and restores seeded exercises including explicit steps workspace', async () => {
+describe('seeded climbs and quick reps in /api/share', () => {
+  it('validates, stores, and restores seeded exercises, steps env, and seededReps', async () => {
     const store = createStore({})
     const payload = {
       title: 'Seeded Climb',
@@ -99,6 +103,10 @@ describe('seeded climbs in /api/share', () => {
         clamp: { ...ENV_SPECS.code.example, extraSecret: 'should be stripped' },
         cosine: { ...ENV_SPECS.steps.example, env: 'steps' },
       },
+      seededReps: [
+        { concept: 'clamp', kind: 'predict', setup: 'clamp(x, lo, hi) constrains x to [lo, hi].', prompt: 'What does clamp(15, 0, 10) return?', options: ['10', '15', '0'], answer: 0, why: '15 exceeds hi=10.' },
+        { concept: 'cosine', kind: 'recall', setup: 'Cosine similarity divides dot product by the product of vector norms.', prompt: 'What is ||[3, 4]||?', accept: ['5'], why: 'sqrt(9 + 16) = 5.' },
+      ],
     }
     const post = await handleShare({ method: 'POST', body: payload, ip: '10.0.0.1' }, store)
     expect(post.status).toBe(200)
@@ -106,17 +114,20 @@ describe('seeded climbs in /api/share', () => {
     expect(got.status).toBe(200)
     expect(JSON.stringify(got.data)).not.toContain('extraSecret')
     expect(got.data.seeded.cosine.env).toBe('steps')
+    expect(got.data.seededReps).toHaveLength(2)
 
     const copied = copyClimb({ ...got.data, id: post.data.id })
     expect(validTracks([copied])).toBe(true)
     expect(envForConcept(copied.concepts[1], copied)).toBe('steps')
     expect(envForConcept(copied.concepts[0], copied)).toBe('code')
+    expect(copied.seededReps).toHaveLength(2)
   })
 
   it('rejects seeded exercises with unknown concept IDs or invalid exercise payloads', () => {
     const concepts = [{ id: 'a', name: 'A', type: 'skill', summary: '', prereqs: [], pL: 0.1 }]
     expect(cleanShare({ title: 'T', objective: 'O', concepts, seeded: { nope: ENV_SPECS.code.example } })).toBeNull()
     expect(cleanShare({ title: 'T', objective: 'O', concepts, seeded: { a: { broken: true } } })).toBeNull()
+    expect(cleanShare({ title: 'T', objective: 'O', concepts, seededReps: [{ concept: 'nope', kind: 'recall', prompt: 'x', accept: ['y'] }] })).toBeNull()
   })
 })
 
@@ -141,17 +152,9 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     rmSync(tmpDir, { recursive: true, force: true })
   })
 
-  it('exposes tools, resources, and prompts', async () => {
+  it('exposes all 18 tools, 3 resources, and 2 prompts', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining([
-      'list_environments',
-      'get_environment_schema',
-      'recommend_environment',
-      'verify_exercise',
-      'build_stepwise_import',
-      'share_stepwise_climb',
-      'import_github_exercises',
-    ]))
+    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(MCP_TOOLS))
 
     const { resources } = await client.listResources()
     expect(resources.map((r) => r.uri)).toEqual(expect.arrayContaining(['stepwise://environments', 'stepwise://track-format']))
@@ -205,17 +208,187 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(parsed.tracks[0].concepts.map((c) => c.id)).toEqual(['clamp-a-number', 'stable-softmax', 'cosine-similarity'])
     expect(parsed.tracks[0].seeded['cosine-similarity'].env).toBe('steps')
   }, 25_000)
+
+  it('builds Reading items, Interview climbs, Quick Reps, Document chunks/passages, and deterministic scores', async () => {
+    const post = 'Active retrieval strengthens long-term memory far more than re-reading notes. Spacing sessions across days slows short-term fluency but prevents rapid forgetting.'
+    const reading = parseToolJson(await client.callTool({
+      name: 'build_reading_item',
+      arguments: {
+        title: 'Memory Systems',
+        url: 'https://example.com/memory',
+        text: post,
+        ideas: [{
+          name: 'Retrieval effect',
+          excerpt: 'Active retrieval strengthens long-term memory far more than re-reading notes.',
+          takeaway: 'Self-quizzing outperforms passive re-reading.',
+          predict: { ask: 'Which builds stronger retention?', options: ['Retrieval', 'Re-reading'], answer: 0 },
+          recall: { ask: 'Why test yourself instead of re-reading?', options: ['Stronger long-term memory', 'Takes less effort'], answer: 0 },
+        }],
+        highlights: ['Spacing sessions across days slows short-term fluency but prevents rapid forgetting.'],
+      },
+    }))
+    expect(reading.ok).toBe(true)
+    expect(reading.stats).toMatchObject({ keptIdeas: 1, keptHighlights: 1 })
+    expect(parseData(JSON.stringify(reading.importJson)).tracks[0].kind).toBe('reading')
+
+    const interview = parseToolJson(await client.callTool({
+      name: 'build_interview_climb',
+      arguments: {
+        format: 'recruiter',
+        objective: 'Robotics field engineer recruiter screen',
+        context: 'Built autonomous warehouse robots in C++ and ROS2.',
+      },
+    }))
+    expect(interview.ok).toBe(true)
+    expect(interview.summary).toMatchObject({ format: 'recruiter', hasContext: true })
+    expect(interview.importJson.tracks[0].concepts.some((c) => c.id === 'field')).toBe(true)
+
+    const reps = parseToolJson(await client.callTool({
+      name: 'build_quick_reps',
+      arguments: {
+        track: interview.importJson.tracks[0],
+        items: [{
+          concept: 'intro',
+          kind: 'recall',
+          setup: 'Recruiter screens open with a tight background pitch.',
+          prompt: 'Target length in seconds for your opener?',
+          accept: ['60', '60-90', '90'],
+          why: 'Keep the opener concise at 60-90 seconds.',
+        }],
+      },
+    }))
+    expect(reps.ok).toBe(true)
+    expect(reps.importJson.tracks[0].seededReps).toHaveLength(1)
+
+    const docText = '# Attention\nScaled dot-product attention divides by sqrt(d_k) so softmax gradients do not saturate.\n\n' + 'Padding text. '.repeat(500) + '\n\n# RoPE\nRotary positional embeddings rotate query and key pairs by angle m*theta so dot products depend on relative offset.'
+    const chunks = parseToolJson(await client.callTool({ name: 'chunk_document', arguments: { text: docText, title: 'Transformer Notes' } }))
+    expect(chunks.ok).toBe(true)
+    expect(chunks.sectionCount).toBeGreaterThanOrEqual(2)
+
+    const passages = parseToolJson(await client.callTool({
+      name: 'extract_passages',
+      arguments: { text: docText, concept: { name: 'RoPE rotary embeddings', summary: 'Relative offset via rotation' }, budget: 2000 },
+    }))
+    expect(passages.ok).toBe(true)
+    expect(passages.passages).toContain('Rotary positional embeddings')
+
+    const attempt = parseToolJson(await client.callTool({ name: 'score_practice_attempt', arguments: { action: 'record_attempt', score: 100, now: 1_000_000 } }))
+    expect(attempt.ok).toBe(true)
+    expect(attempt.concept.pL).toBeGreaterThan(0.1)
+
+    const stepEq = parseToolJson(await client.callTool({ name: 'score_practice_attempt', arguments: { action: 'check_step', answer: '$x + 1$', expected: 'x+1.' } }))
+    expect(stepEq.match).toBe(true)
+
+    const recallEq = parseToolJson(await client.callTool({ name: 'score_practice_attempt', arguments: { action: 'check_recall', answer: 'O(log n)', accept: ['o(log n)'] } }))
+    expect(recallEq.match).toBe(true)
+
+    const work = parseToolJson(await client.callTool({
+      name: 'score_practice_attempt',
+      arguments: { action: 'score_work', raw_grading: { steps: [{ n: 1, grade: 'good' }, { n: 2, grade: 'brilliant' }], complete: true }, step_count: 2 },
+    }))
+    expect(work.score).toBe(100)
+  }, 20_000)
+
+  it('imports local exercise directories and inventories CS336-style adapter repos', async () => {
+    const stdDir = join(tmpDir, 'std-repo', '01_math')
+    mkdirSync(stdDir, { recursive: true })
+    writeFileSync(join(tmpDir, 'std-repo', 'README.md'), '# Local Math Pack\n')
+    writeFileSync(join(stdDir, 'problem.py'), '"""Add two numbers."""\ndef add(a, b):\n    pass\n')
+    writeFileSync(join(stdDir, 'solution.py'), 'def add(a, b):\n    return a + b\n')
+    writeFileSync(join(stdDir, 'test_solution.py'), 'from .solution import add\ndef test_pos():\n    assert add(2, 3) == 5\ndef test_zero():\n    assert add(0, 0) == 0\n')
+
+    const imported = parseToolJson(await client.callTool({ name: 'import_local_exercises', arguments: { directory: join(tmpDir, 'std-repo') } }))
+    expect(imported.ok).toBe(true)
+    expect(imported.importedCount).toBe(1)
+    expect(validTracks(imported.importJson.tracks)).toBe(true)
+
+    const csDir = join(tmpDir, 'cs336-like', 'tests')
+    mkdirSync(csDir, { recursive: true })
+    writeFileSync(join(tmpDir, 'cs336-like', 'pyproject.toml'), 'dependencies = ["torch~=2.11", "einops>=0.8", "jaxtyping>=0.3"]\n')
+    writeFileSync(join(tmpDir, 'cs336-like', 'assignment1.pdf'), '%PDF-1.4')
+    writeFileSync(join(csDir, 'adapters.py'), 'def run_softmax(x, dim: int):\n    raise NotImplementedError\n')
+    writeFileSync(join(csDir, 'test_nn.py'), 'def test_softmax(numpy_snapshot):\n    pass\n')
+
+    const inv = parseToolJson(await client.callTool({ name: 'import_local_exercises', arguments: { directory: join(tmpDir, 'cs336-like') } }))
+    expect(inv.ok).toBe(true)
+    expect(inv.autoImported).toBe(false)
+    expect(inv.adapters[0].functions[0].name).toBe('run_softmax')
+    expect(inv.testFiles[0].tests[0]).toEqual({ name: 'test_softmax', params: 'numpy_snapshot' })
+    expect(inv.pdfs).toEqual(['assignment1.pdf'])
+    expect(inv.dependencies).toEqual(expect.arrayContaining(['torch', 'einops', 'jaxtyping']))
+  })
+
+  it('tracks learner progress and merges climbs into a local library JSON preserving mastery', async () => {
+    const libPath = join(tmpDir, 'library.json')
+    const saved1 = parseToolJson(await client.callTool({
+      name: 'save_climb_to_library',
+      arguments: {
+        library_path: libPath,
+        title: 'Core ML',
+        objective: 'Master softmax and clamp',
+        steps: [
+          { id: 'clamp', name: 'Clamp', env: 'code', exercise: ENV_SPECS.code.example },
+          { id: 'softmax', name: 'Softmax', env: 'explain', prereqs: ['clamp'], exercise: ENV_SPECS.explain.example },
+        ],
+      },
+    }))
+    expect(saved1.ok).toBe(true)
+    expect(saved1.action).toBe('added')
+
+    const lib = parseData(readFileSync(libPath, 'utf8'))
+    lib.tracks[0].concepts[0].pL = 0.96
+    lib.tracks[0].concepts[0].attempts = 2
+    lib.tracks[0].concepts[0].review = { ease: 2.5, reps: 1, interval: 1, due: 1_000 }
+    lib.tracks[0].concepts[1].misses = 1
+    lib.tracks[0].log.push({ conceptId: 'softmax', env: 'explain', score: 45, at: Date.now(), ms: 1000, note: 'missed underflow point' })
+    writeFileSync(libPath, JSON.stringify(lib, null, 2))
+
+    const progress = parseToolJson(await client.callTool({ name: 'get_learner_progress', arguments: { library_path: libPath } }))
+    expect(progress.ok).toBe(true)
+    expect(progress.tracks[0].mastered).toBe(1)
+    expect(progress.tracks[0].dueReviews).toHaveLength(1)
+    expect(progress.tracks[0].weakSpots[0]).toMatchObject({ id: 'softmax', misses: 1, recentNotes: ['missed underflow point'] })
+
+    const merged = parseToolJson(await client.callTool({
+      name: 'save_climb_to_library',
+      arguments: {
+        library_path: libPath,
+        title: 'Core ML',
+        objective: 'Master softmax and clamp',
+        mode: 'merge',
+        steps: [
+          { id: 'clamp', name: 'Clamp', env: 'code', exercise: ENV_SPECS.code.example },
+          { id: 'softmax', name: 'Softmax', env: 'explain', prereqs: ['clamp'], exercise: ENV_SPECS.explain.example },
+          { id: 'drill-ml', name: 'ML Recall', env: 'drill', prereqs: ['softmax'], exercise: ENV_SPECS.drill.example },
+        ],
+      },
+    }))
+    expect(merged.ok).toBe(true)
+    expect(merged.action).toBe('merged')
+    const after = parseData(readFileSync(libPath, 'utf8'))
+    expect(after.tracks).toHaveLength(1)
+    expect(after.tracks[0].concepts).toHaveLength(3)
+    expect(after.tracks[0].concepts[0].pL).toBe(0.96)
+  }, 20_000)
 })
 
-describe('Stepwise MCP over Streamable HTTP (/api/mcp)', () => {
+describe('Stepwise MCP over Streamable HTTP (/api/mcp) + account sync + PyTorch sandbox hook', () => {
   let server
   let baseUrl
   let store
 
   beforeAll(async () => {
     store = createStore({})
-    server = createServer((req, res) => {
-      if (req.url === '/api/mcp') return handleMcpHttp(req, res, { store, allowExec: false, baseUrl })
+    server = createServer(async (req, res) => {
+      const url = new URL(req.url, 'http://127.0.0.1')
+      if (url.pathname === '/api/mcp') return handleMcpHttp(req, res, { store, allowExec: false, baseUrl })
+      let raw = ''
+      for await (const chunk of req) raw += chunk
+      const body = raw ? JSON.parse(raw) : null
+      if (url.pathname === '/api/data') return respond(res, await handleData({ method: req.method, body, cookie: req.headers.cookie ?? '' }, store), false)
+      if (url.pathname === '/api/pytorch') {
+        return respond(res, { status: 200, data: { setup: null, stdout: '', tests: body.tests.map((t) => ({ name: t.name, ok: true, err: '', ms: 2 })) } }, false)
+      }
       res.statusCode = 404
       res.end()
     })
@@ -227,9 +400,9 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp)', () => {
     server?.close()
   })
 
-  it('serves a discovery card on GET and supports full MCP tool calls + one-click sharing over Streamable HTTP', async () => {
+  it('supports sharing, listing, fetching/remixing climbs, synced account push/read, and blocks local filesystem on HTTP', async () => {
     const info = await fetch(`${baseUrl}/api/mcp`).then((r) => r.json())
-    expect(info).toMatchObject({ name: 'stepwise', transport: 'streamable-http', runtimeVerification: false })
+    expect(info).toMatchObject({ name: 'stepwise', transport: 'streamable-http', runtimeVerification: false, tools: MCP_TOOLS })
 
     const client = new Client({ name: 'remote-agent', version: '1.0.0' })
     const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/api/mcp`))
@@ -243,6 +416,7 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp)', () => {
       arguments: {
         title: 'Complexity Drill',
         objective: 'Memorize core complexities and order training steps',
+        publish: true,
         steps: [
           { name: 'Big-O flashcards', env: 'drill', exercise: ENV_SPECS.drill.example },
           { name: 'Training loop order', env: 'sort', prereqs: ['big-o-flashcards'], exercise: ENV_SPECS.sort.example },
@@ -253,10 +427,51 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp)', () => {
     expect(shared.url).toMatch(new RegExp(`^${baseUrl}/c/[A-Za-z0-9]{10}$`))
     expect(shared.seededCount).toBe(2)
 
-    const fetched = await handleShare({ method: 'GET', query: { id: shared.id } }, store)
-    expect(fetched.status).toBe(200)
-    expect(Object.keys(fetched.data.seeded)).toEqual(['big-o-flashcards', 'training-loop-order'])
+    const listed = parseToolJson(await client.callTool({ name: 'list_public_climbs', arguments: { query: 'complexity' } }))
+    expect(listed.ok).toBe(true)
+    expect(listed.climbs.map((c) => c.id)).toContain(shared.id)
+
+    const fetched = parseToolJson(await client.callTool({ name: 'get_shared_climb', arguments: { id_or_url: shared.id } }))
+    expect(fetched.ok).toBe(true)
+    expect(fetched.seededCount).toBe(2)
+    expect(validTracks(fetched.importJson.tracks)).toBe(true)
+
+    const localBlocked = parseToolJson(await client.callTool({ name: 'import_local_exercises', arguments: { directory: '.' } }))
+    expect(localBlocked.ok).toBe(false)
+
+    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'mcpuser', password: 'correct horse' } }, store)
+    const cookie = `sw_session=${reg.token}`
+    const synced = parseToolJson(await client.callTool({
+      name: 'save_climb_to_library',
+      arguments: { session_cookie: cookie, base_url: baseUrl, track: fetched.importJson.tracks[0] },
+    }))
+    expect(synced.ok).toBe(true)
+    expect(synced.version).toBe(1)
+
+    const remoteProg = parseToolJson(await client.callTool({
+      name: 'get_learner_progress',
+      arguments: { session_cookie: cookie, base_url: baseUrl },
+    }))
+    expect(remoteProg.ok).toBe(true)
+    expect(remoteProg.tracks[0].title).toBe('Complexity Drill')
 
     await client.close()
   }, 20_000)
+
+  it('verifies server-runtime PyTorch code exercises against /api/pytorch when opted in', async () => {
+    const res = await verifyExercisePayload('code', {
+      brief: 'Use a non-installed module on server sandbox.',
+      starter: 'import _stepwise_fake_torch\ndef f(x): pass\n',
+      reference: 'import _stepwise_fake_torch\ndef f(x): return x\n',
+      runtime: 'server',
+      needs: ['_stepwise_fake_torch'],
+      tests: [
+        { name: 'one', code: 'assert f(1) == 1' },
+        { name: 'two', code: 'assert f(2) == 2' },
+      ],
+    }, { allowExec: true, pytorchUrl: `${baseUrl}/api/pytorch` })
+    expect(res.ok).toBe(true)
+    expect(res.runtimeChecked).toBe(true)
+    expect(res.stats.sandbox).toBe('pytorch')
+  })
 })
