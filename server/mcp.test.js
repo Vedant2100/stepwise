@@ -380,6 +380,57 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(after.tracks[0].concepts).toHaveLength(3)
     expect(after.tracks[0].concepts[0].pL).toBe(0.96)
   }, 20_000)
+
+  it('patches one step of a saved climb and leaves everything else as it was', async () => {
+    const libPath = join(tmpDir, 'patch-library.json')
+    const saved = parseToolJson(await client.callTool({
+      name: 'save_climb_to_library',
+      arguments: {
+        library_path: libPath,
+        title: 'Patch me',
+        objective: 'Change one field only',
+        steps: [
+          { id: 'clamp', name: 'Clamp', env: 'code', exercise: ENV_SPECS.code.example },
+          { id: 'softmax', name: 'Softmax', env: 'explain', prereqs: ['clamp'], exercise: ENV_SPECS.explain.example },
+        ],
+      },
+    }))
+    expect(saved.ok).toBe(true)
+    const lib = JSON.parse(readFileSync(libPath, 'utf8'))
+    lib.tracks[0].concepts[1].pL = 0.7
+    lib.tracks[0].log.push({ conceptId: 'softmax', env: 'explain', score: 60, at: 1, ms: 1, note: 'n' })
+    writeFileSync(libPath, JSON.stringify(lib, null, 2))
+    const before = JSON.parse(readFileSync(libPath, 'utf8'))
+
+    const call = async (args) => parseToolJson(await client.callTool({ name: 'patch_exercise', arguments: { library_path: libPath, track_id: saved.trackId, ...args } }))
+    const patched = await call({ step_id: 'softmax', exercise_fields: { question: 'Why subtract the max before exponentiating in softmax?' }, step_fields: { summary: 'Stable softmax' } })
+    expect(patched).toMatchObject({ ok: true, stepId: 'softmax', changed: { exercise: ['question'], step: ['summary'] }, verification: { env: 'explain', ok: true } })
+
+    const after = JSON.parse(readFileSync(libPath, 'utf8'))
+    expect(after.tracks[0].seeded.softmax.question).toBe('Why subtract the max before exponentiating in softmax?')
+    expect(after.tracks[0].concepts[1].summary).toBe('Stable softmax')
+    const strip = (d) => {
+      const t = structuredClone(d.tracks[0])
+      delete t.updatedAt
+      delete t.seeded.softmax.question
+      delete t.concepts[1].summary
+      return t
+    }
+    expect(strip(after)).toEqual(strip(before))
+
+    const removed = await call({ step_id: 'softmax', exercise_fields: { reference: null } })
+    expect(removed.ok).toBe(true)
+    expect(JSON.parse(readFileSync(libPath, 'utf8')).tracks[0].seeded.softmax).not.toHaveProperty('reference')
+
+    const unchanged = readFileSync(libPath, 'utf8')
+    const broken = await call({ step_id: 'softmax', exercise_fields: { rubric: [] } })
+    expect(broken.ok).toBe(false)
+    expect(broken.verification.ok).toBe(false)
+    expect((await call({ step_id: 'nope', step_fields: { name: 'X' } })).error).toMatch(/no step with id "nope"/)
+    expect((await call({ step_id: 'clamp', step_fields: { prereqs: ['clamp'] } })).ok).toBe(false)
+    expect((await call({ step_id: 'clamp' })).ok).toBe(false)
+    expect(readFileSync(libPath, 'utf8')).toBe(unchanged)
+  }, 20_000)
 })
 
 describe('Stepwise MCP over Streamable HTTP (/api/mcp) + account sync + PyTorch sandbox hook', () => {
