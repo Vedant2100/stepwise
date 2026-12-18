@@ -60,7 +60,13 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Start', exact=True).click()
     ws = p.locator('.ws.open')
     ws.get_by_label('Your explanation').fill('Each value gets a weight and we add them up.')
-    ws.get_by_role('button', name='Ask').click()
+    p.keyboard.press('Control+e')
+    pop = ws.get_by_role('dialog', name='Ask about this exercise')
+    expect(pop).to_be_visible(); expect(pop).to_have_css('position', 'fixed')
+    box = pop.bounding_box(); assert abs(box['x'] + box['width'] / 2 - 640) < 2 and box['width'] <= 640, box
+    expect(ws.get_by_label('Your question')).to_be_focused()
+    p.keyboard.press('Escape'); expect(pop).to_have_count(0)
+    ws.get_by_role('button', name='Ask', exact=True).click()
     ws.locator('.ask-panel').get_by_role('button', name='Give me a hint').click()
     expect(ws.locator('.ask-a').last).to_contain_text('sum to one')
     prompt = asked[-1]['prompt']
@@ -71,6 +77,6 @@ with sync_playwright() as pw:
     p.screenshot(path=f'{OUT}/ask.png')
     ws.get_by_role('button', name='Back', exact=True).click()
     expect(p.locator('.notice')).to_have_count(0)
-    print('ask: sees the exercise and the typed work, keeps the thread, stays out of the main screen')
+    print('ask: a floating popup (Ctrl/Cmd+E or the Ask button, Esc closes) that sees the exercise and the typed work, keeps the thread, stays out of the main screen')
     b.close()
 check_errors(errors)
