@@ -1,6 +1,5 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import McpSetup from './components/McpSetup.jsx'
 import App from './App.jsx'
 import SharedClimb from './components/SharedClimb.jsx'
 import { shareId } from './lib/share.js'
@@ -14,8 +13,19 @@ import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import './index.css'
 
+const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
+
+const McpSetup = lazy(() => import('./components/McpSetup.jsx'))
+
+function Root() {
+  if (location.pathname === '/connect') return <OAuthConsent />
+  if (/^\/mcp\/?$/.test(location.pathname)) return <McpSetup />
+  const id = shareId()
+  return id ? <SharedClimb id={id} /> : <App />
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/^\/mcp\/?$/.test(location.pathname) ? <McpSetup /> : shareId() ? <SharedClimb id={shareId()} /> : <App />}
+    <Suspense fallback={null}><Root /></Suspense>
   </StrictMode>,
 )

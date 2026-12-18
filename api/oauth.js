@@ -1,4 +1,3 @@
-import { sessionCookie } from '../server/auth.js'
 import { clientIp } from '../server/http.js'
 import { handleOAuth } from '../server/oauth.js'
 import { sharedStore } from '../server/store.js'
@@ -65,21 +64,12 @@ export async function handleOAuthHttp(req, res, { store = sharedStore(), baseUrl
       secure,
     }, store)
 
-    const cookies = [...(result.cookies ?? [])]
-    if (result.token !== undefined) cookies.push(sessionCookie(result.token, secure))
-    if (cookies.length) res.setHeader('set-cookie', cookies)
+    if (result.cookies?.length) res.setHeader('set-cookie', result.cookies)
 
     if (result.location) {
       res.statusCode = result.status
       res.setHeader('location', result.location)
       return res.end()
-    }
-    if (result.html) {
-      res.statusCode = result.status
-      res.setHeader('content-type', 'text/html; charset=utf-8')
-      res.setHeader('x-frame-options', 'DENY')
-      res.setHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'")
-      return res.end(result.html)
     }
     res.statusCode = result.status
     res.setHeader('content-type', 'application/json')

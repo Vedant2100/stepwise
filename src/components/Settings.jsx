@@ -4,7 +4,7 @@ import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 
-const SYNC_LABEL = { saving: 'Saving…', synced: 'Everything is saved to your account.', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
+const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
 function Choice({ label, value, options, onChange }) {
   return (

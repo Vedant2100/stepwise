@@ -4,6 +4,18 @@ import { call, merge } from './sync.js'
 const PUSH_DELAY = 1500
 const RETRY_DELAY = 15_000
 
+export async function authenticate(action, name, password, recoveryEmail = '') {
+  const r = await call('/api/auth', 'POST', { action, username: name, password, ...(recoveryEmail ? { email: recoveryEmail } : {}) })
+  if (r.status !== 200) throw new Error(r.data.error || 'Sign-in failed.')
+  return r.data
+}
+
+export async function requestReset(name) {
+  const r = await call('/api/auth', 'POST', { action: 'requestReset', username: name })
+  if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t send the reset email.')
+  return r.data.message
+}
+
 export default function useAccount(data, dataRef, setData) {
   const [username, setUsername] = useState(data.sync.username)
   const [email, setEmail] = useState(null)
@@ -83,12 +95,11 @@ export default function useAccount(data, dataRef, setData) {
   }, [data, username, status, push])
 
   async function signIn(action, name, password, recoveryEmail = '') {
-    const r = await call('/api/auth', 'POST', { action, username: name, password, ...(recoveryEmail ? { email: recoveryEmail } : {}) })
-    if (r.status !== 200) throw new Error(r.data.error || 'Sign-in failed.')
-    setUsername(r.data.username)
-    setEmail(r.data.email ?? null)
-    await pullAndMerge(r.data.username)
-    return r.data.username
+    const { username, email } = await authenticate(action, name, password, recoveryEmail)
+    setUsername(username)
+    setEmail(email ?? null)
+    await pullAndMerge(username)
+    return username
   }
 
   async function signOut() {
@@ -112,12 +123,6 @@ export default function useAccount(data, dataRef, setData) {
     if (r.status !== 200) throw new Error(r.data.error)
     setEmail(r.data.email ?? null)
     return r.data.email ?? null
-  }
-
-  async function requestReset(name) {
-    const r = await call('/api/auth', 'POST', { action: 'requestReset', username: name })
-    if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t send the reset email.')
-    return r.data.message
   }
 
   async function resetPassword(token, next) {

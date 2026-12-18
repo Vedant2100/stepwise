@@ -36,7 +36,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
   const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
-  const rest = Object.keys(ENVIRONMENTS).filter((k) => !suggested.includes(k))
+  const shown = suggested.includes(it.env) ? suggested : [...suggested, it.env]
+  const rest = Object.keys(ENVIRONMENTS).filter((k) => !shown.includes(k))
+  const [more, setMore] = useState(false)
   const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null)
   const seen = useRef(false)
@@ -115,13 +117,15 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
       </header>
       <div className={`ws-main${asking ? ' with-ask' : ''}`}>
         <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
-          <div className="rail-best" role="group" aria-label="Recommended for this step">
-            <span className="rail-best-label">Best</span>
-            {suggested.map(railButton)}
-          </div>
-          {rest.map(railButton)}
+          {shown.map(railButton)}
+          {more && <hr />}
+          {more && rest.map(railButton)}
+          <button className="tab rail-more" aria-expanded={more} aria-label={more ? 'Fewer ways to practice' : 'More ways to practice'} onClick={() => setMore(!more)}
+            onMouseEnter={(e) => showTip(e, more ? 'Fewer ways to practice' : 'More ways to practice')} onMouseLeave={() => setTip(null)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{more ? <path d="m6 15 6-6 6 6" /> : <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>}</svg>
+          </button>
         </nav>
-        {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}{suggested.includes(tip.text && Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].label === tip.text)) && <small>Recommended</small>}</span>}
+        {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
         <div className="ws-body" ref={body}>
           {loading ? (
             <div className="ws-loading" role="status">
