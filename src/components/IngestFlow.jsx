@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import TypeMenu from './TypeMenu.jsx'
 import useCardSwipe from '../lib/useCardSwipe.js'
 import { MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import Md from './Md.jsx'
-import AskPanel from './AskPanel.jsx'
+import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import SkimView from './SkimView.jsx'
 
 const ASK_POST = ['Explain this more simply', 'Why does this matter?', 'Give me an example']
@@ -44,6 +44,8 @@ function ReadingProgress({ title, words, since }) {
 export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onGlosses, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
+  const toggleAsk = useCallback(() => setAsking((a) => !a), [])
+  useAskShortcut(Boolean(ideas), toggleAsk)
   const [title, setTitle] = useState(page.title)
   const [error, setError] = useState('')
   const [phase, setPhase] = useState('read')
@@ -200,7 +202,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
         {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}
-        {ideas && <button className="btn ghost sm" onClick={() => setAsking(!asking)} aria-pressed={asking}>Ask</button>}
+        {ideas && <button className="btn ghost sm" onClick={toggleAsk} aria-pressed={asking} title={`Ask (${ASK_KEYS})`}>Ask</button>}
         <span className="hide-phone"><TypeMenu /></span>
       </header>
 
