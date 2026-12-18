@@ -4,7 +4,7 @@ import { gradeInterviewPrompt, system } from '../lib/prompts.js'
 import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
-import { retryVoice, speakAloud, stopVoice, useVoice, warmVoice } from '../lib/voice.js'
+import { retryVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
@@ -45,6 +45,12 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice() }, [voice])
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopVoice(); dictation.current?.stop() }, [])
+  useEffect(() => {
+    const on = () => unlockAudio()
+    window.addEventListener('pointerdown', on, true)
+    window.addEventListener('keydown', on, true)
+    return () => { window.removeEventListener('pointerdown', on, true); window.removeEventListener('keydown', on, true) }
+  }, [])
   useEffect(() => {
     if (phase !== 'answering') return
     const t = setInterval(() => setElapsed((Date.now() - started.current) / 1000), 250)
@@ -148,6 +154,9 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         </div>
         {voice && model.status === 'loading' && (
           <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}. It downloads once, then stays on this device.</p>
+        )}
+        {voice && model.blocked && model.status === 'ready' && (
+          <p className="why iv-voice" role="status">Your browser held back the sound until you click. <button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
         )}
         {voice && model.status === 'error' && (
           <p className="bad iv-voice" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speak(asked, true) }}>Try again</button></p>
