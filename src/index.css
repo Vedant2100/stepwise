@@ -865,9 +865,10 @@ b, strong { font-weight: 600; }
 .step-menu .title small { color: var(--mute); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .step-menu .chev { flex: none; color: var(--mute); transition: transform .15s ease; }
 .step-menu[open] .chev { transform: rotate(180deg); }
-.step-menu .step-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: min(420px, 90vw); max-height: 60vh; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgb(0 0 0 / 0.16); }
+.step-menu .step-list { overscroll-behavior: contain; scroll-padding: 4px; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: min(420px, 90vw); max-height: 60vh; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgb(0 0 0 / 0.16); }
 .step-menu .step-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 400 14px var(--body); text-align: left; cursor: pointer; }
-.step-menu .step-list button:hover:not(:disabled) { background: var(--raised); }
+.step-menu .step-list button:is(:hover, :focus-visible):not(:disabled) { background: var(--raised); }
+.step-menu .step-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .step-menu .step-list button[aria-current='true'] { background: var(--raised); font-weight: 500; }
 .step-menu .step-list .n { width: 18px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .step-menu .step-list svg { width: 16px; height: 16px; color: var(--ink-2); flex: none; }

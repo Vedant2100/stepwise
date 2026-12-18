@@ -92,7 +92,19 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     <div className={`ws${open ? ' open' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
-        <details className="step-menu" ref={stepMenu}>
+        <details className="step-menu" ref={stepMenu}
+          onToggle={(e) => { if (e.currentTarget.open) e.currentTarget.querySelector('.step-list [aria-current="true"]')?.focus() }}
+          onKeyDown={(e) => {
+            const menu = e.currentTarget
+            if (!menu.open) return
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menu.open = false; menu.querySelector('summary').focus(); return }
+            const items = [...menu.querySelectorAll('.step-list button:not(:disabled)')]
+            if (!items.length || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+            e.preventDefault()
+            const at = items.indexOf(document.activeElement)
+            const to = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? Math.min(items.length - 1, at + 1) : Math.max(0, at < 0 ? 0 : at - 1)
+            items[to].focus()
+          }}>
           <summary aria-label="Jump to another step">
             <span className="title"><b>{concept.name}</b>{it.mode === 'review' && <small>Review</small>}</span>
             <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
