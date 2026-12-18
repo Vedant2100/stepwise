@@ -39,6 +39,7 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
           </ul>
         </>
       )}
+      <a className="agent-link" href="/mcp"><span>Connect your AI agent</span><span>MCP setup →</span></a>
       <div className="ready-head">
         <h2 id="ready-title" className="ready-title">Ready-made climbs</h2>
         <button type="button" className="import-btn" onClick={() => window.dispatchEvent(new CustomEvent('stepwise:compose', { detail: '/import ' }))}>Import from GitHub</button>
