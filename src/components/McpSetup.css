@@ -8,6 +8,6 @@
 .mcp-options { margin-bottom: 20px; }
 .mcp-options button { border: 1px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 20px; padding: 8px 12px; cursor: pointer; font: inherit; }
 .mcp-options button[aria-pressed=true] { color: white; background: var(--pine); border-color: var(--gold); }
-.mcp-setup pre { background: #102f29; color: #fff7dc; padding: 18px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); }
+.mcp-setup pre { padding: 16px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); }
 .mcp-actions { gap: 16px; }
 .mcp-setup blockquote { margin: 16px 0; border-left: 3px solid var(--gold); padding: 6px 16px; font-weight: 500; }
