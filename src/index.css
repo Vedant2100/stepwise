@@ -1799,3 +1799,64 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .colab-signin p { margin: 0; }
 .colab-signin a { justify-self: start; text-decoration: none; }
 .colab-signin input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+
+.earth { position: fixed; inset: 0; z-index: 30; background: var(--bg); }
+.earth-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.earth-stage canvas { display: block; width: 100%; height: 100%; }
+.earth-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
+.earth-card h1 { margin: 0; font-size: 28px; }
+.earth-card h2 { margin: 0; font-size: 24px; font-family: var(--display); font-weight: 600; letter-spacing: -0.012em; }
+.earth-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+.earth-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px -8px 4px 0; }
+.earth-card-head .now-label { margin: 0; }
+.earth-card-head .icon-btn { color: var(--mute); }
+.earth-meta { color: var(--mute); }
+.earth-change { color: light-dark(var(--pine-2), #6fb59a); font-weight: 500; }
+.earth-links { color: var(--ink-2); }
+.earth-card blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--line); font-size: 15px; color: var(--ink-2); }
+.earth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.earth-head { position: absolute; top: 80px; left: 24px; width: 340px; max-height: calc(100dvh - 220px); overflow-y: auto; }
+.earth-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -0.012em; }
+.earth-idea { position: absolute; top: 80px; right: 24px; width: 360px; max-height: calc(100dvh - 220px); overflow-y: auto; }
+.earth-rows { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.earth-rows > :is(li, div) { border-bottom: 1px solid var(--line); }
+.earth-rows button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; padding: 10px 4px; font-size: 15px; color: var(--ink); }
+.earth-rows button:hover { background: var(--raised); }
+.earth-rows button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.earth-key > div { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 10px 4px; font-size: 15px; }
+.earth-key dt { font-weight: 500; }
+.earth-key dd { margin: 0; color: var(--ink-2); }
+.earth-dock { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(720px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: 8px; }
+.earth-message { padding: 12px 16px; font-size: 15px; }
+.earth-message p { margin: 0; }
+.earth-dock .composer { position: static; margin: 0; padding: 0; background: none; }
+.earth-hint { position: absolute; left: 24px; bottom: 32px; margin: 0; padding: 6px 10px; font-size: 13px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.earth-hint kbd { font: 500 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.earth-label { all: unset; position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font: 500 13px var(--body); padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.earth-label.region { font-size: 15px; padding: 4px 10px; }
+.earth-label.idea.is-fog { color: var(--mute); }
+.earth-label.idea.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.earth-learn { position: absolute; left: 0; top: 0; width: 380px; max-height: calc(100dvh - 120px); overflow-y: auto; z-index: 2; }
+.earth-learn::after { content: ""; position: absolute; left: var(--pin, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.earth-learn.is-below::after { bottom: auto; top: -7px; transform: rotate(225deg); }
+.earth-ask { font-weight: 500; color: var(--ink); }
+.earth-options { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.earth-option { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); font-size: 15px; line-height: 1.4; color: var(--ink); }
+.earth-option:hover:not(:disabled) { background: var(--raised); }
+.earth-option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.earth-option:disabled { cursor: default; color: var(--ink-2); }
+.earth-option.is-answer { border-color: var(--leaf); color: var(--ink); }
+.earth-option.is-wrong { border-color: var(--brick); }
+.earth-leave { position: absolute; left: 24px; bottom: 80px; }
+.earth-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
+.earth-status .earth-card { width: min(440px, 100%); }
+.earth-status .read-progress-bar { margin-top: 16px; }
+.earth-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 900px) {
+  .earth-head { top: 72px; left: 12px; right: 12px; width: auto; padding: 16px; }
+  .earth-head .earth-rows, .earth-head .earth-key, .earth-hint { display: none; }
+  .earth-idea { top: auto; bottom: 96px; left: 12px; right: 12px; width: auto; max-height: 45dvh; }
+  .earth-dock { bottom: 12px; width: calc(100vw - 24px); }
+  .earth-learn { width: calc(100vw - 32px); }
+  .earth-leave { left: 12px; bottom: 84px; }
+}

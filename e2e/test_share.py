@@ -15,7 +15,7 @@ def page(b, seed=None, size={'width': 1280, 'height': 860}):
     return p
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
-    me = page(b, data); me.goto(BASE + '/')
+    me = page(b, data); me.goto(BASE + '/goal/t1')
     expect(me.locator('.now-label')).to_have_text('Review')
     expect(me.locator('.now-card').get_by_role('button', name='Start')).to_be_visible()
     me.wait_for_timeout(1000); me.screenshot(path=f'{OUT}/m1-welcome.png')

@@ -329,6 +329,140 @@ describe('importing links', async () => {
   })
 })
 
+const testVector = (text) => {
+  const v = new Float32Array(256)
+  for (const w of text.toLowerCase().match(/[a-z]{3,}/g) ?? []) {
+    let h = 7
+    for (const ch of w.replace(/s$/, '')) h = (h * 31 + ch.charCodeAt(0)) % 256
+    v[h] += 1
+  }
+  const n = Math.hypot(...v) || 1
+  return v.map((x) => x / n)
+}
+const layoutFor = async (tracks, cache = {}) => {
+  const { worldItems } = await import('./earth.js')
+  const { place, ideaText } = await import('./semantic.js')
+  const items = worldItems(tracks)
+  return place(items, items.map((x) => testVector(ideaText(x))), cache)
+}
+
+describe('knowledge earth', async () => {
+  const { earnedLevel, levelOf, buildWorld, FOG, OUTLINE, GIST, DETAIL, SUMMIT } = await import('./earth.js')
+  const { updateQuick } = await import('./reps.js')
+  const { BKT } = await import('./learner.js')
+  const DAY = 86_400_000
+  const c = (id, pL, extra = {}) => ({ id, name: id, summary: `${id} in a line`, prereqs: [], pL, attempts: 0, misses: 0, review: null, ...extra })
+
+  it('earns resolution through the steps Stepwise already has', () => {
+    expect(earnedLevel(c('a', BKT.init))).toBe(FOG)
+    const predicted = updateQuick(BKT.init, true)
+    expect(earnedLevel(c('a', predicted))).toBe(OUTLINE)
+    expect(earnedLevel(c('a', updateQuick(predicted, true)))).toBe(GIST)
+    expect(earnedLevel(c('a', 0.6), [{ conceptId: 'a', env: 'explain', score: 80 }])).toBe(DETAIL)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'absorb', score: 90 }])).toBe(DETAIL)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'code', score: 90 }])).toBe(SUMMIT)
+    expect(earnedLevel(c('a', 0.97), [{ conceptId: 'a', env: 'code', score: 40 }, { conceptId: 'b', env: 'code', score: 90 }])).toBe(DETAIL)
+  })
+
+  it('blurs again as reviews go overdue, but never back to fog', () => {
+    const log = [{ conceptId: 'a', env: 'code', score: 90 }]
+    const now = 100 * DAY
+    const fresh = c('a', 0.97, { review: { due: now + DAY, interval: 6 } })
+    expect(levelOf(fresh, log, now)).toEqual({ earned: SUMMIT, level: SUMMIT, fading: false })
+    expect(levelOf({ ...fresh, review: { due: now - DAY, interval: 6 } }, log, now)).toMatchObject({ level: DETAIL, fading: true })
+    expect(levelOf({ ...fresh, review: { due: now - 7 * DAY, interval: 6 } }, log, now)).toMatchObject({ level: GIST, fading: true })
+    expect(levelOf(c('b', 0.6, { review: { due: 0, interval: 1 } }), [], now)).toMatchObject({ level: OUTLINE, fading: true })
+  })
+
+  it('shows new posts in fog with their source, and links ideas by their prerequisites', async () => {
+    const goal = { id: 'g', title: 'Attention', createdAt: 1, log: [], concepts: [c('x', 0.6), c('y', BKT.init, { prereqs: ['x'] })] }
+    const post = { id: 'r', kind: 'reading', title: 'New post', createdAt: 2, concepts: [], log: [], reading: { url: 'https://p.example', ideas: [{ name: 'Idea one', takeaway: 't', excerpt: 'e' }] } }
+    const empty = { id: 'e', title: 'Nothing yet', createdAt: 0, log: [], concepts: [] }
+    const world = buildWorld([post, goal, empty], await layoutFor([post, goal, empty]))
+    expect(world.ideas.map((x) => x.name)).toEqual(['x', 'y', 'Idea one'])
+    expect(world.ideas[2]).toMatchObject({ level: FOG, url: 'https://p.example', conceptId: null })
+    expect(world.roads.map((r) => [r.from.name, r.to.name])).toEqual([['x', 'y']])
+    expect(world.fuzzy.map((x) => x.name)).toEqual(['y', 'Idea one'])
+  })
+})
+
+describe('learning on the map', async () => {
+  const { worldItems, GIST, levelOf } = await import('./earth.js')
+  const { remembered } = await import('./reading.js')
+  const q = (answer) => ({ setup: '', ask: 'Which?', options: ['a', 'b', 'c'], answer })
+  const post = { id: 'r', kind: 'reading', title: 'Memory', createdAt: 1, source: 'text', concepts: [], log: [], reading: { url: 'u', ideas: [{ name: 'Write vs forget', takeaway: 't', excerpt: 'e', gloss: '', predict: q(0), recall: q(1) }, { name: 'No card', takeaway: 't', excerpt: 'e' }] } }
+
+  it('gives a post’s ideas a card, and keeps their ids when the post is remembered', () => {
+    const before = worldItems([post])
+    expect(before.map((x) => x.id)).toEqual(['r:write-vs-forget-1', 'r:no-card-2'])
+    expect(before[0].card).toMatchObject({ idx: 0, excerpt: 'e' })
+    expect(before[1].card).toBeNull()
+    const results = []
+    results[0] = { predicted: true, recalled: true }
+    const kept = remembered(post, results)
+    const after = worldItems([kept])
+    expect(after.map((x) => x.id)).toEqual(before.map((x) => x.id))
+    expect(after[0].card).toMatchObject({ idx: 0 })
+    expect(levelOf(kept.concepts[0], kept.log).level).toBe(GIST)
+    expect(levelOf(kept.concepts[1], kept.log).level).toBe(0)
+  })
+})
+
+describe('island terrain', async () => {
+  const { buildWorld, SUMMIT } = await import('./earth.js')
+  const { makeTerrain, landColor } = await import('./terrain.js')
+  const c = (id, pL) => ({ id, name: id, prereqs: [], pL, attempts: 1, misses: 0, review: null })
+  const tracks = [{ id: 'g', title: 'G', createdAt: 0, log: [{ conceptId: 'top', env: 'code', score: 90 }], concepts: [c('top', 0.97), c('low', 0.1), c('mid', 0.55)] }]
+  const world = buildWorld(tracks, { 'g:top': { x: 0, z: 0 }, 'g:low': { x: 6, z: 0 }, 'g:mid': { x: 3, z: 3 } })
+  const t = makeTerrain(world)
+  const [top, low] = world.ideas
+
+  it('raises mastered ideas into the tallest peaks and keeps the sea around the island', () => {
+    expect(top.level).toBe(SUMMIT)
+    expect(t.peak(top)).toBeGreaterThan(t.peak(low) + 1)
+    expect(t.height(world.regions[0].x + 40, world.regions[0].z).h).toBeLessThan(t.sea)
+  })
+
+  it('draws land you have not learned at low resolution and grey, mastered land sharp', () => {
+    const wiggle = (x0, z0) => Math.max(...Array.from({ length: 12 }, (_, k) => Math.abs(t.height(x0 + k * 0.05, z0).h - t.height(x0 + k * 0.05 + 0.05, z0).h)))
+    expect(wiggle(low.x, low.z)).toBeLessThan(wiggle(top.x - 0.3, top.z))
+    expect(landColor(0.6, 0)).not.toEqual(landColor(0.6, SUMMIT))
+  })
+})
+
+describe('placing ideas by meaning', async () => {
+  const { place, islands, ideaText, cosine, NEAR } = await import('./semantic.js')
+  const { buildWorld, worldItems } = await import('./earth.js')
+  const c = (id, name, summary, prereqs = []) => ({ id, name, summary, prereqs, pL: 0.1, attempts: 0, misses: 0, review: null })
+  const attention = { id: 'a', title: 'Attention', createdAt: 1, log: [], concepts: [c('qk', 'Query key attention scores', 'Attention scores come from query and key dot products'), c('soft', 'Softmax attention weights', 'Softmax turns attention scores into weights', ['qk'])] }
+  const cooking = { id: 'b', title: 'Sourdough', createdAt: 2, log: [], concepts: [c('starter', 'Feeding a starter', 'Flour and water keep the yeast culture alive')] }
+  const post = { id: 'r', kind: 'reading', title: 'Flash attention post', createdAt: 3, concepts: [], log: [], reading: { url: 'https://p.example', ideas: [{ name: 'Fused softmax attention', takeaway: 'Softmax attention weights and scores computed in tiles', excerpt: '' }] } }
+
+  it('uses a similarity threshold the test vectors respect', () => {
+    const [a, b] = worldItems([attention, post]).filter((x) => /softmax/i.test(x.name)).map((x) => testVector(ideaText(x)))
+    expect(cosine(a, b)).toBeGreaterThan(NEAR)
+  })
+
+  it('lands a new post on the island it relates to, and unrelated goals on a new island', async () => {
+    const world = buildWorld([attention, cooking, post], await layoutFor([attention, cooking, post]))
+    const islandOf = (name) => world.ideas.find((x) => x.name === name).island
+    expect(islandOf('Fused softmax attention')).toBe(islandOf('Softmax attention weights'))
+    expect(islandOf('Feeding a starter')).not.toBe(islandOf('Query key attention scores'))
+    expect(world.regions.find((r) => r.id === islandOf('Fused softmax attention'))).toMatchObject({ name: 'Attention', tracks: 2 })
+  })
+
+  it('never moves land that is already placed', async () => {
+    const first = await layoutFor([attention, cooking])
+    const again = await layoutFor([attention, cooking, post], first)
+    for (const id of Object.keys(first)) expect(again[id]).toEqual(first[id])
+  })
+
+  it('groups touching land into one island', () => {
+    expect(islands([{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 30, z: 0 }]).map((g) => g.length).sort()).toEqual([1, 2])
+    expect(place([], [], {})).toEqual({})
+  })
+})
+
 describe('interview formats', async () => {
   const { isInterview, interviewFormat, seededPlan, asInterview } = await import('./interviews.js')
   it('spots interview prep and picks the round, technical by default', () => {

@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(DATA))}); localStorage.setItem('stepwise.access', 'x'); sessionStorage.setItem('seeded', '1') }}")
     p.route('**/api/llm', llm)
-    p.goto(BASE + '/')
+    p.goto(BASE + '/goal/t1')
 
     p.get_by_role('button', name='Quick reps').click()
     reps = p.locator('.reps')

@@ -1,0 +1,532 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
+import { FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, worldItems } from '../lib/earth.js'
+import { ideaText, place } from '../lib/semantic.js'
+import { vectorsFor } from '../lib/embed.js'
+import { buildScene } from './earthScene.js'
+import Md from './Md.jsx'
+
+const PLACES = 'stepwise.places'
+const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
+const NEAR = 34
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
+const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const readPlaces = () => JSON.parse(localStorage.getItem(PLACES) || '{}')
+const status = (x) => (x.fading ? 'Fading' : x.revealed ? 'Head start' : LEVELS[x.level].name)
+
+function Options({ q, picked, onPick }) {
+  return (
+    <div className="earth-options">
+      {q.options.map((o, n) => (
+        <button key={n} className={`earth-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}>{o}</button>
+      ))}
+    </div>
+  )
+}
+
+function LearnCard({ idea, cardRef, onDone, onClose }) {
+  const { predict, recall, excerpt, takeaway, gloss } = idea.card
+  const [guess, setGuess] = useState()
+  const [stage, setStage] = useState('predict')
+  const [answer, setAnswer] = useState()
+  return (
+    <section ref={cardRef} className="earth-card earth-learn" aria-label={`Learn ${idea.name}`}>
+      <div className="earth-card-head">
+        <p className="now-label">{stage === 'predict' ? 'Predict' : stage === 'read' ? 'Read' : 'Recall'}</p>
+        <button className="icon-btn" onClick={onClose} aria-label="Close this card">×</button>
+      </div>
+      <h2>{idea.name}</h2>
+      {stage === 'predict' && (
+        <>
+          {predict.setup && <p className="earth-links">{predict.setup}</p>}
+          <p className="earth-ask">{predict.ask}</p>
+          <Options q={predict} picked={guess} onPick={setGuess} />
+          {guess !== undefined && <div className="earth-actions"><button className="btn" onClick={() => setStage('read')}>Read the answer</button></div>}
+        </>
+      )}
+      {stage === 'read' && (
+        <>
+          <blockquote>{excerpt}</blockquote>
+          {gloss && <p className="earth-links">{gloss}</p>}
+          <p>{takeaway}</p>
+          <div className="earth-actions"><button className="btn" onClick={() => setStage('recall')}>Check I’ve got it</button></div>
+        </>
+      )}
+      {stage === 'recall' && (
+        <>
+          {recall.setup && <p className="earth-links">{recall.setup}</p>}
+          <p className="earth-ask">{recall.ask}</p>
+          <Options q={recall} picked={answer} onPick={(n) => { setAnswer(n); onDone({ predicted: guess === predict.answer, recalled: n === recall.answer }) }} />
+          {answer !== undefined && (
+            <>
+              <p className="earth-change">{answer === recall.answer ? 'Recalled. The fog lifts here.' : 'Not this time. It stays hazy until you recall it.'}</p>
+              <div className="earth-actions"><button className="btn ghost" onClick={onClose}>Done</button></div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function IdeaCard({ idea, world, change, street, onLearn, onStreet, onCheck, onRead, onOpen, onClose }) {
+  const into = world.roads.filter((r) => r.to.id === idea.id).map((r) => r.from.name)
+  const out = world.roads.filter((r) => r.from.id === idea.id).map((r) => r.to.name)
+  const next = LEVELS[idea.earned + 1]
+  const linked = idea.level >= OUTLINE || idea.revealed
+  return (
+    <section className="earth-card earth-idea" aria-label={idea.name}>
+      <div className="earth-card-head">
+        <p className="now-label">{idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
+        <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
+      </div>
+      <h2>{idea.name}</h2>
+      <p className="earth-meta">{idea.islandName}</p>
+      {change && <p className="earth-change">{change}</p>}
+      {idea.fading && <p>Due for review since {day(idea.since)}.</p>}
+      {idea.revealed && <p>Next to {idea.headStart}, which you’ve mastered, so you start a step ahead.</p>}
+      {linked && into.length > 0 && <p className="earth-links">Builds on {into.join(', ')}</p>}
+      {linked && out.length > 0 && <p className="earth-links">Leads to {out.join(', ')}</p>}
+      {idea.level >= GIST && idea.summary && <p>{idea.summary}</p>}
+      {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
+      {!idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
+      <div className="earth-actions">
+        {idea.card && idea.level < GIST
+          ? <button className="btn" onClick={onLearn}>Learn it here</button>
+          : idea.conceptId
+            ? <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
+            : <button className="btn" onClick={() => onRead(idea.trackId)}>Take in this post</button>}
+        {!street && <button className="btn ghost" onClick={onStreet}>Street view</button>}
+        {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
+      </div>
+    </section>
+  )
+}
+
+export default function Earth({ tracks, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen }) {
+  const [places, setPlaces] = useState(null)
+  const [charting, setCharting] = useState({ progress: 0 })
+  const [attempt, setAttempt] = useState(0)
+  const [picked, setPicked] = useState(null)
+  const [change, setChange] = useState(null)
+  const [ready, setReady] = useState(false)
+  const [glError, setGlError] = useState('')
+  const [keyOpen, setKeyOpen] = useState(false)
+  const [here, setHere] = useState('')
+  const [learning, setLearning] = useState(null)
+  const [street, setStreet] = useState(false)
+  const learnNode = useRef(null)
+  const learningRef = useRef(learning)
+  learningRef.current = learning
+  const host = useRef(null)
+  const labels = useRef(new Map())
+  const fly = useRef(null)
+  const mode = useRef(null)
+  const view = useRef(null)
+  const coveredRef = useRef(covered)
+  coveredRef.current = covered
+  const pickedRef = useRef(picked)
+  pickedRef.current = picked
+  const seen = useRef(null)
+
+  useEffect(() => {
+    let live = true
+    const items = worldItems(tracks)
+    vectorsFor(items.map(ideaText), (f) => { if (live) setCharting({ progress: f }) })
+      .then((vecs) => {
+        if (!live) return
+        const next = place(items, vecs, readPlaces())
+        localStorage.setItem(PLACES, JSON.stringify({ ...readPlaces(), ...next }))
+        setPlaces(next)
+        setCharting(null)
+      })
+      .catch((e) => { if (live) setCharting({ error: e.message }) })
+    return () => { live = false }
+  }, [tracks, attempt])
+
+  const world = useMemo(() => (places ? buildWorld(tracks, places) : null), [tracks, places])
+  const idea = picked && world?.ideas.find((x) => x.id === picked)
+  const lesson = learning && world?.ideas.find((x) => x.id === learning)
+
+  useEffect(() => {
+    if (!world?.ideas.length) return
+    const before = seen.current
+    seen.current = new Map(world.ideas.map((x) => [x.id, x.level]))
+    if (!before) return
+    const up = world.ideas.find((x) => before.has(x.id) && x.level > before.get(x.id))
+    const fresh = world.ideas.filter((x) => !before.has(x.id))
+    if (up) {
+      setPicked(up.id)
+      setChange(`Sharpened from ${LEVELS[before.get(up.id)].name} to ${LEVELS[up.level].name}.`)
+    } else if (fresh.length) {
+      setPicked(fresh[0].id)
+      setChange(`New land: ${fresh.length} idea${fresh.length > 1 ? 's' : ''} on ${fresh[0].islandName}.`)
+    }
+  }, [world])
+
+  useEffect(() => {
+    const el = host.current
+    if (!el || !world?.regions.length) return
+    let cleanup = () => {}
+    const build = () => {
+      let renderer
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true })
+      } catch (e) {
+        setGlError(`This browser couldn’t start WebGL, which the map needs (${e.message}).`)
+        return
+      }
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 0.5
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      el.prepend(renderer.domElement)
+      let dirty = true
+      const { scene, camera, land, mid, span, top, animate, terrain } = buildScene(world, dark, renderer, () => { dirty = true })
+
+      const controls = new MapControls(camera, renderer.domElement)
+      controls.enableDamping = true
+      controls.maxPolarAngle = 1.15
+      controls.minDistance = 6
+      controls.maxDistance = Math.max(60, span * 2.2)
+      if (view.current) {
+        controls.target.fromArray(view.current.t)
+        camera.position.fromArray(view.current.p)
+      } else {
+        controls.target.copy(mid)
+        camera.position.set(mid.x, span * 0.6 + 8, mid.z + span * 0.55 + 8)
+      }
+      controls.update()
+      controls.addEventListener('change', () => { dirty = true })
+
+      const ro = new ResizeObserver(() => {
+        const { clientWidth: w, clientHeight: h } = el
+        renderer.setSize(w, h)
+        camera.aspect = w / Math.max(1, h)
+        camera.updateProjectionMatrix()
+        dirty = true
+      })
+      ro.observe(el)
+
+      const EYE = 0.45
+      const ground = (x, z) => Math.max(terrain.sea + 0.05, terrain.height(x, z).h) + EYE
+      let walk = null
+      let saved = null
+      const look = new THREE.Vector3()
+      const facing = () => look.set(Math.sin(walk.yaw) * Math.cos(walk.pitch), Math.sin(walk.pitch), Math.cos(walk.yaw) * Math.cos(walk.pitch)).add(camera.position)
+      const glide = (toP, toLook, done) => {
+        const fromP = camera.position.clone()
+        const fromLook = walk?.live ? facing().clone() : controls.target.clone()
+        const t0 = performance.now()
+        fly.anim = (now) => {
+          const k = ease(Math.min(1, (now - t0) / 900))
+          camera.position.lerpVectors(fromP, toP, k)
+          camera.lookAt(new THREE.Vector3().lerpVectors(fromLook, toLook, k))
+          if (k === 1) { fly.anim = null; done() }
+        }
+      }
+      mode.current = {
+        street: (x, z, id) => {
+          if (walk) return
+          saved = { t: controls.target.clone(), p: camera.position.clone() }
+          controls.enabled = false
+          const toward = Math.atan2(camera.position.x - x, camera.position.z - z)
+          const turns = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => toward + (k * Math.PI) / 6)
+          const peak = top.get(id)
+          const fits = (a) => { const h = terrain.height(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6).h; return h > 0.25 && h < peak + 0.6 }
+          const away = turns.find(fits) ?? turns.reduce((b, a) => (terrain.height(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6).h < terrain.height(x + Math.sin(b) * 2.6, z + Math.cos(b) * 2.6).h ? a : b))
+          const sx = x + Math.sin(away) * 2.6, sz = z + Math.cos(away) * 2.6
+          const eye = ground(sx, sz)
+          walk = { yaw: away + Math.PI, pitch: Math.atan2(peak + 0.4 - eye, 2.6), live: false }
+          glide(new THREE.Vector3(sx, eye, sz), new THREE.Vector3(x, peak + 0.4, z), () => { walk.live = true })
+          setStreet(true)
+        },
+        leave: () => {
+          if (!walk?.live) return
+          const back = saved
+          walk.live = false
+          glide(back.p, back.t, () => { walk = null; controls.target.copy(back.t); controls.enabled = true; controls.update() })
+          setStreet(false)
+        },
+      }
+      let dragging = null
+      const onLook = (e) => {
+        if (!walk?.live || !dragging) return
+        walk.yaw -= (e.clientX - dragging[0]) * 0.004
+        walk.pitch = Math.max(-0.6, Math.min(0.8, walk.pitch - (e.clientY - dragging[1]) * 0.004))
+        dragging = [e.clientX, e.clientY]
+        camera.lookAt(facing())
+        dirty = true
+      }
+      const onDrop = () => { dragging = null }
+      renderer.domElement.addEventListener('pointerdown', (e) => { if (walk?.live) dragging = [e.clientX, e.clientY] })
+      window.addEventListener('pointermove', onLook)
+      window.addEventListener('pointerup', onDrop)
+
+      fly.current = (x, z, near) => {
+        if (walk) return
+        const from = { t: controls.target.clone(), p: camera.position.clone() }
+        const to = { t: new THREE.Vector3(x, 0.5, z), p: new THREE.Vector3(x, near ? 8 : 22, z + (near ? 9 : 20)) }
+        const t0 = performance.now()
+        fly.anim = (now) => {
+          const k = ease(Math.min(1, (now - t0) / 700))
+          controls.target.lerpVectors(from.t, to.t, k)
+          camera.position.lerpVectors(from.p, to.p, k)
+          if (k === 1) fly.anim = null
+        }
+      }
+
+      const ray = new THREE.Raycaster()
+      let down = null
+      renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY] })
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return
+        const box = renderer.domElement.getBoundingClientRect()
+        ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), camera)
+        const hit = ray.intersectObject(land)[0]
+        if (!hit) return
+        const near = world.ideas.reduce((b, x) => (Math.hypot(x.x - hit.point.x, x.z - hit.point.z) < Math.hypot(b.x - hit.point.x, b.z - hit.point.z) ? x : b))
+        if (Math.hypot(near.x - hit.point.x, near.z - hit.point.z) < 2.2) { setChange(null); setPicked(near.id) }
+      })
+
+      const keys = new Set()
+      const onKey = (e) => {
+        if (coveredRef.current || e.target.closest?.('input, textarea, [contenteditable="true"]')) return
+        const k = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right' }[e.key.toLowerCase()]
+        if (!k) return
+        e.preventDefault()
+        if (e.type === 'keydown') keys.add(k)
+        else keys.delete(k)
+      }
+      window.addEventListener('keydown', onKey)
+      window.addEventListener('keyup', onKey)
+      const fwd = new THREE.Vector3()
+      const side = new THREE.Vector3()
+      let where = null
+      const v = new THREE.Vector3()
+      const layout = () => {
+        const t = walk ? camera.position : controls.target
+        const r = world.regions.reduce((b, x) => (Math.hypot(x.x - t.x, x.z - t.z) < Math.hypot(b.x - t.x, b.z - t.z) ? x : b))
+        const now = Math.hypot(r.x - t.x, r.z - t.z) < r.radius + 4 ? r.name : ''
+        if (now !== where) { where = now; setHere(now) }
+        const near = walk ? true : camera.position.distanceTo(t) < NEAR
+        const { clientWidth: w, clientHeight: h } = el
+        const taken = []
+        const free = (x, y, node) => {
+          const box = [x - node.offsetWidth / 2, y - node.offsetHeight, x + node.offsetWidth / 2, y]
+          if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return false
+          taken.push(box)
+          return true
+        }
+        const rank = (id) => (id === pickedRef.current ? 9 : world.ideas.find((x) => x.id === id)?.level ?? 0)
+        const order = [...labels.current].sort(([a, na], [b, nb]) => (nb.dataset.kind === 'region') - (na.dataset.kind === 'region') || rank(b) - rank(a))
+        for (const [id, node] of order) {
+          const isRegion = node.dataset.kind === 'region'
+          const r = isRegion ? world.regions.find((x) => x.id === id) : world.ideas.find((x) => x.id === id)
+          v.set(r.x, isRegion ? 2.5 : top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
+          const px = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
+          const close = !walk || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14
+          const show = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
+          node.style.visibility = show ? 'visible' : 'hidden'
+          if (show) node.style.transform = `translate(-50%, -100%) translate(${px}px, ${py}px)`
+        }
+        const card = learnNode.current
+        const at = learningRef.current && world.ideas.find((x) => x.id === learningRef.current)
+        if (card && at) {
+          v.set(at.x, top.get(at.id) + 0.6, at.z).project(camera)
+          const px = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
+          const left = Math.min(w - card.offsetWidth - 16, Math.max(16, px - card.offsetWidth / 2))
+          const topY = Math.min(h - card.offsetHeight - 16, Math.max(80, py - card.offsetHeight - 20))
+          card.style.transform = `translate(${left}px, ${topY}px)`
+          card.style.setProperty('--pin', `${Math.max(16, Math.min(card.offsetWidth - 16, px - left))}px`)
+          card.classList.toggle('is-below', py - card.offsetHeight - 20 < 80)
+        }
+      }
+
+      let raf
+      let last = performance.now()
+      const tick = (now) => {
+        raf = requestAnimationFrame(tick)
+        const dt = Math.min(0.05, (now - last) / 1000)
+        last = now
+        if (coveredRef.current) return
+        if (fly.anim) { fly.anim(now); dirty = true }
+        if (keys.size && walk?.live) {
+          const f = new THREE.Vector3(Math.sin(walk.yaw), 0, Math.cos(walk.yaw))
+          const r = new THREE.Vector3(-f.z, 0, f.x)
+          const step = new THREE.Vector3()
+          if (keys.has('up')) step.add(f)
+          if (keys.has('down')) step.sub(f)
+          if (keys.has('right')) step.add(r)
+          if (keys.has('left')) step.sub(r)
+          step.setLength(2.4 * dt)
+          camera.position.add(step)
+          camera.position.y = ground(camera.position.x, camera.position.z)
+          camera.lookAt(facing())
+          dirty = true
+        } else if (keys.size && !walk) {
+          camera.getWorldDirection(fwd)
+          fwd.y = 0
+          fwd.normalize()
+          side.crossVectors(fwd, camera.up).normalize()
+          const move = new THREE.Vector3()
+          if (keys.has('up')) move.add(fwd)
+          if (keys.has('down')) move.sub(fwd)
+          if (keys.has('right')) move.add(side)
+          if (keys.has('left')) move.sub(side)
+          move.setLength(camera.position.distanceTo(controls.target) * 0.9 * dt)
+          controls.target.add(move)
+          camera.position.add(move)
+          dirty = true
+        }
+        if (!walk && controls.update()) dirty = true
+        animate(now / 1000)
+        renderer.render(scene, camera)
+        if (!dirty && !learningRef.current) return
+        dirty = false
+        layout()
+      }
+      raf = requestAnimationFrame(tick)
+      setReady(true)
+      cleanup = () => {
+        view.current = walk ? { t: saved.t.toArray(), p: saved.p.toArray() } : { t: controls.target.toArray(), p: camera.position.toArray() }
+        setStreet(false)
+        cancelAnimationFrame(raf)
+        window.removeEventListener('keydown', onKey)
+        window.removeEventListener('keyup', onKey)
+        window.removeEventListener('pointermove', onLook)
+        window.removeEventListener('pointerup', onDrop)
+        ro.disconnect()
+        controls.dispose()
+        scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
+        renderer.dispose()
+        renderer.domElement.remove()
+        fly.current = null
+      }
+    }
+    const timer = setTimeout(build, 40)
+    return () => { clearTimeout(timer); cleanup() }
+  }, [world, dark])
+
+  useEffect(() => {
+    if (idea) fly.current?.(idea.x, idea.z, true)
+  }, [picked]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const label = (id, kind) => (node) => { if (node) { node.dataset.kind = kind; labels.current.set(id, node) } else labels.current.delete(id) }
+  const choose = (id) => { setChange(null); setPicked(id) }
+
+  if (!world) {
+    const pct = Math.round((charting?.progress ?? 0) * 100)
+    return (
+      <div className="earth" role="dialog" aria-modal="true" aria-label="Your world">
+        <div className="earth-status">
+          {charting?.error ? (
+            <section className="earth-card">
+              <h2>The map couldn’t be charted</h2>
+              <p>{charting.error}</p>
+              <div className="earth-actions">
+                <button className="btn" onClick={() => { setCharting({ progress: 0 }); setAttempt((n) => n + 1) }}>Try again</button>
+                <button className="btn ghost" onClick={onClose}>Close</button>
+              </div>
+            </section>
+          ) : (
+            <section className="earth-card" role="status">
+              <h2>Charting your world</h2>
+              <p>Placing your ideas by meaning. The first time, this downloads a small language model, about 23 MB, that then runs on your device.</p>
+              <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Downloading the map’s language model"><i style={{ width: `${pct}%` }} /></div>
+            </section>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (glError) {
+    return (
+      <div className="earth" role="dialog" aria-modal="true" aria-label="Your world">
+        <div className="earth-status">
+          <section className="earth-card" role="alert">
+            <h2>The map can’t be drawn here</h2>
+            <p>{glError}</p>
+            <div className="earth-actions"><button className="btn" onClick={onClose}>Close</button></div>
+          </section>
+        </div>
+      </div>
+    )
+  }
+
+  const summits = world.ideas.filter((x) => x.level === SUMMIT).length
+  const fading = world.ideas.filter((x) => x.fading).length
+  const stop = world.fuzzy[0]
+
+  return (
+    <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" aria-hidden={covered || undefined} onKeyDown={(e) => { if (e.key !== 'Escape') return; if (lesson) setLearning(null); else if (street) mode.current?.leave(); else if (idea) setPicked(null); else onClose() }}>
+      <div className="earth-stage" ref={host}>
+        {world.regions.map((r) => (
+          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); fly.current?.(r.x, r.z, false) }}>{r.name}</button>
+        ))}
+        {world.ideas.map((x) => (
+          <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}>{x.name}</button>
+        ))}
+        {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
+      </div>
+
+      <section className="earth-card earth-head" aria-label="Where you are">
+        <div className="earth-card-head">
+          <p className="now-label">Your world</p>
+          <button className="icon-btn" onClick={onClose} aria-label="Close your world">×</button>
+        </div>
+        <h1>{here || 'Open sea'}</h1>
+        <p className="earth-meta">{summits} of {world.ideas.length} ideas at the summit{fading ? `, ${fading} fading` : ''}</p>
+        <div className="earth-actions">
+          {stop && <button className="btn" onClick={() => choose(stop.id)}>Next stop</button>}
+          <button className="btn ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)}>{keyOpen ? 'Hide the key' : 'Key'}</button>
+        </div>
+        {keyOpen ? (
+          <dl className="earth-rows earth-key">
+            {LEVELS.map((l, k) => <div key={l.name}><dt>{l.name}</dt><dd>{LOOK[k]}. {l.earn}.</dd></div>)}
+          </dl>
+        ) : world.fuzzy.length > 0 && (
+          <ul className="earth-rows" aria-label="Next stops">
+            {world.fuzzy.slice(0, 5).map((x) => (
+              <li key={x.id}><button onClick={() => choose(x.id)}><span>{x.name}</span><span className="earth-meta">{status(x)}</span></button></li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {idea && !lesson && (
+        <IdeaCard
+          idea={idea}
+          world={world}
+          change={change}
+          street={street}
+          onLearn={() => { setLearning(idea.id); setPicked(null) }}
+          onStreet={() => mode.current?.street(idea.x, idea.z, idea.id)}
+          onCheck={onCheck}
+          onRead={onRead}
+          onOpen={onOpen}
+          onClose={() => setPicked(null)}
+        />
+      )}
+      {lesson?.card && (
+        <LearnCard
+          key={lesson.id}
+          idea={lesson}
+          cardRef={learnNode}
+          onDone={(result) => onLearn(lesson.trackId, lesson.card.idx, result)}
+          onClose={() => { setLearning(null); setPicked(lesson.id) }}
+        />
+      )}
+      {street && <button className="btn earth-leave" onClick={() => mode.current?.leave()}>Back to the map</button>}
+
+      <div className="earth-dock">
+        {message && <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>}
+        {composer}
+      </div>
+      <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {street ? 'to walk, drag to look around' : 'to move, scroll to zoom'}</p>
+    </div>
+  )
+}
