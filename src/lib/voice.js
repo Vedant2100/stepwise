@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 let worker = null
-let state = { status: 'idle', loaded: 0, total: 0, error: '' }
+let state = { status: 'idle', loaded: 0, total: 0, error: '', blocked: false }
+let pending = null
 let ctx = null
 let turn = 0
 let playing = []
@@ -63,26 +64,60 @@ export function stopVoice() {
   playing = []
 }
 
+function audio() {
+  if (ctx?.state === 'closed') ctx = null
+  ctx ??= new AudioContext()
+  return ctx
+}
+
+// Browsers that block sound that starts on its own (Brave by default) only
+// let an AudioContext run after a click or key press on the page. Call this
+// from one; it also plays a question that was held back.
+export function unlockAudio() {
+  if (typeof AudioContext === 'undefined') return
+  const c = audio()
+  c.resume?.().catch(() => {})
+  try {
+    const s = c.createBufferSource()
+    s.buffer = c.createBuffer(1, 1, 22050)
+    s.connect(c.destination)
+    s.start(0)
+  } catch { /* a silent tick is only a nudge */ }
+  if (!state.blocked) return
+  const text = pending
+  pending = null
+  set({ blocked: false })
+  if (text) speakAloud(text)
+}
+
+const settle = (p, ms) => Promise.race([p.catch(() => {}), new Promise((done) => setTimeout(done, ms))])
+
 export async function speakAloud(text) {
   stopVoice()
   const mine = turn
   warmVoice()
   if (state.status === 'loading') await new Promise((done) => readyWaiters.push(done))
   if (mine !== turn || state.status !== 'ready') return
-  ctx ??= new AudioContext()
-  await ctx.resume().catch(() => {})
-  let at = ctx.currentTime
+  const c = audio()
+  if (c.resume) await settle(c.resume(), 400)
+  if (mine !== turn) return
+  if (c.state === 'suspended') {
+    pending = text
+    return set({ blocked: true })
+  }
+  if (state.blocked) set({ blocked: false })
+  let at = c.currentTime
   const sentences = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean)
   for (const sentence of sentences) {
     const out = await synth(sentence)
     if (mine !== turn) return
     if (out?.type !== 'audio') return fail(out?.message)
-    const buffer = ctx.createBuffer(1, out.samples.length, out.rate)
+    const buffer = c.createBuffer(1, out.samples.length, out.rate)
     buffer.copyToChannel(out.samples, 0)
-    const source = ctx.createBufferSource()
+    const source = c.createBufferSource()
     source.buffer = buffer
-    source.connect(ctx.destination)
-    at = Math.max(at, ctx.currentTime)
+    source.connect(c.destination)
+    at = Math.max(at, c.currentTime)
     source.start(at)
     at += buffer.duration
     playing.push(source)
