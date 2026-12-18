@@ -59,6 +59,12 @@ with sync_playwright() as pw:
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-idea.png')
         print('2. Next stop flies to the most urgent idea: the fading one')
 
+        expect(w.locator('.earth-head')).to_have_class(re.compile('is-compact'))
+        expect(w.get_by_role('list', name='Next stops')).to_have_count(0)
+        visible = w.locator('.earth-label.idea').evaluate_all("els => els.filter(e => e.style.visibility === 'visible').length")
+        assert visible <= 10, visible
+        print('2b. with an idea open, the world card shrinks to its title, and at most 10 idea labels show')
+        card.get_by_role('button', name='Close this idea').click()
         w.get_by_role('list', name='Next stops').get_by_role('button', name='Write vs forget').click()
         expect(card.locator('.now-label')).to_have_text('Fog')
         card.get_by_role('button', name='Learn it here').click()
@@ -92,6 +98,7 @@ with sync_playwright() as pw:
         expect(p.get_by_role('dialog', name='Take in: Agent memory')).to_have_count(0)
         print('5. the whole post is still a click away in the reader, above the map')
 
+        card.get_by_role('button', name='Close this idea').click()
         w.get_by_role('list', name='Next stops').get_by_role('button', name='Causal masking').click()
         expect(card.locator('.now-label')).to_have_text('Outline')
         expect(card).not_to_contain_text('Causal masking in one line.')

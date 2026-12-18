@@ -11,6 +11,7 @@ import Md from './Md.jsx'
 const PLACES = 'stepwise.places.v3'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
 const NEAR = 34
+const MAX_LABELS = 10
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const readPlaces = () => JSON.parse(localStorage.getItem(PLACES) || '{}')
@@ -116,6 +117,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
   const [ready, setReady] = useState(false)
   const [glError, setGlError] = useState('')
   const [keyOpen, setKeyOpen] = useState(false)
+  const [moved, setMoved] = useState(false)
   const [here, setHere] = useState('')
   const [learning, setLearning] = useState(null)
   const [street, setStreet] = useState(false)
@@ -204,6 +206,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       }
       controls.update()
       controls.addEventListener('change', () => { dirty = true })
+      controls.addEventListener('start', () => setMoved(true))
 
       const ro = new ResizeObserver(() => {
         const { clientWidth: w, clientHeight: h } = el
@@ -301,7 +304,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         const k = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right' }[e.key.toLowerCase()]
         if (!k) return
         e.preventDefault()
-        if (e.type === 'keydown') keys.add(k)
+        if (e.type === 'keydown') { keys.add(k); setMoved(true) }
         else keys.delete(k)
       }
       window.addEventListener('keydown', onKey)
@@ -324,15 +327,22 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           taken.push(box)
           return true
         }
-        const rank = (id) => (id === pickedRef.current ? 9 : world.ideas.find((x) => x.id === id)?.level ?? 0)
-        const order = [...labels.current].sort(([a, na], [b, nb]) => (nb.dataset.kind === 'region') - (na.dataset.kind === 'region') || rank(b) - rank(a))
+        const away = (id) => {
+          if (id === pickedRef.current) return -1
+          const x = world.ideas.find((i) => i.id === id)
+          return x ? Math.hypot(x.x - t.x, x.z - t.z) : Infinity
+        }
+        const order = [...labels.current].sort(([a, na], [b, nb]) => (nb.dataset.kind === 'region') - (na.dataset.kind === 'region') || away(a) - away(b))
+        let ideasShown = 0
         for (const [id, node] of order) {
           const isRegion = node.dataset.kind === 'region'
           const r = isRegion ? world.regions.find((x) => x.id === id) : world.ideas.find((x) => x.id === id)
           v.set(r.x, isRegion ? 2.5 : top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
           const px = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
           const close = !walk || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14
-          const show = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
+          const room = isRegion || id === pickedRef.current || ideasShown < MAX_LABELS
+          const show = room && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
+          if (show && !isRegion) ideasShown++
           node.style.visibility = show ? 'visible' : 'hidden'
           if (show) node.style.transform = `translate(-50%, -100%) translate(${px}px, ${py}px)`
         }
@@ -478,12 +488,13 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
       </div>
 
-      {!street && <section className="earth-card earth-head" aria-label="Where you are">
+      {!street && <section className={`earth-card earth-head${idea || lesson ? ' is-compact' : ''}`} aria-label="Where you are">
         <div className="earth-card-head">
           <p className="now-label">Your world</p>
           <button className="icon-btn" onClick={onClose} aria-label="Close your world">×</button>
         </div>
         <h1>{here || 'Open sea'}</h1>
+        {!(idea || lesson) && <>
         <p className="earth-meta">{summits} of {world.ideas.length} ideas at the summit{fading ? `, ${fading} fading` : ''}</p>
         <div className="earth-actions">
           {stop && <button className="btn" onClick={() => choose(stop.id)}>Next stop</button>}
@@ -500,6 +511,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
             ))}
           </ul>
         )}
+        </>}
       </section>}
 
       {idea && !lesson && !street && (
@@ -544,7 +556,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           {composer}
         </div>
       )}
-      {!street && <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, scroll to zoom</p>}
+      {!street && !moved && !idea && <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, scroll to zoom</p>}
     </div>
   )
 }

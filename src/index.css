@@ -1838,6 +1838,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .earth-head { position: absolute; top: 80px; left: 24px; width: 340px; max-height: calc(100dvh - 220px); overflow-y: auto; }
 .earth-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -0.012em; }
+.earth-head.is-compact { padding: 14px 18px; width: auto; max-width: 340px; }
+.earth-head.is-compact h1 { font-size: 18px; }
 .earth-idea { position: absolute; top: 80px; right: 24px; width: 360px; max-height: calc(100dvh - 220px); overflow-y: auto; }
 .earth-rows { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .earth-rows > :is(li, div) { border-bottom: 1px solid var(--line); }
