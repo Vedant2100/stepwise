@@ -7,7 +7,7 @@ import { normalizeIngest } from '../src/lib/ingestion.js'
 import { seededPlan } from '../src/lib/interviews.js'
 import { BKT, isMastered, recordAttempt } from '../src/lib/learner.js'
 import { mergePlan } from '../src/lib/plan.js'
-import { envForConcept, nextReviewAt, nextStep } from '../src/lib/planner.js'
+import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from '../src/lib/planner.js'
 import { isGoal, isReading, readingItem } from '../src/lib/reading.js'
 import { normalizeReps, recallCorrect } from '../src/lib/reps.js'
 import { copyClimb } from '../src/lib/share.js'
@@ -42,7 +42,7 @@ const READING_Q = z.object({
 })
 
 export function registerExtendedTools(server, ctx) {
-  const { allowExec, allowWrite, baseUrl, share, store, user, STEP_INPUT, verifyAndBuild, packToTrack, jsonResult, writeJsonFile, assertSafeOrigin } = ctx
+  const { allowExec, allowWrite, baseUrl, share, store, user, STEP_INPUT, verifyAndBuild, verifyExercisePayload, packToTrack, jsonResult, writeJsonFile, assertSafeOrigin } = ctx
 
   server.registerTool(
     'whoami',
@@ -499,6 +499,143 @@ export function registerExtendedTools(server, ctx) {
         const saved = await putRes.json().catch(() => ({}))
         if (!putRes.ok) return jsonResult({ ok: false, status: putRes.status, error: saved.error || 'Could not save synced account data.' }, true)
         return jsonResult({ ok: true, action: res.action, trackId: res.trackId, version: saved.version, totalTracks: res.tracks.length, warnings })
+      } catch (e) {
+        return jsonResult({ ok: false, error: `Could not sync with ${origin}/api/data: ${e.message}` }, true)
+      }
+    },
+  )
+
+  server.registerTool(
+    'patch_exercise',
+    {
+      annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: true },
+      title: 'Patch One Step of a Saved Climb',
+      description: 'Change specific fields of one step in a climb already in the learner’s Stepwise library, and nothing else. Pass the climb and the step id, then only the fields to change: exercise_fields are merged into that step’s seeded exercise (null removes a field), step_fields change the step’s name, summary, quote or prereqs. The patched exercise is verified for its workspace before saving; progress, the log and every other step stay exactly as they were. Saves to the connected Stepwise OAuth account, a local library JSON file (stdio), or a synced account via session_cookie.',
+      inputSchema: {
+        track_id: z.string().min(1).describe('The climb to change: its id, or its exact title.'),
+        step_id: z.string().min(1).describe('The id of the step (concept) to change.'),
+        exercise_fields: z.record(z.string(), z.unknown()).optional().describe('Fields to set on the step’s seeded exercise, e.g. { "brief": "..." }. A null value removes that field.'),
+        step_fields: z.object({
+          name: z.string().min(1).optional(),
+          summary: z.string().optional(),
+          quote: z.string().optional(),
+          prereqs: z.array(z.string()).optional(),
+        }).strict().optional().describe('Step fields to change.'),
+        verify: z.boolean().optional().describe('Verify the patched exercise before saving (default true).'),
+        library_path: z.string().optional().describe('Local Stepwise JSON library file to update (stdio only).'),
+        session_cookie: z.string().optional().describe('Optional Stepwise session cookie ("sw_session=...") to sync via /api/data.'),
+        base_url: z.string().optional().describe('Stepwise server origin when using session_cookie.'),
+      },
+    },
+    async ({ track_id, step_id, exercise_fields, step_fields, verify = true, library_path, session_cookie, base_url }) => {
+      if (!library_path && !session_cookie && !user) {
+        return jsonResult({ ok: false, error: 'Sign in with Stepwise OAuth, or provide "library_path" (local stdio) or "session_cookie".' }, true)
+      }
+      const exKeys = Object.keys(exercise_fields ?? {})
+      const stepKeys = Object.keys(step_fields ?? {})
+      if (!exKeys.length && !stepKeys.length) return jsonResult({ ok: false, error: 'Nothing to change: pass exercise_fields and/or step_fields.' }, true)
+
+      const patch = async (tracks) => {
+        const matches = tracks.filter((t) => t.id === track_id)
+        const byTitle = matches.length ? matches : tracks.filter((t) => t.title === track_id)
+        if (byTitle.length !== 1) return { error: byTitle.length ? `More than one climb is titled "${track_id}"; pass its id.` : `No climb with id or title "${track_id}".` }
+        const track = byTitle[0]
+        const concept = track.concepts.find((c) => c.id === step_id)
+        if (!concept) return { error: `Climb "${track.title}" has no step with id "${step_id}". Steps: ${track.concepts.map((c) => c.id).join(', ')}.` }
+
+        let seeded = track.seeded
+        let verification = null
+        if (exKeys.length) {
+          const current = track.seeded?.[step_id]
+          if (!current) return { error: `Step "${step_id}" has no saved exercise to patch. Save one with save_climb_to_library first.` }
+          const env = current.env ?? Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === concept.type)
+          const next = { ...current }
+          for (const [k, v] of Object.entries(exercise_fields)) {
+            if (k === 'env') return { error: 'exercise_fields cannot change "env"; the workspace stays the same.' }
+            if (v === null) delete next[k]
+            else next[k] = v
+          }
+          if (verify) {
+            const { env: _env, ...body } = next
+            const res = await verifyExercisePayload(env, body, { allowExec })
+            verification = { env, ok: res.ok, runtimeChecked: res.runtimeChecked, ...(res.errors.length ? { errors: res.errors } : {}), ...(res.warnings.length ? { warnings: res.warnings } : {}) }
+            if (!res.ok) return { error: 'The patched exercise did not verify; nothing was saved.', verification }
+          }
+          seeded = { ...track.seeded, [step_id]: next }
+        }
+
+        let concepts = track.concepts
+        if (stepKeys.length) {
+          if (step_fields.prereqs) {
+            const ids = new Set(track.concepts.map((c) => c.id))
+            const bad = step_fields.prereqs.filter((id) => id === step_id || !ids.has(id))
+            if (bad.length) return { error: `prereqs must be other steps of this climb; not found or self: ${bad.join(', ')}.` }
+          }
+          concepts = track.concepts.map((c) => (c.id === step_id ? { ...c, ...step_fields } : c))
+        }
+
+        const updated = { ...track, concepts, ...(seeded ? { seeded } : {}), updatedAt: Date.now() }
+        if (!validTracks([updated])) return { error: 'The patched climb would not be valid Stepwise data; nothing was saved.' }
+        return {
+          tracks: tracks.map((t) => (t === track ? updated : t)),
+          trackId: track.id,
+          changed: { ...(exKeys.length ? { exercise: exKeys } : {}), ...(stepKeys.length ? { step: stepKeys } : {}) },
+          verification,
+        }
+      }
+      const done = (res, extra) => jsonResult({ ok: true, trackId: res.trackId, stepId: step_id, changed: res.changed, ...(res.verification ? { verification: res.verification } : {}), ...extra })
+      const failed = (res) => jsonResult({ ok: false, error: res.error, ...(res.verification ? { verification: res.verification } : {}) }, true)
+
+      if (!library_path && !session_cookie && user) {
+        if (user.scope && !user.scope.includes('stepwise:write')) return jsonResult({ ok: false, error: 'OAuth token lacks stepwise:write scope.' }, true)
+        let cur = await loadAccount(store, user.userId)
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const res = await patch(cur.tracks ?? [])
+          if (res.error) return failed(res)
+          const saved = await saveAccount(store, user.userId, { version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) })
+          if (saved.status === 200) return done(res, { account: user.username, version: saved.data.version })
+          if (saved.status !== 409) return jsonResult({ ok: false, status: saved.status, error: saved.data?.error || 'Could not save to Stepwise account.' }, true)
+          cur = saved.data
+        }
+        return jsonResult({ ok: false, status: 409, error: 'Account was updated simultaneously; retry the patch.' }, true)
+      }
+
+      if (library_path) {
+        if (!allowWrite) return jsonResult({ ok: false, error: 'library_path is only supported on the local stdio MCP.' }, true)
+        const abs = resolve(library_path)
+        if (!existsSync(abs)) return jsonResult({ ok: false, error: `No library file at ${abs}.` }, true)
+        let lib
+        try {
+          const text = readFileSync(abs, 'utf8')
+          parseData(text)
+          lib = JSON.parse(text)
+        } catch (e) {
+          return jsonResult({ ok: false, error: `library_path is not valid Stepwise JSON: ${e.message}` }, true)
+        }
+        const res = await patch(lib.tracks)
+        if (res.error) return failed(res)
+        const saved = writeJsonFile(abs, { ...lib, tracks: res.tracks })
+        return done(res, { savedTo: saved.savedTo })
+      }
+
+      const origin = String(base_url || baseUrl).replace(/\/+$/, '')
+      const bad = await assertSafeOrigin(origin)
+      if (bad) return jsonResult({ ok: false, error: bad }, true)
+      try {
+        const getRes = await fetch(`${origin}/api/data`, { headers: { cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' }, signal: AbortSignal.timeout(15_000) })
+        const cur = await getRes.json().catch(() => ({}))
+        if (!getRes.ok) return jsonResult({ ok: false, status: getRes.status, error: cur.error || 'Could not fetch synced account data.' }, true)
+        const res = await patch(cur.tracks ?? [])
+        if (res.error) return failed(res)
+        const putRes = await fetch(`${origin}/api/data`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' },
+          body: JSON.stringify({ version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) }),
+          signal: AbortSignal.timeout(15_000),
+        })
+        const saved = await putRes.json().catch(() => ({}))
+        if (!putRes.ok) return jsonResult({ ok: false, status: putRes.status, error: saved.error || 'Could not save synced account data.' }, true)
+        return done(res, { version: saved.version })
       } catch (e) {
         return jsonResult({ ok: false, error: `Could not sync with ${origin}/api/data: ${e.message}` }, true)
       }
