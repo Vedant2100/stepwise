@@ -1,5 +1,4 @@
 import { DEMOS } from '../lib/demos.js'
-import { isMastered } from '../lib/learner.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
 import { EnvIcon, PlayIcon } from './Icons.jsx'
@@ -15,31 +14,12 @@ const CARDS = {
   [NEETCODE]: { kind: 'code', about: 'The 150 interview problems in NeetCode’s roadmap order, with tests checked against NeetCode’s solutions.', go: 'Start' },
 }
 
-export default function HomeStart({ goals = [], starters, started = {}, busy, onStarter, onContinue, onWatch }) {
+export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   const rest = starters.filter((s) => s !== DEMO)
   const go = (s) => (started[s] ? onContinue(started[s]) : onStarter(s))
   return (
     <section className="home" aria-labelledby="ready-title">
-      {goals.length > 0 && (
-        <>
-          <h2 className="ready-title">Your goals</h2>
-          <ul className="ready your-goals">
-            {goals.slice(0, 6).map((t) => {
-              const done = t.concepts.filter(isMastered).length
-              return (
-                <li key={t.id}>
-                  <button onClick={() => onContinue(t.id)} title={t.title}>
-                    <b>{t.title}</b>
-                    <small className="goal-meter" aria-label={`${done} of ${t.concepts.length} mastered`}><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></small>
-                    <span className="ready-go">{done}/{t.concepts.length}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
       <div className="ready-head">
         <h2 id="ready-title" className="ready-title"><span>Ready-made </span>climbs</h2>
         <a className="agent-link import-btn" href="/mcp" aria-label="Connect your AI agent with MCP">MCP setup ↗</a>

@@ -1551,13 +1551,7 @@ body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 .import-btn { all: unset; cursor: pointer; margin-bottom: 10px; font: 600 13px var(--body); color: var(--ink-2); }
 .import-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .import-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.home > ul.ready { margin-top: 12px; list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-.your-goals { margin-bottom: 28px; }
-.your-goals b { overflow: hidden; text-overflow: ellipsis; }
-.goal-meter { display: block; align-self: center; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; min-width: 60px; }
-.goal-meter i { display: block; height: 100%; background: var(--leaf); }
 .hero-cancel { display: none; }
-.your-goals button { grid-template-columns: minmax(0, 1fr) 120px auto; align-items: center; }
 
 .reps-progress li { position: relative; }
 .reps-progress li[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 60; white-space: pre; padding: 5px 9px; border-radius: 8px; background: var(--ink); color: var(--bg); font: 500 12.5px var(--body); pointer-events: none; }
