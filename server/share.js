@@ -9,9 +9,27 @@ const ID = /^[A-Za-z0-9]{10}$/
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= max
+export const MAX_STEPS = 40
+export const MAX_PACK_STEPS = 300
+const NAME = /^[A-Za-z0-9_.-]{1,100}$/
+
+// A climb imported from GitHub keeps a pointer to its repo, so copies load
+// the same exercises and tests instead of having the model write new ones.
+export function cleanPack(pack) {
+  if (!pack || typeof pack !== 'object') return null
+  const { url, owner, repo, ref, path = '' } = pack
+  if (!NAME.test(owner ?? '') || !NAME.test(repo ?? '') || url !== `https://github.com/${owner}/${repo}`) return null
+  if (!/^[0-9a-f]{40}$/.test(ref ?? '')) return null
+  if (typeof path !== 'string' || path.length > 300 || !/^[A-Za-z0-9_./ -]*$/.test(path) || path.split('/').includes('..')) return null
+  return { url, owner, repo, ref, path }
+}
+
 export function cleanShare(body) {
-  const { title, objective, concepts, startedAt, seeded, seededReps } = body ?? {}
-  if (!str(title, 200) || !str(objective, 500) || !Array.isArray(concepts) || !concepts.length || concepts.length > 40) return null
+  const { title, objective, concepts, startedAt, seeded, seededReps, pack } = body ?? {}
+  const cleanPackRef = pack == null ? null : cleanPack(pack)
+  if (pack != null && !cleanPackRef) return null
+  const most = cleanPackRef ? MAX_PACK_STEPS : MAX_STEPS
+  if (!str(title, 200) || !str(objective, 500) || !Array.isArray(concepts) || !concepts.length || concepts.length > most) return null
   const ids = new Set(concepts.map((c) => c?.id))
   const byId = new Map()
   const out = []
@@ -43,7 +61,7 @@ export function cleanShare(body) {
     cleanReps = normalizeReps({ items: seededReps }, out, () => 0.5)
     if (!cleanReps.length) return null
   }
-  return { title, objective, concepts: out, ...(cleanSeeded ? { seeded: cleanSeeded } : {}), ...(cleanReps ? { seededReps: cleanReps } : {}), startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
+  return { title, objective, concepts: out, ...(cleanPackRef ? { pack: cleanPackRef } : {}), ...(cleanSeeded ? { seeded: cleanSeeded } : {}), ...(cleanReps ? { seededReps: cleanReps } : {}), startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
 }
 
 const CATALOG = 'climbs:catalog'
@@ -82,11 +100,14 @@ export async function handleShare({ method, body, query, ip }, store) {
     return snap ? { status: 200, data: snap } : { status: 404, data: { error: 'This climb isn’t available. The link may be wrong or it may have expired.' } }
   }
   if (method !== 'POST') return { status: 405, data: { error: 'GET or POST only.' } }
+  const steps = Array.isArray(body?.concepts) ? body.concepts.length : 0
+  const most = body?.pack != null ? MAX_PACK_STEPS : MAX_STEPS
+  if (steps > most) return { status: 400, data: { error: `That climb has ${steps} steps, and a shared climb can have at most ${most}.` } }
   const snap = cleanShare(body)
   if (!snap) return { status: 400, data: { error: 'That climb can’t be shared.' } }
   const listed = body.publish === true
   if (listed) snap.listed = true
-  const maxBytes = snap.seeded ? 250_000 : 60_000
+  const maxBytes = snap.seeded || snap.pack ? 250_000 : 60_000
   if (JSON.stringify(snap).length > maxBytes) return { status: 413, data: { error: 'That climb is too large to share.' } }
   if ((await store.incr(`sharerl:${ip || 'unknown'}`, 3600)) > LINKS_PER_IP_PER_HOUR) return { status: 429, data: { error: 'Too many links in the last hour. Try again later.' } }
   for (let i = 0; i < 3; i++) {
