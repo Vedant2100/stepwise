@@ -1552,12 +1552,8 @@ body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 .cmd-menu small { font-size: 13px; color: var(--ink-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 760px) { .cmd-menu button { grid-template-columns: auto 1fr; } .cmd-args { display: none; } }
 .ready-title { margin: 0 0 10px; font: 600 13px var(--body); color: var(--mute); letter-spacing: 0; }
-.ready-head .agent-link { margin-left: auto; white-space: nowrap; }
 .settings .agent-link { color: var(--primary); }
 .ready-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
-.import-btn { all: unset; cursor: pointer; margin-bottom: 10px; font: 600 13px var(--body); color: var(--ink-2); }
-.import-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.import-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .hero-cancel { display: none; }
 
 .reps-progress li { position: relative; }
@@ -1903,3 +1899,13 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .info-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 18px; font-size: 14px; }
 .info-links a { color: var(--ink-2); text-underline-offset: 3px; }
 .info-links a:hover { color: var(--primary); }
+
+.features { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.feature { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 12px; border-radius: 999px; font: 500 13px var(--body); color: var(--ink-2); white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.feature:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.feature:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.feature[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+.feature:disabled { opacity: .6; cursor: default; }
+a.feature { text-decoration: none; }
+@media (max-width: 600px) { .features { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; } }

@@ -903,6 +903,7 @@ export default function App() {
       starters={[]}
       placeholder={hero ? (innerWidth < 600 ? 'Name a goal or paste a link' : 'Name a goal, or paste a link to a blog post') : undefined}
       cancelButton={false}
+      features={hero}
       hasTracks={goals.length > 0}
       sourceMax={SOURCE_MAX}
       centered={hero}
