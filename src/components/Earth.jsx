@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, worldItems } from '../lib/earth.js'
+import { cantDrawMap } from '../lib/webgl.js'
 import { ideaText, place } from '../lib/semantic.js'
 import { vectorsFor } from '../lib/embed.js'
 import { buildScene } from './earthScene.js'
@@ -174,7 +175,8 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true })
       } catch (e) {
-        setGlError(`This browser couldn’t start WebGL, which the map needs (${e.message}).`)
+        setGlError(`This browser couldn’t start WebGL, which the map needs (${e.message}). In Brave, turn on hardware acceleration and allow WebGL in Shields, or use your steps and progress without the map.`)
+        cantDrawMap()
         return
       }
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
