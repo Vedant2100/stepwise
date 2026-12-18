@@ -533,29 +533,39 @@ describe('Stepwise hosted MCP OAuth 2.1 flow (ChatGPT / Claude / Cursor)', () =>
     const challenge = createHash('sha256').update(verifier).digest('base64url')
     const authUrl = `${asMeta.authorization_endpoint}?response_type=code&client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=S256&state=st123`
 
-    const pageRes = await fetch(authUrl)
-    expect(pageRes.status).toBe(200)
-    const html = await pageRes.text()
-    expect(html).toContain('Connect <span class="app">ChatGPT</span> to Stepwise')
-    const csrf = html.match(/name="csrf" value="([^"]+)"/)?.[1]
-    expect(csrf).toBeTruthy()
-    const csrfCookie = pageRes.headers.get('set-cookie').split(';')[0]
-
-    const submitRes = await fetch(asMeta.authorization_endpoint, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: csrfCookie },
-      body: new URLSearchParams({ csrf, auth_mode: 'register', username: 'oauthuser', password: 'correct horse battery', decision: 'approve' }),
+    const begin = async () => {
+      const res = await fetch(authUrl, { redirect: 'manual' })
+      expect(res.status).toBe(302)
+      expect(res.headers.get('location')).toMatch(/^\/connect#[\w-]{32}$/)
+      return { csrf: res.headers.get('location').split('#')[1], cookie: res.headers.get('set-cookie').split(';')[0] }
+    }
+    const post = (flow, cookie, decision, proof = '') => fetch(asMeta.authorization_endpoint, {
+      method: 'POST', redirect: 'manual', headers: { cookie },
+      body: new URLSearchParams({ csrf: flow.csrf, decision, proof }),
     })
+    const first = await begin()
+    const second = await begin()
+    expect((await post(first, second.cookie, 'inspect')).status).toBe(400)
+    const cookies = `${first.cookie}; ${second.cookie}`
+    const guest = await (await post(first, cookies, 'inspect')).json()
+    expect(guest).toMatchObject({ username: null, clientName: 'ChatGPT', host: 'chatgpt.com' })
+    expect((await post(first, cookies, 'approve')).status).toBe(303)
+
+    const account = await handleAuth({ method: 'POST', body: {
+      action: 'register', username: 'oauthuser', password: 'correct horse battery',
+    } }, store)
+    const sessionCookieHeader = `sw_session=${account.token}`
+    const signedIn = `${cookies}; ${sessionCookieHeader}`
+    const details = await (await post(first, signedIn, 'inspect')).json()
+    expect(details.username).toBe('oauthuser')
+    const submitRes = await post(first, signedIn, 'approve', details.proof)
     expect(submitRes.status).toBe(302)
+    expect((await post(first, signedIn, 'approve', details.proof)).status).toBe(303)
     const callback = new URL(submitRes.headers.get('location'))
     expect(`${callback.origin}${callback.pathname}`).toBe(redirectUri)
     expect(callback.searchParams.get('state')).toBe('st123')
     const code = callback.searchParams.get('code')
     expect(code).toMatch(/^sw_code_/)
-    const sessionCookieHeader = submitRes.headers.getSetCookie().find((c) => c.startsWith('sw_session='))?.split(';')[0]
-    expect(sessionCookieHeader).toBeTruthy()
-
     const badPkce = await fetch(asMeta.token_endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -563,17 +573,13 @@ describe('Stepwise hosted MCP OAuth 2.1 flow (ChatGPT / Claude / Cursor)', () =>
     })
     expect(badPkce.status).toBe(400)
 
-    const pageRes2 = await fetch(authUrl, { headers: { cookie: sessionCookieHeader } })
-    const html2 = await pageRes2.text()
-    expect(html2).toContain('Signed in as <strong>oauthuser</strong>')
-    const csrf2 = html2.match(/name="csrf" value="([^"]+)"/)?.[1]
-    const csrfCookie2 = pageRes2.headers.get('set-cookie').split(';')[0]
-    const submitRes2 = await fetch(asMeta.authorization_endpoint, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: `${sessionCookieHeader}; ${csrfCookie2}` },
-      body: new URLSearchParams({ csrf: csrf2, auth_mode: 'session', decision: 'approve' }),
-    })
+    const { proof } = await (await post(second, signedIn, 'inspect')).json()
+    const other = await handleAuth({ method: 'POST', body: {
+      action: 'register', username: 'anotheruser', password: 'another test password',
+    } }, store)
+    const changed = await post(second, `${cookies}; sw_session=${other.token}`, 'approve', proof)
+    expect(changed.headers.get('location')).toBe('/connect#expired')
+    const submitRes2 = await post(second, signedIn, 'approve', proof)
     const code2 = new URL(submitRes2.headers.get('location')).searchParams.get('code')
 
     const tokRes = await fetch(asMeta.token_endpoint, {

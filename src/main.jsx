@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import SharedClimb from './components/SharedClimb.jsx'
@@ -13,8 +13,10 @@ import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import './index.css'
 
+const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {shareId() ? <SharedClimb id={shareId()} /> : <App />}
+    {location.pathname === '/connect' ? <Suspense fallback={null}><OAuthConsent /></Suspense> : shareId() ? <SharedClimb id={shareId()} /> : <App />}
   </StrictMode>,
 )
