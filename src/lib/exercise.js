@@ -3,32 +3,12 @@ import { exercisePrompt, fromSolutionPrompt, sourceFor, system } from './prompts
 import { verifyCode } from './runner.js'
 import { verifyNotebook, verifyReadCode, verifyTrace } from './verify.js'
 
+import { VALID } from './schemas.js'
+export { VALID }
+
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 
 const nonEmpty = (a) => Array.isArray(a) && a.length > 0
-
-export const VALID = {
-  explain: (x) => typeof x.question === 'string' && nonEmpty(x.rubric),
-  work: (x) => typeof x.problem === 'string' && x.problem.trim() && nonEmpty(x.reference) && x.reference.every((r) => typeof r === 'string'),
-  steps: (x) => typeof x.problem === 'string' && nonEmpty(x.steps) && x.steps.every((s) => typeof s.expected === 'string'),
-  code: (x) => typeof x.reference === 'string' && nonEmpty(x.tests) && x.tests.every((t) => typeof t.code === 'string'),
-  drill: (x) => nonEmpty(x.cards) && x.cards.every((c) => typeof c.front === 'string' && typeof c.back === 'string'),
-  readcode: (x) => nonEmpty(x.snippets) && x.snippets.every((s) => typeof s.code === 'string'),
-  sort: (x) =>
-    (x.mode === 'order' && nonEmpty(x.items) && x.items.length >= 3 && new Set(x.items).size === x.items.length && x.items.every((i) => typeof i === 'string')) ||
-    (x.mode === 'buckets' && nonEmpty(x.buckets) && x.buckets.length >= 2 && x.buckets.every((b) => typeof b.name === 'string' && nonEmpty(b.items))),
-  notebook: (x) => typeof x.setup === 'string' && nonEmpty(x.tasks) && x.tasks.every((t) => typeof t.check === 'string' && typeof t.solution === 'string'),
-  trace: (x) =>
-    typeof x.code === 'string' && Array.isArray(x.questions) &&
-    x.questions.every((q) => nonEmpty(q.choices) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length),
-  absorb: (x) =>
-    Array.isArray(x.chunks) && x.chunks.length >= 2 && x.chunks.every((c) => ['excerpt', 'key', 'cue'].every((k) => typeof c?.[k] === 'string' && c[k].trim())),
-  interview: (x) =>
-    nonEmpty(x.questions) && x.questions.every((q) => typeof q.ask === 'string' && q.ask.trim() && nonEmpty(q.strong)),
-  sim: (x) =>
-    typeof x.compute === 'string' && nonEmpty(x.questions) && nonEmpty(x.params) &&
-    x.params.every((q) => /^[A-Za-z_]\w*$/.test(q.name) && [q.min, q.max, q.step, q.value].every(Number.isFinite) && q.min < q.max),
-}
 
 export const VARIANTS = 3
 

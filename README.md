@@ -63,7 +63,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 
 **Sharing and accounts**
 - Share a climb as a read-only page anyone can start a copy of; publish it to **Climbs**, ranked by how many people finish. Climbs built from your own files, notes or resume can't be published.
-- Optional accounts sync progress across devices, merging per goal. Change your password or delete your account in Settings.
+- Optional accounts sync progress across devices, merging per goal. Add an optional recovery email to reset a forgotten password, or change your password or delete your account in Settings.
 
 **Interface**
 - A floating top bar, an address for every screen, keyboard shortcuts (`?` lists them) and slash commands (`/read`, `/notes`, `/climb`, `/reps`, `/next`, `/progress`, `/resume`).
@@ -83,7 +83,7 @@ Haiku takes the quick calls (routing, quick reps, reader notes, single-step chec
 ## Security
 
 - The model API key lives only on the server. Model calls need an access code (compared in constant time) and are rate-limited per network.
-- Passwords are hashed with scrypt; sessions are HttpOnly cookies; sign-in is rate-limited; changing a password signs out other devices.
+- Passwords are hashed with scrypt; sessions are HttpOnly cookies; sign-in and password reset are rate-limited; password reset links are single-use, expire after 30 minutes, and are stored only as SHA-256 hashes; changing or resetting a password signs out other devices.
 - Fetched links are checked against private and local addresses at every redirect and resolved address, with a 25 MB cap.
 - Generated simulations run in a sandboxed frame that can't reach the network; Python runs in the learner's browser.
 - Security headers on every response; `npm audit` runs in CI.
@@ -98,6 +98,38 @@ npx getstepwise
 Needs Node.js 22 or later. It serves Stepwise at http://127.0.0.1:5199 and opens it. Under **Settings → ChatGPT**, choose **Sign in with ChatGPT**, then pick one model for quick tasks and one for planning and grading. Model calls go from your computer to OpenAI and count against your ChatGPT plan.
 
 Everything stays on your computer: progress in the browser, and accounts, published climbs and cached answers in `~/.config/stepwise/`. Ready-made climbs are looked up on the site by a SHA-256 key only. The one exception is PyTorch exercises: their code and tests run on the site's Vercel Sandbox, as on the website, and on Google Colab through the Colab CLI if the site can't run them. Review reminders work too: the local server makes its own notification keys and sends the daily reminder while it is running. Without a ChatGPT sign-in, an `ANTHROPIC_API_KEY` in `.env` is used instead.
+
+## MCP server (for AI agents)
+
+[Connect your agent](https://trystepwise.vercel.app/mcp) for the hosted URL, CLI commands and downloadable client configurations. Use the hosted server for account sync.
+
+Agents with Streamable HTTP and OAuth support can connect directly. For stdio clients that use Node.js, the setup page also provides a configuration for the third-party `mcp-remote` bridge.
+
+**Run locally via stdio** for Python and JS verification. From a trusted checkout with dependencies installed, run `npm run mcp` or configure the agent to launch `node` with the absolute path to `bin/stepwise-mcp.mjs`. Local execution runs exercise code on your machine. Only use trusted exercises.
+
+**Attach remotely via Streamable HTTP** (with **Sign in to Stepwise** OAuth 2.1):
+
+```json
+{
+  "mcpServers": {
+    "stepwise": {
+      "url": "https://trystepwise.vercel.app/api/mcp"
+    }
+  }
+}
+```
+
+When connecting from ChatGPT, Claude, Cursor, or another OAuth-capable MCP client, Stepwise opens an OAuth 2.1 sign-in and consent screen so the agent connects directly to your synced Stepwise account — letting it read your mastery/due reviews and save climbs straight into your library. Revoke access anytime by changing your password in Stepwise Settings.
+
+When running `npx getstepwise` locally, `/api/mcp` is also served at `http://127.0.0.1:5199/api/mcp` with local Python & JS verification enabled (no login required on loopback).
+
+### Tools, resources, and prompts
+
+- **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
+- **Exercise & import tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise` (with optional PyTorch sandbox check), `build_stepwise_import`, `import_github_exercises`, and `import_local_exercises` (local repos & adapter/test inventory).
+- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), and `build_quick_reps` (10-second drills attached as `seededReps`).
+- **Account, sharing & study loops:** `whoami`, `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (auto-syncs to the OAuth Stepwise account via `mergePlan`, or local JSON on stdio), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
+- **Resources & prompts:** `stepwise://environments`, `stepwise://environments/{env}`, `stepwise://track-format`, `convert_exercise`, and `convert_exercise_set`.
 
 ## Mobile apps
 
@@ -137,6 +169,7 @@ Vercel deploys every push to `main`. GitHub Actions runs lint, tests, `npm audit
 | `STEPWISE_ACCESS_CODE` | recommended | Code users enter under Settings before the app calls the model |
 | `STEPWISE_MODEL`, `STEPWISE_HAIKU_MODEL` | no | Model ids; default `claude-sonnet-5-5` and `claude-haiku-5-5` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | for accounts | Upstash Redis |
+| `RESEND_API_KEY`, `RESEND_FROM` | for password reset | Resend API key (free tier: 100 emails/day) and optional sender address |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for reminders | Web Push keys (`npx web-push generate-vapid-keys`) and a `mailto:` contact |
 | `CRON_SECRET` | for reminders | Any long random string; Vercel Cron sends it to `/api/remind` |
 

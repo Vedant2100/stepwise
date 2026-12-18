@@ -3,8 +3,9 @@ import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
+import InfoLinks from './InfoLinks.jsx'
 
-const SYNC_LABEL = { saving: 'Saving…', synced: 'Everything is saved to your account.', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
+const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
 function Choice({ label, value, options, onChange }) {
   return (
@@ -66,7 +67,10 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
     setMessage('')
     try {
       if (acct === 'delete') { await account.deleteAccount(f.get('password')); setMessage('Your account is deleted.') }
-      else { await account.changePassword(f.get('password'), f.get('next')); setMessage('Password changed. Other devices are signed out.') }
+      else if (acct === 'email') {
+        const savedEmail = await account.updateEmail(f.get('password'), f.get('email'))
+        setMessage(savedEmail ? 'Recovery email saved.' : 'Recovery email removed.')
+      } else { await account.changePassword(f.get('password'), f.get('next')); setMessage('Password changed. Other devices are signed out.') }
       setAcct('')
     } catch (err) {
       setMessage(err.message)
@@ -112,9 +116,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           {account.username ? (
             <>
               <p>Signed in as <b>{account.username}</b>. <span className="why">{SYNC_LABEL[account.status] ?? ''}</span></p>
+              {account.email && <p className="why">Recovery email: {account.email}</p>}
               <div className="row">
                 <button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
                 <button className="btn ghost sm" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password</button>
+                <button className="btn ghost sm" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email</button>
                 <button className="btn ghost sm danger" onClick={() => setAcct(acct === 'delete' ? '' : 'delete')} aria-expanded={acct === 'delete'}>Delete account</button>
               </div>
               {acct && (
@@ -122,7 +128,10 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
                   {acct === 'delete' && <p className="bad">This erases your account and everything synced to it. It can’t be undone.</p>}
                   <input type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
                   {acct === 'password' && <input type="password" name="next" placeholder="New password, 8 characters or more" aria-label="New password" autoComplete="new-password" minLength={8} required />}
-                  <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>{acct === 'delete' ? 'Delete my account' : 'Change password'}</button>
+                  {acct === 'email' && <input type="email" name="email" defaultValue={account.email ?? ''} placeholder="you@example.com (leave blank to remove)" aria-label="Recovery email" autoComplete="email" />}
+                  <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>
+                    {acct === 'delete' ? 'Delete my account' : acct === 'email' ? 'Save email' : 'Change password'}
+                  </button>
                 </form>
               )}
             </>
@@ -134,6 +143,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
               </div>
             </>
           )}
+        </section>
+
+        <section>
+          <h2>AI agents</h2>
+          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP ↗</a>
         </section>
 
         <section>
@@ -180,6 +194,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
           </div>
         </section>
+        <InfoLinks />
         {message && <p role="status">{message}</p>}
       </div>
     </div>

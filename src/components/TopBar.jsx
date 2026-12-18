@@ -1,4 +1,4 @@
-import { GearIcon, MapIcon, Mark, MoonIcon, PlayIcon, SunIcon, WorldIcon } from './Icons.jsx'
+import { GearIcon, MapIcon, Mark, WorldIcon } from './Icons.jsx'
 
 const icon = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -24,7 +24,7 @@ function TodayRing({ day }) {
   )
 }
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onWorld, hasWorld, onClimbs, onWatch, onToggleTheme, dark, onSettings, day, hasGoals }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals }) {
   if (hidden) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
   }
@@ -37,13 +37,12 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       <span className="bar-sep" aria-hidden="true" />
       {b('New goal', onNew, <PlusIcon />, {}, 'N')}
       {b('Goals and reading', onGoals, <GoalsIcon />, { 'aria-expanded': goalsOpen }, 'G')}
-      {hasGoals && b('Steps and progress', onProgress, <MapIcon />, {}, 'P')}
-      {hasGoals && day && b(`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps${day.streak > 0 ? `, ${day.streak}-day streak` : ''}`, onProgress, <TodayRing day={day} />)}
+      {hasGoals && (day
+        ? b(`Steps and progress: ${Math.min(day.done, day.goal)} of ${day.goal} today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}`, onProgress, <TodayRing day={day} />, {}, 'P')
+        : b('Steps and progress', onProgress, <MapIcon />, {}, 'P'))}
       <span className="bar-sep" aria-hidden="true" />
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E')}
       {b('Climbs', onClimbs, <ClimbsIcon />, {}, 'C')}
-      {b('Watch the demo', onWatch, <PlayIcon />)}
-      {b(dark ? 'Light mode' : 'Dark mode', onToggleTheme, dark ? <SunIcon /> : <MoonIcon />, {}, 'D')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
       {b('Hide the bar', () => setHidden(true), <UpIcon />, {}, '\\')}
     </nav>

@@ -5,6 +5,20 @@ import { system } from '../lib/prompts.js'
 import Md from './Md.jsx'
 
 const SUGGESTED = ['Give me a hint', 'What am I missing?', 'Why is this right?']
+export const ASK_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘E' : 'Ctrl+E'
+
+export function useAskShortcut(on, toggle) {
+  useEffect(() => {
+    if (!on) return
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'e' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      toggle()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [on, toggle])
+}
 
 export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked, suggested = SUGGESTED, placeholder = 'Ask about your work' }) {
   const [thread, setThread] = useState([])
@@ -42,9 +56,10 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
   }
 
   return (
-    <aside className="ask-panel" aria-label="Ask about this exercise">
+    <aside className="ask-panel" role="dialog" aria-label="Ask about this exercise">
       <header>
         <b>Ask</b>
+        <kbd className="ask-keys">{ASK_KEYS}</kbd>
         <button className="icon-btn" onClick={onClose} aria-label="Close Ask" title="Close (Esc)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>

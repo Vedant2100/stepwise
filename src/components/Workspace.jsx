@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { ENVIRONMENTS, alternativesFor, envFor, topEnvs } from '../lib/planner.js'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ENVIRONMENTS, alternativesFor, envForConcept, topEnvs } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
-import AskPanel from './AskPanel.jsx'
-import { EnvIcon } from './Icons.jsx'
+import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
+import { EnvIcon, LockIcon } from './Icons.jsx'
+import { RecordSlot } from './Record.jsx'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
@@ -29,14 +30,16 @@ const NUDGE = {
   bored: 'On a roll. Mix it up with a different kind of practice.',
 }
 
-export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onAsked }) {
+export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
-  const recommended = envFor(concept.type)
+  const recommended = envForConcept(concept, track)
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
   const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
-  const rest = Object.keys(ENVIRONMENTS).filter((k) => !suggested.includes(k))
+  const shown = suggested.includes(it.env) ? suggested : [...suggested, it.env]
+  const rest = Object.keys(ENVIRONMENTS).filter((k) => !shown.includes(k))
+  const [more, setMore] = useState(false)
   const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null)
   const seen = useRef(false)
@@ -44,6 +47,11 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const stepMenu = useRef(null)
   const body = useRef(null)
   const [asking, setAsking] = useState(false)
+  const toggleAsk = useCallback(() => setAsking((a) => !a), [])
+  useAskShortcut(open, toggleAsk)
+  const [ready, setReady] = useState(false)
+  const record = useRef(null)
+  const slot = useMemo(() => ({ record, setReady }), [])
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
@@ -68,7 +76,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   function jump(c) {
     if (stepMenu.current) stepMenu.current.open = false
     if (c.id === concept.id || busy) return
-    setPending({ concept: c, env: envFor(c.type) })
+    setPending({ concept: c, env: envForConcept(c, track) })
     setNudge(null)
     onPickStep(c)
   }
@@ -90,14 +98,26 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     <div className={`ws${open ? ' open' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
-        <details className="step-menu" ref={stepMenu}>
+        <details className="step-menu" ref={stepMenu}
+          onToggle={(e) => { if (e.currentTarget.open) e.currentTarget.querySelector('.step-list [aria-current="true"]')?.focus() }}
+          onKeyDown={(e) => {
+            const menu = e.currentTarget
+            if (!menu.open) return
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menu.open = false; menu.querySelector('summary').focus(); return }
+            const items = [...menu.querySelectorAll('.step-list button:not(:disabled)')]
+            if (!items.length || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+            e.preventDefault()
+            const at = items.indexOf(document.activeElement)
+            const to = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? Math.min(items.length - 1, at + 1) : Math.max(0, at < 0 ? 0 : at - 1)
+            items[to].focus()
+          }}>
           <summary aria-label="Jump to another step">
             <span className="title"><b>{concept.name}</b>{it.mode === 'review' && <small>Review</small>}</span>
             <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           <ol className="step-list">
             {track.concepts.map((c, n) => {
-              const Icon = EnvIcon[envFor(c.type)]
+              const Icon = EnvIcon[envForConcept(c, track)]
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
@@ -108,20 +128,25 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             })}
           </ol>
         </details>
-        <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} onClick={() => setAsking(!asking)}>
+        <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
+          {!ready && <LockIcon />}Next
+        </button>
+        <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5" /><path d="M12 18h.01" /><circle cx="12" cy="12" r="9.5" /></svg>
           Ask
         </button>
       </header>
-      <div className={`ws-main${asking ? ' with-ask' : ''}`}>
+      <div className="ws-main">
         <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
-          <div className="rail-best" role="group" aria-label="Recommended for this step">
-            <span className="rail-best-label">Best</span>
-            {suggested.map(railButton)}
-          </div>
-          {rest.map(railButton)}
+          {shown.map(railButton)}
+          {more && <hr />}
+          {more && rest.map(railButton)}
+          <button className="tab rail-more" aria-expanded={more} aria-label={more ? 'Fewer ways to practice' : 'More ways to practice'} onClick={() => setMore(!more)}
+            onMouseEnter={(e) => showTip(e, more ? 'Fewer ways to practice' : 'More ways to practice')} onMouseLeave={() => setTip(null)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{more ? <path d="m6 15 6-6 6 6" /> : <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>}</svg>
+          </button>
         </nav>
-        {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}{suggested.includes(tip.text && Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].label === tip.text)) && <small>Recommended</small>}</span>}
+        {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
         <div className="ws-body" ref={body}>
           {loading ? (
             <div className="ws-loading" role="status">
@@ -131,7 +156,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             </div>
           ) : (
             <Suspense fallback={<p className="why">Loading the editor…</p>}>
-              <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+              <RecordSlot.Provider value={slot}>
+                <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+              </RecordSlot.Provider>
             </Suspense>
           )}
         </div>

@@ -28,11 +28,12 @@ export default function QuickReps({ track, onClose, onDone }) {
   const latest = useRef(track)
   latest.current = track
 
-  const load = useCallback(async (prefetched) => {
+  const load = useCallback(async (prefetched, useSeeded = false) => {
     setError('')
     setItems(null)
     try {
-      const set = (prefetched && (await prefetched)) || (await makeSet(latest.current))
+      const seeded = useSeeded && Array.isArray(latest.current.seededReps) && latest.current.seededReps.length ? latest.current.seededReps : null
+      const set = seeded || (prefetched && (await prefetched)) || (await makeSet(latest.current))
       if (!set.length) throw new Error('Couldn’t make a set for this goal. Try again.')
       setItems(set)
       next.current = makeSet(latest.current).catch(() => null)
@@ -44,7 +45,7 @@ export default function QuickReps({ track, onClose, onDone }) {
   useEffect(() => {
     if (started.current) return
     started.current = true
-    load()
+    load(null, true)
   }, [load])
 
   const item = items?.[i]

@@ -4,8 +4,21 @@ import { call, merge } from './sync.js'
 const PUSH_DELAY = 1500
 const RETRY_DELAY = 15_000
 
+export async function authenticate(action, name, password, recoveryEmail = '') {
+  const r = await call('/api/auth', 'POST', { action, username: name, password, ...(recoveryEmail ? { email: recoveryEmail } : {}) })
+  if (r.status !== 200) throw new Error(r.data.error || 'Sign-in failed.')
+  return r.data
+}
+
+export async function requestReset(name) {
+  const r = await call('/api/auth', 'POST', { action: 'requestReset', username: name })
+  if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t send the reset email.')
+  return r.data.message
+}
+
 export default function useAccount(data, dataRef, setData) {
   const [username, setUsername] = useState(data.sync.username)
+  const [email, setEmail] = useState(null)
   const [status, setStatus] = useState(data.sync.username ? 'saving' : 'off')
   const pushed = useRef(null)
   const busy = useRef(false)
@@ -37,6 +50,7 @@ export default function useAccount(data, dataRef, setData) {
         }
         if (r.status === 401) {
           setUsername(null)
+          setEmail(null)
           apply({ ...dataRef.current, sync: { version: 0, username: null } })
           setStatus('off')
           return
@@ -63,6 +77,7 @@ export default function useAccount(data, dataRef, setData) {
     call('/api/auth').then(async (r) => {
       const name = r.data.username ?? null
       setUsername(name)
+      setEmail(r.data.email ?? null)
       if (name) await pullAndMerge(name)
       else {
         if (dataRef.current.sync.username) apply({ ...dataRef.current, sync: { version: 0, username: null } })
@@ -79,12 +94,12 @@ export default function useAccount(data, dataRef, setData) {
     return () => clearTimeout(t)
   }, [data, username, status, push])
 
-  async function signIn(action, name, password) {
-    const r = await call('/api/auth', 'POST', { action, username: name, password })
-    if (r.status !== 200) throw new Error(r.data.error || 'Sign-in failed.')
-    setUsername(r.data.username)
-    await pullAndMerge(r.data.username)
-    return r.data.username
+  async function signIn(action, name, password, recoveryEmail = '') {
+    const { username, email } = await authenticate(action, name, password, recoveryEmail)
+    setUsername(username)
+    setEmail(email ?? null)
+    await pullAndMerge(username)
+    return username
   }
 
   async function signOut() {
@@ -92,6 +107,7 @@ export default function useAccount(data, dataRef, setData) {
     if (content(dataRef.current) !== pushed.current) throw new Error('Your latest progress hasn’t reached your account yet, so you’re still signed in. Check your connection and try again.')
     await call('/api/auth', 'POST', { action: 'logout' })
     setUsername(null)
+    setEmail(null)
     setStatus('off')
     pushed.current = null
     apply({ tracks: [], deleted: [], prefs: dataRef.current.prefs, sync: { version: 0, username: null } })
@@ -101,15 +117,33 @@ export default function useAccount(data, dataRef, setData) {
     const r = await call('/api/auth', 'POST', { action: 'password', password, next })
     if (r.status !== 200) throw new Error(r.data.error)
   }
+
+  async function updateEmail(password, nextEmail) {
+    const r = await call('/api/auth', 'POST', { action: 'email', password, email: nextEmail })
+    if (r.status !== 200) throw new Error(r.data.error)
+    setEmail(r.data.email ?? null)
+    return r.data.email ?? null
+  }
+
+  async function resetPassword(token, next) {
+    const r = await call('/api/auth', 'POST', { action: 'resetPassword', token, next })
+    if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t reset the password.')
+    setUsername(r.data.username)
+    setEmail(r.data.email ?? null)
+    await pullAndMerge(r.data.username)
+    return r.data.username
+  }
+
   async function deleteAccount(password) {
     const r = await call('/api/auth', 'POST', { action: 'delete', password })
     if (r.status !== 200) throw new Error(r.data.error)
     setUsername(null)
+    setEmail(null)
     setStatus('off')
     pushed.current = null
     apply({ tracks: [], deleted: [], prefs: dataRef.current.prefs, sync: { version: 0, username: null } })
   }
 
   const shown = status === 'synced' && username && content(data) !== pushed.current ? 'saving' : status
-  return { username, status: shown, signIn, signOut, changePassword, deleteAccount }
+  return { username, email, status: shown, signIn, signOut, changePassword, updateEmail, requestReset, resetPassword, deleteAccount }
 }

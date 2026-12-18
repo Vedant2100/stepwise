@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
+import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -21,7 +22,7 @@ import { fromSolution, makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
-import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
+import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readLink, readRepo } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
@@ -143,7 +144,7 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
@@ -151,9 +152,10 @@ export default function App() {
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)
   const [authOpen, setAuthOpen] = useState(false)
+  const [resetToken, setResetToken] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
-  const closeAuth = useCallback(() => setAuthOpen(false), [])
+  const closeAuth = useCallback(() => { setAuthOpen(false); setResetToken('') }, [])
   const [sharing, setSharing] = useState(null)
   const closeShare = useCallback(() => setSharing(null), [])
 
@@ -377,6 +379,8 @@ export default function App() {
     const now = Date.now()
     const tracks = goalsNow()
     const focused = tracks.find((t) => t.id === focusId)
+    const own = focused && nextStep(focused.concepts, now)
+    if (own) return { track: focused, step: own }
     const order = focused ? [focused, ...tracks.filter((t) => t !== focused)] : tracks
     for (const t of order) {
       const s = nextStep(t.concepts, now)
@@ -389,9 +393,9 @@ export default function App() {
     return null
   }
 
-  async function start(track, step, env = envFor(step.concept.type), replaces = null) {
+  async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
-    const own = env === envFor(step.concept.type)
+    const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
       ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
@@ -432,7 +436,7 @@ export default function App() {
     const updated = {
       ...track,
       concepts: track.concepts.map((c) => (c.id === after.id ? after : c)),
-      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
+      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envForConcept(before, track), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
     }
     const summit = updated.concepts.every(isMastered) && !track.concepts.every(isMastered) && !track.summitAt
     if (summit) updated.summitAt = now
@@ -798,6 +802,14 @@ export default function App() {
   async function go(p) {
     routing.current = p
     const [top, id, sub, rest] = p.split('/').filter(Boolean).map(decodeURIComponent)
+    if (top === 'reset') {
+      const token = new URLSearchParams(location.search).get('token') ?? ''
+      setResetToken(token)
+      setAuthOpen('reset')
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     const tracks = dataRef.current.tracks
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
@@ -842,6 +854,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', back)
   }, [])
 
+  const [goOn, setGoOn] = useState(null)
+  useEffect(() => {
+    if (!goOn || openExercise()) return
+    setGoOn(null)
+    next(goOn)
+  }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
@@ -850,13 +869,13 @@ export default function App() {
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
-  const openStep = open && (() => {
+  const openStep = open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
   })()
   const picked = !openStep && goals.length ? pickNext(activeId) : null
-  const pick = picked && { ...picked, env: envFor(picked.step.concept.type) }
+  const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
   const echo = notice.findLast((x) => x.kind === 'me')
 
@@ -891,7 +910,7 @@ export default function App() {
           onClose={closeSettings}
         />
       )}
-      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} onClose={closeAuth} />}
+      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
@@ -937,12 +956,9 @@ export default function App() {
         onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
         goalsOpen={sideOpen}
         onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
-        onWatch={() => { closeSheets(); setWatching(true) }}
         onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
-        onToggleTheme={() => setPrefs({ theme: dark ? 'light' : 'dark' })}
-        dark={dark}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
@@ -1034,6 +1050,7 @@ export default function App() {
           onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
           onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
           onDone={(score, note) => finish(x, score, note)}
+          onNext={() => setGoOn(x.trackId)}
         />
       ))}
     </div>

@@ -21,5 +21,11 @@ export async function safely(handle, label = 'request') {
   }
 }
 
-export const vercel = (handle) => async (req, res) =>
-  respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '', auth: req.headers.authorization ?? '' }), req.url))
+export const vercel = (handle) => async (req, res) => {
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim()
+  const host = /^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) ? rawHost : ''
+  const rawProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase()
+  const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : (/^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
+  const origin = host ? `${proto}://${host}` : ''
+  return respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '', auth: req.headers.authorization ?? '', origin }), req.url))
+}

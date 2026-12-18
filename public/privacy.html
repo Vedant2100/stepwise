@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stepwise privacy policy</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/info.css">
+  <script>try{var t=localStorage.getItem('stepwise.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img width="36" height="36" src="/icon-192.png" alt="">Stepwise</a>
+    <nav aria-label="Information">
+      <a href="/privacy.html" aria-current="page">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/support.html">Support</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Privacy policy</h1>
+    <p>This policy covers the Stepwise website and its connections to ChatGPT and other agents through the Model Context Protocol (MCP). The Stepwise maintainer operates it.</p>
+
+    <h2>Study data and accounts</h2>
+    <p>Stepwise stores your goals, reading materials, exercises, attempts, progress and preferences in your browser so you can continue learning. You can study without an account. Online features still send requests to the server.</p>
+    <p>If you create an account, Stepwise stores your username, a salted password hash, an optional recovery email and your synced library. A session cookie keeps you signed in for up to 30 days. Recovery links expire after 30 minutes. If you enable reminders, Stepwise uses a push subscription to send notifications through your browser’s push service.</p>
+
+    <h2>When you connect an agent</h2>
+    <p>Your agent sends tool requests and the inputs it selects, such as notes, exercise code or a link. Stepwise uses OAuth to identify the account and permissions you approved. Read access lets the agent retrieve your username, learning progress, weak spots and due reviews. Write access lets it add or update climbs and exercises.</p>
+    <p>Stepwise sends tool results back to the connected service, such as ChatGPT. That service handles the returned information under its own privacy policy. Disconnecting does not erase earlier conversations or copies already received.</p>
+    <p>Stepwise stores client registrations for up to 90 days. Pending authorization requests expire after 10 minutes, authorization codes after 5 minutes, access tokens after an hour and refresh tokens after 30 days. Refreshing issues a new pair.</p>
+
+    <h2>Providers and processing</h2>
+    <p>Vercel hosts the website and runs remote PyTorch exercises with their code and tests. Stepwise uses Redis-compatible storage for synced data and Resend for recovery emails. Requests can include IP addresses and browser information. Stepwise uses IP addresses for rate limits and to count unique interactions with shared climbs. Those interaction records can last a year.</p>
+    <p>To generate lessons or feedback, Stepwise can send prompts, relevant history, study materials, images and answers to Anthropic. Importing a URL can contact the source website or GitHub. Stepwise can cache fetched pages and exercise packs for 24 hours and reuse generated plans and exercises for up to 30 days across matching requests. Keep secrets and sensitive material out of prompts and imports.</p>
+
+    <h2>Sharing a climb</h2>
+    <p>Anyone with a share link can see the snapshot, which can include your objective, concepts, mastery estimates and practice material. Unlisted snapshots expire after a year. Publishing lists the climb publicly with no automatic expiry. Deleting an account does not remove independent snapshots or other people’s copies.</p>
+
+    <h2>Your controls</h2>
+    <p>In Settings, use <strong>Export JSON</strong> to save your library, turn off reminders, change your recovery email or delete your account. Account and synced library records remain until deletion. Clear site data on each device to remove local copies. Cached content has the separate lifetimes above.</p>
+    <p>Remove the connection in your agent’s settings. Changing your Stepwise password also revokes connected access. For privacy questions, corrections or removal requests, email <a href="mailto:vbork001@ucr.edu">vbork001@ucr.edu</a>. Keep private details out of public issues.</p>
+  </main>
+  <footer>Stepwise, updated <time datetime="2026-12-18">December 18, 2026</time></footer>
+</body>
+</html>
