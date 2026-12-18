@@ -1037,6 +1037,9 @@ b, strong { font-weight: 600; }
 .side-item svg { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
 .side-item:hover { background: var(--raised); }
 .side-label { margin: 0 10px 6px; font-size: 13px; color: var(--mute); }
+.side-grand { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 10px 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.side-grand small { font-weight: 400; color: var(--mute); }
+.goal.in-grand { margin-left: 10px; }
 .side .goal span { font-size: 15px; }
 .side-link { font-size: 14px; }
 
