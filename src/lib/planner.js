@@ -34,6 +34,11 @@ export const topEnvs = (type, picked = []) => {
 
 export const envFor = (type) => Object.keys(ENVIRONMENTS).find((k) => ENVIRONMENTS[k].for === type)
 
+export const envForConcept = (concept, track) => {
+  const seeded = track?.seeded?.[concept?.id]?.env
+  return seeded && seeded in ENVIRONMENTS ? seeded : envFor(concept?.type)
+}
+
 const priority = (c) => {
   const misses = c.misses ?? 0
   if (misses >= STUCK) return 3

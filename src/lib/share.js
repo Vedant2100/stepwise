@@ -16,7 +16,8 @@ export async function createLink(track, { publish = false } = {}) {
     title: track.title,
     objective: track.objective,
     startedAt: track.createdAt,
-    concepts: track.concepts.map(({ id, name, type, summary, prereqs, pL }) => ({ id, name, type, summary, prereqs, pL })),
+    concepts: track.concepts.map(({ id, name, type, summary, envs, prereqs, pL }) => ({ id, name, type, summary, ...(envs?.length ? { envs } : {}), prereqs, pL })),
+    ...(track.seeded && Object.keys(track.seeded).length ? { seeded: track.seeded } : {}),
   })
   return `${location.origin}/c/${id}`
 }
@@ -32,7 +33,8 @@ export const copyClimb = (snap) => ({
   objective: snap.objective,
   title: snap.title,
   source: '',
-  concepts: snap.concepts.map(({ id, name, type, summary, prereqs }) => ({ id, name, type, summary, quote: '', grounded: null, prereqs, pL: BKT.init, attempts: 0, misses: 0, review: null })),
+  concepts: snap.concepts.map(({ id, name, type, summary, envs, prereqs }) => ({ id, name, type, summary, ...(envs?.length ? { envs } : {}), quote: '', grounded: null, prereqs, pL: BKT.init, attempts: 0, misses: 0, review: null })),
+  ...(snap.seeded && Object.keys(snap.seeded).length ? { seeded: snap.seeded } : {}),
   log: [],
   createdAt: Date.now(),
   copiedFrom: snap.title,

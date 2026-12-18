@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import { TASK_TYPES } from '../src/lib/planner.js'
+import { ENVIRONMENTS, TASK_TYPES, envFor } from '../src/lib/planner.js'
+import { cleanSeededExercise } from '../src/lib/schemas.js'
 
 const TTL = 60 * 60 * 24 * 365
 const LINKS_PER_IP_PER_HOUR = 20
@@ -8,16 +9,34 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 
 const str = (v, max) => typeof v === 'string' && v.trim() && v.length <= max
 export function cleanShare(body) {
-  const { title, objective, concepts, startedAt } = body ?? {}
+  const { title, objective, concepts, startedAt, seeded } = body ?? {}
   if (!str(title, 200) || !str(objective, 500) || !Array.isArray(concepts) || !concepts.length || concepts.length > 40) return null
   const ids = new Set(concepts.map((c) => c?.id))
+  const byId = new Map()
   const out = []
   for (const c of concepts) {
     if (!str(c?.id, 80) || !str(c.name, 200) || !TASK_TYPES.includes(c.type) || (c.summary != null && typeof c.summary !== 'string')) return null
     if (!Array.isArray(c.prereqs) || !c.prereqs.every((p) => ids.has(p)) || !(c.pL >= 0 && c.pL <= 1)) return null
-    out.push({ id: c.id, name: c.name, type: c.type, summary: (c.summary ?? '').slice(0, 1000), prereqs: c.prereqs, pL: Math.round(c.pL * 100) / 100 })
+    const envs = Array.isArray(c.envs) ? c.envs.filter((e) => typeof e === 'string' && e in ENVIRONMENTS).slice(0, 3) : null
+    const clean = { id: c.id, name: c.name, type: c.type, summary: (c.summary ?? '').slice(0, 1000), ...(envs?.length ? { envs } : {}), prereqs: c.prereqs, pL: Math.round(c.pL * 100) / 100 }
+    byId.set(c.id, clean)
+    out.push(clean)
   }
-  return { title, objective, concepts: out, startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
+  let cleanSeeded = null
+  if (seeded != null) {
+    if (typeof seeded !== 'object' || Array.isArray(seeded)) return null
+    cleanSeeded = {}
+    for (const [cid, raw] of Object.entries(seeded)) {
+      const concept = byId.get(cid)
+      if (!concept) return null
+      const env = typeof raw?.env === 'string' && raw.env in ENVIRONMENTS ? raw.env : envFor(concept.type)
+      const cleaned = cleanSeededExercise(env, raw)
+      if (!cleaned) return null
+      cleanSeeded[cid] = cleaned
+    }
+    if (!Object.keys(cleanSeeded).length) cleanSeeded = null
+  }
+  return { title, objective, concepts: out, ...(cleanSeeded ? { seeded: cleanSeeded } : {}), startedAt: Number.isFinite(startedAt) ? startedAt : null, sharedAt: Date.now() }
 }
 
 const CATALOG = 'climbs:catalog'
@@ -60,7 +79,8 @@ export async function handleShare({ method, body, query, ip }, store) {
   if (!snap) return { status: 400, data: { error: 'That climb can’t be shared.' } }
   const listed = body.publish === true
   if (listed) snap.listed = true
-  if (JSON.stringify(snap).length > 60_000) return { status: 413, data: { error: 'That climb is too large to share.' } }
+  const maxBytes = snap.seeded ? 250_000 : 60_000
+  if (JSON.stringify(snap).length > maxBytes) return { status: 413, data: { error: 'That climb is too large to share.' } }
   if ((await store.incr(`sharerl:${ip || 'unknown'}`, 3600)) > LINKS_PER_IP_PER_HOUR) return { status: 429, data: { error: 'Too many links in the last hour. Try again later.' } }
   for (let i = 0; i < 3; i++) {
     const id = [...randomBytes(10)].map((b) => ALPHABET[b % ALPHABET.length]).join('')

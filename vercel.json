@@ -9,6 +9,10 @@
     "api/pytorch.js": {
       "maxDuration": 300,
       "includeFiles": "src/lib/harness.py"
+    },
+    "api/mcp.js": {
+      "maxDuration": 60,
+      "includeFiles": "src/lib/harness*.py"
     }
   },
   "rewrites": [

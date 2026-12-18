@@ -99,6 +99,46 @@ Needs Node.js 22 or later. It serves Stepwise at http://127.0.0.1:5199 and opens
 
 Everything stays on your computer: progress in the browser, and accounts, published climbs and cached answers in `~/.config/stepwise/`. Ready-made climbs are looked up on the site by a SHA-256 key only. The one exception is PyTorch exercises: their code and tests run on the site's Vercel Sandbox, as on the website, and on Google Colab through the Colab CLI if the site can't run them. Review reminders work too: the local server makes its own notification keys and sends the daily reminder while it is running. Without a ChatGPT sign-in, an `ANTHROPIC_API_KEY` in `.env` is used instead.
 
+## MCP server (for AI agents)
+
+Any AI agent that speaks the Model Context Protocol (Claude Code, Cursor, Codex, Antigravity, Windsurf, or custom agents) can attach Stepwise's MCP server to turn any exercise, worksheet, or coding problem into verified Stepwise exercises and import them directly into Stepwise.
+
+**Attach locally via stdio** (recommended — includes real local Python & JS verification using Stepwise's test harnesses):
+
+```json
+{
+  "mcpServers": {
+    "stepwise": {
+      "command": "npx",
+      "args": ["-y", "--package=getstepwise", "stepwise-mcp"]
+    }
+  }
+}
+```
+
+Or from a local checkout: `npm run mcp` (`node bin/stepwise-mcp.mjs`). Pass `--site http://127.0.0.1:5199` to target a local `npx getstepwise` server when creating links.
+
+**Attach remotely via Streamable HTTP:**
+
+```json
+{
+  "mcpServers": {
+    "stepwise": {
+      "url": "https://trystepwise.vercel.app/api/mcp"
+    }
+  }
+}
+```
+
+When running `npx getstepwise` locally, the same Streamable HTTP endpoint is also served at `http://127.0.0.1:5199/api/mcp` with local Python & JS execution verification enabled.
+
+### Tools, resources, and prompts
+
+- **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
+- **Tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise`, `build_stepwise_import` (produces valid `Settings → Import JSON` files with `seeded` exercises), `share_stepwise_climb` (creates a one-click `/c/<id>` link carrying the seeded exercises), and `import_github_exercises`.
+- **Resources:** `stepwise://environments`, `stepwise://environments/{env}`, and `stepwise://track-format`.
+- **Prompts:** `convert_exercise` and `convert_exercise_set`.
+
 ## Mobile apps
 
 The Android and iOS apps are built with Capacitor from `android/` and `ios/` and load the live site. To build them yourself:

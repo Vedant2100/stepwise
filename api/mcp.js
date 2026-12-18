@@ -1,0 +1,99 @@
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { ALL_ENVS, BASIC_ENVS, SPECIALIZED_ENVS } from '../src/lib/schemas.js'
+import { clientIp } from '../server/http.js'
+import { MCP_NAME, MCP_VERSION, createStepwiseMcpServer } from '../server/mcp.js'
+import { handleShare } from '../server/share.js'
+import { sharedStore } from '../server/store.js'
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+  'access-control-allow-headers': 'content-type, accept, mcp-session-id, mcp-protocol-version',
+  'access-control-expose-headers': 'mcp-session-id',
+}
+
+function setCors(res) {
+  for (const [k, v] of Object.entries(CORS)) res.setHeader(k, v)
+  res.setHeader('cache-control', 'no-store')
+}
+
+function originOf(req, fallback) {
+  if (fallback) return fallback
+  const host = req.headers['x-forwarded-host'] || req.headers.host
+  const proto = req.headers['x-forwarded-proto'] || (host && /^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
+  return host ? `${proto}://${host}` : 'https://trystepwise.vercel.app'
+}
+
+export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec = false, baseUrl = null, parsedBody = undefined } = {}) {
+  setCors(res)
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204
+    return res.end()
+  }
+
+  const origin = originOf(req, baseUrl)
+
+  if (req.method === 'GET') {
+    const accept = String(req.headers.accept ?? '')
+    if (accept.includes('text/event-stream') && !accept.includes('text/html')) {
+      res.statusCode = 405
+      res.setHeader('content-type', 'application/json')
+      return res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed on stateless MCP endpoint; use POST.' }, id: null }))
+    }
+    res.statusCode = 200
+    res.setHeader('content-type', 'application/json')
+    return res.end(JSON.stringify({
+      name: MCP_NAME,
+      version: MCP_VERSION,
+      transport: 'streamable-http',
+      endpoint: `${origin}/api/mcp`,
+      basicEnvironments: BASIC_ENVS,
+      specializedEnvironments: SPECIALIZED_ENVS,
+      allEnvironments: ALL_ENVS,
+      runtimeVerification: allowExec,
+      tools: ['list_environments', 'get_environment_schema', 'recommend_environment', 'verify_exercise', 'build_stepwise_import', 'share_stepwise_climb', 'import_github_exercises'],
+    }))
+  }
+
+  if (req.method === 'DELETE') {
+    res.statusCode = 405
+    res.setHeader('content-type', 'application/json')
+    return res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'Stateless MCP endpoint does not use sessions.' }, id: null }))
+  }
+
+  if (req.method !== 'POST') {
+    res.statusCode = 405
+    res.setHeader('content-type', 'application/json')
+    return res.end(JSON.stringify({ error: 'POST only.' }))
+  }
+
+  const ip = clientIp(req.headers) || '127.0.0.1'
+  const server = createStepwiseMcpServer({
+    allowExec,
+    allowWrite: false,
+    baseUrl: origin,
+    share: (body) => handleShare({ method: 'POST', body, query: {}, ip }, store),
+  })
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+
+  res.on('close', () => {
+    transport.close().catch(() => {})
+    server.close().catch(() => {})
+  })
+
+  try {
+    await server.connect(transport)
+    await transport.handleRequest(req, res, parsedBody !== undefined ? parsedBody : req.body)
+  } catch (e) {
+    console.error('[stepwise] /api/mcp failed:', e)
+    if (!res.headersSent) {
+      res.statusCode = 500
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal MCP server error.' }, id: null }))
+    }
+  }
+}
+
+export default async function handler(req, res) {
+  return handleMcpHttp(req, res, { store: sharedStore(), allowExec: process.env.STEPWISE_MCP_EXEC === '1' })
+}
