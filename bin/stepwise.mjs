@@ -127,7 +127,7 @@ function start(port) {
     if (route) return answer(async () => route({ method: req.method, body: req.method === 'GET' ? null : await readJSON(req), query, ip: '127.0.0.1', cookie, origin }))
     if (url.pathname.startsWith('/api/')) return respond(res, { status: 404, data: { error: 'Not available when running locally.' } }, false)
     if (url.pathname === '/demo.mp4' && !existsSync(join(DIST, 'demo.mp4'))) { res.writeHead(302, { location: `${SITE}/demo.mp4` }); return res.end() }
-    if (url.pathname !== '/' && await serveFile(res, url.pathname)) return
+    if (url.pathname !== '/' && (await serveFile(res, url.pathname) || (/^\/(privacy|terms|support)$/.test(url.pathname) && await serveFile(res, `${url.pathname}.html`)))) return
     await serveFile(res, '/index.html')
   })
   server.on('error', (e) => {

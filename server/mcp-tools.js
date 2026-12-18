@@ -47,6 +47,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'whoami',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Check Stepwise Account Connection',
       description: 'Check whether this MCP connection is signed into a Stepwise account via OAuth and whether direct library read/write sync is active.',
       inputSchema: {},
@@ -64,6 +65,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'build_reading_item',
     {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Reading Item',
       description: 'Turn a post, paper, or article into a verified Stepwise Reading Inbox item (folded reader with exact-substring excerpt/highlight checks, glosses, idea-flow graph, and predict/recall questions) ready for Settings -> Import JSON.',
       inputSchema: {
@@ -114,6 +116,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'build_interview_climb',
     {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Interview Climb',
       description: 'Build a Stepwise Interview Room climb (recruiter, behavioral, or technical) with optional candidate resume/JD context attached for resume-grounded grading. Uses Stepwise’s built-in templates when steps are omitted for recruiter or behavioral rounds.',
       inputSchema: {
@@ -174,6 +177,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'build_quick_reps',
     {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Verified Quick Reps',
       description: 'Validate and normalize 10-second Quick Reps (predict, why, bug, next, recall) against Stepwise’s normalizeReps rules, and optionally attach them as track.seededReps so Quick Reps launch immediately.',
       inputSchema: {
@@ -216,6 +220,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'list_public_climbs',
     {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
       title: 'Browse Published Stepwise Climbs',
       description: 'Search and list climbs published to the Stepwise Climbs directory so agents can discover existing climbs before creating duplicates or pick one to inspect/remix.',
       inputSchema: {
@@ -254,6 +259,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'get_shared_climb',
     {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
       title: 'Fetch Shared Stepwise Climb',
       description: 'Fetch a shared Stepwise climb by its 10-character ID or full /c/<id> URL, returning its concepts, any seeded exercises/reps, and a ready-to-remix Stepwise import JSON.',
       inputSchema: {
@@ -302,6 +308,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'get_learner_progress',
     {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
       title: 'Analyze Learner Progress & Due Reviews',
       description: 'Inspect a learner’s Stepwise tracks — automatically from the connected Stepwise OAuth account when signed in, or from inline tracks, a local export JSON file on stdio, or a session cookie — returning daily streak, due SM-2 reviews, next unlocked steps, and logged weak spots.',
       inputSchema: {
@@ -384,6 +391,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'save_climb_to_library',
     {
+      annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: true },
       title: 'Save or Merge Climb into Stepwise Library',
       description: 'Add a validated climb, interview, or reading item (or merge revised steps via mergePlan, preserving existing mastery) directly into the connected Stepwise OAuth account, a local Stepwise JSON library file (stdio), or a synced account via session_cookie.',
       inputSchema: {
@@ -500,6 +508,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'import_local_exercises',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Import Exercises from a Local Directory',
       description: 'Parse a local exercise repository or folder on disk (stdio only) using Stepwise’s buildPack parser. If the repo uses a non-standard layout (such as CS336 adapters.py + pytest suites), returns a structured inventory of adapter stubs, tests, PDFs, and dependencies so the agent can adapt them into Stepwise exercises.',
       inputSchema: {
@@ -572,6 +581,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'chunk_document',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Chunk Long Document into Stepwise Sections',
       description: 'Split a long document, notes, or textbook text (up to 600,000 chars) into Stepwise sections using Stepwise’s section boundary splitter so an agent can map it without overflowing context.',
       inputSchema: {
@@ -601,6 +611,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'extract_passages',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Extract Grounding Passages for a Concept',
       description: 'Use Stepwise’s TF-IDF passage retriever (passagesFor) to pull only the sections of a long document most relevant to a given concept name, summary, and quote.',
       inputSchema: {
@@ -620,6 +631,7 @@ export function registerExtendedTools(server, ctx) {
   server.registerTool(
     'score_practice_attempt',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Run Stepwise Deterministic Scoring & BKT/SM-2 Updates',
       description: 'Run Stepwise’s exact deterministic scoring and learner-model math for headless practice loops: update BKT mastery + SM-2 review schedules (record_attempt), check step equivalence (check_step), score Work it out grades (score_work), or check Quick Reps recall (check_recall).',
       inputSchema: {

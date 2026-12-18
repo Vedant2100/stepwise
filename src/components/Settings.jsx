@@ -1,9 +1,9 @@
-import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
+import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
@@ -143,6 +143,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
               </div>
             </>
           )}
+        </section>
+
+        <section>
+          <h2>AI agents</h2>
+          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP ↗</a>
         </section>
 
         <section>

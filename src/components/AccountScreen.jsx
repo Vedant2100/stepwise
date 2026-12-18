@@ -1,6 +1,6 @@
-import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Mark } from './Icons.jsx'
+import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 

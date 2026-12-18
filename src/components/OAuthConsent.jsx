@@ -1,9 +1,9 @@
-import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { authenticate, requestReset } from '../lib/useAccount.js'
 import { call } from '../lib/sync.js'
 import AccountScreen from './AccountScreen.jsx'
 import { Mark } from './Icons.jsx'
+import InfoLinks from './InfoLinks.jsx'
 
 const endpoint = '/oauth/authorize'
 const account = { signIn: authenticate, requestReset }

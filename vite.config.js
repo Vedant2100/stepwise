@@ -24,6 +24,7 @@ function devApi(env) {
   return {
     name: 'stepwise-dev-api',
     configureServer(server) {
+      server.middlewares.use((req, res, next) => { if (/^\/(privacy|terms|support)$/.test(req.url)) req.url += '.html'; next() })
       server.middlewares.use('/api/mcp', (req, res) => {
         handleMcpHttp(req, res, { store: sharedStore(), allowExec: true })
       })

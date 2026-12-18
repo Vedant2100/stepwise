@@ -13,5 +13,7 @@ with sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert page.evaluate('document.querySelector("header").offsetHeight > 60')
             assert page.locator('a[href^="mailto:"]').count() > 0
+            assert page.goto(f'{BASE}/{slug}').ok
+            expect(page.get_by_role('heading', level=1)).to_have_text(title)
         page.close()
     browser.close()
