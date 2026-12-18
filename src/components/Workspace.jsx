@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { ENVIRONMENTS, alternativesFor, envFor, topEnvs } from '../lib/planner.js'
+import { ENVIRONMENTS, alternativesFor, envForConcept, topEnvs } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import AskPanel from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
@@ -32,7 +32,7 @@ const NUDGE = {
 export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onAsked }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
-  const recommended = envFor(concept.type)
+  const recommended = envForConcept(concept, track)
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
   const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
@@ -68,7 +68,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   function jump(c) {
     if (stepMenu.current) stepMenu.current.open = false
     if (c.id === concept.id || busy) return
-    setPending({ concept: c, env: envFor(c.type) })
+    setPending({ concept: c, env: envForConcept(c, track) })
     setNudge(null)
     onPickStep(c)
   }
@@ -97,7 +97,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           </summary>
           <ol className="step-list">
             {track.concepts.map((c, n) => {
-              const Icon = EnvIcon[envFor(c.type)]
+              const Icon = EnvIcon[envForConcept(c, track)]
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>

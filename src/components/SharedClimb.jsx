@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ENVIRONMENTS, envFor } from '../lib/planner.js'
+import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import { PENDING_KEY, fetchClimb } from '../lib/share.js'
 import { Mark } from './Icons.jsx'
@@ -40,7 +40,7 @@ export default function SharedClimb({ id }) {
           {snap.concepts.map((c) => (
             <li key={c.id} className={isMastered(c) ? 'done' : ''}>
               <b>{c.name}</b>
-              <small>{ENVIRONMENTS[envFor(c.type)].label}{isMastered(c) ? ', mastered' : ''}</small>
+              <small>{ENVIRONMENTS[envForConcept(c, snap)].label}{isMastered(c) ? ', mastered' : ''}</small>
             </li>
           ))}
         </ol>

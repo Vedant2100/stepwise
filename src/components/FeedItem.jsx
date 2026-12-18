@@ -5,7 +5,7 @@ import { EnvIcon, Mark } from './Icons.jsx'
 import { SUGGESTIONS } from '../lib/router.js'
 import ReadingMap from './ReadingMap.jsx'
 import { ACCESS_KEY } from '../lib/llm.js'
-import { ENVIRONMENTS, envFor } from '../lib/planner.js'
+import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 const TYPE_LABEL = { concept: 'Concept', procedure: 'Procedure', skill: 'Skill', recall: 'Recall', intuition: 'Intuition', reading: 'Code reading', ordering: 'Ordering', data: 'Data', algorithm: 'Algorithm' }
 
 export const Avatar = () => <span className="avatar"><Mark size={30} /></span>
@@ -87,17 +87,18 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
           )}
           <div className="plan-card">
             <div className="plan-envs">
-              {[...new Set(track.concepts.map((c) => envFor(c.type)))].map((env) => {
+              {[...new Set(track.concepts.map((c) => envForConcept(c, track)))].map((env) => {
                 const Icon = EnvIcon[env]
-                const n = track.concepts.filter((c) => envFor(c.type) === env).length
+                const n = track.concepts.filter((c) => envForConcept(c, track) === env).length
                 return <span key={env} className="plan-env"><Icon /> {ENVIRONMENTS[env].label} <b>{n}</b></span>
               })}
             </div>
             <ol className="plan-list">
               {track.concepts.map((c) => {
-                const Icon = EnvIcon[envFor(c.type)]
+                const env = envForConcept(c, track)
+                const Icon = EnvIcon[env]
                 return (
-                  <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[envFor(c.type)].label.toLowerCase()}`}>
+                  <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[env].label.toLowerCase()}`}>
                     <Icon />
                     <span>{c.name}{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
                   </li>

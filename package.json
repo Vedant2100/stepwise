@@ -6,21 +6,33 @@
   "type": "module",
   "bin": {
     "getstepwise": "bin/stepwise.mjs",
-    "stepwise": "bin/stepwise.mjs"
+    "stepwise": "bin/stepwise.mjs",
+    "stepwise-mcp": "bin/stepwise-mcp.mjs"
   },
   "files": [
     "bin/stepwise.mjs",
+    "bin/stepwise-mcp.mjs",
     "api/*.js",
     "!api/*.test.js",
     "server/*.js",
     "!server/*.test.js",
+    "src/lib/book.js",
+    "src/lib/daily.js",
+    "src/lib/interviews.js",
     "src/lib/planner.js",
+    "src/lib/plan.js",
     "src/lib/learner.js",
     "src/lib/reading.js",
     "src/lib/ingestion.js",
     "src/lib/reps.js",
+    "src/lib/schemas.js",
+    "src/lib/share.js",
+    "src/lib/stepcheck.js",
     "src/lib/storage.js",
+    "src/lib/work.js",
     "src/lib/harness.py",
+    "src/lib/harness_run.py",
+    "src/lib/harness_cell.py",
     "dist/",
     "!dist/demo.mp4"
   ],
@@ -33,7 +45,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "local": "node bin/stepwise.mjs"
+    "local": "node bin/stepwise.mjs",
+    "mcp": "node bin/stepwise-mcp.mjs"
   },
   "repository": {
     "type": "git",
@@ -50,6 +63,7 @@
   "dependencies": {
     "@codemirror/theme-one-dark": "^6.1.3",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@uiw/codemirror-theme-dracula": "^4.25.14",
     "@uiw/codemirror-theme-github": "^4.25.14",
     "@uiw/codemirror-theme-tokyo-night": "^4.25.14",
@@ -58,7 +72,8 @@
     "@vercel/functions": "^3.11.3",
     "@vercel/sandbox": "^5.3.1",
     "three": "^0.187.0",
-    "web-push": "^4.0.0"
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.2",
@@ -95,6 +110,6 @@
   "overrides": {
     "katex": "$katex",
     "tar": "^8.1.0",
-    "zod": "^4.6.7"
+    "zod": "$zod"
   }
 }

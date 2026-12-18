@@ -70,5 +70,12 @@ describe('stepwise CLI', () => {
     expect(fallback.status).toBe(501)
     expect(JSON.parse(fallback.body).error).toContain('uv tool install google-colab-cli')
   })
+  it('serves the Streamable HTTP MCP endpoint locally with execution enabled and refuses cross-origin callers', async () => {
+    const info = await get('/api/mcp')
+    expect(info.status).toBe(200)
+    expect(JSON.parse(info.body)).toMatchObject({ name: 'stepwise', transport: 'streamable-http', runtimeVerification: true })
+    expect((await get('/api/mcp', { origin: 'https://evil.example' }, 'POST', '{}')).status).toBe(403)
+  })
 })
+
 
