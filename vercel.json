@@ -33,6 +33,18 @@
       "destination": "/api/oauth?action=:action"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
       "source": "/((?!api/|oauth/|\\.well-known/).*)",
       "destination": "/index.html"
     }

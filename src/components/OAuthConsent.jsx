@@ -3,6 +3,7 @@ import { authenticate, requestReset } from '../lib/useAccount.js'
 import { call } from '../lib/sync.js'
 import AccountScreen from './AccountScreen.jsx'
 import { Mark } from './Icons.jsx'
+import InfoLinks from './InfoLinks.jsx'
 
 const endpoint = '/oauth/authorize'
 const account = { signIn: authenticate, requestReset }
@@ -67,6 +68,7 @@ export default function OAuthConsent() {
         <input type="hidden" name="proof" value={request.proof} />
         <button className="btn" name="decision" value="approve">Allow access</button>
         <button className="btn ghost" name="decision" value="deny">Cancel</button>
+        <InfoLinks />
       </form>
     </main>
   )

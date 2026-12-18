@@ -3,6 +3,7 @@ import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
+import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
@@ -193,6 +194,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
           </div>
         </section>
+        <InfoLinks />
         {message && <p role="status">{message}</p>}
       </div>
     </div>

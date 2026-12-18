@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mark } from './Icons.jsx'
+import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
@@ -131,6 +132,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
             </p>
           </form>
         )}
+        <InfoLinks />
       </div>
     </div>
   )

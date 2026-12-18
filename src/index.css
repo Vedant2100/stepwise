@@ -1867,3 +1867,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .ready-head .ready-title span { display: none; }
   .ready-head .ready-title { text-transform: capitalize; }
 }
+
+.info-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 18px; font-size: 14px; }
+.info-links a { color: var(--ink-2); text-underline-offset: 3px; }
+.info-links a:hover { color: var(--primary); }
