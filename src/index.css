@@ -1908,4 +1908,9 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .feature[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--bg); }
 .feature:disabled { opacity: .6; cursor: default; }
 a.feature { text-decoration: none; }
-@media (max-width: 600px) { .features { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; } }
+@media (max-width: 600px) {
+  .features { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 6px -4px 0; padding-inline: 4px; }
+  .feature { padding: 4px 11px; }
+  .hero { margin-top: 0; }
+  .hero h1 { font-size: 30px; }
+}
