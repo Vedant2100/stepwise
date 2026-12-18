@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { grandGroups } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 
 const SHOWN = 4
@@ -15,7 +16,14 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
   const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
-  const shown = allGoals || tracks.length <= SHOWN ? tracks : [...tracks.slice(0, SHOWN), ...tracks.slice(SHOWN).filter((t) => t.id === activeId)]
+  const groups = grandGroups(tracks)
+  const listed = []
+  for (const t of tracks) {
+    const g = t.grand?.id && groups.find((x) => x.id === t.grand.id)
+    if (!g) listed.push(t)
+    else if (!listed.includes(g.tracks[0])) listed.push(...g.tracks)
+  }
+  const shown = allGoals || listed.length <= SHOWN ? listed : [...listed.slice(0, SHOWN), ...listed.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
     <>
     {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
@@ -42,15 +50,19 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         <div>
           <p className="side-label">Goals</p>
           <div className="goals">
-            {shown.map((t) => {
+            {shown.map((t, i) => {
               const done = t.concepts.filter(isMastered).length
               const twin = tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
+              const g = t.grand?.id && t.grand.id !== shown[i - 1]?.grand?.id && groups.find((x) => x.id === t.grand.id)
               return (
-                <button key={t.id} className="goal" aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
+                <Fragment key={t.id}>
+                {g && <p className="side-grand">{g.title}<small>{g.tracks.length} climbs</small></p>}
+                <button className={`goal${t.grand?.id ? ' in-grand' : ''}`} aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
                   <span>{t.title}</span>
                   <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
                   <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>
                 </button>
+                </Fragment>
               )
             })}
           </div>

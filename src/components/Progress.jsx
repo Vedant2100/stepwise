@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { grandClimb } from '../lib/grand.js'
+import { grandGroups } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 import { EnvIcon } from './Icons.jsx'
@@ -41,13 +42,14 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
   )
 }
 
-function GrandClimb({ tracks, actions, busy, onClose, onOpen }) {
-  const g = grandClimb(tracks)
+function GrandClimb({ title = 'Grand climb', tracks, inOrder, actions, busy, onClose, onOpen }) {
+  const g = grandClimb(tracks, { inOrder })
   const n = g.climbs.length
+  const id = useId()
   return (
-    <section className="grand" aria-labelledby="grand-title">
+    <section className="grand" aria-labelledby={id}>
       <div className="grand-head">
-        <h2 id="grand-title">Grand climb</h2>
+        <h2 id={id}>{title}</h2>
         <span className="grand-count">{g.topped} of {n} climbs topped, {g.done}/{g.total} steps</span>
       </div>
       <div className="grand-stairs">
@@ -59,7 +61,7 @@ function GrandClimb({ tracks, actions, busy, onClose, onOpen }) {
         ))}
       </div>
       {g.next
-        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next on the grand climb: {g.next.title}</button>
+        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next on {inOrder ? title : 'the grand climb'}: {g.next.title}</button>
         : <p className="why">Every climb topped.</p>}
     </section>
   )
@@ -70,6 +72,8 @@ export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick
   const [openIds, setOpenIds] = useState(() => new Set(activeId ? [activeId] : []))
   const allOpen = tracks.length > 0 && tracks.every((t) => openIds.has(t.id))
   const toggle = (id, on) => setOpenIds((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
+  const groups = grandGroups(tracks)
+  const loose = tracks.filter((t) => !t.grand?.id)
   const openClimb = (id) => {
     toggle(id, true)
     requestAnimationFrame(() => document.querySelector(`.pg-climb[data-climb="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
@@ -90,7 +94,8 @@ export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
-        {tracks.length > 1 && <GrandClimb tracks={tracks} actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />}
+        {groups.map((g) => <GrandClimb key={g.id} title={g.title} tracks={g.tracks} inOrder actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />)}
+        {loose.length > 1 && <GrandClimb title={groups.length ? 'Your other climbs' : 'Grand climb'} tracks={loose} actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />}
         {tracks.length
           ? <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={onClose} open={openIds.has(t.id)} onToggle={(on) => toggle(t.id, on)} onPick={onPick} />)}</div>
           : <p className="why">No climbs yet.</p>}
