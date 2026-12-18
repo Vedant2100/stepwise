@@ -1,6 +1,6 @@
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 export const NEAR = 0.42
-export const RELATED = 0.2
+export const RELATED = 0.3
 const STRAIT = 6.5
 const SPACING = 1.7
 const ISLAND_GAP = 18
