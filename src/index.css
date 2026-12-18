@@ -401,6 +401,10 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .auth-card label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-weight: 500; font-size: 15px; }
 .auth-card label small { font-weight: 400; }
 .auth-card .bad { margin: 0 0 12px; }
+.auth-card label.publish { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; font-size: 15px; line-height: 1.45; margin: 4px 0 18px; }
+.auth-card label.publish input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+.auth-card label.publish.off { color: var(--mute); }
+.share-note { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .btn.wide { width: 100%; justify-content: center; margin-top: 4px; }
 .auth-switch { margin: 18px 0 0; text-align: center; color: var(--mute); font-size: 15px; }
 .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: light-dark(var(--pine-2), var(--gold)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -1830,6 +1834,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .earth-head { position: absolute; top: 80px; left: 24px; width: 340px; max-height: calc(100dvh - 220px); overflow-y: auto; }
 .earth-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -0.012em; }
+.earth-head.is-compact { padding: 14px 18px; width: auto; max-width: 340px; }
+.earth-head.is-compact h1 { font-size: 18px; }
 .earth-idea { position: absolute; top: 80px; right: 24px; width: 360px; max-height: calc(100dvh - 220px); overflow-y: auto; }
 .earth-rows { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .earth-rows > :is(li, div) { border-bottom: 1px solid var(--line); }
