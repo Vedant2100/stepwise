@@ -788,12 +788,13 @@ b, strong { font-weight: 600; }
 .composer > * { max-width: 1056px; }
 .cbar { border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.06); }
 
-.now-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); gap: 32px; align-items: center; max-width: none; padding: 32px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.now-card { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 560px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
 .now-label { font-size: 13px; font-weight: 500; color: light-dark(var(--pine-2), #6fb59a); margin-bottom: 8px; }
-.now-card h2 { font: 500 32px/1.15 var(--display); letter-spacing: -0.02em; margin: 0 0 12px; }
-.now-env { color: var(--ink-2); font-weight: 400; gap: 8px; margin-bottom: 24px; }
+.now-card h2 { font: 500 26px/1.2 var(--display); letter-spacing: -0.02em; margin: 0 0 8px; }
+.now-climb { width: 168px; }
+.now-env { color: var(--ink-2); font-weight: 400; gap: 8px; margin-bottom: 18px; }
 .now-env svg { width: 16px; height: 16px; color: var(--mute); }
-.now-climb p { margin: 8px 0 0; font-size: 13px; color: var(--mute); text-align: right; font-variant-numeric: tabular-nums; }
+.now-climb p { margin: 6px 0 0; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .now-climb .staircase { margin: 0; }
 .staircase .riser { fill: var(--raised); stroke: var(--line); }
 .staircase .step:hover .riser { fill: color-mix(in srgb, var(--ink) 8%, var(--raised)); }
@@ -823,10 +824,8 @@ b, strong { font-weight: 600; }
 
 @media (max-width: 900px) {
   .main-head, .wrap { padding-inline: 16px; }
-  .now-card { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
-  .now-card h2 { font-size: 26px; }
-  .now-climb { width: 200px; }
-  .now-climb p { text-align: left; }
+  .now-card { padding: 20px; max-width: none; }
+  .now-card h2 { font-size: 24px; }
   .steps-list .stair { grid-template-columns: 12px minmax(0, 1fr) auto; }
   .steps-list .env { display: none; }
   .head-actions .btn:not(.history-btn) { display: none; }

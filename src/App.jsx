@@ -379,6 +379,8 @@ export default function App() {
     const now = Date.now()
     const tracks = goalsNow()
     const focused = tracks.find((t) => t.id === focusId)
+    const own = focused && nextStep(focused.concepts, now)
+    if (own) return { track: focused, step: own }
     const order = focused ? [focused, ...tracks.filter((t) => t !== focused)] : tracks
     for (const t of order) {
       const s = nextStep(t.concepts, now)
@@ -860,7 +862,7 @@ export default function App() {
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
-  const openStep = open && (() => {
+  const openStep = open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
