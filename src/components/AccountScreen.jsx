@@ -3,7 +3,7 @@ import { Mark } from './Icons.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
-export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose }) {
+export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose, onSignedIn = onClose }) {
   const [mode, setMode] = useState(initial)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -26,13 +26,13 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
     setNotice('')
   }
 
-  async function run(fn, close = true) {
+  async function run(fn, done = onClose) {
     setBusy(true)
     setError('')
     setNotice('')
     try {
       const res = await fn()
-      if (close) onClose()
+      if (done) done()
       else {
         if (typeof res === 'string') setNotice(res)
         setBusy(false)
@@ -56,7 +56,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
     }
     if (!name.trim()) return setError('Enter a username.')
     if (password.length < 8) return setError('Passwords are at least 8 characters.')
-    run(() => account.signIn(mode, name.trim(), password, mode === 'register' ? email.trim() : ''))
+    run(() => account.signIn(mode, name.trim(), password, mode === 'register' ? email.trim() : ''), onSignedIn)
   }
 
   const register = mode === 'register'
