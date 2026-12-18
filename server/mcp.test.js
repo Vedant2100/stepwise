@@ -157,6 +157,13 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
 
   it('exposes all 18 tools, 3 resources, and 2 prompts', async () => {
     const { tools } = await client.listTools()
+    for (const tool of tools) {
+      expect(tool.annotations).toMatchObject({
+        readOnlyHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+      })
+    }
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(MCP_TOOLS))
 
     const { resources } = await client.listResources()
