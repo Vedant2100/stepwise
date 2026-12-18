@@ -8,6 +8,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { python } from '@codemirror/lang-python'
 import Md from '../components/Md.jsx'
 import { runTests } from '../lib/runner.js'
+import Record from '../components/Record.jsx'
 
 const extensions = [python()]
 const THEMES = {
@@ -135,7 +136,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
           <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); if (e.target.value === MATCH) localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, e.target.value) }}>
             {[MATCH, ...Object.keys(THEMES)].map((t) => <option key={t}>{t}</option>)}
           </select>
-          <button className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</button>
+          <Record className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</Record>
         </div>
         <div className="ide-panel">
           <div className="ide-tabs" role="tablist">

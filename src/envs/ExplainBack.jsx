@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
 import { gradeExplainPrompt, sourceFor, system } from '../lib/prompts.js'
+import Record from '../components/Record.jsx'
 
 function passage(source, quote) {
   const at = quote ? source.toLowerCase().indexOf(quote.toLowerCase()) : -1
@@ -36,7 +37,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
       <section className="pane">
         <p className="label">Question</p>
         <Md>{exercise.question}</Md>
-        <p className="label">{result ? `${result.points.filter((x) => x.met).length} of ${exercise.rubric.length} points covered` : exercise.rubric.length === 1 ? '1 point to cover' : `${exercise.rubric.length} points to cover`}</p>
+        <p className="label">{result ? `${result.points.filter((x) => x.met).length} of ${exercise.rubric.length} points covered` : `${exercise.rubric.length === 1 ? '1 point' : `${exercise.rubric.length} points`} to cover, shown after you submit`}</p>
         <ul className="points">
           {exercise.rubric.map((point, k) => {
             const p = result?.points[k]
@@ -75,8 +76,9 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
           aria-label="Your explanation"
         />
         {!result && (
-          <div className="row" style={{ margin: 0 }}>
+          <div className="row" style={{ margin: 0, alignItems: 'center' }}>
             <button className="btn" title="⌘/Ctrl + Enter" onClick={submit} disabled={busy || words < 3}>{busy ? 'Grading…' : 'Submit'}</button>
+            {words < 3 && <span className="why">Write a few words to submit</span>}
           </div>
         )}
         {error && <p className="bad">{error}</p>}
@@ -85,7 +87,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
             <div className="score">{result.score}<small> /100</small></div>
             <p><b>{result.verdict}</b></p>
             <details><summary>Model answer</summary><Md>{exercise.reference}</Md></details>
-            <button className="btn" onClick={() => onDone(result.score, (result.points ?? []).map((p, n) => (p.met ? '' : exercise.rubric[n] ?? p.note)).filter(Boolean).join('; '))}>Record it</button>
+            <Record onClick={() => onDone(result.score, (result.points ?? []).map((p, n) => (p.met ? '' : exercise.rubric[n] ?? p.note)).filter(Boolean).join('; '))}>Record it</Record>
           </div>
         )}
       </section>

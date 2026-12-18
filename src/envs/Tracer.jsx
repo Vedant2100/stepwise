@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import CodeView from './CodeView.jsx'
+import Record from '../components/Record.jsx'
 
 function parse(text) {
   const t = text.trim().replace(/'/g, '"').replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null').replace(/(^|[^"\w])(-?inf|nan)(?![\w"])/gi, (_, pre, w) => `${pre}"${w.toLowerCase()}"`).replace(/\(/g, '[').replace(/\)/g, ']')
@@ -118,7 +119,7 @@ export default function TracerWorkspace({ exercise, onDone }) {
             {allAnswered && (
               <div className="res" style={{ marginTop: 0 }}>
                 <div className="score">{Math.round(stepScore * 70 + qScore * 30)}<small> /100</small></div>
-                <button className="btn" onClick={() => onDone(Math.round(stepScore * 70 + qScore * 30))}>Record it</button>
+                <Record onClick={() => onDone(Math.round(stepScore * 70 + qScore * 30))}>Record it</Record>
               </div>
             )}
           </>
