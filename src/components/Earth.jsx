@@ -118,6 +118,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
   const [glError, setGlError] = useState('')
   const [keyOpen, setKeyOpen] = useState(false)
   const [moved, setMoved] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [here, setHere] = useState('')
   const [learning, setLearning] = useState(null)
   const [street, setStreet] = useState(false)
@@ -150,12 +151,13 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     return () => { live = false }
   }, [tracks, attempt])
 
-  const world = useMemo(() => (places ? buildWorld(tracks, places) : null), [tracks, places])
+  const world = useMemo(() => (places ? buildWorld(tracks, places, Date.now(), { summit: preview }) : null), [tracks, places, preview])
   const idea = picked && world?.ideas.find((x) => x.id === picked)
   const lesson = learning && world?.ideas.find((x) => x.id === learning)
 
   useEffect(() => {
     if (!world?.ideas.length) return
+    if (preview) return
     const before = seen.current
     seen.current = new Map(world.ideas.map((x) => [x.id, x.level]))
     if (!before) return
@@ -168,7 +170,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       setPicked(fresh[0].id)
       setChange(`New land: ${fresh.length} idea${fresh.length > 1 ? 's' : ''} on ${fresh[0].islandName}.`)
     }
-  }, [world])
+  }, [world, preview])
 
   useEffect(() => {
     const el = host.current
@@ -495,16 +497,17 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         </div>
         <h1>{here || 'Open sea'}</h1>
         {!(idea || lesson) && <>
-        <p className="earth-meta">{summits} of {world.ideas.length} ideas at the summit{fading ? `, ${fading} fading` : ''}</p>
+        <p className="earth-meta">{preview ? `Every idea at the summit: how this world looks once you master it all` : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
         <div className="earth-actions">
-          {stop && <button className="btn" onClick={() => choose(stop.id)}>Next stop</button>}
+          {stop && !preview && <button className="btn" onClick={() => choose(stop.id)}>Next stop</button>}
+          <button className="btn ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }}>{preview ? 'Back to now' : 'See it mastered'}</button>
           <button className="btn ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)}>{keyOpen ? 'Hide the key' : 'Key'}</button>
         </div>
         {keyOpen ? (
           <dl className="earth-rows earth-key">
             {LEVELS.map((l, k) => <div key={l.name}><dt>{l.name}</dt><dd>{LOOK[k]}. {l.earn}.</dd></div>)}
           </dl>
-        ) : world.fuzzy.length > 0 && (
+        ) : !preview && world.fuzzy.length > 0 && (
           <ul className="earth-rows" aria-label="Next stops">
             {world.fuzzy.slice(0, 5).map((x) => (
               <li key={x.id}><button onClick={() => choose(x.id)}><span>{x.name}</span><span className="earth-meta">{status(x)}</span></button></li>

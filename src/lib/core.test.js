@@ -428,6 +428,15 @@ describe('island terrain', async () => {
     expect(wiggle(low.x, low.z)).toBeLessThan(wiggle(top.x - 0.3, top.z))
     expect(landColor(0.6, 0)).not.toEqual(landColor(0.6, SUMMIT))
   })
+
+  it('previews the same land fully mastered without touching real levels', () => {
+    const places = { 'g:top': { x: 0, z: 0 }, 'g:low': { x: 6, z: 0 }, 'g:mid': { x: 3, z: 3 } }
+    const done = buildWorld(tracks, places, Date.now(), { summit: true })
+    expect(done.ideas.every((x) => x.level === SUMMIT && !x.fading)).toBe(true)
+    expect(done.ideas.map((x) => [x.x, x.z])).toEqual(world.ideas.map((x) => [x.x, x.z]))
+    expect(done.fuzzy).toHaveLength(0)
+    expect(buildWorld(tracks, places).ideas[1].level).toBe(low.level)
+  })
 })
 
 describe('placing ideas by meaning', async () => {
