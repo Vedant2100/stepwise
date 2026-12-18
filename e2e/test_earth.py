@@ -98,7 +98,6 @@ with sync_playwright() as pw:
         expect(p.get_by_role('dialog', name='Take in: Agent memory')).to_have_count(0)
         print('5. the whole post is still a click away in the reader, above the map')
 
-        card.get_by_role('button', name='Close this idea').click()
         w.get_by_role('list', name='Next stops').get_by_role('button', name='Causal masking').click()
         expect(card.locator('.now-label')).to_have_text('Outline')
         expect(card).not_to_contain_text('Causal masking in one line.')
