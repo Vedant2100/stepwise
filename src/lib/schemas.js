@@ -605,7 +605,7 @@ export function validateExercise(env, raw) {
     if (!brief) warnings.push('code.brief is empty; add a markdown problem statement and function signature.')
     if (!reference.trim()) errors.push('code.reference must be a non-empty Python solution string.')
     if (!tests.length || tests.some((t) => !t.code)) errors.push('code.tests must be a non-empty array of { name, code } objects with non-empty Python assert code.')
-    else if (tests.length < 2) warnings.push('StepWise verifyCode requires at least 2 passing tests in code.tests.')
+    else if (tests.length < 2) warnings.push('Stepwise verifyCode requires at least 2 passing tests in code.tests.')
     if (!starter.trim()) warnings.push('code.starter is empty; provide a function signature stub for the learner.')
     const runtime = raw.runtime === 'server' ? 'server' : undefined
     const moduleName = trimStr(raw.module, 120)
@@ -632,7 +632,7 @@ export function validateExercise(env, raw) {
       ? raw.snippets.map((s) => (s && typeof s === 'object' ? { code: rawStr(s.code, 10_000).trim(), ask: trimStr(s.ask, 500) || 'What does this print?', ...(typeof s.output === 'string' ? { output: s.output } : {}) } : null)).filter(Boolean)
       : []
     if (!snippets.length || snippets.some((s) => !s.code)) errors.push('readcode.snippets must be a non-empty array of { code, ask? } objects with non-empty Python code.')
-    else if (snippets.length < 2) warnings.push('StepWise verifyReadCode requires at least 2 runnable snippets that print output.')
+    else if (snippets.length < 2) warnings.push('Stepwise verifyReadCode requires at least 2 runnable snippets that print output.')
     let debug = null
     if (raw.debug && typeof raw.debug === 'object') {
       const d = raw.debug
@@ -683,7 +683,7 @@ export function validateExercise(env, raw) {
       ? raw.questions.map((q) => (q && typeof q === 'object' ? { ask: trimStr(q.ask, 2000), choices: Array.isArray(q.choices) ? q.choices.map((c) => trimStr(c, 500)).filter(Boolean) : [], answer: q.answer, why: trimStr(q.why, 2000) } : null)).filter(Boolean)
       : []
     if (!code.trim()) errors.push('trace.code must be a non-empty Python string calling trace(...).')
-    else if (!/\btrace\s*\(/.test(code)) warnings.push('trace.code does not appear to call trace(...); StepWise verifyTrace requires at least 2 trace() snapshots.')
+    else if (!/\btrace\s*\(/.test(code)) warnings.push('trace.code does not appear to call trace(...); Stepwise verifyTrace requires at least 2 trace() snapshots.')
     if (!Array.isArray(raw.questions)) errors.push('trace.questions must be an array (can be empty, 1-2 MCQs recommended).')
     else if (questions.some((q) => q.choices.length < 2 || !Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.choices.length)) {
       errors.push('Every entry in trace.questions must have choices (2+ strings) and an integer answer index in range.')
@@ -719,7 +719,7 @@ export function validateExercise(env, raw) {
       errors.push('interview.questions must be a non-empty array of { ask, strong[], seconds?, followup? }.')
     }
     if (questions.some((q) => q.followup && /\[[^\]]*\]|\{[^}]*\}/.test(q.followup))) {
-      warnings.push('interview.questions[].followup contains brackets/placeholders; StepWise hides follow-ups with [...] or {...}.')
+      warnings.push('interview.questions[].followup contains brackets/placeholders; Stepwise hides follow-ups with [...] or {...}.')
     }
     normalized = { role, questions }
   } else if (env === 'sim') {
@@ -743,7 +743,7 @@ export function validateExercise(env, raw) {
   }
 
   const ok = errors.length === 0 && Boolean(normalized) && VALID[env](normalized)
-  if (!ok && errors.length === 0) errors.push(`Exercise did not satisfy StepWise's ${env} validator.`)
+  if (!ok && errors.length === 0) errors.push(`Exercise did not satisfy Stepwise's ${env} validator.`)
   return { ok, errors, warnings, ...(ok ? { normalized } : {}) }
 }
 
@@ -865,6 +865,6 @@ export function buildTrackFromSteps({ title, objective, source = '', steps }, no
     createdAt: now,
   }
 
-  if (!validTracks([track])) return { ok: false, errors: ['Constructed track failed StepWise validTracks check.'], warnings }
+  if (!validTracks([track])) return { ok: false, errors: ['Constructed track failed Stepwise validTracks check.'], warnings }
   return { ok: true, errors: [], warnings, track, importJson: { tracks: [track] } }
 }

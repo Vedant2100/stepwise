@@ -17,7 +17,7 @@ import { verifyExercisePayload } from './verify-local.js'
 
 const parseToolJson = (result) => JSON.parse(result.content[0].text)
 
-describe('StepWise exercise schemas & local verification', () => {
+describe('Stepwise exercise schemas & local verification', () => {
   it('validates and verifies every built-in example across all 12 environments', async () => {
     expect(ALL_ENVS).toHaveLength(12)
     expect(BASIC_ENVS).toEqual(['code', 'explain', 'work', 'steps', 'drill', 'sort', 'readcode'])
@@ -120,7 +120,7 @@ describe('seeded climbs in /api/share', () => {
   })
 })
 
-describe('StepWise MCP over stdio (real CLI subprocess)', () => {
+describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
   let client
   let transport
   let tmpDir
@@ -165,7 +165,7 @@ describe('StepWise MCP over stdio (real CLI subprocess)', () => {
     expect(prompt.messages[0].content.text).toContain('Write fib(n)')
   })
 
-  it('recommends environments, verifies exercises with real Python, and builds valid StepWise import JSON on disk', async () => {
+  it('recommends environments, verifies exercises with real Python, and builds valid Stepwise import JSON on disk', async () => {
     const basic = parseToolJson(await client.callTool({ name: 'list_environments', arguments: { tier: 'basic' } }))
     expect(basic.environments.map((e) => e.env)).toEqual(BASIC_ENVS)
 
@@ -207,7 +207,7 @@ describe('StepWise MCP over stdio (real CLI subprocess)', () => {
   }, 25_000)
 })
 
-describe('StepWise MCP over Streamable HTTP (/api/mcp)', () => {
+describe('Stepwise MCP over Streamable HTTP (/api/mcp)', () => {
   let server
   let baseUrl
   let store

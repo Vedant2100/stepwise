@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { isMastered } from '../lib/learner.js'
-import { ENVIRONMENTS, envFor } from '../lib/planner.js'
+import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 import { EnvIcon } from './Icons.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -16,7 +16,7 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
       </summary>
       <ol className="pg-steps">
         {t.concepts.map((c) => {
-          const env = envFor(c.type)
+          const env = envForConcept(c, t)
           const Icon = EnvIcon[env]
           const locked = !c.prereqs.every((id) => isMastered(t.concepts.find((x) => x.id === id)))
           const state = isMastered(c) ? (c.review ? `Review ${fmtDate(c.review.due)}` : 'Mastered') : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`

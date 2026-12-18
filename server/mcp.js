@@ -2,7 +2,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { assertPublic } from '../api/ingest.js'
+import { assertPublic, handleIngest } from '../api/ingest.js'
 import { BKT } from '../src/lib/learner.js'
 import { ENVIRONMENTS } from '../src/lib/planner.js'
 import {
@@ -15,14 +15,13 @@ import {
   recommendEnvironments,
 } from '../src/lib/schemas.js'
 import { validTracks } from '../src/lib/storage.js'
-import { buildPack, parseGitHub, untar } from './pack.js'
+import { createStore } from './store.js'
 import { verifyExercisePayload } from './verify-local.js'
 
 export const MCP_NAME = 'stepwise'
 export const MCP_VERSION = '0.1.0'
 
 const ENV_ENUM = z.enum(ALL_ENVS)
-const MAX_REPO_BYTES = 25_000_000
 const withoutHeader = (code) => code.replace(/^(?:[ \t]*#[^\n]*\n|[ \t]*\n)*/, '').replace(/^[rRuU]?("""|''')[\s\S]*?\1[ \t]*\n+/, '')
 
 const jsonResult = (data, isError = false) => ({
@@ -33,7 +32,7 @@ const jsonResult = (data, isError = false) => ({
 const STEP_INPUT = z.object({
   id: z.string().optional().describe('Optional kebab-case concept id (auto-generated from name if omitted).'),
   name: z.string().min(1).describe('Short title of this practice step.'),
-  env: ENV_ENUM.describe('Target StepWise workspace environment (prefer basic envs: code, explain, work, steps, drill, sort, readcode).'),
+  env: ENV_ENUM.describe('Target Stepwise workspace environment (prefer basic envs: code, explain, work, steps, drill, sort, readcode).'),
   summary: z.string().optional().describe('One-sentence summary of what this step practices.'),
   prereqs: z.array(z.string()).optional().describe('IDs of earlier steps that must be mastered before this step.'),
   quote: z.string().optional().describe('Optional short quote from source material supporting this concept.'),
@@ -41,8 +40,8 @@ const STEP_INPUT = z.object({
 })
 
 const TRACK_FORMAT_GUIDE = {
-  format: 'StepWise Track Export JSON',
-  importLocation: 'StepWise Web or local app -> Settings -> Your data -> Import JSON',
+  format: 'Stepwise Track Export JSON',
+  importLocation: 'Stepwise Web or local app -> Settings -> Your data -> Import JSON',
   topLevelShape: {
     tracks: [
       {
@@ -76,27 +75,10 @@ const TRACK_FORMAT_GUIDE = {
   },
   notes: [
     'Every concept in tracks[].concepts can have a pre-authored exercise in tracks[].seeded[concept.id].',
-    'When opened in StepWise, seeded exercises load immediately without needing an LLM call to generate them.',
-    'Code, readcode, trace, and notebook exercises are verified by StepWise in-browser (Pyodide) or on the PyTorch server sandbox when runtime="server".',
+    'When opened in Stepwise, seeded exercises load immediately without needing an LLM call to generate them.',
+    'Code, readcode, trace, and notebook exercises are verified by Stepwise in-browser (Pyodide) or on the PyTorch server sandbox when runtime="server".',
     'You can also share a climb with seeded exercises via share_stepwise_climb to get a one-click /c/<id> link.',
   ],
-}
-
-async function fetchPublicArchive(owner, repo, ref) {
-  let link = `https://github.com/${owner}/${repo}/archive/${ref}.tar.gz`
-  let res
-  for (let hop = 0; hop < 5; hop++) {
-    await assertPublic(link)
-    res = await fetch(link, { redirect: 'manual', signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'StepwiseMCP/1.0' } })
-    if (res.status < 300 || res.status >= 400 || !res.headers.get('location')) break
-    link = new URL(res.headers.get('location'), link).href
-  }
-  if (!res?.ok) throw new Error(res?.status === 404 ? 'Repository not found or not public.' : 'Could not download repository archive.')
-  const len = Number(res.headers.get('content-length') ?? 0)
-  if (len > MAX_REPO_BYTES) throw new Error('Repository archive exceeds 25 MB limit.')
-  const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.length > MAX_REPO_BYTES) throw new Error('Repository archive exceeds 25 MB limit.')
-  return buf
 }
 
 async function verifyAndBuild({ title, objective, source = '', steps, verify = true, dropFailing = false, allowExec = true }) {
@@ -149,6 +131,7 @@ export function createStepwiseMcpServer(options = {}) {
     allowWrite = false,
     baseUrl = process.env.STEPWISE_SITE || 'https://trystepwise.vercel.app',
     share = null,
+    store = createStore({}),
   } = options
 
   const server = new McpServer({ name: MCP_NAME, version: MCP_VERSION })
@@ -156,7 +139,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerResource(
     'environments',
     'stepwise://environments',
-    { title: 'StepWise Exercise Environments', description: 'Catalog of all 12 StepWise workspaces, highlighting the basic default environments.', mimeType: 'application/json' },
+    { title: 'Stepwise Exercise Environments', description: 'Catalog of all 12 Stepwise workspaces, highlighting the basic default environments.', mimeType: 'application/json' },
     async () => ({
       contents: [{
         uri: 'stepwise://environments',
@@ -181,11 +164,11 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerResource(
     'environment-schema',
     new ResourceTemplate('stepwise://environments/{env}', { list: async () => ({ resources: ALL_ENVS.map((env) => ({ uri: `stepwise://environments/${env}`, name: `${env} (${ENV_SPECS[env].label})`, mimeType: 'application/json' })) }) }),
-    { title: 'StepWise Environment Schema', description: 'Complete JSON schema and verified example for a specific StepWise workspace.', mimeType: 'application/json' },
+    { title: 'Stepwise Environment Schema', description: 'Complete JSON schema and verified example for a specific Stepwise workspace.', mimeType: 'application/json' },
     async (uri, { env }) => {
       const key = String(env)
       const spec = ENV_SPECS[key]
-      if (!spec) throw new Error(`Unknown StepWise environment "${key}". Valid: ${ALL_ENVS.join(', ')}`)
+      if (!spec) throw new Error(`Unknown Stepwise environment "${key}". Valid: ${ALL_ENVS.join(', ')}`)
       return {
         contents: [{
           uri: uri.href,
@@ -199,7 +182,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerResource(
     'track-format',
     'stepwise://track-format',
-    { title: 'StepWise Track Import Format', description: 'JSON schema and import instructions for StepWise tracks with seeded exercises.', mimeType: 'application/json' },
+    { title: 'Stepwise Track Import Format', description: 'JSON schema and import instructions for Stepwise tracks with seeded exercises.', mimeType: 'application/json' },
     async () => ({
       contents: [{ uri: 'stepwise://track-format', mimeType: 'application/json', text: JSON.stringify(TRACK_FORMAT_GUIDE, null, 2) }],
     }),
@@ -208,8 +191,8 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'list_environments',
     {
-      title: 'List StepWise Environments',
-      description: 'List the exercise workspace environments supported by StepWise. Basic environments (code, explain, work, steps, drill, sort, readcode) are recommended defaults for general exercises; specialized environments (sim, notebook, trace, interview, absorb) cover interactive simulations, data notebooks, algorithm tracing, spoken interviews, and active reading.',
+      title: 'List Stepwise Environments',
+      description: 'List the exercise workspace environments supported by Stepwise. Basic environments (code, explain, work, steps, drill, sort, readcode) are recommended defaults for general exercises; specialized environments (sim, notebook, trace, interview, absorb) cover interactive simulations, data notebooks, algorithm tracing, spoken interviews, and active reading.',
       inputSchema: {
         tier: z.enum(['all', 'basic', 'specialized']).optional().describe('Filter by tier: "all" (default), "basic" (recommended defaults), or "specialized".'),
         include_examples: z.boolean().optional().describe('Include a concrete working example for each environment (default false).'),
@@ -240,8 +223,8 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'get_environment_schema',
     {
-      title: 'Get StepWise Environment Schema',
-      description: 'Get the exact JSON Schema, authoring guidelines, verification behavior, and a verified working example for any StepWise workspace environment.',
+      title: 'Get Stepwise Environment Schema',
+      description: 'Get the exact JSON Schema, authoring guidelines, verification behavior, and a verified working example for any Stepwise workspace environment.',
       inputSchema: {
         env: ENV_ENUM.describe('One of: code, explain, work, steps, drill, sort, readcode, sim, notebook, trace, interview, absorb.'),
       },
@@ -252,8 +235,8 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'recommend_environment',
     {
-      title: 'Recommend StepWise Environment',
-      description: 'Given any source exercise, prompt, problem text, or topic, recommend the best-fitting StepWise workspace environments (preferring basic defaults unless a specialized workspace fits better) and return the full schema for the top match.',
+      title: 'Recommend Stepwise Environment',
+      description: 'Given any source exercise, prompt, problem text, or topic, recommend the best-fitting Stepwise workspace environments (preferring basic defaults unless a specialized workspace fits better) and return the full schema for the top match.',
       inputSchema: {
         description: z.string().min(1).describe('The raw exercise text, problem statement, or description of what the learner should practice.'),
         prefer_basic: z.boolean().optional().describe('Prefer basic environments (code, explain, work, steps, drill, sort, readcode) when tied (default true).'),
@@ -280,10 +263,10 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'verify_exercise',
     {
-      title: 'Verify StepWise Exercise',
-      description: 'Validate and verify a single exercise payload for a StepWise environment. Checks exact StepWise schema compliance, normalizes defaults, and (when running locally with Python/Node) executes reference solutions, unit tests, code-reading snippets, debug bugs, trace() snapshots, notebook cells, or JS simulations using StepWise’s actual harnesses.',
+      title: 'Verify Stepwise Exercise',
+      description: 'Validate and verify a single exercise payload for a Stepwise environment. Checks exact Stepwise schema compliance, normalizes defaults, and (when running locally with Python/Node) executes reference solutions, unit tests, code-reading snippets, debug bugs, trace() snapshots, notebook cells, or JS simulations using Stepwise’s actual harnesses.',
       inputSchema: {
-        env: ENV_ENUM.describe('Target StepWise environment.'),
+        env: ENV_ENUM.describe('Target Stepwise environment.'),
         exercise: z.record(z.string(), z.unknown()).describe('Exercise JSON payload to validate and verify.'),
         run_checks: z.boolean().optional().describe('Execute runtime verification harnesses when available (default true).'),
         drop_failing: z.boolean().optional().describe('For code/notebook, drop individual failing tests/tasks if enough pass (default false).'),
@@ -298,16 +281,16 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'build_stepwise_import',
     {
-      title: 'Build StepWise Import JSON',
-      description: 'Assemble one or more exercises into a complete, validated StepWise Track Import JSON ({ "tracks": [...] }) ready for Settings -> Import JSON in StepWise. Automatically validates and (when local) runtime-verifies every exercise, wires prerequisite IDs, and populates seeded exercises.',
+      title: 'Build Stepwise Import JSON',
+      description: 'Assemble one or more exercises into a complete, validated Stepwise Track Import JSON ({ "tracks": [...] }) ready for Settings -> Import JSON in Stepwise. Automatically validates and (when local) runtime-verifies every exercise, wires prerequisite IDs, and populates seeded exercises.',
       inputSchema: {
-        title: z.string().min(1).describe('Short climb title shown in StepWise.'),
+        title: z.string().min(1).describe('Short climb title shown in Stepwise.'),
         objective: z.string().min(1).describe('Learning goal sentence for the climb.'),
         source: z.string().optional().describe('Optional source notes/text grounded with this climb.'),
         steps: z.array(STEP_INPUT).min(1).max(30).describe('Ordered list of 1-30 exercise steps.'),
         verify: z.boolean().optional().describe('Validate and run verification harnesses on every step (default true).'),
         drop_failing: z.boolean().optional().describe('Drop failing tests/tasks if enough pass (default false).'),
-        output_path: z.string().optional().describe('Optional file path to save the StepWise import JSON on disk (local stdio MCP only).'),
+        output_path: z.string().optional().describe('Optional file path to save the Stepwise import JSON on disk (local stdio MCP only).'),
       },
     },
     async ({ title, objective, source = '', steps, verify = true, drop_failing = false, output_path }) => {
@@ -337,7 +320,7 @@ export function createStepwiseMcpServer(options = {}) {
         ...(savedTo ? { savedTo } : {}),
         warnings: res.warnings,
         verification: res.verification,
-        instructions: 'Import this JSON in StepWise via Settings -> Your data -> Import JSON, or pass importJson.tracks[0] to share_stepwise_climb for a one-click link.',
+        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON, or pass importJson.tracks[0] to share_stepwise_climb for a one-click link.',
         importJson: res.importJson,
       })
     },
@@ -346,15 +329,15 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'share_stepwise_climb',
     {
-      title: 'Create One-Click StepWise Link',
-      description: 'Publish a validated StepWise climb (including all seeded exercises) to StepWise /api/share and return a one-click /c/<id> URL that opens the climb directly in StepWise. Accepts either a pre-built track object or { title, objective, steps } directly.',
+      title: 'Create One-Click Stepwise Link',
+      description: 'Publish a validated Stepwise climb (including all seeded exercises) to Stepwise /api/share and return a one-click /c/<id> URL that opens the climb directly in Stepwise. Accepts either a pre-built track object or { title, objective, steps } directly.',
       inputSchema: {
-        track: z.record(z.string(), z.unknown()).optional().describe('A StepWise track object (e.g., importJson.tracks[0] from build_stepwise_import).'),
+        track: z.record(z.string(), z.unknown()).optional().describe('A Stepwise track object (e.g., importJson.tracks[0] from build_stepwise_import).'),
         title: z.string().optional().describe('Climb title (when passing steps directly instead of track).'),
         objective: z.string().optional().describe('Learning objective (when passing steps directly instead of track).'),
         steps: z.array(STEP_INPUT).min(1).max(30).optional().describe('Steps to verify, build, and share in one call.'),
-        publish: z.boolean().optional().describe('Also list on the public StepWise Climbs directory (default false = unlisted link).'),
-        base_url: z.string().optional().describe('StepWise instance origin (defaults to https://trystepwise.vercel.app or the current server).'),
+        publish: z.boolean().optional().describe('Also list on the public Stepwise Climbs directory (default false = unlisted link).'),
+        base_url: z.string().optional().describe('Stepwise instance origin (defaults to https://trystepwise.vercel.app or the current server).'),
       },
     },
     async ({ track, title, objective, steps, publish = false, base_url }) => {
@@ -372,7 +355,7 @@ export function createStepwiseMcpServer(options = {}) {
         warnings = built.warnings
         verification = built.verification
       } else if (!validTracks([targetTrack])) {
-        return jsonResult({ ok: false, error: 'Provided track does not satisfy StepWise validTracks format.' }, true)
+        return jsonResult({ ok: false, error: 'Provided track does not satisfy Stepwise validTracks format.' }, true)
       }
 
       const payload = {
@@ -439,8 +422,8 @@ export function createStepwiseMcpServer(options = {}) {
           return jsonResult({
             ok: false,
             status: res.status,
-            error: data.error || 'StepWise /api/share rejected the climb.',
-            fallback: 'You can still import importJson manually via StepWise Settings -> Import JSON.',
+            error: data.error || 'Stepwise /api/share rejected the climb.',
+            fallback: 'You can still import importJson manually via Stepwise Settings -> Import JSON.',
             importJson: { tracks: [targetTrack] },
           }, true)
         }
@@ -458,7 +441,7 @@ export function createStepwiseMcpServer(options = {}) {
         return jsonResult({
           ok: false,
           error: `Could not reach ${origin}/api/share: ${e.message}`,
-          fallback: 'You can still import importJson manually via StepWise Settings -> Import JSON.',
+          fallback: 'You can still import importJson manually via Stepwise Settings -> Import JSON.',
           importJson: { tracks: [targetTrack] },
         }, true)
       }
@@ -469,98 +452,91 @@ export function createStepwiseMcpServer(options = {}) {
     'import_github_exercises',
     {
       title: 'Import Exercises from a GitHub Repository',
-      description: 'Parse a public GitHub repository of coding exercises (problem/solution/test folders, single-file STUDENT CODE STARTS HERE assignments, or NeetCode) using StepWise’s exercise pack parser and convert them into StepWise import JSON.',
+      description: 'Parse a public GitHub repository of coding exercises (problem/solution/test folders, single-file STUDENT CODE STARTS HERE assignments, or NeetCode) using Stepwise’s exercise pack parser and convert them into Stepwise import JSON.',
       inputSchema: {
         repo_url: z.string().url().describe('Public GitHub repo or subfolder URL, e.g. https://github.com/owner/repo or https://github.com/owner/repo/tree/main/exercises.'),
         limit: z.number().int().min(1).max(30).optional().describe('Maximum number of exercises to include in the generated track (default 15, max 30).'),
       },
     },
     async ({ repo_url, limit = 15 }) => {
-      const gh = parseGitHub(repo_url)
-      if (!gh) return jsonResult({ ok: false, error: 'That is not a valid GitHub repository URL.' }, true)
-      try {
-        const buf = await fetchPublicArchive(gh.owner, gh.repo, gh.ref)
-        const { commit, files } = untar(buf)
-        const source = { url: `https://github.com/${gh.owner}/${gh.repo}`, owner: gh.owner, repo: gh.repo, ref: commit ?? gh.ref, path: gh.path }
-        const pack = buildPack(files, source)
-        if (!pack.exercises.length) {
-          return jsonResult({
-            ok: false,
-            error: 'No StepWise-recognized coding exercises found in this repository. Supported layouts: problem/solution/test files per folder, single-file STUDENT CODE STARTS HERE assignments, or NeetCode .problemSiteData.json.',
-          }, true)
-        }
+      const got = await handleIngest({ repo: repo_url }, undefined, {}, store)
+      if (got.status !== 200) return jsonResult({ ok: false, error: got.data?.error || 'Could not import repository.' }, true)
+      const pack = got.data
+      if (!pack?.exercises?.length) {
+        return jsonResult({
+          ok: false,
+          error: 'No Stepwise-recognized coding exercises found in this repository. Supported layouts: problem/solution/test files per folder, single-file STUDENT CODE STARTS HERE assignments, or NeetCode .problemSiteData.json.',
+        }, true)
+      }
 
-        const slice = pack.exercises.slice(0, limit)
-        const needsAuthoring = slice.filter((x) => x.write)
-        if (needsAuthoring.length === slice.length) {
-          return jsonResult({
-            ok: true,
-            title: pack.title,
-            totalInRepo: pack.exercises.length,
-            needsAuthoring: true,
-            note: 'This repository provides reference solutions without problem statements or tests (e.g. NeetCode). Convert each item into a StepWise "code" exercise (brief, starter, reference, tests) and verify with verify_exercise.',
-            exercises: slice.map((x) => ({
-              id: x.id,
-              title: x.title,
-              section: x.section,
-              difficulty: x.difficulty,
-              link: x.link ?? '',
-              hints: x.hints ?? [],
-              solution: x.files.solution?.text ?? '',
-            })),
-          })
-        }
-
-        const steps = []
-        for (const [i, x] of slice.entries()) {
-          if (x.write || !x.files.problem || !x.files.tests) continue
-          const testFile = x.files.tests.path.split('/').at(-1)
-          const tests = x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` }))
-          if (!tests.length) continue
-          steps.push({
-            id: x.id,
-            name: x.title,
-            env: 'code',
-            summary: [x.section, x.difficulty].filter(Boolean).join(', '),
-            prereqs: i > 0 && slice[i - 1].section && slice[i - 1].section === x.section ? [slice[i - 1].id] : [],
-            exercise: {
-              brief: x.brief || `Solve **${x.title}**.`,
-              starter: withoutHeader(x.files.problem.text),
-              reference: x.files.solution?.text || withoutHeader(x.files.problem.text),
-              hints: x.hints ?? [],
-              tests,
-              module: x.module,
-              ...(x.runtime === 'server' ? { runtime: 'server' } : {}),
-              ...(x.needs?.length ? { needs: x.needs } : {}),
-            },
-          })
-        }
-
-        const built = buildTrackFromSteps({ title: pack.title, objective: repo_url, steps })
-        if (!built.ok) return jsonResult({ ok: false, errors: built.errors, warnings: built.warnings }, true)
-        built.track.pack = pack.source
+      const slice = pack.exercises.slice(0, limit)
+      const needsAuthoring = slice.filter((x) => x.write)
+      if (needsAuthoring.length === slice.length) {
         return jsonResult({
           ok: true,
           title: pack.title,
           totalInRepo: pack.exercises.length,
-          importedCount: built.track.concepts.length,
-          warnings: built.warnings,
-          importJson: { tracks: [built.track] },
+          needsAuthoring: true,
+          note: 'This repository provides reference solutions without problem statements or tests (e.g. NeetCode). Convert each item into a Stepwise "code" exercise (brief, starter, reference, tests) and verify with verify_exercise.',
+          exercises: slice.map((x) => ({
+            id: x.id,
+            title: x.title,
+            section: x.section,
+            difficulty: x.difficulty,
+            link: x.link ?? '',
+            hints: x.hints ?? [],
+            solution: x.files.solution?.text ?? '',
+          })),
         })
-      } catch (e) {
-        return jsonResult({ ok: false, error: e.message }, true)
       }
+
+      const steps = []
+      for (const [i, x] of slice.entries()) {
+        if (x.write || !x.files.problem || !x.files.tests) continue
+        const testFile = x.files.tests.path.split('/').at(-1)
+        const tests = x.tests.map((t) => ({ name: t.name, code: `__file__ = '/ex/${testFile}'\n__package__ = 'ex'\n${x.files.tests.text}\n${t.call}\n` }))
+        if (!tests.length) continue
+        steps.push({
+          id: x.id,
+          name: x.title,
+          env: 'code',
+          summary: [x.section, x.difficulty].filter(Boolean).join(', '),
+          prereqs: i > 0 && slice[i - 1].section && slice[i - 1].section === x.section ? [slice[i - 1].id] : [],
+          exercise: {
+            brief: x.brief || `Solve **${x.title}**.`,
+            starter: withoutHeader(x.files.problem.text),
+            reference: x.files.solution?.text || withoutHeader(x.files.problem.text),
+            hints: x.hints ?? [],
+            tests,
+            module: x.module,
+            ...(x.runtime === 'server' ? { runtime: 'server' } : {}),
+            ...(x.needs?.length ? { needs: x.needs } : {}),
+          },
+        })
+      }
+
+      const built = buildTrackFromSteps({ title: pack.title, objective: repo_url, steps })
+      if (!built.ok) return jsonResult({ ok: false, errors: built.errors, warnings: built.warnings }, true)
+      built.track.pack = pack.source
+      return jsonResult({
+        ok: true,
+        title: pack.title,
+        totalInRepo: pack.exercises.length,
+        importedCount: built.track.concepts.length,
+        warnings: built.warnings,
+        importJson: { tracks: [built.track] },
+      })
     },
   )
 
   server.registerPrompt(
     'convert_exercise',
     {
-      title: 'Convert an Exercise to StepWise Format',
-      description: 'Guide an AI agent to convert any given exercise into a verified StepWise exercise and ready-to-import track.',
+      title: 'Convert an Exercise to Stepwise Format',
+      description: 'Guide an AI agent to convert any given exercise into a verified Stepwise exercise and ready-to-import track.',
       argsSchema: {
         source_material: z.string().describe('The raw exercise, question, problem statement, or snippet to convert.'),
-        preferred_env: z.string().optional().describe('Optional target StepWise environment (defaults to best basic environment).'),
+        preferred_env: z.string().optional().describe('Optional target Stepwise environment (defaults to best basic environment).'),
       },
     },
     async ({ source_material, preferred_env }) => ({
@@ -569,14 +545,14 @@ export function createStepwiseMcpServer(options = {}) {
         content: {
           type: 'text',
           text: [
-            'Convert the following exercise into StepWise format using the attached StepWise MCP tools:',
+            'Convert the following exercise into Stepwise format using the attached Stepwise MCP tools:',
             '',
             preferred_env
               ? `1. Call get_environment_schema with env="${preferred_env}" to inspect the exact schema and quality guidelines.`
-              : '1. Call recommend_environment on the exercise to pick the best-fitting StepWise environment (preferring basic environments: code, explain, work, steps, drill, sort, readcode unless a specialized workspace fits better).',
+              : '1. Call recommend_environment on the exercise to pick the best-fitting Stepwise environment (preferring basic environments: code, explain, work, steps, drill, sort, readcode unless a specialized workspace fits better).',
             '2. Author the exercise faithfully in that exact schema, following senior-practitioner quality (concrete values, clear edge cases, self-contained tests/rubrics).',
             '3. Call verify_exercise to validate the schema and run automated Python/JS verification where applicable. Fix any errors and re-verify until ok=true.',
-            '4. Call build_stepwise_import to produce a ready-to-import StepWise Track JSON (and optionally share_stepwise_climb for a one-click StepWise link).',
+            '4. Call build_stepwise_import to produce a ready-to-import Stepwise Track JSON (and optionally share_stepwise_climb for a one-click Stepwise link).',
             '',
             'SOURCE EXERCISE:',
             source_material,
@@ -589,11 +565,11 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerPrompt(
     'convert_exercise_set',
     {
-      title: 'Convert a Problem Set or Notes into a StepWise Climb',
-      description: 'Guide an AI agent to turn a multi-exercise worksheet, textbook chapter, or problem set into a prerequisite-ordered StepWise climb.',
+      title: 'Convert a Problem Set or Notes into a Stepwise Climb',
+      description: 'Guide an AI agent to turn a multi-exercise worksheet, textbook chapter, or problem set into a prerequisite-ordered Stepwise climb.',
       argsSchema: {
         topic: z.string().describe('Topic or title of the learning climb.'),
-        source_material: z.string().describe('The exercises, worksheet, or notes to turn into a StepWise climb.'),
+        source_material: z.string().describe('The exercises, worksheet, or notes to turn into a Stepwise climb.'),
       },
     },
     async ({ topic, source_material }) => ({
@@ -602,13 +578,13 @@ export function createStepwiseMcpServer(options = {}) {
         content: {
           type: 'text',
           text: [
-            `Turn the following material on "${topic}" into a prerequisite-ordered StepWise climb (3-12 steps):`,
+            `Turn the following material on "${topic}" into a prerequisite-ordered Stepwise climb (3-12 steps):`,
             '',
-            '1. Call list_environments to review the StepWise workspaces (prefer basic defaults: code, explain, work, steps, drill, sort, readcode; use sim, notebook, trace, interview, absorb where genuinely best).',
+            '1. Call list_environments to review the Stepwise workspaces (prefer basic defaults: code, explain, work, steps, drill, sort, readcode; use sim, notebook, trace, interview, absorb where genuinely best).',
             '2. Map each exercise/concept to the best-fitting workspace and order steps so prerequisites always come earlier.',
             '3. Call get_environment_schema for each workspace type you plan to use.',
             '4. Author each step and verify every step via verify_exercise (fixing any failed tests, snippets, traces, or simulations).',
-            '5. Call build_stepwise_import to generate the complete StepWise import JSON, and call share_stepwise_climb if the user wants a direct clickable StepWise URL.',
+            '5. Call build_stepwise_import to generate the complete Stepwise import JSON, and call share_stepwise_climb if the user wants a direct clickable Stepwise URL.',
             '',
             'SOURCE MATERIAL:',
             source_material,

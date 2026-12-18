@@ -12,26 +12,18 @@ const CORS = {
   'access-control-expose-headers': 'mcp-session-id',
 }
 
-function setCors(res) {
+export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec = false, baseUrl = null, parsedBody = undefined } = {}) {
   for (const [k, v] of Object.entries(CORS)) res.setHeader(k, v)
   res.setHeader('cache-control', 'no-store')
-}
 
-function originOf(req, fallback) {
-  if (fallback) return fallback
-  const host = req.headers['x-forwarded-host'] || req.headers.host
-  const proto = req.headers['x-forwarded-proto'] || (host && /^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
-  return host ? `${proto}://${host}` : 'https://trystepwise.vercel.app'
-}
-
-export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec = false, baseUrl = null, parsedBody = undefined } = {}) {
-  setCors(res)
   if (req.method === 'OPTIONS') {
     res.statusCode = 204
     return res.end()
   }
 
-  const origin = originOf(req, baseUrl)
+  const host = req.headers['x-forwarded-host'] || req.headers.host
+  const proto = req.headers['x-forwarded-proto'] || (host && /^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
+  const origin = baseUrl || (host ? `${proto}://${host}` : 'https://trystepwise.vercel.app')
 
   if (req.method === 'GET') {
     const accept = String(req.headers.accept ?? '')
@@ -72,6 +64,7 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
     allowExec,
     allowWrite: false,
     baseUrl: origin,
+    store,
     share: (body) => handleShare({ method: 'POST', body, query: {}, ip }, store),
   })
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })

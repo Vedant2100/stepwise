@@ -62,24 +62,22 @@ sys.stdout.write("\\n${MARKER}" + json.dumps(res) + "\\n")
 `
 
 let pythonBinCache = undefined
-async function findPython() {
-  if (pythonBinCache !== undefined) return pythonBinCache
-  for (const bin of [process.env.STEPWISE_PYTHON, 'python3', 'python'].filter(Boolean)) {
-    const ok = await new Promise((resolve) => {
-      const p = spawn(bin, ['-c', 'import sys; print(sys.version_info[0])'], { stdio: ['ignore', 'pipe', 'ignore'] })
-      let out = ''
-      p.stdout.on('data', (d) => { out += d })
-      p.on('error', () => resolve(false))
-      p.on('close', (code) => resolve(code === 0 && out.trim() === '3'))
-    })
-    if (ok) { pythonBinCache = bin; return bin }
-  }
-  pythonBinCache = null
-  return null
-}
 
 async function runPython(payload, timeout = PYTHON_TIMEOUT) {
-  const bin = await findPython()
+  if (pythonBinCache === undefined) {
+    pythonBinCache = null
+    for (const candidate of [process.env.STEPWISE_PYTHON, 'python3', 'python'].filter(Boolean)) {
+      const ok = await new Promise((resolve) => {
+        const p = spawn(candidate, ['-c', 'import sys; print(sys.version_info[0])'], { stdio: ['ignore', 'pipe', 'ignore'] })
+        let out = ''
+        p.stdout.on('data', (d) => { out += d })
+        p.on('error', () => resolve(false))
+        p.on('close', (code) => resolve(code === 0 && out.trim() === '3'))
+      })
+      if (ok) { pythonBinCache = candidate; break }
+    }
+  }
+  const bin = pythonBinCache
   if (!bin) return { unavailable: true, error: 'python3 is not available on this host.' }
   const dir = mkdtempSync(join(tmpdir(), 'sw-mcp-'))
   try {
@@ -117,37 +115,6 @@ async function runPython(payload, timeout = PYTHON_TIMEOUT) {
   }
 }
 
-function verifySimLocal(exercise) {
-  const ctx = vm.createContext({ Math }, { codeGeneration: { strings: false, wasm: false } })
-  let fn
-  try {
-    fn = vm.runInContext(`"use strict"; (function(p) { ${exercise.compute}\n })`, ctx, { timeout: 200 })
-  } catch (e) {
-    return { ok: false, errors: [`sim.compute syntax error: ${e.message}`], stats: {} }
-  }
-  const presets = [
-    ['default', Object.fromEntries(exercise.params.map((q) => [q.name, q.value]))],
-    ['min', Object.fromEntries(exercise.params.map((q) => [q.name, q.min]))],
-    ['max', Object.fromEntries(exercise.params.map((q) => [q.name, q.max]))],
-  ]
-  const samples = {}
-  for (const [label, p] of presets) {
-    let out
-    try {
-      const call = vm.runInContext('(fn, p) => fn(p)', ctx, { timeout: 200 })
-      out = call(fn, { ...p })
-    } catch (e) {
-      return { ok: false, errors: [`sim.compute failed at ${label} params: ${e.message}`], stats: {} }
-    }
-    const vals = out && Array.isArray(out.values) ? out.values.map(Number) : []
-    if (!vals.length || vals.length > 24 || vals.some((v) => !Number.isFinite(v))) {
-      return { ok: false, errors: [`sim.compute at ${label} params must return { labels, values } with 1-24 finite numbers.`], stats: {} }
-    }
-    samples[label] = { count: vals.length, labels: (out.labels ?? []).slice(0, 6), values: vals.slice(0, 6).map((v) => +v.toFixed(4)) }
-  }
-  return { ok: true, errors: [], stats: { samples } }
-}
-
 const missingModule = (text, needs = []) => {
   const m = String(text ?? '').match(/ModuleNotFoundError: No module named '([^']+)'/)
   return m && (needs.includes(m[1]) || ['torch', 'numpy', 'pandas', 'matplotlib'].includes(m[1])) ? m[1] : null
@@ -174,14 +141,40 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
       taskType: ENV_SPECS[env].taskType,
       runtimeChecked: false,
       errors,
-      warnings: [...warnings, 'Runtime execution verification is disabled on this transport; structural validation passed and StepWise will verify in-browser on open.'],
+      warnings: [...warnings, 'Runtime execution verification is disabled on this transport; structural validation passed and Stepwise will verify in-browser on open.'],
       exercise: ex,
     }
   }
 
   if (env === 'sim') {
-    const sim = verifySimLocal(ex)
-    return { ok: sim.ok, env, taskType: 'intuition', runtimeChecked: true, errors: sim.errors, warnings, stats: sim.stats, exercise: ex }
+    const ctx = vm.createContext({ Math }, { codeGeneration: { strings: false, wasm: false } })
+    let fn
+    try {
+      fn = vm.runInContext(`"use strict"; (function(p) { ${ex.compute}\n })`, ctx, { timeout: 200 })
+    } catch (e) {
+      return { ok: false, env, taskType: 'intuition', runtimeChecked: true, errors: [`sim.compute syntax error: ${e.message}`], warnings, stats: {}, exercise: ex }
+    }
+    const presets = [
+      ['default', Object.fromEntries(ex.params.map((q) => [q.name, q.value]))],
+      ['min', Object.fromEntries(ex.params.map((q) => [q.name, q.min]))],
+      ['max', Object.fromEntries(ex.params.map((q) => [q.name, q.max]))],
+    ]
+    const samples = {}
+    for (const [label, p] of presets) {
+      let out
+      try {
+        const call = vm.runInContext('(fn, p) => fn(p)', ctx, { timeout: 200 })
+        out = call(fn, { ...p })
+      } catch (e) {
+        return { ok: false, env, taskType: 'intuition', runtimeChecked: true, errors: [`sim.compute failed at ${label} params: ${e.message}`], warnings, stats: {}, exercise: ex }
+      }
+      const vals = out && Array.isArray(out.values) ? out.values.map(Number) : []
+      if (!vals.length || vals.length > 24 || vals.some((v) => !Number.isFinite(v))) {
+        return { ok: false, env, taskType: 'intuition', runtimeChecked: true, errors: [`sim.compute at ${label} params must return { labels, values } with 1-24 finite numbers.`], warnings, stats: {}, exercise: ex }
+      }
+      samples[label] = { count: vals.length, labels: (out.labels ?? []).slice(0, 6), values: vals.slice(0, 6).map((v) => +v.toFixed(4)) }
+    }
+    return { ok: true, env, taskType: 'intuition', runtimeChecked: true, errors, warnings, stats: { samples }, exercise: ex }
   }
 
   if (env === 'code') {
@@ -192,7 +185,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
     if (res.setup) {
       const missing = missingModule(res.setup, ex.needs)
       if (missing && ex.runtime === 'server') {
-        return { ok: true, env, taskType: 'skill', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; StepWise will run this exercise on its server sandbox.`], exercise: ex }
+        return { ok: true, env, taskType: 'skill', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; Stepwise will run this exercise on its server sandbox.`], exercise: ex }
       }
       return { ok: false, env, taskType: 'skill', runtimeChecked: true, errors: [`Reference solution failed to run: ${res.setup}`], warnings, exercise: ex }
     }
@@ -202,7 +195,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
       for (const t of failed) errors.push(`Test "${t.name}" failed on reference solution: ${t.err}`)
     }
     const keptTests = dropFailing ? ex.tests.filter((_, i) => res.tests[i]?.ok) : ex.tests
-    if (passed.length < 2) errors.push(`Only ${passed.length} test(s) passed on the reference solution; StepWise requires at least 2 passing tests.`)
+    if (passed.length < 2) errors.push(`Only ${passed.length} test(s) passed on the reference solution; Stepwise requires at least 2 passing tests.`)
     return {
       ok: errors.length === 0,
       env,
@@ -259,7 +252,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
     if (run.unavailable) return { ok: true, env, taskType: 'algorithm', runtimeChecked: false, errors, warnings: [...warnings, run.error], exercise: ex }
     if (run.error || run.result?.error) return { ok: false, env, taskType: 'algorithm', runtimeChecked: true, errors: [`Trace code failed: ${run.error || run.result.error}`], warnings, exercise: ex }
     const steps = (run.result.trace ?? []).slice(0, 30)
-    if (steps.length < 2) return { ok: false, env, taskType: 'algorithm', runtimeChecked: true, errors: [`Trace code recorded ${steps.length} trace() call(s); StepWise requires at least 2.`], warnings, exercise: ex }
+    if (steps.length < 2) return { ok: false, env, taskType: 'algorithm', runtimeChecked: true, errors: [`Trace code recorded ${steps.length} trace() call(s); Stepwise requires at least 2.`], warnings, exercise: ex }
     return {
       ok: true,
       env,
@@ -279,7 +272,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
     const { setup, tasks } = run.result
     if (setup.error) {
       const missing = missingModule(setup.error)
-      if (missing) return { ok: true, env, taskType: 'data', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; StepWise browser Pyodide includes numpy, pandas, and matplotlib.`], exercise: ex }
+      if (missing) return { ok: true, env, taskType: 'data', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; Stepwise browser Pyodide includes numpy, pandas, and matplotlib.`], exercise: ex }
       return { ok: false, env, taskType: 'data', runtimeChecked: true, errors: [`Notebook setup failed: ${setup.error}`], warnings, exercise: ex }
     }
     const kept = []
@@ -287,7 +280,7 @@ export async function verifyExercisePayload(env, raw, { allowExec = true, dropFa
       if (t.ok) kept.push(ex.tasks[i])
       else {
         const missing = missingModule(t.error)
-        if (missing) return { ok: true, env, taskType: 'data', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; StepWise browser Pyodide includes numpy, pandas, and matplotlib.`], exercise: ex }
+        if (missing) return { ok: true, env, taskType: 'data', runtimeChecked: false, errors, warnings: [...warnings, `Local python3 lacks "${missing}"; Stepwise browser Pyodide includes numpy, pandas, and matplotlib.`], exercise: ex }
         if (!dropFailing) errors.push(`Notebook task ${i + 1} (${t.stage}) failed: ${t.error}`)
       }
     }
