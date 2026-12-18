@@ -1832,8 +1832,10 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-message { padding: 12px 16px; font-size: 15px; }
 .earth-message p { margin: 0; }
 .earth-dock .composer { position: static; margin: 0; padding: 0; background: none; }
+.earth-dock .composer::before { content: none; }
 .earth-hint { position: absolute; left: 24px; bottom: 32px; margin: 0; padding: 6px 10px; font-size: 13px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
-.earth-hint kbd { font: 500 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.earth-walk { margin: 4px 0 0; font-size: 13px; }
+:is(.earth-hint, .earth-walk) kbd { font: 500 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 .earth-label { all: unset; position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font: 500 13px var(--body); padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .earth-label.region { font-size: 15px; padding: 4px 10px; }
 .earth-label.idea.is-fog { color: var(--mute); }
@@ -1849,18 +1851,27 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-option:disabled { cursor: default; color: var(--ink-2); }
 .earth-option.is-answer { border-color: var(--leaf); color: var(--ink); }
 .earth-option.is-wrong { border-color: var(--brick); }
-.earth-leave { position: absolute; left: 24px; bottom: 80px; }
+.earth-street { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(720px, calc(100vw - 48px)); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.earth-street h2 { font-size: 20px; }
+.earth-street .earth-actions { margin-top: 0; flex-shrink: 0; }
 .earth-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
 .earth-status .earth-card { width: min(440px, 100%); }
 .earth-status .read-progress-bar { margin-top: 16px; }
 .earth-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 15px; color: var(--ink-2); }
 @media (max-width: 900px) {
-  .earth-head { top: 72px; left: 12px; right: 12px; width: auto; padding: 16px; }
-  .earth-head .earth-rows, .earth-head .earth-key, .earth-hint { display: none; }
-  .earth-idea { top: auto; bottom: 96px; left: 12px; right: 12px; width: auto; max-height: 45dvh; }
-  .earth-dock { bottom: 12px; width: calc(100vw - 24px); }
-  .earth-learn { width: calc(100vw - 32px); }
-  .earth-leave { left: 12px; bottom: 84px; }
+  .earth-head { top: 64px; left: 8px; right: 8px; width: auto; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+  .earth-head .earth-card-head { display: none; }
+  .earth-head h1 { font-size: 20px; grid-column: 1; }
+  .earth-head > .earth-meta { grid-column: 1; margin-top: 2px; font-size: 13px; }
+  .earth-head .earth-actions { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
+  .earth-head .earth-actions .btn.ghost, .earth-head .earth-rows, .earth-head .earth-key, .earth-hint, .earth-walk { display: none; }
+  .earth-head .btn, .earth-idea .btn, .earth-street .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
+  .earth-idea { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 52dvh; padding: 16px; }
+  .earth-idea h2 { font-size: 20px; }
+  .earth-dock { bottom: 8px; width: calc(100vw - 16px); }
+  .earth-dock.is-busy { display: none; }
+  .earth-learn { width: calc(100vw - 16px); }
+  .earth-street { bottom: 8px; width: calc(100vw - 16px); flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
 }
 
 .auth-card.oauth-consent { overflow-wrap: anywhere; }
