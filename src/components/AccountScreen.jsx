@@ -69,7 +69,13 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
       <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
       <div className="auth-card">
         <Mark size={44} />
-        {account.username && !reset ? (
+        {account.username && reset ? (
+          <>
+            <h1 id="auth-title">Signed in as {account.username}</h1>
+            <p className="why">Sign out before using a reset link, so this account’s progress isn’t mixed into another one.</p>
+            <button className="btn wide" onClick={onClose}>Back</button>
+          </>
+        ) : account.username ? (
           <>
             <h1 id="auth-title">Signed in as {account.username}</h1>
             <p className="why">{SYNC_LABEL[account.status] ?? ''}</p>
@@ -94,9 +100,12 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
             )}
             {register && (
               <label>
-                <span>Recovery email <small className="why">(optional, for password resets)</small></span>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+                <span>Recovery email</span>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" aria-describedby="recovery-hint" />
               </label>
+            )}
+            {register && (
+              <p id="recovery-hint" className="why">Optional. Lets you reset a forgotten password by email.</p>
             )}
             {notice && <p className="why" role="status">{notice}</p>}
             {error && <p className="bad" role="alert">{error}</p>}

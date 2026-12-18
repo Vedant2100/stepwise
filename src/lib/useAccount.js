@@ -116,13 +116,13 @@ export default function useAccount(data, dataRef, setData) {
 
   async function requestReset(name) {
     const r = await call('/api/auth', 'POST', { action: 'requestReset', username: name })
-    if (r.status !== 200) throw new Error(r.data.error || 'Could not send reset email.')
+    if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t send the reset email.')
     return r.data.message
   }
 
   async function resetPassword(token, next) {
     const r = await call('/api/auth', 'POST', { action: 'resetPassword', token, next })
-    if (r.status !== 200) throw new Error(r.data.error || 'Could not reset password.')
+    if (r.status !== 200) throw new Error(r.data.error || 'Couldn’t reset the password.')
     setUsername(r.data.username)
     setEmail(r.data.email ?? null)
     await pullAndMerge(r.data.username)

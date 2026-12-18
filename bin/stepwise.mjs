@@ -30,6 +30,8 @@ const { callLLM } = await import('../api/llm.js')
 const { handleIngest } = await import('../api/ingest.js')
 const { handleAuth } = await import('../api/auth.js')
 const { handleData } = await import('../api/data.js')
+const { handleMcpHttp } = await import('../api/mcp.js')
+const { handleOAuthHttp } = await import('../api/oauth.js')
 const { handleShare } = await import('../server/share.js')
 const { respond, safely } = await import('../server/http.js')
 const { sharedStore } = await import('../server/store.js')
@@ -115,6 +117,10 @@ function start(port) {
           .then(async (r) => ({ status: r.status, data: await r.json() }), () => null)
         return hosted && hosted.status < 500 ? hosted : runOnColab(body, HARNESS)
       })
+    }
+    if (url.pathname === '/api/mcp') return handleMcpHttp(req, res, { store, allowExec: true, baseUrl: origin })
+    if (url.pathname === '/api/oauth' || url.pathname.startsWith('/oauth/') || url.pathname.startsWith('/.well-known/oauth-')) {
+      return handleOAuthHttp(req, res, { store, baseUrl: origin, secure: false })
     }
     if (url.pathname === '/api/ingest') return answer(async () => handleIngest(await readJSON(req), req.headers['x-access-code'], process.env, store))
     const route = { '/api/auth': handleAuth, '/api/data': handleData, '/api/share': (r) => handleShare(r, store), '/api/push': (r) => handlePush(r, store, PUSH_ENV) }[url.pathname]

@@ -21,7 +21,7 @@ import { fromSolution, makeExercise, verified } from './lib/exercise.js'
 import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
-import { ENVIRONMENTS, envFor, nextReviewAt, nextStep } from './lib/planner.js'
+import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readLink, readRepo } from './lib/ingest.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
@@ -390,9 +390,9 @@ export default function App() {
     return null
   }
 
-  async function start(track, step, env = envFor(step.concept.type), replaces = null) {
+  async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
-    const own = env === envFor(step.concept.type)
+    const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
       ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
@@ -433,7 +433,7 @@ export default function App() {
     const updated = {
       ...track,
       concepts: track.concepts.map((c) => (c.id === after.id ? after : c)),
-      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envFor(before.type), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
+      log: [...track.log, { conceptId: it.conceptId, env: it.env, defaultEnv: envForConcept(before, track), mode: it.mode, score, at: now, ms: now - it.started, ...(note && { note: String(note).slice(0, 400) }) }],
     }
     const summit = updated.concepts.every(isMastered) && !track.concepts.every(isMastered) && !track.summitAt
     if (summit) updated.summitAt = now
@@ -865,7 +865,7 @@ export default function App() {
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
   })()
   const picked = !openStep && goals.length ? pickNext(activeId) : null
-  const pick = picked && { ...picked, env: envFor(picked.step.concept.type) }
+  const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
   const echo = notice.findLast((x) => x.kind === 'me')
 

@@ -4,6 +4,8 @@ import { callLLM } from './api/llm.js'
 import { handleIngest } from './api/ingest.js'
 import { handleAuth } from './api/auth.js'
 import { handleData } from './api/data.js'
+import { handleMcpHttp } from './api/mcp.js'
+import { handleOAuthHttp } from './api/oauth.js'
 import { respond } from './server/http.js'
 import { handleShare } from './server/share.js'
 import { sharedStore } from './server/store.js'
@@ -22,6 +24,15 @@ function devApi(env) {
   return {
     name: 'stepwise-dev-api',
     configureServer(server) {
+      server.middlewares.use('/api/mcp', (req, res) => {
+        handleMcpHttp(req, res, { store: sharedStore(), allowExec: true })
+      })
+      for (const path of ['/api/oauth', '/oauth', '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server']) {
+        server.middlewares.use(path, (req, res) => {
+          req.url = req.originalUrl || `${path}${req.url}`
+          handleOAuthHttp(req, res, { store: sharedStore(), secure: false })
+        })
+      }
       server.middlewares.use('/api/llm', async (req, res) => {
         const { status, data } = await callLLM(await readJSON(req), req.headers['x-access-code'], env)
         respond(res, { status, data })

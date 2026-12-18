@@ -209,7 +209,7 @@ describe('password reset', () => {
     expect(sent).toHaveLength(0)
   })
 
-  it('sends a single-use hashed reset link, clears lockouts, revokes old sessions, and rate-limits requests', async () => {
+  it('sends a single-use hashed reset link, clears lockouts, revokes old sessions and agent access, and rate-limits requests', async () => {
     const db = createStore({})
     const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'alex', password: 'old password', email: 'alex@example.com' }, ip: '5.5.5.5' }, db)
     const oldCookie = cookieOf(reg)
@@ -230,8 +230,12 @@ describe('password reset', () => {
     expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[0].meta.token, next: 'brand new password' }, ip: '5.5.5.5' }, db)).status).toBe(400)
     expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: 'short', next: 'brand new password' }, ip: '5.5.5.5' }, db)).status).toBe(400)
 
+    const { id } = await db.get('user:alex')
+    await db.set(`oauth:user:${id}`, ['access:agent'])
+    await db.set('oauth:access:agent', { userId: id })
     const done = await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[1].meta.token, next: 'brand new password' }, ip: '5.5.5.5' }, db)
     expect(done).toMatchObject({ status: 200, data: { username: 'alex', email: 'alex@example.com' } })
+    expect(await db.get('oauth:access:agent')).toBeNull()
     expect((await handleAuth({ method: 'GET', cookie: oldCookie }, db)).data.username).toBeNull()
     expect((await handleAuth({ method: 'GET', cookie: cookieOf(done) }, db)).data.username).toBe('alex')
     expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[1].meta.token, next: 'another password' }, ip: '5.5.5.5' }, db)).status).toBe(400)

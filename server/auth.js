@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
+import { revokeUserOAuth } from './oauth.js'
 
 const scrypt = promisify(scryptCb)
 const SESSION_TTL = 60 * 60 * 24 * 30
@@ -86,7 +87,7 @@ export async function changePassword(store, cookieHeader, body) {
   const c = await confirm(store, cookieHeader, body?.password)
   if (c.error) return c.error
   await store.set(`user:${c.user.username}`, { ...c.user, hash: await hashPassword(next) })
-  await Promise.all([endSessions(store, c.user.id, c.s.token), clearReset(store, c.user.id)])
+  await Promise.all([endSessions(store, c.user.id, c.s.token), clearReset(store, c.user.id), revokeUserOAuth(store, c.user.id)])
   return { status: 200, data: { ok: true } }
 }
 
@@ -105,7 +106,7 @@ export async function setEmail(store, cookieHeader, body) {
 export async function deleteAccount(store, cookieHeader, body) {
   const c = await confirm(store, cookieHeader, body?.password)
   if (c.error) return c.error
-  await Promise.all([endSessions(store, c.user.id), clearReset(store, c.user.id)])
+  await Promise.all([endSessions(store, c.user.id), clearReset(store, c.user.id), revokeUserOAuth(store, c.user.id)])
   await Promise.all([`user:${c.user.username}`, `data:${c.user.id}`, `sessions:${c.user.id}`].map((k) => store.del(k)))
   return { status: 200, data: { ok: true, userId: c.user.id }, token: '' }
 }
@@ -204,7 +205,7 @@ export async function resetPassword(store, body, ip = '') {
   const user = await store.get(`user:${record.username}`)
   if (!user || user.id !== record.userId) return invalid
   await store.set(`user:${user.username}`, { ...user, hash: await hashPassword(next) })
-  await Promise.all([store.del(`fail:${user.username}`), endSessions(store, user.id)])
+  await Promise.all([store.del(`fail:${user.username}`), endSessions(store, user.id), revokeUserOAuth(store, user.id)])
   return startSession(store, user)
 }
 
