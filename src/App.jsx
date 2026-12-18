@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
+import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -143,7 +144,7 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
@@ -378,6 +379,8 @@ export default function App() {
     const now = Date.now()
     const tracks = goalsNow()
     const focused = tracks.find((t) => t.id === focusId)
+    const own = focused && nextStep(focused.concepts, now)
+    if (own) return { track: focused, step: own }
     const order = focused ? [focused, ...tracks.filter((t) => t !== focused)] : tracks
     for (const t of order) {
       const s = nextStep(t.concepts, now)
@@ -851,6 +854,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', back)
   }, [])
 
+  const [goOn, setGoOn] = useState(null)
+  useEffect(() => {
+    if (!goOn || openExercise()) return
+    setGoOn(null)
+    next(goOn)
+  }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
@@ -859,7 +869,7 @@ export default function App() {
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
-  const openStep = open && (() => {
+  const openStep = open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
@@ -1040,6 +1050,7 @@ export default function App() {
           onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
           onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
           onDone={(score, note) => finish(x, score, note)}
+          onNext={() => setGoOn(x.trackId)}
         />
       ))}
     </div>

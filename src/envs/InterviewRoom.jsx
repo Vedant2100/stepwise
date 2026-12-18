@@ -5,6 +5,7 @@ import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
 import { speakAloud, stopVoice, warmVoice } from '../lib/voice.js'
+import Record from '../components/Record.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
@@ -126,7 +127,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
               <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}{h.ask}</div></li>
             ))}
           </ul>
-          <button className="btn" onClick={() => onDone(avg, weak.current.slice(-2).join(' '))}>Record it</button>
+          <Record onClick={() => onDone(avg, weak.current.slice(-2).join(' '))}>Record it</Record>
         </section>
       </div>
     )

@@ -17,3 +17,15 @@ with sync_playwright() as pw:
             expect(page.get_by_role('heading', level=1)).to_have_text(title)
         page.close()
     browser.close()
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(**LAUNCH)
+    for saved, bg in [('light', 'rgb(250, 250, 250)'), ('dark', 'rgb(20, 20, 21)'), ('sepia', 'rgb(243, 234, 215)')]:
+        page = browser.new_page(color_scheme='light' if saved == 'dark' else 'dark')
+        page.add_init_script(f"localStorage.setItem('stepwise.theme', '{saved}')")
+        for path in ('/privacy.html', '/support', '/mcp', '/'):
+            page.goto(BASE + path)
+            expect(page.locator('body')).to_have_css('background-color', bg)
+        page.close()
+    browser.close()
+print('the saved theme, not the system one, colours the info pages, /mcp and the app')

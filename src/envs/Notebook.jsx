@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Md from '../components/Md.jsx'
 import { checkCell, resetNotebook, runCell } from '../lib/runner.js'
 import CodeView from './CodeView.jsx'
+import Record from '../components/Record.jsx'
 
 let cellSeq = 0
 const newCell = (code = '') => ({ id: ++cellSeq, code, out: null, busy: false })
@@ -83,7 +84,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
         </ol>
         <div className="row" style={{ margin: 0 }}>
           <button className="btn" onClick={checkAll} disabled={checking || !setupOut}>{checking ? 'Checking…' : 'Check my work'}</button>
-          {Object.keys(status).length > 0 && <button className="btn ghost" onClick={() => onDone(score)}>Record {score}/100</button>}
+          {Object.keys(status).length > 0 && <Record className="btn ghost" onClick={() => onDone(score)}>Record {score}/100</Record>}
         </div>
       </section>
 

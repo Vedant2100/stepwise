@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
 import { simPage } from '../lib/simframe.js'
+import Record from '../components/Record.jsx'
 
 const isDark = () => {
   const t = document.documentElement.dataset.theme
@@ -37,7 +38,7 @@ export default function SimWorkspace({ exercise, onDone }) {
         {finished ? (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{qs.length}</div>
-            <button className="btn" onClick={() => onDone(Math.round((right / qs.length) * 100))}>Record it</button>
+            <Record onClick={() => onDone(Math.round((right / qs.length) * 100))}>Record it</Record>
           </div>
         ) : (
           <>
