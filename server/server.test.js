@@ -184,3 +184,83 @@ describe('account settings', () => {
     expect((await handleAuth({ method: 'POST', body: { action: 'login', username: 'leaver', password: 'second password' } }, db)).status).toBe(401)
   })
 })
+
+describe('password reset', () => {
+  it('stores an optional recovery email, updates or clears it with the current password, and never enumerates accounts', async () => {
+    const db = createStore({})
+    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'maya', password: 'first password', email: 'Maya@Example.com' }, ip: '1.2.3.4' }, db)
+    expect(reg).toMatchObject({ status: 200, data: { username: 'maya', email: 'maya@example.com' } })
+    const cookie = cookieOf(reg)
+    expect((await handleAuth({ method: 'GET', cookie }, db)).data).toMatchObject({ username: 'maya', email: 'maya@example.com' })
+
+    expect((await handleAuth({ method: 'POST', body: { action: 'email', password: 'first password', email: 'not-an-email' }, cookie }, db)).status).toBe(400)
+    expect((await handleAuth({ method: 'POST', body: { action: 'email', password: 'wrong password', email: 'other@example.com' }, cookie }, db)).status).toBe(403)
+    expect((await handleAuth({ method: 'POST', body: { action: 'email', password: 'first password', email: 'new@example.com' }, cookie }, db)).data).toMatchObject({ ok: true, email: 'new@example.com' })
+    expect((await handleAuth({ method: 'POST', body: { action: 'email', password: 'first password', email: '' }, cookie }, db)).data).toMatchObject({ ok: true, email: null })
+
+    expect((await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'maya' }, ip: '1.2.3.4' }, db, { env: {} })).status).toBe(503)
+
+    const sent = []
+    const sendEmail = async (mail, meta) => sent.push({ mail, meta })
+    const noEmail = await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'maya' }, ip: '1.2.3.4' }, db, { sendEmail })
+    const missing = await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'nobody' }, ip: '1.2.3.4' }, db, { sendEmail })
+    expect(noEmail.status).toBe(200)
+    expect(missing).toEqual(noEmail)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('sends a single-use hashed reset link, clears lockouts, revokes old sessions and agent access, and rate-limits requests', async () => {
+    const db = createStore({})
+    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'alex', password: 'old password', email: 'alex@example.com' }, ip: '5.5.5.5' }, db)
+    const oldCookie = cookieOf(reg)
+    for (let i = 0; i < 5; i++) await handleAuth({ method: 'POST', body: { action: 'login', username: 'alex', password: 'wrong password' } }, db)
+    expect((await handleAuth({ method: 'POST', body: { action: 'login', username: 'alex', password: 'old password' } }, db)).status).toBe(429)
+
+    const sent = []
+    const sendEmail = async (mail, meta) => sent.push({ mail, meta })
+    const first = await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'alex' }, ip: '5.5.5.5', origin: 'https://stepwise.test' }, db, { env: {}, sendEmail })
+    expect(first.status).toBe(200)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].mail.to).toEqual(['alex@example.com'])
+    expect(sent[0].meta.link).toBe(`https://stepwise.test/reset?token=${encodeURIComponent(sent[0].meta.token)}`)
+    expect(await db.get(`reset:${sent[0].meta.token}`)).toBeNull()
+
+    await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'alex' }, ip: '5.5.5.5', origin: 'https://stepwise.test' }, db, { env: {}, sendEmail })
+    expect(sent).toHaveLength(2)
+    expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[0].meta.token, next: 'brand new password' }, ip: '5.5.5.5' }, db)).status).toBe(400)
+    expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: 'short', next: 'brand new password' }, ip: '5.5.5.5' }, db)).status).toBe(400)
+
+    const { id } = await db.get('user:alex')
+    await db.set(`oauth:user:${id}`, ['access:agent'])
+    await db.set('oauth:access:agent', { userId: id })
+    const done = await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[1].meta.token, next: 'brand new password' }, ip: '5.5.5.5' }, db)
+    expect(done).toMatchObject({ status: 200, data: { username: 'alex', email: 'alex@example.com' } })
+    expect(await db.get('oauth:access:agent')).toBeNull()
+    expect((await handleAuth({ method: 'GET', cookie: oldCookie }, db)).data.username).toBeNull()
+    expect((await handleAuth({ method: 'GET', cookie: cookieOf(done) }, db)).data.username).toBe('alex')
+    expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: sent[1].meta.token, next: 'another password' }, ip: '5.5.5.5' }, db)).status).toBe(400)
+    expect((await handleAuth({ method: 'POST', body: { action: 'login', username: 'alex', password: 'old password' } }, db)).status).toBe(401)
+    expect((await handleAuth({ method: 'POST', body: { action: 'login', username: 'alex', password: 'brand new password' } }, db)).status).toBe(200)
+
+    for (let i = 0; i < 5; i++) await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'nobody' }, ip: '6.6.6.6' }, db, { sendEmail })
+    expect((await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'nobody' }, ip: '6.6.6.6' }, db, { sendEmail })).status).toBe(429)
+  })
+
+  it('clears pending reset tokens on delivery failure, password change, and account deletion', async () => {
+    const db = createStore({})
+    const reg = await handleAuth({ method: 'POST', body: { action: 'register', username: 'zoe', password: 'first password', email: 'zoe@example.com' }, ip: '7.7.7.7' }, db)
+    const cookie = cookieOf(reg)
+    const fail = await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'zoe' }, ip: '7.7.7.7' }, db, { sendEmail: async () => { throw new Error('resend down') } })
+    expect(fail.status).toBe(502)
+
+    const tokens = []
+    await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'zoe' }, ip: '7.7.7.8' }, db, { sendEmail: async (_, meta) => tokens.push(meta.token) })
+    await handleAuth({ method: 'POST', body: { action: 'password', password: 'first password', next: 'second password' }, cookie }, db)
+    expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: tokens[0], next: 'third password' }, ip: '7.7.7.8' }, db)).status).toBe(400)
+
+    await handleAuth({ method: 'POST', body: { action: 'requestReset', username: 'zoe' }, ip: '7.7.7.9' }, db, { sendEmail: async (_, meta) => tokens.push(meta.token) })
+    await handleAuth({ method: 'POST', body: { action: 'delete', password: 'second password' }, cookie }, db)
+    expect((await handleAuth({ method: 'POST', body: { action: 'resetPassword', token: tokens[1], next: 'third password' }, ip: '7.7.7.9' }, db)).status).toBe(400)
+  })
+})
+
