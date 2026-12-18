@@ -4,7 +4,7 @@ import { gradeInterviewPrompt, system } from '../lib/prompts.js'
 import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
-import { speakAloud, stopVoice, warmVoice } from '../lib/voice.js'
+import { retryVoice, speakAloud, stopVoice, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
@@ -27,6 +27,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const [history, setHistory] = useState([])
   const weak = useRef([])
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off')
+  const model = useVoice()
   const [listening, setListening] = useState(false)
   const [error, setError] = useState('')
   const [micStatus, setMicStatus] = useState('')
@@ -139,12 +140,18 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       <section className="pane interview">
         <div className="iv-top">
           <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
-          {(window.speechSynthesis || window.AudioContext) && (
+          {window.AudioContext && (
             <button className="icon-btn" aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />
             </button>
           )}
         </div>
+        {voice && model.status === 'loading' && (
+          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}. It downloads once, then stays on this device.</p>
+        )}
+        {voice && model.status === 'error' && (
+          <p className="bad iv-voice" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speak(asked, true) }}>Try again</button></p>
+        )}
         <p className="iv-q">{asked}</p>
         {phase === 'ready' && (
           <>
