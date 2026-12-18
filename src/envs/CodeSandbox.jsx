@@ -19,6 +19,11 @@ const THEMES = {
   'GitHub Light': { ext: githubLight, bg: '#ffffff', ink: '#24292f', mute: '#6e7781', line: '#d0d7de' },
 }
 const THEME_KEY = 'stepwise.editorTheme'
+const MATCH = 'Match Stepwise'
+const appDark = () => {
+  const t = document.documentElement.dataset.theme
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+}
 
 export default function CodeWorkspace({ exercise, onDone, active }) {
   const [code, setCode] = useState(exercise.starter || '')
@@ -29,8 +34,8 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('tests')
-  const [themeName, setThemeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : 'Tokyo Night'))
-  const theme = THEMES[themeName]
+  const [themeName, setThemeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : MATCH))
+  const theme = THEMES[themeName] ?? THEMES[appDark() ? 'Tokyo Night' : 'GitHub Light']
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
   const latest = useRef(code)
@@ -127,8 +132,8 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
             {busy ? (torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…') : 'Run tests'}
           </button>
           <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`}>{passed}/{total} <small>passing</small></p>
-          <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); localStorage.setItem(THEME_KEY, e.target.value) }}>
-            {Object.keys(THEMES).map((t) => <option key={t}>{t}</option>)}
+          <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); if (e.target.value === MATCH) localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, e.target.value) }}>
+            {[MATCH, ...Object.keys(THEMES)].map((t) => <option key={t}>{t}</option>)}
           </select>
           <button className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</button>
         </div>
