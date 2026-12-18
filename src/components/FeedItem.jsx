@@ -6,7 +6,7 @@ import { SUGGESTIONS } from '../lib/router.js'
 import ReadingMap from './ReadingMap.jsx'
 import { ACCESS_KEY } from '../lib/llm.js'
 import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
-const TYPE_LABEL = { concept: 'Concept', procedure: 'Procedure', skill: 'Skill', recall: 'Recall', intuition: 'Intuition', reading: 'Code reading', ordering: 'Ordering', data: 'Data', algorithm: 'Algorithm' }
+const TYPE_LABEL = { concept: 'Concept', procedure: 'Procedure', skill: 'Skill', recall: 'Recall', intuition: 'Intuition', reading: 'Code reading', ordering: 'Ordering', data: 'Data', algorithm: 'Algorithm', interview: 'Interview', absorb: 'Reading' }
 
 export const Avatar = () => <span className="avatar"><Mark size={30} /></span>
 
@@ -78,7 +78,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
       if (!track) return null
       return (
         <Teacher wide>
-          <p>{it.revised ? 'Updated climb' : 'Your climb'}: <b>{track.title}</b></p>
+          <p>{it.revised ? <>Updated climb: <b>{track.title}</b></> : <>Your climb: {track.concepts.length} steps, each in the workspace that fits it.</>}</p>
           {it.diff && (it.diff.added.length > 0 || it.diff.removed.length > 0) && (
             <ul className="plan-diff">
               {it.diff.added.map((n) => <li key={`+${n}`} className="add">Added {n}</li>)}
@@ -86,13 +86,6 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
             </ul>
           )}
           <div className="plan-card">
-            <div className="plan-envs">
-              {[...new Set(track.concepts.map((c) => envForConcept(c, track)))].map((env) => {
-                const Icon = EnvIcon[env]
-                const n = track.concepts.filter((c) => envForConcept(c, track) === env).length
-                return <span key={env} className="plan-env"><Icon /> {ENVIRONMENTS[env].label} <b>{n}</b></span>
-              })}
-            </div>
             <ol className="plan-list">
               {track.concepts.map((c) => {
                 const env = envForConcept(c, track)
