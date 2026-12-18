@@ -10,7 +10,7 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport={'width': width, 'height': 800}, permissions=['clipboard-read', 'clipboard-write'])
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(BASE + '/')
-        page.locator('.home .agent-link').click(timeout=10000)
+        page.get_by_role('link', name='Connect your AI').click(timeout=10000)
         expect(page.locator('pre')).to_have_text(endpoint)
         for name in ['Server URL', 'Claude Code', 'Codex', 'Cursor', 'VS Code', 'Other agents', 'Stdio']:
             page.get_by_role('button', name=name, exact=True).click()

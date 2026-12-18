@@ -4,10 +4,21 @@ import { useEffect, useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { droppedLinks, readFile } from '../lib/ingest.js'
 import { matchCommands } from '../lib/commands.js'
+
+const FEATURES = [
+  { cmd: 'read', label: 'Read posts', hint: 'Paste links to posts, one per line' },
+  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea' },
+  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn' },
+  { cmd: 'notes', label: 'Your notes', hint: 'Paste your notes, or attach a file with +' },
+  { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link' },
+]
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false }) {
   const [text, setText] = useState('')
+  const [mode, setMode] = useState(null)
+  const feature = FEATURES.find((f) => f.cmd === mode)
+  const pickMode = (cmd) => { setMode((m) => (m === cmd ? null : cmd)); setTimeout(() => box.current?.focus()) }
   const [error, setError] = useState('')
   const [reading, setReading] = useState(null)
   const [note, setNote] = useState('')
@@ -15,7 +26,12 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const box = useRef(null)
   const [pick, setPick] = useState(0)
   useEffect(() => {
-    const open = (e) => { setText(e.detail ?? ''); setPick(0); setTimeout(() => box.current?.focus()) }
+    const open = (e) => {
+      const m = String(e.detail ?? '').match(/^\/([a-z]+) $/)
+      if (m && FEATURES.some((f) => f.cmd === m[1])) { setMode(m[1]); setText('') } else setText(e.detail ?? '')
+      setPick(0)
+      setTimeout(() => box.current?.focus())
+    }
     window.addEventListener('stepwise:compose', open)
     return () => window.removeEventListener('stepwise:compose', open)
   }, [])
@@ -30,10 +46,10 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   function submit(e) {
     e?.preventDefault()
     const t = text.trim()
-    if (!t || busy) return
+    if (busy || !(t || (mode === 'notes' && source))) return
     setText('')
     if (box.current) box.current.style.height = ''
-    onSend(t)
+    if (mode) { setMode(null); onSend(`/${mode}${t ? ` ${t}` : ''}`) } else onSend(t)
   }
 
   function joined(parts) {
@@ -110,7 +126,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
+          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')
@@ -124,6 +140,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
               if (e.key === 'Escape') { setText(''); return }
             }
             if (e.key === 'Enter' && !e.shiftKey) submit(e)
+            if (e.key === 'Escape' && mode) { setMode(null); return }
             if (e.key === 'Escape' && onCancel) onCancel()
           }}
           aria-autocomplete="list"
@@ -131,8 +148,16 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           aria-label="Message"
         />
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
-        <button className="btn" disabled={Boolean(busy || reading) || !text.trim()}>{hasTracks ? 'Add' : 'Start'}</button>
+        <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))}>{feature ? 'Go' : hasTracks ? 'Add' : 'Start'}</button>
       </div>
+      {features && (
+        <div className="features" role="group" aria-label="What Stepwise can do">
+          {FEATURES.map((f) => (
+            <button key={f.cmd} type="button" className="feature" aria-pressed={mode === f.cmd} onClick={() => pickMode(f.cmd)} disabled={busy} title={f.hint}>{f.label}</button>
+          ))}
+          <a className="feature agent-link" href="/mcp" title="Use Stepwise from Claude, ChatGPT, Cursor or another agent">Connect your AI ↗</a>
+        </div>
+      )}
       {centered && starters.length > 0 && (
         <div className="examples" aria-label="Ready-made climbs">
           {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
