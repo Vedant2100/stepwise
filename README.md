@@ -118,7 +118,7 @@ Any AI agent that speaks the Model Context Protocol (Claude Code, Cursor, Codex,
 
 Or from a local checkout: `npm run mcp` (`node bin/stepwise-mcp.mjs`). Pass `--site http://127.0.0.1:5199` to target a local `npx getstepwise` server when creating links.
 
-**Attach remotely via Streamable HTTP:**
+**Attach remotely via Streamable HTTP** (with **Sign in to Stepwise** OAuth 2.1):
 
 ```json
 {
@@ -130,14 +130,16 @@ Or from a local checkout: `npm run mcp` (`node bin/stepwise-mcp.mjs`). Pass `--s
 }
 ```
 
-When running `npx getstepwise` locally, the same Streamable HTTP endpoint is also served at `http://127.0.0.1:5199/api/mcp` with local Python & JS execution verification enabled.
+When connecting from ChatGPT, Claude, Cursor, or another OAuth-capable MCP client, Stepwise opens an OAuth 2.1 sign-in and consent screen so the agent connects directly to your synced Stepwise account — letting it read your mastery/due reviews and save climbs straight into your library. Revoke access anytime by changing your password in Stepwise Settings.
+
+When running `npx getstepwise` locally, `/api/mcp` is also served at `http://127.0.0.1:5199/api/mcp` with local Python & JS verification enabled (no login required on loopback).
 
 ### Tools, resources, and prompts
 
 - **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
 - **Exercise & import tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise` (with optional PyTorch sandbox check), `build_stepwise_import`, `import_github_exercises`, and `import_local_exercises` (local repos & adapter/test inventory).
 - **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), and `build_quick_reps` (10-second drills attached as `seededReps`).
-- **Sharing, library sync & study loops:** `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (local JSON or synced account via `mergePlan`), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
+- **Account, sharing & study loops:** `whoami`, `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (auto-syncs to the OAuth Stepwise account via `mergePlan`, or local JSON on stdio), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
 - **Resources & prompts:** `stepwise://environments`, `stepwise://environments/{env}`, `stepwise://track-format`, `convert_exercise`, and `convert_exercise_set`.
 
 ## Mobile apps

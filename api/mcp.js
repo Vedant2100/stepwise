@@ -2,17 +2,18 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { ALL_ENVS, BASIC_ENVS, SPECIALIZED_ENVS } from '../src/lib/schemas.js'
 import { clientIp } from '../server/http.js'
 import { MCP_NAME, MCP_TOOLS, MCP_VERSION, createStepwiseMcpServer } from '../server/mcp.js'
+import { verifyBearerToken } from '../server/oauth.js'
 import { handleShare } from '../server/share.js'
 import { sharedStore } from '../server/store.js'
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'content-type, accept, mcp-session-id, mcp-protocol-version',
-  'access-control-expose-headers': 'mcp-session-id',
+  'access-control-allow-headers': 'content-type, accept, authorization, mcp-session-id, mcp-protocol-version',
+  'access-control-expose-headers': 'mcp-session-id, www-authenticate',
 }
 
-export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec = false, baseUrl = null, parsedBody = undefined } = {}) {
+export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec = false, baseUrl = null, parsedBody = undefined, requireAuth = false } = {}) {
   for (const [k, v] of Object.entries(CORS)) res.setHeader(k, v)
   res.setHeader('cache-control', 'no-store')
 
@@ -24,6 +25,24 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
   const host = req.headers['x-forwarded-host'] || req.headers.host
   const proto = req.headers['x-forwarded-proto'] || (host && /^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
   const origin = baseUrl || (host ? `${proto}://${host}` : 'https://trystepwise.vercel.app')
+
+  const authHeader = String(req.headers.authorization ?? '')
+  const user = authHeader ? await verifyBearerToken(store, authHeader) : null
+
+  if (requireAuth && !user) {
+    const resourceMeta = `${origin}/.well-known/oauth-protected-resource/api/mcp`
+    const challenge = authHeader
+      ? `Bearer error="invalid_token", error_description="Access token is invalid or expired.", resource_metadata="${resourceMeta}"`
+      : `Bearer resource_metadata="${resourceMeta}", scope="stepwise:read stepwise:write"`
+    res.statusCode = 401
+    res.setHeader('www-authenticate', challenge)
+    res.setHeader('content-type', 'application/json')
+    return res.end(JSON.stringify({
+      error: authHeader ? 'invalid_token' : 'unauthorized',
+      error_description: 'Sign in with your Stepwise account via OAuth.',
+      resource_metadata: resourceMeta,
+    }))
+  }
 
   if (req.method === 'GET') {
     const accept = String(req.headers.accept ?? '')
@@ -39,6 +58,8 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
       version: MCP_VERSION,
       transport: 'streamable-http',
       endpoint: `${origin}/api/mcp`,
+      authenticatedAs: user?.username ?? null,
+      oauth: `${origin}/.well-known/oauth-protected-resource/api/mcp`,
       basicEnvironments: BASIC_ENVS,
       specializedEnvironments: SPECIALIZED_ENVS,
       allEnvironments: ALL_ENVS,
@@ -65,6 +86,7 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
     allowWrite: false,
     baseUrl: origin,
     store,
+    user,
     share: (body) => handleShare({ method: 'POST', body, query: {}, ip }, store),
   })
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
@@ -88,5 +110,9 @@ export async function handleMcpHttp(req, res, { store = sharedStore(), allowExec
 }
 
 export default async function handler(req, res) {
-  return handleMcpHttp(req, res, { store: sharedStore(), allowExec: process.env.STEPWISE_MCP_EXEC === '1' })
+  return handleMcpHttp(req, res, {
+    store: sharedStore(),
+    allowExec: process.env.STEPWISE_MCP_EXEC === '1',
+    requireAuth: process.env.STEPWISE_MCP_ANON !== '1',
+  })
 }

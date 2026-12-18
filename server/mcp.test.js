@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -9,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { handleAuth } from '../api/auth.js'
 import { handleData } from '../api/data.js'
 import { handleMcpHttp } from '../api/mcp.js'
+import { handleOAuthHttp } from '../api/oauth.js'
+import { changePassword } from './auth.js'
 import { envForConcept } from '../src/lib/planner.js'
 import { ALL_ENVS, BASIC_ENVS, ENV_SPECS, validateExercise } from '../src/lib/schemas.js'
 import { copyClimb } from '../src/lib/share.js'
@@ -474,4 +477,156 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp) + account sync + PyTorch 
     expect(res.runtimeChecked).toBe(true)
     expect(res.stats.sandbox).toBe('pytorch')
   })
+})
+
+describe('Stepwise hosted MCP OAuth 2.1 flow (ChatGPT / Claude / Cursor)', () => {
+  let server
+  let baseUrl
+  let store
+
+  beforeAll(async () => {
+    store = createStore({})
+    server = createServer((req, res) => {
+      const url = new URL(req.url, 'http://127.0.0.1')
+      if (url.pathname === '/api/mcp') return handleMcpHttp(req, res, { store, allowExec: false, baseUrl, requireAuth: true })
+      if (url.pathname === '/api/oauth' || url.pathname.startsWith('/oauth/') || url.pathname.startsWith('/.well-known/oauth-')) {
+        return handleOAuthHttp(req, res, { store, baseUrl, secure: false })
+      }
+      res.statusCode = 404
+      res.end()
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    baseUrl = `http://127.0.0.1:${server.address().port}`
+  })
+
+  afterAll(() => {
+    server?.close()
+  })
+
+  it('challenges unauthenticated callers with 401 + WWW-Authenticate, completes PKCE OAuth login, syncs directly to the user account, refreshes, and revokes on password change', async () => {
+    const unauth = await fetch(`${baseUrl}/api/mcp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    expect(unauth.status).toBe(401)
+    expect(unauth.headers.get('www-authenticate')).toContain(`${baseUrl}/.well-known/oauth-protected-resource/api/mcp`)
+
+    const resMeta = await fetch(`${baseUrl}/.well-known/oauth-protected-resource/api/mcp`).then((r) => r.json())
+    expect(resMeta).toMatchObject({ resource: `${baseUrl}/api/mcp`, authorization_servers: [baseUrl] })
+
+    const asMeta = await fetch(`${baseUrl}/.well-known/oauth-authorization-server`).then((r) => r.json())
+    expect(asMeta).toMatchObject({
+      issuer: baseUrl,
+      authorization_endpoint: `${baseUrl}/oauth/authorize`,
+      token_endpoint: `${baseUrl}/oauth/token`,
+      registration_endpoint: `${baseUrl}/oauth/register`,
+      code_challenge_methods_supported: ['S256'],
+    })
+
+    const redirectUri = 'https://chatgpt.com/connector_platform_oauth_redirect'
+    const regRes = await fetch(asMeta.registration_endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_name: 'ChatGPT', redirect_uris: [redirectUri], token_endpoint_auth_method: 'none' }),
+    })
+    expect(regRes.status).toBe(201)
+    const { client_id: clientId } = await regRes.json()
+
+    const verifier = 'a'.repeat(48)
+    const challenge = createHash('sha256').update(verifier).digest('base64url')
+    const authUrl = `${asMeta.authorization_endpoint}?response_type=code&client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=S256&state=st123`
+
+    const pageRes = await fetch(authUrl)
+    expect(pageRes.status).toBe(200)
+    const html = await pageRes.text()
+    expect(html).toContain('Connect <span class="app">ChatGPT</span> to Stepwise')
+    const csrf = html.match(/name="csrf" value="([^"]+)"/)?.[1]
+    expect(csrf).toBeTruthy()
+    const csrfCookie = pageRes.headers.get('set-cookie').split(';')[0]
+
+    const submitRes = await fetch(asMeta.authorization_endpoint, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: csrfCookie },
+      body: new URLSearchParams({ csrf, auth_mode: 'register', username: 'oauthuser', password: 'correct horse battery', decision: 'approve' }),
+    })
+    expect(submitRes.status).toBe(302)
+    const callback = new URL(submitRes.headers.get('location'))
+    expect(`${callback.origin}${callback.pathname}`).toBe(redirectUri)
+    expect(callback.searchParams.get('state')).toBe('st123')
+    const code = callback.searchParams.get('code')
+    expect(code).toMatch(/^sw_code_/)
+    const sessionCookieHeader = submitRes.headers.getSetCookie().find((c) => c.startsWith('sw_session='))?.split(';')[0]
+    expect(sessionCookieHeader).toBeTruthy()
+
+    const badPkce = await fetch(asMeta.token_endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: clientId, code_verifier: 'b'.repeat(48) }),
+    })
+    expect(badPkce.status).toBe(400)
+
+    const pageRes2 = await fetch(authUrl, { headers: { cookie: sessionCookieHeader } })
+    const html2 = await pageRes2.text()
+    expect(html2).toContain('Signed in as <strong>oauthuser</strong>')
+    const csrf2 = html2.match(/name="csrf" value="([^"]+)"/)?.[1]
+    const csrfCookie2 = pageRes2.headers.get('set-cookie').split(';')[0]
+    const submitRes2 = await fetch(asMeta.authorization_endpoint, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: `${sessionCookieHeader}; ${csrfCookie2}` },
+      body: new URLSearchParams({ csrf: csrf2, auth_mode: 'session', decision: 'approve' }),
+    })
+    const code2 = new URL(submitRes2.headers.get('location')).searchParams.get('code')
+
+    const tokRes = await fetch(asMeta.token_endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code: code2, redirect_uri: redirectUri, client_id: clientId, code_verifier: verifier }),
+    })
+    expect(tokRes.status).toBe(200)
+    const tokens = await tokRes.json()
+    expect(tokens.token_type).toBe('Bearer')
+    expect(tokens.access_token).toMatch(/^sw_at_/)
+    expect(tokens.refresh_token).toMatch(/^sw_rt_/)
+
+    const client = new Client({ name: 'chatgpt-connector', version: '1.0.0' })
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/api/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${tokens.access_token}` } },
+    })
+    await client.connect(transport)
+
+    const who = parseToolJson(await client.callTool({ name: 'whoami', arguments: {} }))
+    expect(who).toMatchObject({ authenticated: true, username: 'oauthuser', canReadAccount: true, canWriteAccount: true })
+
+    const saved = parseToolJson(await client.callTool({
+      name: 'save_climb_to_library',
+      arguments: {
+        title: 'OAuth Synced Climb',
+        objective: 'Verify direct account save from ChatGPT',
+        steps: [{ name: 'Big-O recall', env: 'drill', exercise: ENV_SPECS.drill.example }],
+      },
+    }))
+    expect(saved).toMatchObject({ ok: true, account: 'oauthuser', action: 'added', version: 1, totalTracks: 1 })
+
+    const prog = parseToolJson(await client.callTool({ name: 'get_learner_progress', arguments: {} }))
+    expect(prog).toMatchObject({ ok: true, account: { username: 'oauthuser', version: 1 }, goalCount: 1 })
+    expect(prog.tracks[0].title).toBe('OAuth Synced Climb')
+
+    await client.close()
+
+    const refreshed = await fetch(asMeta.token_endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: clientId }),
+    }).then((r) => r.json())
+    expect(refreshed.access_token).toMatch(/^sw_at_/)
+    expect(refreshed.refresh_token).not.toBe(tokens.refresh_token)
+
+    await changePassword(store, sessionCookieHeader, { password: 'correct horse battery', next: 'brand new secret pass' })
+    const revoked = await fetch(`${baseUrl}/api/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${refreshed.access_token}` },
+      body: '{}',
+    })
+    expect(revoked.status).toBe(401)
+    expect(revoked.headers.get('www-authenticate')).toContain('error="invalid_token"')
+  }, 20_000)
 })

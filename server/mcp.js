@@ -22,6 +22,7 @@ import { verifyExercisePayload } from './verify-local.js'
 export const MCP_NAME = 'stepwise'
 export const MCP_VERSION = '0.1.0'
 export const MCP_TOOLS = [
+  'whoami',
   'list_environments',
   'get_environment_schema',
   'recommend_environment',
@@ -234,6 +235,7 @@ export function createStepwiseMcpServer(options = {}) {
     baseUrl = process.env.STEPWISE_SITE || 'https://trystepwise.vercel.app',
     share = null,
     store = createStore({}),
+    user = null,
   } = options
 
   const writeJsonFile = (outputPath, data) => {
@@ -580,6 +582,7 @@ export function createStepwiseMcpServer(options = {}) {
     baseUrl,
     share,
     store,
+    user,
     STEP_INPUT,
     verifyAndBuild,
     packToTrack,

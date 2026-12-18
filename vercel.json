@@ -17,7 +17,23 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/oauth?action=resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:path*",
+      "destination": "/api/oauth?action=resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/oauth?action=metadata"
+    },
+    {
+      "source": "/oauth/:action",
+      "destination": "/api/oauth?action=:action"
+    },
+    {
+      "source": "/((?!api/|oauth/|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

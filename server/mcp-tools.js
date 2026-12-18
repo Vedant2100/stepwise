@@ -16,6 +16,7 @@ import { parseData, validTracks } from '../src/lib/storage.js'
 import { normalizeGrading, workScore } from '../src/lib/work.js'
 import { buildPack } from './pack.js'
 import { handleShare, listClimbs } from './share.js'
+import { load as loadAccount, save as saveAccount } from './sync.js'
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 'dist', 'build', '.pytest_cache', '.mypy_cache', '.ruff_cache'])
 const TEXT_EXT = /\.(py|md|markdown|json|toml|txt|ya?ml|cfg|ini|sh)$/i
@@ -41,7 +42,24 @@ const READING_Q = z.object({
 })
 
 export function registerExtendedTools(server, ctx) {
-  const { allowExec, allowWrite, baseUrl, share, store, STEP_INPUT, verifyAndBuild, packToTrack, jsonResult, writeJsonFile, assertSafeOrigin } = ctx
+  const { allowExec, allowWrite, baseUrl, share, store, user, STEP_INPUT, verifyAndBuild, packToTrack, jsonResult, writeJsonFile, assertSafeOrigin } = ctx
+
+  server.registerTool(
+    'whoami',
+    {
+      title: 'Check Stepwise Account Connection',
+      description: 'Check whether this MCP connection is signed into a Stepwise account via OAuth and whether direct library read/write sync is active.',
+      inputSchema: {},
+    },
+    async () => jsonResult({
+      authenticated: Boolean(user),
+      username: user?.username ?? null,
+      scope: user?.scope ?? null,
+      canReadAccount: Boolean(user && (!user.scope || user.scope.includes('stepwise:read'))),
+      canWriteAccount: Boolean(user && (!user.scope || user.scope.includes('stepwise:write'))),
+      storage: store.kind,
+    }),
+  )
 
   server.registerTool(
     'build_reading_item',
@@ -285,9 +303,9 @@ export function registerExtendedTools(server, ctx) {
     'get_learner_progress',
     {
       title: 'Analyze Learner Progress & Due Reviews',
-      description: 'Inspect a learner’s Stepwise tracks (passed inline, read from a local export JSON file on stdio, or fetched via a synced session cookie) to get daily climb/streak stats, due SM-2 reviews, next unlocked steps, and logged weak spots.',
+      description: 'Inspect a learner’s Stepwise tracks — automatically from the connected Stepwise OAuth account when signed in, or from inline tracks, a local export JSON file on stdio, or a session cookie — returning daily streak, due SM-2 reviews, next unlocked steps, and logged weak spots.',
       inputSchema: {
-        tracks: z.array(z.record(z.string(), z.unknown())).optional().describe('Stepwise tracks array passed directly.'),
+        tracks: z.array(z.record(z.string(), z.unknown())).optional().describe('Stepwise tracks array passed directly (optional when signed in via OAuth).'),
         library_path: z.string().optional().describe('Local Stepwise JSON export file path (stdio only).'),
         session_cookie: z.string().optional().describe('Optional Stepwise session cookie (e.g. "sw_session=...") to read synced account data via /api/data.'),
         base_url: z.string().optional().describe('Stepwise server origin when using session_cookie.'),
@@ -296,7 +314,15 @@ export function registerExtendedTools(server, ctx) {
     },
     async ({ tracks, library_path, session_cookie, base_url, now = Date.now() }) => {
       let list = tracks
-      if (!list && library_path) {
+      let account = null
+      if (!list && !library_path && !session_cookie && user) {
+        if (user.scope && !user.scope.includes('stepwise:read')) {
+          return jsonResult({ ok: false, error: 'OAuth token lacks stepwise:read scope.' }, true)
+        }
+        const saved = await loadAccount(store, user.userId)
+        list = saved.tracks ?? []
+        account = { username: user.username, version: saved.version }
+      } else if (!list && library_path) {
         if (!allowWrite) return jsonResult({ ok: false, error: 'library_path is only available on the local stdio MCP.' }, true)
         try {
           list = parseData(readFileSync(resolve(library_path), 'utf8')).tracks
@@ -318,7 +344,7 @@ export function registerExtendedTools(server, ctx) {
       }
 
       if (!Array.isArray(list) || !validTracks(list)) {
-        return jsonResult({ ok: false, error: 'Provide a valid "tracks" array, a local "library_path", or a "session_cookie".' }, true)
+        return jsonResult({ ok: false, error: 'Sign in with Stepwise OAuth, or provide a valid "tracks" array, a local "library_path", or a "session_cookie".' }, true)
       }
 
       const goals = list.filter(isGoal)
@@ -351,7 +377,7 @@ export function registerExtendedTools(server, ctx) {
         }
       })
 
-      return jsonResult({ ok: true, daily, goalCount: goals.length, readingCount: readings.length, tracks: summary })
+      return jsonResult({ ok: true, ...(account ? { account } : {}), daily, goalCount: goals.length, readingCount: readings.length, tracks: summary })
     },
   )
 
@@ -359,9 +385,9 @@ export function registerExtendedTools(server, ctx) {
     'save_climb_to_library',
     {
       title: 'Save or Merge Climb into Stepwise Library',
-      description: 'Add a validated climb (or merge revised steps via Stepwise’s mergePlan, preserving existing mastery) directly into a local Stepwise JSON library file (stdio) or a synced Stepwise account via session_cookie.',
+      description: 'Add a validated climb, interview, or reading item (or merge revised steps via mergePlan, preserving existing mastery) directly into the connected Stepwise OAuth account, a local Stepwise JSON library file (stdio), or a synced account via session_cookie.',
       inputSchema: {
-        track: z.record(z.string(), z.unknown()).optional().describe('Pre-built Stepwise track object.'),
+        track: z.record(z.string(), z.unknown()).optional().describe('Pre-built Stepwise track object (climb, interview, or reading item).'),
         title: z.string().optional().describe('Climb title (when passing steps directly).'),
         objective: z.string().optional().describe('Learning objective (when passing steps directly).'),
         steps: z.array(STEP_INPUT).min(1).max(30).optional().describe('Steps to verify, build, and save.'),
@@ -372,8 +398,8 @@ export function registerExtendedTools(server, ctx) {
       },
     },
     async ({ track, title, objective, steps, mode = 'merge', library_path, session_cookie, base_url }) => {
-      if (!library_path && !session_cookie) {
-        return jsonResult({ ok: false, error: 'Provide "library_path" (local stdio) or "session_cookie" (synced account).' }, true)
+      if (!library_path && !session_cookie && !user) {
+        return jsonResult({ ok: false, error: 'Sign in with Stepwise OAuth, or provide "library_path" (local stdio) or "session_cookie".' }, true)
       }
       let target = track
       let warnings = []
@@ -406,6 +432,30 @@ export function registerExtendedTools(server, ctx) {
         }
         const nextTracks = existingTracks.map((t, i) => (i === idx ? merged : t))
         return { action: 'merged', tracks: nextTracks, trackId: merged.id }
+      }
+
+      if (!library_path && !session_cookie && user) {
+        if (user.scope && !user.scope.includes('stepwise:write')) {
+          return jsonResult({ ok: false, error: 'OAuth token lacks stepwise:write scope.' }, true)
+        }
+        let cur = await loadAccount(store, user.userId)
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const res = mergeInto(cur.tracks ?? [])
+          const saved = await saveAccount(store, user.userId, {
+            version: cur.version ?? 0,
+            tracks: res.tracks,
+            deleted: cur.deleted ?? [],
+            ...(cur.prefs ? { prefs: cur.prefs } : {}),
+          })
+          if (saved.status === 200) {
+            return jsonResult({ ok: true, account: user.username, action: res.action, trackId: res.trackId, version: saved.data.version, totalTracks: res.tracks.length, warnings })
+          }
+          if (saved.status !== 409) {
+            return jsonResult({ ok: false, status: saved.status, error: saved.data?.error || 'Could not save to Stepwise account.' }, true)
+          }
+          cur = saved.data
+        }
+        return jsonResult({ ok: false, status: 409, error: 'Account was updated simultaneously; retry saving.' }, true)
       }
 
       if (library_path) {
