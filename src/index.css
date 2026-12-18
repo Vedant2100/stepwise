@@ -1941,3 +1941,18 @@ a.feature { text-decoration: none; }
 .settings-card section, .pg, .pg-climb, .pg-steps li { border-color: var(--glass-line); }
 .auth-switch { margin-top: 14px; }
 .earth-learn::after { background: var(--glass-bg); border-color: var(--glass-border); }
+
+/* Workspace: one calm surface instead of boxed forms. Panes sit side by
+   side on the page, split by a hairline; only the code editor keeps a frame. */
+.ws { background: var(--surface); }
+.ws-head { background: var(--surface); border-bottom: 1px solid var(--glass-line); }
+.ws-rail.env-tabs { background: var(--surface); border-right-color: var(--glass-line); }
+.ws-rail .tab.on { background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+.pane { background: none; border: 0; border-radius: 0; padding: 8px 10px; }
+.pane.flush { border: 1px solid var(--glass-line); border-radius: 12px; padding: 0; }
+@media (min-width: 901px) {
+  .panes.two > .pane + .pane, .panes.three > .pane + .pane, .panes.code-ws > .pane + .pane:not(.flush) { border-left: 1px solid var(--glass-line); padding-left: clamp(16px, 2vw, 28px); }
+}
+@media (max-width: 900px) {
+  .panes > .pane + .pane:not(.flush) { border-top: 1px solid var(--glass-line); padding-top: 18px; }
+}
