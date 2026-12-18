@@ -33,6 +33,8 @@ with sync_playwright() as pw:
     expect(ws.locator('.ws-loading')).to_contain_text('Building retrieval drill for “Weighted sums”')
     expect(p.locator('.ws.open')).to_have_count(1)
     p.screenshot(path=f'{OUT}/rail-loading.png')
+    spinners = ws.locator('.tab.loading').evaluate("t => ['::before', '::after'].filter((k) => getComputedStyle(t, k).animationName === 'spin').length")
+    assert spinners == 1, f'{spinners} spinners on the loading rail button'
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')
     expect(p.locator('.ws.open')).to_have_count(1)
     print('2. switching workspace loads in place, no trip back to the main screen')
