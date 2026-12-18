@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import CodeView from './CodeView.jsx'
 import CodeWorkspace from './CodeSandbox.jsx'
+import Record from '../components/Record.jsx'
 
 const norm = (s) => s.replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').trim()
 
@@ -75,7 +76,7 @@ export default function ReadCodeWorkspace({ exercise, onDone, active }) {
         ) : (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{Math.round(predictScore * 100)}<small> /100</small></div>
-            <button className="btn" onClick={() => onDone(Math.round(predictScore * 100))}>Record it</button>
+            <Record onClick={() => onDone(Math.round(predictScore * 100))}>Record it</Record>
           </div>
         )}
       </section>

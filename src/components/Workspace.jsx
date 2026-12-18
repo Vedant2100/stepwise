@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { ENVIRONMENTS, alternativesFor, envForConcept, topEnvs } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import AskPanel from './AskPanel.jsx'
-import { EnvIcon } from './Icons.jsx'
+import { EnvIcon, LockIcon } from './Icons.jsx'
+import { RecordSlot } from './Record.jsx'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
@@ -29,7 +30,7 @@ const NUDGE = {
   bored: 'On a roll. Mix it up with a different kind of practice.',
 }
 
-export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onAsked }) {
+export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envForConcept(concept, track)
@@ -46,6 +47,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const stepMenu = useRef(null)
   const body = useRef(null)
   const [asking, setAsking] = useState(false)
+  const [ready, setReady] = useState(false)
+  const record = useRef(null)
+  const slot = useMemo(() => ({ record, setReady }), [])
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
@@ -110,6 +114,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             })}
           </ol>
         </details>
+        <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
+          {!ready && <LockIcon />}Next
+        </button>
         <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} onClick={() => setAsking(!asking)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5" /><path d="M12 18h.01" /><circle cx="12" cy="12" r="9.5" /></svg>
           Ask
@@ -135,7 +142,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             </div>
           ) : (
             <Suspense fallback={<p className="why">Loading the editor…</p>}>
-              <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+              <RecordSlot.Provider value={slot}>
+                <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+              </RecordSlot.Provider>
             </Suspense>
           )}
         </div>

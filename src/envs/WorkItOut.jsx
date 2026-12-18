@@ -3,6 +3,7 @@ import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
 import { LABEL, PASSING, normalizeGrading, splitSteps, workScore } from '../lib/work.js'
+import Record from '../components/Record.jsx'
 
 export default function WorkItOut({ exercise, track, onDone }) {
   const [accepted, setAccepted] = useState([])
@@ -100,7 +101,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
               <summary>Compare with an expert route</summary>
               <ol>{exercise.reference.map((r, i) => <li key={i}><Md>{r}</Md></li>)}</ol>
             </details>
-            <button className="btn" onClick={() => onDone(score, slips.current.slice(0, 3).join('; '))}>Record it</button>
+            <Record onClick={() => onDone(score, slips.current.slice(0, 3).join('; '))}>Record it</Record>
           </div>
         )}
         {!done && fork !== null && (

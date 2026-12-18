@@ -4,6 +4,7 @@ import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
 import { checkStepPrompt, system } from '../lib/prompts.js'
 import { sameStep } from '../lib/stepcheck.js'
+import Record from '../components/Record.jsx'
 
 export default function StepWorkspace({ exercise, track, onDone }) {
   const [done, setDone] = useState([])
@@ -61,7 +62,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
         {finished && (
           <div className="res">
             <div className="score">{score}<small> /100</small></div>
-            <button className="btn" onClick={() => onDone(score)}>Record it</button>
+            <Record onClick={() => onDone(score)}>Record it</Record>
           </div>
         )}
       </section>
