@@ -45,7 +45,7 @@ export default function ShareDialog({ track, onClose }) {
       <div className="auth-card">
         <h1 id="share-title">Share this climb</h1>
         <p className="why">{track.title}: {done} of {track.concepts.length} mastered.</p>
-        <p>Anyone with the link can see the concepts and how far you’ve climbed, and start their own copy. Your notes, answers and username aren’t included.</p>
+        <p className="share-note">Anyone with the link sees the steps and how far you’ve climbed, and can start their own copy. Your notes, answers and username stay private.</p>
         {error && <p className="bad" role="alert">{error}</p>}
         {url ? (
           <>

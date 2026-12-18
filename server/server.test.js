@@ -90,6 +90,24 @@ describe('shared climbs', async () => {
     expect(got.data.concepts.map((c) => c.name)).toEqual(['A', 'B'])
   })
 
+  it('shares a climb imported from GitHub with its repo pointer, up to 300 steps', async () => {
+    const db = createStore({})
+    const many = Array.from({ length: 117 }, (_, i) => ({ id: `ex${i}`, name: `Exercise ${i}`, type: 'skill', summary: 'RL, Easy', prereqs: i ? [`ex${i - 1}`] : [], pL: 0.1 }))
+    const pack = { url: 'https://github.com/acme/drills', owner: 'acme', repo: 'drills', ref: 'c'.repeat(40), path: '' }
+    const { status, data } = await handleShare({ method: 'POST', body: { title: 'Drills', objective: pack.url, concepts: many, pack, publish: true }, ip: '3.3.3.3' }, db)
+    expect(status).toBe(200)
+    const got = await handleShare({ method: 'GET', query: { id: data.id } }, db)
+    expect(got.data.pack).toEqual(pack)
+    expect(got.data.concepts).toHaveLength(117)
+    const { copyClimb } = await import('../src/lib/share.js')
+    expect(copyClimb(got.data).pack).toEqual(pack)
+    const tooMany = await handleShare({ method: 'POST', body: { title: 'Notes', objective: 'o', concepts: many }, ip: '3.3.3.3' }, db)
+    expect(tooMany).toMatchObject({ status: 400, data: { error: 'That climb has 117 steps, and a shared climb can have at most 40.' } })
+    for (const bad of [{ ...pack, url: 'https://evil.example/acme/drills' }, { ...pack, ref: 'main; rm' }, { ...pack, path: '../x' }, { ...pack, owner: 'a/b' }]) {
+      expect(cleanShare({ title: 'Drills', objective: 'o', concepts: many, pack: bad })).toBeNull()
+    }
+  })
+
   it('rejects bad shapes, bad ids, and too many links from one IP', async () => {
     const db = createStore({})
     expect(cleanShare({ ...climb, concepts: [{ ...concepts[1], prereqs: ['zzz'] }] })).toBeNull()
