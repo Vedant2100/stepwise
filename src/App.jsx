@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
+import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -143,7 +144,7 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
