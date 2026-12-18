@@ -11,7 +11,7 @@ def llm(route):
     reply = next((v for k, v in PLANS.items() if k in p), DRILL) if "Break the objective" in p else DRILL
     route.fulfill(json={"text": json.dumps(reply)})
 errors = []
-USER = f'vedant{secrets.token_hex(3)}'
+USER = f'learner{secrets.token_hex(3)}'
 def setup(b, name, size):
     ctx = b.new_context(viewport=size)
     page = ctx.new_page(); page.route('**/api/llm', llm)
