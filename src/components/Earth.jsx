@@ -8,7 +8,7 @@ import { vectorsFor } from '../lib/embed.js'
 import { buildScene } from './earthScene.js'
 import Md from './Md.jsx'
 
-const PLACES = 'stepwise.places.v2'
+const PLACES = 'stepwise.places.v3'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
 const NEAR = 34
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)

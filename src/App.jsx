@@ -10,6 +10,7 @@ import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
+import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
@@ -687,6 +688,18 @@ export default function App() {
         await start(track, nextStep(track.concepts, Date.now()))
       })
     }
+    if (isGrandStarter(s)) {
+      const { id } = GRANDS[s]
+      const mine = dataRef.current.tracks.filter((t) => t.grand?.id === id).sort((a, b) => a.grand.order - b.grand.order)
+      if (mine.length) { setActiveId((mine.find((t) => !t.concepts.every(isMastered)) ?? mine[0]).id); setAdding(false); return }
+      return run('Thinking', async () => {
+        const tracks = grandTracks(await GRANDS[s].load())
+        changeTracks((ts) => [...tracks, ...ts])
+        setActiveId(tracks[0].id)
+        push(item('plan', { trackId: tracks[0].id }))
+        await start(tracks[0], nextStep(tracks[0].concepts, Date.now()))
+      })
+    }
     if (isLinkStarter(s)) return send(s)
     push(item('me', { text: s }))
     learn(s)
@@ -866,7 +879,7 @@ export default function App() {
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
-  const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
+  const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = isGrandStarter(s) ? (() => { const mine = goals.filter((g) => g.grand?.id === GRANDS[s].id).sort((a, b) => a.grand.order - b.grand.order); return mine.find((g) => !g.concepts.every(isMastered)) ?? mine[0] })() : goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
   const openStep = open && (!active || open.trackId === active.id) && (() => {
