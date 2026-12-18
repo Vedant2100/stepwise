@@ -851,6 +851,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', back)
   }, [])
 
+  const [goOn, setGoOn] = useState(null)
+  useEffect(() => {
+    if (!goOn || openExercise()) return
+    setGoOn(null)
+    next(goOn)
+  }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
@@ -1040,6 +1047,7 @@ export default function App() {
           onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
           onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
           onDone={(score, note) => finish(x, score, note)}
+          onNext={() => setGoOn(x.trackId)}
         />
       ))}
     </div>

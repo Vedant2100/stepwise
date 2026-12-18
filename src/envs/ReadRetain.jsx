@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
+import Record from '../components/Record.jsx'
 
 const RATINGS = [['Missed it', 0], ['Partly', 0.5], ['Got it', 1]]
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -88,7 +89,7 @@ export default function ReadRetain({ exercise, onDone }) {
         {phase === 'done' && (
           <div className="res">
             <div className="score">{score}<small> /100</small></div>
-            <button className="btn" onClick={() => onDone(score)}>Record it</button>
+            <Record onClick={() => onDone(score)}>Record it</Record>
           </div>
         )}
       </section>

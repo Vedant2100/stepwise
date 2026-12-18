@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
+import Record from '../components/Record.jsx'
 
 function shuffle(list) {
   const a = [...list]
@@ -64,7 +65,7 @@ function Order({ exercise, onDone }) {
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{items.length}<small> in the right place</small></div>
             {exercise.why && <p>{exercise.why}</p>}
-            <button className="btn" onClick={() => onDone(score)}>Record it</button>
+            <Record onClick={() => onDone(score)}>Record it</Record>
           </div>
         )}
       </section>
@@ -119,7 +120,7 @@ function Buckets({ exercise, onDone }) {
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{pool.length}<small> sorted correctly</small></div>
             {exercise.why && <p>{exercise.why}</p>}
-            <button className="btn" onClick={() => onDone(Math.round((right / pool.length) * 100))}>Record it</button>
+            <Record onClick={() => onDone(Math.round((right / pool.length) * 100))}>Record it</Record>
           </div>
         )}
       </section>

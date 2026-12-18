@@ -48,6 +48,7 @@ export const ShareIcon = () => line(<><path d="M12 15V3M7 8l5-5 5 5" /><path d="
 export const MapIcon = () => line(<><rect x="4" y="3" width="16" height="5" rx="1.5" /><rect x="4" y="16" width="16" height="5" rx="1.5" /><path d="M12 8v8M9 13l3 3 3-3" /></>)
 export const SpeakerIcon = ({ on }) => line(<><path d="M4 9v6h4l5 4V5L8 9H4z" />{on ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}</>)
 export const HistoryIcon = () => svg(<><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></>, 18)
+export const LockIcon = () => svg(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, 16)
 export const CheckIcon = () => svg(<path d="M5 12.5l4.5 4.5L19 7.5" />, 16)
 export const CrossIcon = () => svg(<path d="M7 7l10 10M17 7 7 17" />, 16)
 export const FileIcon = () => svg(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>, 16)

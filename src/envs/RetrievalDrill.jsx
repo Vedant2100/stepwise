@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Record from '../components/Record.jsx'
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
@@ -45,7 +46,7 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
         {finished ? (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{cards.length}</div>
-            <button className="btn" onClick={() => onDone(Math.round((right / cards.length) * 100))}>Record it</button>
+            <Record onClick={() => onDone(Math.round((right / cards.length) * 100))}>Record it</Record>
           </div>
         ) : (
           <>
