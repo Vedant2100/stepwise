@@ -101,22 +101,11 @@ Everything stays on your computer: progress in the browser, and accounts, publis
 
 ## MCP server (for AI agents)
 
-Any AI agent that speaks the Model Context Protocol (Claude Code, Cursor, Codex, Antigravity, Windsurf, or custom agents) can attach Stepwise's MCP server to turn any exercise, worksheet, or coding problem into verified Stepwise exercises and import them directly into Stepwise.
+[Connect your agent](https://trystepwise.vercel.app/mcp) for the hosted URL, CLI commands and downloadable client configurations. Use the hosted server for account sync.
 
-**Attach locally via stdio** (recommended — includes real local Python & JS verification using Stepwise's test harnesses):
+Agents with Streamable HTTP and OAuth support can connect directly. For stdio clients that use Node.js, the setup page also provides a configuration for the third-party `mcp-remote` bridge.
 
-```json
-{
-  "mcpServers": {
-    "stepwise": {
-      "command": "npx",
-      "args": ["-y", "--package=getstepwise", "stepwise-mcp"]
-    }
-  }
-}
-```
-
-Or from a local checkout: `npm run mcp` (`node bin/stepwise-mcp.mjs`). Pass `--site http://127.0.0.1:5199` to target a local `npx getstepwise` server when creating links.
+**Run locally via stdio** for Python and JS verification. From a trusted checkout with dependencies installed, run `npm run mcp` or configure the agent to launch `node` with the absolute path to `bin/stepwise-mcp.mjs`. Local execution runs exercise code on your machine. Only use trusted exercises.
 
 **Attach remotely via Streamable HTTP** (with **Sign in to Stepwise** OAuth 2.1):
 

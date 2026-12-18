@@ -40,7 +40,8 @@ export default function HomeStart({ goals = [], starters, started = {}, busy, on
         </>
       )}
       <div className="ready-head">
-        <h2 id="ready-title" className="ready-title">Ready-made climbs</h2>
+        <h2 id="ready-title" className="ready-title"><span>Ready-made </span>climbs</h2>
+        <a className="agent-link import-btn" href="/mcp" aria-label="Connect your AI agent with MCP">MCP setup ↗</a>
         <button type="button" className="import-btn" onClick={() => window.dispatchEvent(new CustomEvent('stepwise:compose', { detail: '/import ' }))}>Import from GitHub</button>
       </div>
       {demo && (

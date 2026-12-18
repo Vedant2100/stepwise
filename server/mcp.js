@@ -304,6 +304,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'list_environments',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'List Stepwise Environments',
       description: 'List the exercise workspace environments supported by Stepwise. Basic environments (code, explain, work, steps, drill, sort, readcode) are recommended defaults for general exercises; specialized environments (sim, notebook, trace, interview, absorb) cover interactive simulations, data notebooks, algorithm tracing, spoken interviews, and active reading.',
       inputSchema: {
@@ -336,6 +337,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'get_environment_schema',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Get Stepwise Environment Schema',
       description: 'Get the exact JSON Schema, authoring guidelines, verification behavior, and a verified working example for any Stepwise workspace environment.',
       inputSchema: {
@@ -348,6 +350,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'recommend_environment',
     {
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       title: 'Recommend Stepwise Environment',
       description: 'Given any source exercise, prompt, problem text, or topic, recommend the best-fitting Stepwise workspace environments (preferring basic defaults unless a specialized workspace fits better) and return the full schema for the top match.',
       inputSchema: {
@@ -376,6 +379,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'verify_exercise',
     {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
       title: 'Verify Stepwise Exercise',
       description: 'Validate and verify a single exercise payload for a Stepwise environment. Checks exact Stepwise schema compliance, normalizes defaults, and (when running locally with Python/Node) executes reference solutions, unit tests, code-reading snippets, debug bugs, trace() snapshots, notebook cells, or JS simulations using Stepwise’s actual harnesses.',
       inputSchema: {
@@ -403,6 +407,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'build_stepwise_import',
     {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Import JSON',
       description: 'Assemble one or more exercises into a complete, validated Stepwise Track Import JSON ({ "tracks": [...] }) ready for Settings -> Import JSON in Stepwise. Automatically validates and (when local) runtime-verifies every exercise, wires prerequisite IDs, and populates seeded exercises.',
       inputSchema: {
@@ -442,6 +447,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'share_stepwise_climb',
     {
+      annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false },
       title: 'Create One-Click Stepwise Link',
       description: 'Publish a validated Stepwise climb (including all seeded exercises and Quick Reps) to Stepwise /api/share and return a one-click /c/<id> URL that opens the climb directly in Stepwise. Accepts either a pre-built track object or { title, objective, steps } directly.',
       inputSchema: {
@@ -554,6 +560,7 @@ export function createStepwiseMcpServer(options = {}) {
   server.registerTool(
     'import_github_exercises',
     {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
       title: 'Import Exercises from a GitHub Repository',
       description: 'Parse a public GitHub repository of coding exercises (problem/solution/test folders, single-file STUDENT CODE STARTS HERE assignments, or NeetCode) using Stepwise’s exercise pack parser and convert them into Stepwise import JSON.',
       inputSchema: {

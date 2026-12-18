@@ -15,8 +15,17 @@ import './index.css'
 
 const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
 
+const McpSetup = lazy(() => import('./components/McpSetup.jsx'))
+
+function Root() {
+  if (location.pathname === '/connect') return <OAuthConsent />
+  if (/^\/mcp\/?$/.test(location.pathname)) return <McpSetup />
+  const id = shareId()
+  return id ? <SharedClimb id={id} /> : <App />
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {location.pathname === '/connect' ? <Suspense fallback={null}><OAuthConsent /></Suspense> : shareId() ? <SharedClimb id={shareId()} /> : <App />}
+    <Suspense fallback={null}><Root /></Suspense>
   </StrictMode>,
 )
