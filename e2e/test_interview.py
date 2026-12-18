@@ -22,7 +22,16 @@ def llm(route):
 FAKE_SR = """
 class FakeSR { constructor(){ this.onresult=null; this.onend=null } start(){ window.__sr = this; setTimeout(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: 'I like robots that work in real warehouses' }], { isFinal: true })] }), 200) }
   stop(){ setTimeout(() => this.onend && this.onend(), 10) } abort(){} }
-window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR; Object.defineProperty(window, "speechSynthesis", { value: { speak(u){ (window.__spoken ||= []).push(u.text) }, cancel(){}, getVoices(){ return [] } } });
+window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR; Object.defineProperty(window, "speechSynthesis", { value: { speak(u){ (window.__browserSpoke ||= []).push(u.text) }, cancel(){}, getVoices(){ return [] } } });
+window.__stepwiseTtsWorker = () => {
+  const w = { onmessage: null, terminate(){}, postMessage(m) {
+    const send = (data) => setTimeout(() => w.onmessage && w.onmessage({ data }), 0)
+    if (window.__ttsFail) return send({ type: 'error', message: 'Failed to fetch' })
+    if (m.type === 'load') { send({ type: 'progress', loaded: 20e6, total: 80e6 }); setTimeout(() => send({ type: 'ready' }), 400) }
+    if (m.type === 'speak') { (window.__spoken ||= []).push(m.text); send({ type: 'audio', id: m.id, samples: new Float32Array(2400), rate: 24000 }) }
+  } }
+  return w
+};
 """
 errors = []
 with sync_playwright() as pw:
@@ -40,7 +49,11 @@ with sync_playwright() as pw:
     assert "THE LEARNER'S OWN MATERIAL" in plan_prompt and 'RESUME: Archtech' in plan_prompt and 'SOURCE:' not in plan_prompt
     print('2. planned with the paste + resume as background (not as strict source)')
     expect(p.get_by_text('Why do you want to work at Nimble?')).to_be_visible()
-    assert p.evaluate('window.__spoken')[0] == 'Why do you want to work at Nimble?'
+    expect(p.get_by_text('Loading the interviewer’s voice (25% of 80 MB)')).to_be_visible()
+    expect(p.get_by_text('Loading the interviewer’s voice')).to_have_count(0)
+    p.wait_for_function("window.__spoken && window.__spoken[0] === 'Why do you want to work at Nimble?'")
+    assert not p.evaluate('window.__browserSpoke'), 'fell back to the browser voice'
+    print('2b. the question is read by the voice model once it loads, with progress shown; never by the browser voice')
     p.get_by_role('button', name='Start answering').click()
     expect(p.get_by_label('Your answer')).to_have_value('I like robots that work in real warehouses')
     expect(p.get_by_text('Listening')).to_be_visible()
