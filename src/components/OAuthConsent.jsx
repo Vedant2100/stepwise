@@ -1,3 +1,4 @@
+import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { authenticate, requestReset } from '../lib/useAccount.js'
 import { call } from '../lib/sync.js'
@@ -67,6 +68,7 @@ export default function OAuthConsent() {
         <input type="hidden" name="proof" value={request.proof} />
         <button className="btn" name="decision" value="approve">Allow access</button>
         <button className="btn ghost" name="decision" value="deny">Cancel</button>
+        <InfoLinks />
       </form>
     </main>
   )

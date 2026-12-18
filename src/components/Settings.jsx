@@ -1,3 +1,4 @@
+import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
@@ -188,6 +189,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
           </div>
         </section>
+        <InfoLinks />
         {message && <p role="status">{message}</p>}
       </div>
     </div>

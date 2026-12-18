@@ -53,6 +53,11 @@ with HTTPServer(('127.0.0.1', 0), Callback) as server, sync_playwright() as pw:
     second = begin('second')
     expect(second.get_by_role('heading', name='Connect Test agent?')).to_be_visible()
     expect(second.get_by_label('Password')).to_have_count(0)
+    with second.expect_popup() as opened:
+        second.get_by_role('link', name='Privacy').click()
+    policy = opened.value
+    expect(policy.get_by_role('heading', level=1)).to_have_text('Privacy policy')
+    policy.close()
     click(second, 'Switch account')
     expect(second.get_by_label('Username')).to_be_visible()
     click(second, 'Back')

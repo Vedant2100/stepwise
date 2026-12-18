@@ -1,3 +1,4 @@
+import InfoLinks from './InfoLinks.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Mark } from './Icons.jsx'
 
@@ -131,6 +132,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
             </p>
           </form>
         )}
+        <InfoLinks />
       </div>
     </div>
   )
