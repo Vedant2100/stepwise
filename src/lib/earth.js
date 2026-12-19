@@ -89,9 +89,11 @@ function finish(regions, ideas) {
   return { regions, roads, ideas, fuzzy }
 }
 
-export function buildWorld(tracks, places, now = Date.now()) {
+// `summit` previews the world as if every idea were mastered: same land,
+// every building at its highest resolution, nothing fading.
+export function buildWorld(tracks, places, now = Date.now(), { summit = false } = {}) {
   const items = worldItems(tracks, now)
-  const placed = items.map((x) => ({ ...x, x: places[x.id].x, z: places[x.id].z }))
+  const placed = items.map((x) => ({ ...x, ...(summit && { earned: SUMMIT, level: SUMMIT, fading: false, due: null }), x: places[x.id].x, z: places[x.id].z }))
   const regions = islands(placed).map((group) => {
     const ideas = group.map((i) => placed[i])
     const x = ideas.reduce((n, p) => n + p.x, 0) / ideas.length

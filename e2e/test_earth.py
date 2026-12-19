@@ -51,6 +51,16 @@ with sync_playwright() as pw:
         if dark: p.close(); continue
         print('1. with goals saved, the app opens on the map: plain counts, the island under you as the title')
 
+        w.get_by_role('button', name='See it mastered').click()
+        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea at the summit'))
+        expect(w.get_by_role('button', name='Next stop')).to_have_count(0)
+        expect(w.locator('.earth-idea')).to_have_count(0)
+        p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-mastered.png')
+        w.get_by_role('button', name='Back to now').click()
+        expect(w.locator('.earth-head > .earth-meta')).to_have_text('1 of 8 ideas at the summit, 1 fading')
+        expect(w.locator('.earth-idea')).to_have_count(0)
+        print('1b. See it mastered shows the same world with every idea at the summit, and Back to now restores it')
+
         w.get_by_role('button', name='Next stop').click()
         card = w.locator('.earth-idea')
         expect(card.locator('h2')).to_have_text('Softmax weights')
