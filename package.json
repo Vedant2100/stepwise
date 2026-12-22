@@ -111,6 +111,7 @@
   "overrides": {
     "katex": "$katex",
     "tar": "^8.1.0",
-    "zod": "$zod"
+    "zod": "$zod",
+    "plist": "^5.0.1"
   }
 }
