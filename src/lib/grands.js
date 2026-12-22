@@ -38,3 +38,38 @@ export function grandGroups(tracks) {
   for (const g of groups.values()) g.tracks.sort((a, b) => (a.grand.order ?? 0) - (b.grand.order ?? 0))
   return [...groups.values()]
 }
+
+// Climbs that read as one series ("CS336 2 — Systems", "Personal notebooks:
+// memory") get one shelf in the goals list. A named grand climb is a series
+// by its own title; otherwise the words before " — " or ": " (less a trailing
+// number) name it, and it takes two climbs to make a shelf.
+const HEAD = /^(.+?)(?:\s+(\d+))?\s*(?:—|–|\s-\s|:\s)\s*(.+)$/
+
+export function seriesOf(t) {
+  const m = (t.title || '').match(HEAD)
+  if (t.grand?.id) {
+    const title = t.grand.title || t.grand.id
+    const name = m && m[1].trim().toLowerCase() === title.toLowerCase() ? m[3] : t.title
+    return { key: title.toLowerCase(), title, order: t.grand.order ?? 0, name }
+  }
+  if (!m) return null
+  return { key: m[1].trim().toLowerCase(), title: m[1].trim(), order: m[2] ? Number(m[2]) : 0, name: m[3].trim() }
+}
+
+// The goals list in order: a climb on its own, or a shelf where its first
+// climb appears, holding its climbs in series order.
+export function shelves(tracks) {
+  const of = new Map(tracks.map((t) => [t, seriesOf(t)]))
+  const count = new Map()
+  for (const s of of.values()) if (s) count.set(s.key, (count.get(s.key) ?? 0) + 1)
+  const out = []
+  const byKey = new Map()
+  for (const t of tracks) {
+    const s = of.get(t)
+    if (!s || count.get(s.key) < 2) { out.push({ track: t }); continue }
+    if (!byKey.has(s.key)) { const shelf = { key: s.key, title: s.title, items: [] }; byKey.set(s.key, shelf); out.push(shelf) }
+    byKey.get(s.key).items.push({ track: t, name: s.name, order: s.order })
+  }
+  for (const shelf of byKey.values()) shelf.items.sort((a, b) => a.order - b.order)
+  return out
+}
