@@ -1970,3 +1970,4 @@ a.feature { text-decoration: none; }
 .side .goal span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.35; }
 .side .goal .meter { height: 2px; }
 .goals { gap: 1px; }
+.goal.in-grand { margin-left: 13px; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 0 8px 8px 0; }
