@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { grandGroups } from '../lib/grands.js'
+import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 
 const SHOWN = 4
@@ -16,21 +16,28 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
   const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
-  const groups = grandGroups(tracks)
-  const listed = []
-  for (const t of tracks) {
-    const g = t.grand?.id && groups.find((x) => x.id === t.grand.id)
-    if (!g) listed.push(t)
-    else if (!listed.includes(g.tracks[0])) listed.push(...g.tracks)
+  const list = shelves(tracks)
+  const [openShelf, setOpenShelf] = useState(() => new Set())
+  const holds = (x, id) => (x.items ? x.items.some((i) => i.track.id === id) : x.track.id === id)
+  const shown = allGoals || list.length <= SHOWN ? list : [...list.slice(0, SHOWN), ...list.slice(SHOWN).filter((x) => holds(x, activeId))]
+  const goal = (t, name, inShelf) => {
+    const done = t.concepts.filter(isMastered).length
+    const twin = !inShelf && tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
+    return (
+      <button key={t.id} className={`goal${inShelf ? ' in-grand' : ''}`} aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
+        <span>{name}</span>
+        <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
+        {done > 0 && <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>}
+      </button>
+    )
   }
-  const shown = allGoals || listed.length <= SHOWN ? listed : [...listed.slice(0, SHOWN), ...listed.slice(SHOWN).filter((t) => t.id === activeId)]
   return (
     <>
     {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
     <aside className={`side${open ? ' open' : ''}`} aria-label="Objectives" ref={panel}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-        const items = [...panel.current.querySelectorAll('.goal, .side-read-open')]
+        const items = [...panel.current.querySelectorAll('.goal, .side-grand, .side-read-open')]
         const at = items.indexOf(document.activeElement)
         const next = items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]
         if (next) { e.preventDefault(); next.focus() }
@@ -50,24 +57,24 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         <div>
           <p className="side-label">Goals</p>
           <div className="goals">
-            {shown.map((t, i) => {
-              const done = t.concepts.filter(isMastered).length
-              const twin = tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
-              const g = t.grand?.id && t.grand.id !== shown[i - 1]?.grand?.id && groups.find((x) => x.id === t.grand.id)
+            {shown.map((x) => {
+              if (!x.items) return goal(x.track, x.track.title, false)
+              const open = holds(x, activeId) !== openShelf.has(x.key)
+              const done = x.items.reduce((n, i) => n + i.track.concepts.filter(isMastered).length, 0)
+              const all = x.items.reduce((n, i) => n + i.track.concepts.length, 0)
               return (
-                <Fragment key={t.id}>
-                {g && <p className="side-grand">{g.title}<small>{g.tracks.length} climbs</small></p>}
-                <button className={`goal${t.grand?.id ? ' in-grand' : ''}`} aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
-                  <span>{t.title}</span>
-                  <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
-                  <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>
-                </button>
+                <Fragment key={x.key}>
+                  <button className="side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
+                    <span>{x.title}</span>
+                    <small>{x.items.length} climbs · {done}/{all}</small>
+                  </button>
+                  {open && x.items.map((i) => goal(i.track, i.name, true))}
                 </Fragment>
               )
             })}
           </div>
-          {tracks.length > SHOWN && (
-            <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${tracks.length}`}</button>
+          {list.length > SHOWN && (
+            <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>
           )}
         </div>
       )}

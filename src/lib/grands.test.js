@@ -48,3 +48,19 @@ describe('CS336 grand climb', () => {
     expect(g.next.id).toBe('b2')
   })
 })
+
+describe('goals list shelves', async () => {
+  const { shelves } = await import('./grands.js')
+  const t = (title, extra = {}) => ({ id: title, title, concepts: [], ...extra })
+  it('shelves a numbered series in course order and leaves single climbs alone', () => {
+    const list = shelves([t('CS336 5 — Reasoning RL'), t('Gradient descent, from scratch'), t('CS336 2 — Systems'), t('Personal notebooks: memory'), t('Personal notebooks: evaluation'), t('Composio — Agent evals')])
+    expect(list.map((x) => x.title ?? x.track.title)).toEqual(['CS336', 'Gradient descent, from scratch', 'Personal notebooks', 'Composio — Agent evals'])
+    expect(list[0].items.map((x) => x.name)).toEqual(['Systems', 'Reasoning RL'])
+    expect(list[2].items.map((x) => x.name)).toEqual(['memory', 'evaluation'])
+  })
+  it('puts a started grand climb and imported climbs of the same course on one shelf', () => {
+    const list = shelves([t('CS336 1 — Transformer', { grand: { id: 'cs336', title: 'CS336', order: 1 } }), t('CS336 3 — Scaling')])
+    expect(list).toHaveLength(1)
+    expect(list[0].items.map((x) => x.name)).toEqual(['Transformer', 'Scaling'])
+  })
+})
