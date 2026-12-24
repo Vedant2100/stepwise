@@ -125,5 +125,6 @@
 .choice button { border-radius: 999px; }
 
 /* Fields: single-line inputs are pills like the bar; text areas get the panels' corner. */
-:is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: 999px; border-color: var(--bar-border); }
-textarea { border-radius: 18px; border-color: var(--bar-border); }
+:is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: 999px; }
+textarea { border-radius: 18px; }
+:is(input, textarea, select):not(:focus) { border-color: var(--bar-border); }
