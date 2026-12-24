@@ -3,7 +3,7 @@ import { BKT, MASTERED, isMastered } from '../lib/learner.js'
 
 export default function Staircase({ concepts, here, onPick, now = Date.now() }) {
   const n = concepts.length
-  const W = 264, H = 120, gap = 3
+  const W = 264, H = 120, gap = n > 16 ? 1.5 : 3
   const w = (W - gap * (n - 1)) / n
   const geo = (i) => ({ x: i * (w + gap), h: ((i + 1) / n) * H })
   const at = concepts.findIndex((c) => c.id === here)

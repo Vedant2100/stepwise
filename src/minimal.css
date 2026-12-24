@@ -31,7 +31,24 @@
 .head-actions .btn:hover:not(:disabled) { background: var(--hover); }
 
 /* Surfaces: flat cards, one radius. */
-.now-card { border-radius: var(--r-lg); padding: 20px 24px; gap: 16px; box-shadow: none; }
+/* Next step: one wide panel, like a course "continue" card. Text and actions on
+   the left, the climb on the right, so the card spans the column instead of
+   floating half-empty. One filled action; Skip is a quiet text button. */
+.now-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); align-items: center; column-gap: 48px; row-gap: 20px;
+  max-width: none; padding: 24px 28px; border-radius: var(--r-lg); box-shadow: none;
+}
+.now-card .now-env { margin-bottom: 20px; }
+.now-card .row { gap: 6px; }
+.now-card .row .btn:first-child { min-width: 96px; justify-content: center; }
+.now-card .row .btn.ghost:not(.reps-btn) { border-color: transparent; background: none; color: var(--ink-2); }
+.now-card .row .btn.ghost:not(.reps-btn):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.now-climb { width: auto; }
+.now-climb p { margin-top: 8px; }
+@media (max-width: 720px) {
+  .now-card { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .now-climb { max-width: 280px; }
+}
 .now-label { color: var(--accent); }
 .launch, .way { border-radius: var(--r-lg); }
 .cbar { border-radius: var(--r-lg); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .05); }
