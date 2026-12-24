@@ -224,3 +224,6 @@ textarea { border-radius: 18px; }
   .now-climb { max-width: 220px; }
   .ws-head .btn, .ws-head .btn.ghost { min-height: 34px; }
 }
+
+/* Long "Next on …" buttons in Progress stay inside the dialog and end in an ellipsis */
+.btn.grand-next { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 30px; text-align: left; }
