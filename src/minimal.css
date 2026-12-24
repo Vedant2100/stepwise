@@ -200,8 +200,9 @@ textarea { border-radius: 18px; }
 .ide-out .tt.pass b { background: var(--leaf); }
 .ide-out .tt.fail b { background: var(--brick); }
 .ide-out .tt.pass b::before, .ide-out .tt.fail b::before { position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px/1 var(--body); color: #fff; }
-.ide-out .tt.pass b::before { content: "✓"; }
-.ide-out .tt.fail b::before { content: "✕"; }
+.ide-out .tt.pass b::before { content: "✓" / ""; }
+.ide-out .tt.fail b::before { content: "✕" / ""; }
 .ide-out .tt.fail { background: color-mix(in srgb, var(--brick) 8%, transparent); }
 .ide-out .tt pre { margin: 8px 0 2px 28px; flex-basis: calc(100% - 28px); border-radius: 10px; }
 .ide-out .console { border-radius: 12px; margin: 4px; }
+.ide-out { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
