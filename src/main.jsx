@@ -12,6 +12,7 @@ import '@fontsource-variable/eb-garamond'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import './index.css'
+import './minimal.css'
 
 const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
 

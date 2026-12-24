@@ -27,7 +27,7 @@ window.__stepwiseTtsWorker = () => {
   const w = { onmessage: null, terminate(){}, postMessage(m) {
     const send = (data) => setTimeout(() => w.onmessage && w.onmessage({ data }), 0)
     if (window.__ttsFail) return send({ type: 'error', message: 'Failed to fetch' })
-    if (m.type === 'load') { send({ type: 'progress', loaded: 20e6, total: 80e6 }); setTimeout(() => send({ type: 'ready' }), 400) }
+    if (m.type === 'load') { send({ type: 'progress', loaded: 20e6, total: 80e6 }); window.__ttsLoaded = () => send({ type: 'ready' }) }
     if (m.type === 'speak') { (window.__spoken ||= []).push(m.text); send({ type: 'audio', id: m.id, samples: new Float32Array(2400), rate: 24000 }) }
   } }
   return w
@@ -50,6 +50,7 @@ with sync_playwright() as pw:
     print('2. planned with the paste + resume as background (not as strict source)')
     expect(p.get_by_text('Why do you want to work at Nimble?')).to_be_visible()
     expect(p.get_by_text('Loading the interviewer’s voice (25% of 80 MB)')).to_be_visible()
+    p.evaluate('window.__ttsLoaded()')  # the download finishes only once the test has seen its progress
     expect(p.get_by_text('Loading the interviewer’s voice')).to_have_count(0)
     p.wait_for_function("window.__spoken && window.__spoken[0] === 'Why do you want to work at Nimble?'")
     assert not p.evaluate('window.__browserSpoke'), 'fell back to the browser voice'
