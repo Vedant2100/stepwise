@@ -171,3 +171,9 @@ textarea { border-radius: 18px; }
 .btn.primary:disabled, .btn:not(.ghost):disabled { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .btn.ghost:disabled { background: transparent; }
 .btn svg { flex: none; }
+
+/* Answer choices can wrap to two lines, so they are rows with the card corner, not pills; same edge as the bar. */
+.reps-option, .earth-option, .point-row { border-radius: 16px; border: 1px solid var(--bar-border); }
+.pick { border-color: var(--bar-border); }
+.pick:disabled, .reps-option:disabled, .earth-option:disabled { opacity: 1; color: var(--mute); }
+.side .who { border-radius: 999px; }
