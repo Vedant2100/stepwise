@@ -1676,10 +1676,10 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .card-head { flex-wrap: wrap; row-gap: 6px; }
   .card-head h1 { font-size: 26px; line-height: 1.15; flex: 1 1 0; min-width: 0; }
   .card-head .pg-all { order: 3; margin: 0; }
-  .climb-cards { gap: 8px; margin-top: 8px; }
+  .climb-cards { gap: 6px; margin-top: 8px; }
   .climb-card { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
-  .card-art { min-height: 50px; }
-  .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
+  .card-art { min-height: 44px; }
+  .card-copy { flex-direction: row; align-items: center; gap: 10px; padding: 6px 12px; }
   .card-copy h3 { flex: 1; font-size: 15px; min-width: 0; }
   .card-copy p { display: none; }
   .card-go { margin: 0; padding: 7px 11px; font-size: 13px; white-space: nowrap; }
