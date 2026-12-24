@@ -26,12 +26,14 @@ with sync_playwright() as pw:
         expect(card.locator('.now-goal')).to_have_count(0)
         box = card.bounding_box()
         assert box['x'] + box['width'] <= width, box
-        if width > 900: assert box['width'] <= 560, box
+        if width > 900:  # one wide, short panel: the step on the left, the climb beside it
+            h2, climb = card.locator('h2').bounding_box(), card.locator('.now-climb').bounding_box()
+            assert climb['x'] >= h2['x'] + h2['width'] and box['height'] <= 260, (box, h2, climb)
         p.screenshot(path=f'{OUT}/now-{width}.png')
         p.goto(BASE + '/goal/a')
         expect(card.locator('h2')).to_have_text('UTF-8 round trip')
         expect(card.locator('.now-label')).to_have_text('Review')
         p.close()
-    print('1. a climb shows its own next step, not a review due in another climb; the card fits the page')
+    print('1. a climb shows its own next step, not a review due in another climb; the card fits the page, with the climb beside the step on a wide screen')
     b.close()
 check_errors(errors)
