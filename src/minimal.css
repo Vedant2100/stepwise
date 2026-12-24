@@ -128,3 +128,7 @@
 :is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: 999px; }
 textarea { border-radius: 18px; }
 :is(input, textarea, select):not(:focus) { border-color: var(--bar-border); }
+
+/* Chips and icon buttons are round, like the bar's icons. */
+.pick, .chip, .file-chip, .badge { border-radius: 999px; }
+.icon-btn { border-radius: 999px; }
