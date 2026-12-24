@@ -20,6 +20,27 @@ function AccessForm({ onSubmit }) {
   )
 }
 
+const PLAN_OPEN = 10
+
+function PlanCard({ track }) {
+  return (
+    <div className="plan-card">
+      <ol className="plan-list">
+        {track.concepts.map((c) => {
+          const env = envForConcept(c, track)
+          const Icon = EnvIcon[env]
+          return (
+            <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[env].label.toLowerCase()}`}>
+              <Icon />
+              <span>{c.name}{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 function Teacher({ err, wide, children }) {
   return (
     <div className={`msg t${err ? ' err' : ''}${wide ? ' wide' : ''}`}>
@@ -85,20 +106,12 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
               {it.diff.removed.map((n) => <li key={`-${n}`} className="del">Removed {n}</li>)}
             </ul>
           )}
-          <div className="plan-card">
-            <ol className="plan-list">
-              {track.concepts.map((c) => {
-                const env = envForConcept(c, track)
-                const Icon = EnvIcon[env]
-                return (
-                  <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[env].label.toLowerCase()}`}>
-                    <Icon />
-                    <span>{c.name}{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
-                  </li>
-                )
-              })}
-            </ol>
-          </div>
+          {track.concepts.length > PLAN_OPEN ? (
+            <details className="plan-fold">
+              <summary>Show all {track.concepts.length} steps</summary>
+              <PlanCard track={track} />
+            </details>
+          ) : <PlanCard track={track} />}
         </Teacher>
       )
 

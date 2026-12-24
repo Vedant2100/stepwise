@@ -37,7 +37,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [error, setError] = useState('')
   const [tab, setTab] = useState('tests')
   const [themeName, setThemeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : MATCH))
-  const theme = THEMES[themeName] ?? THEMES[appDark() ? 'Tokyo Night' : 'GitHub Light']
+  const theme = THEMES[themeName] ?? { ext: appDark() ? githubDark : githubLight, bg: 'var(--surface)', ink: 'var(--ink)', mute: 'var(--mute)', line: 'var(--line)', native: true }
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
   const latest = useRef(code)
@@ -117,7 +117,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
       </section>
 
       <section
-        className="ide"
+        className={`ide${theme.native ? ' native' : ''}`}
         style={{ '--ide-bg': theme.bg, '--ide-ink': theme.ink, '--ide-mute': theme.mute, '--ide-line': theme.line }}
         onKeyDownCapture={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
