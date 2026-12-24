@@ -123,3 +123,7 @@
 /* Segmented controls, like the theme picker, are small bars too. */
 .choice { padding: 4px; border-radius: 999px; border: 1px solid var(--bar-border); background: var(--bar-bg); box-shadow: var(--bar-shadow); }
 .choice button { border-radius: 999px; }
+
+/* Fields: single-line inputs are pills like the bar; text areas get the panels' corner. */
+:is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: 999px; border-color: var(--bar-border); }
+textarea { border-radius: 18px; border-color: var(--bar-border); }
