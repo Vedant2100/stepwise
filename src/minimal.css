@@ -89,8 +89,9 @@
 .home .climb-cards .climb-card:hover, .home .climb-hero:hover { background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
 @media (max-width: 760px) {
   .home .climb-copy p, .home .climb-cards .card-copy p { display: none; }
-  .home .climb-copy, .home .climb-cards .card-copy { padding: 12px 14px; }
-  .home .climb-watch { display: none; }
+  .home .climb-copy, .home .climb-cards .card-copy { padding: 8px 14px; }
+  .home :is(.climb-copy h2, .climb-cards .card-copy h3) { grid-row: 1 / span 2; }
+  .home .climb-actions .climb-watch { display: none; }
 }
 
 /* Code sandbox: the editor takes the app's own surface, like a platform IDE.
