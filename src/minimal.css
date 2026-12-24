@@ -34,7 +34,7 @@
 /* Surfaces: flat cards, one radius. */
 .now-card { border-radius: var(--r-lg); padding: 20px 24px; gap: 16px; box-shadow: none; }
 .now-label { color: var(--accent); }
-.launch, .plan-card, .way, .climb-card { border-radius: var(--r-lg); }
+.launch, .way, .climb-card { border-radius: var(--r-lg); }
 .cbar { border-radius: var(--r-lg); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .05); }
 .msg.me, .echo { background: var(--accent); color: light-dark(#fff, #0f1a16); }
 
