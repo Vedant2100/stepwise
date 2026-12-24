@@ -49,6 +49,24 @@ describe('CS336 grand climb', () => {
   })
 })
 
+describe('CS336 step text', () => {
+  it('keeps tasks free of bare section numbers, repeated sources and source links on recall cards', async () => {
+    const def = await GRANDS[CS336].load()
+    const texts = []
+    const fronts = []
+    for (const c of def.climbs) for (const s of Object.values(c.seeded)) {
+      for (const k of ['brief', 'intro', 'problem', 'prompt']) if (s[k]) texts.push(s[k])
+      if (s.debug) texts.push(s.debug.brief)
+      for (const card of s.cards ?? []) fronts.push(card.front)
+    }
+    expect(texts.filter((t) => /\*\*Your task\.\*\* (A\d|Lectures?)\b/.test(t))).toEqual([])
+    expect(texts.filter((t) => /\*\*Your task\.\*\*[^\n]*\n(CS336 )?A\d/.test(t))).toEqual([])
+    expect(texts.filter((t) => /^Source: /m.test(t) && t.includes('**Official source:**'))).toEqual([])
+    expect(texts.filter((t) => t.includes('Use the supplied inputs in the notebook'))).toEqual([])
+    expect(fronts.filter((f) => f.includes('Official source'))).toEqual([])
+  })
+})
+
 describe('goals list shelves', async () => {
   const { shelves } = await import('./grands.js')
   const t = (title, extra = {}) => ({ id: title, title, concepts: [], ...extra })
