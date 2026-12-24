@@ -1,9 +1,11 @@
 import { BKT } from './learner.js'
 
 export const CS336 = 'grand:cs336'
+export const CS336_LECTURES = 'grand:cs336-lectures'
 
 export const GRANDS = {
   [CS336]: { id: 'cs336', title: 'CS336', load: () => import('./grands/cs336.json').then((m) => m.default) },
+  [CS336_LECTURES]: { id: 'cs336-lectures', title: 'CS336 Lectures', load: () => import('./grands/cs336-lectures.json').then((m) => m.default) },
 }
 
 export const isGrandStarter = (s) => Object.hasOwn(GRANDS, s)
@@ -41,7 +43,7 @@ export function grandGroups(tracks) {
 
 // Climbs that read as one series ("CS336 2 — Systems", "Personal notebooks:
 // memory") get one shelf in the goals list. A named grand climb is a series
-// by its own title; otherwise the words before " — " or ": " (less a trailing
+// by its own title ("CS336 Lecture 3 — …" belongs to "CS336 Lectures"); otherwise the words before " — " or ": " (less a trailing
 // number) name it, and it takes two climbs to make a shelf.
 const HEAD = /^(.+?)(?:\s+(\d+))?\s*(?:—|–|\s-\s|:\s)\s*(.+)$/
 
@@ -49,7 +51,8 @@ export function seriesOf(t) {
   const m = (t.title || '').match(HEAD)
   if (t.grand?.id) {
     const title = t.grand.title || t.grand.id
-    const name = m && m[1].trim().toLowerCase() === title.toLowerCase() ? m[3] : t.title
+    const head = m?.[1].trim().toLowerCase()
+    const name = m && (head === title.toLowerCase() || `${head}s` === title.toLowerCase()) ? m[3] : t.title
     return { key: title.toLowerCase(), title, order: t.grand.order ?? 0, name }
   }
   if (!m) return null
