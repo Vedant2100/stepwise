@@ -15,7 +15,7 @@ describe('CS336 grand climb', () => {
     expect(validTracks(tracks)).toBe(true)
     expect(tracks.map((t) => t.title.split(' — ')[0])).toEqual(['CS336 1', 'CS336 2', 'CS336 3', 'CS336 4', 'CS336 5', 'CS336 6'])
     expect(tracks.map((t) => t.grand)).toEqual([1, 2, 3, 4, 5, 6].map((order) => ({ id: 'cs336', title: 'CS336', order })))
-    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(113)
+    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(115)
     expect(new Set(tracks.map((t) => t.id)).size).toBe(6)
     for (const t of tracks) {
       expect(t.log).toEqual([])
