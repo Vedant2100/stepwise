@@ -104,12 +104,18 @@
 .ws-head .btn:hover:not(:disabled), .ws-head .btn.ghost:hover:not(:disabled) { background: var(--hover); }
 .ws-head .btn:disabled { box-shadow: none; }
 
-/* The practice rail floats as a vertical bar. */
-.ws-main { grid-template-columns: 68px minmax(0, 1fr); }
+/* The practice rail floats as a bar: vertical on wide screens, a row across the top on phones and tablets. */
 .ws-rail.env-tabs {
-  align-self: start; width: 52px; margin: 12px 0 0 12px; padding: 6px; gap: 2px;
+  align-self: start; padding: 6px; gap: 2px;
   border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg);
   -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow);
+}
+@media (min-width: 901px) {
+  .ws-main { grid-template-columns: 68px minmax(0, 1fr); }
+  .ws-rail.env-tabs { width: 52px; margin: 12px 0 0 12px; }
+}
+@media (max-width: 900px) {
+  .ws-rail.env-tabs { justify-self: start; width: auto; max-width: calc(100% - 24px); margin: 10px 12px 0; border-bottom: 1px solid var(--bar-border); }
 }
 .ws-rail .tab { width: 38px; height: 38px; border-radius: 999px; }
 .ws-rail .tab.on { background: var(--hover); box-shadow: none; }
@@ -207,3 +213,14 @@ textarea { border-radius: 18px; }
 .ide-out .console { border-radius: 12px; margin: 4px; }
 .ide-out { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
 .ide-editor .cm-scroller { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
+
+/* Phones: keep every control on screen and the page calm. */
+@media (max-width: 760px) {
+  .head-actions { padding: 3px 4px; }
+  .head-actions .btn, .head-actions .btn.ghost { min-height: 34px; padding: 0 12px; }
+  .ide-bar { flex-wrap: wrap; row-gap: 8px; }
+  .ide-bar .score { margin-right: auto; }
+  .now-card { border-radius: 24px; }
+  .now-climb { max-width: 220px; }
+  .ws-head .btn, .ws-head .btn.ghost { min-height: 34px; }
+}
