@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     them.get_by_role('button', name='Climbs').click()
     expect(them).to_have_url(BASE + '/climbs')
     sheet = them.get_by_role('dialog', name='Climbs')
-    expect(sheet.locator('.climbs-list').first.locator('li')).to_have_count(6)
+    expect(sheet.locator('.climbs-list').first.locator('li')).to_have_count(7)
     sheet.get_by_label('Search climbs').fill('sourdough')
     row = sheet.locator('.climbs-list button', has_text=title)
     expect(row).to_contain_text('0 started, 0 finished')

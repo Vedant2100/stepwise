@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { grandClimb } from './grand.js'
-import { CS336, GRANDS, grandGroups, grandTracks, isGrandStarter } from './grands.js'
+import { CS336, CS336_LECTURES, GRANDS, grandGroups, grandTracks, isGrandStarter, seriesOf } from './grands.js'
 import { BKT, MASTERED } from './learner.js'
 import { envForConcept } from './planner.js'
 import { validateExercise } from './schemas.js'
@@ -49,6 +49,44 @@ describe('CS336 grand climb', () => {
   })
 })
 
+describe('CS336 lectures grand climb', () => {
+  it('is a featured starter that adds one climb per lecture, in order, with no progress', async () => {
+    expect(STARTERS).toContain(CS336_LECTURES)
+    expect(isGrandStarter(CS336_LECTURES)).toBe(true)
+    const tracks = grandTracks(await GRANDS[CS336_LECTURES].load(), 1000)
+    expect(validTracks(tracks)).toBe(true)
+    expect(tracks.map((t) => t.title.split(' — ')[0])).toEqual(Array.from({ length: 18 }, (_, i) => `CS336 Lecture ${i + 1}`))
+    expect(tracks.map((t) => t.grand)).toEqual(tracks.map((_, i) => ({ id: 'cs336-lectures', title: 'CS336 Lectures', order: i + 1 })))
+    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(129)
+    expect(tracks.map((t) => seriesOf(t).name)[0]).toBe('Overview and tokenization')
+    for (const t of tracks) expect(t.concepts.every((c) => c.pL === BKT.init && c.attempts === 0 && c.review === null)).toBe(true)
+  })
+
+  it('has a seeded exercise for every step that passes its workspace schema', async () => {
+    const tracks = grandTracks(await GRANDS[CS336_LECTURES].load())
+    const bad = []
+    for (const t of tracks) for (const c of t.concepts) {
+      const ex = t.seeded[c.id]
+      if (!ex) { bad.push(`${t.title}: ${c.id} has no exercise`); continue }
+      const { env: _env, ...body } = ex
+      const res = validateExercise(envForConcept(c, t), body)
+      if (!res.ok) bad.push(`${t.title}: ${c.id} ${res.errors.join('; ')}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('ends each recorded lecture with what was said aloud, linked to that moment', async () => {
+    const def = await GRANDS[CS336_LECTURES].load()
+    for (const c of def.climbs.slice(0, 17)) {
+      const last = c.concepts.at(-1)
+      expect(last.name).toBe('Said in lecture')
+      const cards = c.seeded[last.id].cards
+      expect(cards.length).toBeGreaterThanOrEqual(6)
+      for (const card of cards) expect(card.back).toMatch(/\[Lecture \d+ at \d+:\d\d\]\(https:\/\/www\.youtube\.com\/watch\?v=[\w-]+&t=\d+s\)/)
+    }
+  })
+})
+
 describe('CS336 step text', () => {
   it('keeps tasks free of bare section numbers, repeated sources and source links on recall cards', async () => {
     const def = await GRANDS[CS336].load()
@@ -80,5 +118,11 @@ describe('goals list shelves', async () => {
     const list = shelves([t('CS336 1 — Transformer', { grand: { id: 'cs336', title: 'CS336', order: 1 } }), t('CS336 3 — Scaling')])
     expect(list).toHaveLength(1)
     expect(list[0].items.map((x) => x.name)).toEqual(['Transformer', 'Scaling'])
+  })
+  it('keeps the assignments and the lectures on separate shelves', () => {
+    const g = (title, id, gt, order) => t(title, { grand: { id, title: gt, order } })
+    const list = shelves([g('CS336 Lecture 2 — PyTorch', 'cs336-lectures', 'CS336 Lectures', 2), g('CS336 1 — Transformer', 'cs336', 'CS336', 1), g('CS336 Lecture 1 — Overview', 'cs336-lectures', 'CS336 Lectures', 1), g('CS336 2 — Systems', 'cs336', 'CS336', 2)])
+    expect(list.map((x) => x.title)).toEqual(['CS336 Lectures', 'CS336'])
+    expect(list[0].items.map((x) => x.name)).toEqual(['Overview', 'PyTorch'])
   })
 })
