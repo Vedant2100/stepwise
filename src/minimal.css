@@ -184,3 +184,24 @@ textarea { border-radius: 18px; }
 .cbar .btn.ghost.att { border: 0; background: none; min-height: 0; padding: 0; width: 38px; height: 38px; justify-content: center; font-size: 20px; font-weight: 400; }
 .cbar .btn.ghost.att:hover { background: var(--hover); }
 :is(.side-link, .skim-toggle, .linkish, .agent-link:not(.feature)) { width: fit-content; align-self: flex-start; justify-self: start; }
+
+/* Code tests area: tabs are a small pill switch like the bar; each test is a soft row with a round status mark. */
+.ide-panel { gap: 6px; padding-top: 10px; }
+.ide-tabs { align-self: flex-start; gap: 2px; margin: 0 12px; padding: 3px; border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg); }
+.ide-tabs button { padding: 5px 14px; border-radius: 999px; font: 600 13px var(--body); color: var(--ide-mute); }
+.ide-tabs button:hover { color: var(--ide-ink); }
+.ide-tabs button[aria-selected="true"] { box-shadow: none; color: var(--ide-ink); background: color-mix(in srgb, var(--ide-ink) 10%, transparent); }
+.ide-out { padding: 2px 8px 10px; }
+.ide-out .tests { display: flex; flex-direction: column; gap: 2px; }
+.ide-out .tt { border: 0; border-radius: 12px; padding: 9px 10px; gap: 0 10px; align-items: center; font-size: 14px; }
+.ide-out .tt:hover { background: color-mix(in srgb, var(--ide-ink) 5%, transparent); }
+.ide-out .tt b { position: relative; flex: none; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; }
+.ide-out .tt.wait b { background: transparent; border: 1.5px solid color-mix(in srgb, var(--ide-ink) 28%, transparent); }
+.ide-out .tt.pass b { background: var(--leaf); }
+.ide-out .tt.fail b { background: var(--brick); }
+.ide-out .tt.pass b::before, .ide-out .tt.fail b::before { position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px/1 var(--body); color: #fff; }
+.ide-out .tt.pass b::before { content: "✓"; }
+.ide-out .tt.fail b::before { content: "✕"; }
+.ide-out .tt.fail { background: color-mix(in srgb, var(--brick) 8%, transparent); }
+.ide-out .tt pre { margin: 8px 0 2px 28px; flex-basis: calc(100% - 28px); border-radius: 10px; }
+.ide-out .console { border-radius: 12px; margin: 4px; }
