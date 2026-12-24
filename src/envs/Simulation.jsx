@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import { simPage } from '../lib/simframe.js'
 import Record from '../components/Record.jsx'
 
@@ -29,7 +30,7 @@ export default function SimWorkspace({ exercise, onDone }) {
     <div className="panes two">
       <section className="pane">
         <p className="label">Explore</p>
-        <Md>{exercise.intro}</Md>
+        <Brief>{exercise.intro}</Brief>
         {exercise.chart && <p className="why">Bars show: {exercise.chart}</p>}
         <iframe className="grow sim" title="Simulation" sandbox="allow-scripts" srcDoc={page} />
       </section>

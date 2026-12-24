@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import Record from '../components/Record.jsx'
 
 function shuffle(list) {
@@ -33,7 +34,7 @@ function Order({ exercise, onDone }) {
   return (
     <div className="panes center">
       <section className="pane" style={{ alignSelf: 'start' }}>
-        <Md>{exercise.prompt}</Md>
+        <Brief>{exercise.prompt}</Brief>
         <ol className="sortlist">
           {items.map((it, i) => {
             const state = checked ? (exercise.items[i] === it ? ' right' : ' wrong') : ''
@@ -91,7 +92,7 @@ function Buckets({ exercise, onDone }) {
   return (
     <div className="panes center" style={{ gridTemplateColumns: 'minmax(0, 980px)' }}>
       <section className="pane" style={{ alignSelf: 'start' }}>
-        <Md>{exercise.prompt}</Md>
+        <Brief>{exercise.prompt}</Brief>
         <div className="pool">
           {left.map((it) => (
             <button key={it} className={`pick${picked === it ? ' on' : ''}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', it)} onClick={() => setPicked(it)}>{it}</button>
