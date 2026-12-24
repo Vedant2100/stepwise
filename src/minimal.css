@@ -74,7 +74,7 @@
 .home .climb-actions .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
 .home .climb-actions .climb-watch { color: var(--ink-2); }
 .home .climb-actions .climb-watch:hover { background: var(--hover); color: var(--ink); }
-.home .climb-cards .card-go { border: 1px solid var(--line); color: var(--ink); background: none; margin: 0; align-self: center; }
+.home .climb-cards .card-go { grid-column: 2; grid-row: 1 / span 2; border: 1px solid var(--line); color: var(--ink); background: none; margin: 0; align-self: center; }
 .home .climb-cards .card-go:hover { background: var(--hover); filter: none; }
 .home :is(.climb-start, .climb-watch, .card-go):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .home :is(.climb-start, .card-go):disabled { opacity: .5; cursor: default; }
