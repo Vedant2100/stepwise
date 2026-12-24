@@ -206,3 +206,4 @@ textarea { border-radius: 18px; }
 .ide-out .tt pre { margin: 8px 0 2px 28px; flex-basis: calc(100% - 28px); border-radius: 10px; }
 .ide-out .console { border-radius: 12px; margin: 4px; }
 .ide-out { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
+.ide-editor .cm-scroller { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
