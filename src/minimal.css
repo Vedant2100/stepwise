@@ -49,18 +49,19 @@
 
 /* New goal: ready-made climbs as one list of rows, like a track list. */
 .home .ready-head { margin-bottom: 8px; }
+.home { margin-bottom: 32px; }
 .home .climb-hero {
   display: block; padding: 0; gap: 0; color: var(--ink); background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; overflow: hidden;
 }
 .home .climb-hero:last-child { border-radius: var(--r-lg); }
 .home .climb-copy, .home .climb-cards .card-copy {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; align-items: center;
-  padding: 14px 16px; margin: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 1px; align-items: center;
+  padding: 9px 16px; margin: 0;
 }
-.home .climb-copy h2, .home .climb-cards .card-copy h3 { grid-column: 1; margin: 0; font: 600 15px/1.35 var(--body); letter-spacing: 0; color: var(--ink); }
+.home .climb-copy h2, .home .climb-cards .card-copy h3 { grid-column: 1; margin: 0; font: 600 15px/1.3 var(--body); letter-spacing: 0; color: var(--ink); }
 .home .climb-copy p, .home .climb-cards .card-copy p {
-  display: block; grid-column: 1; margin: 0; max-width: none; font-size: 13.5px; line-height: 1.4; color: var(--mute);
+  display: block; grid-column: 1; margin: 0; max-width: none; font-size: 13px; line-height: 1.35; color: var(--mute);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .home .climb-actions, .home .climb-cards .card-go { grid-column: 2; grid-row: 1 / span 2; }
