@@ -14,10 +14,9 @@
 }
 
 /* Type: sans headings, tight and quiet. */
-:is(.hero h1, .main-head h1, .climb-copy h2, .now-card h2, .now h2, .ws-head h1, .ws-head h2, .auth-card h1, .card-head h1) {
+:is(.main-head h1, .now-card h2, .now h2, .ws-head h1, .ws-head h2, .auth-card h1, .card-head h1) {
   font-family: var(--body); font-weight: 650; letter-spacing: -0.02em;
 }
-.hero h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.15; }
 .main-head h1 { font-size: 22px; }
 .now-card h2 { font-size: 22px; line-height: 1.25; }
 .auth-card h1, .card-head h1 { font-size: 20px; letter-spacing: -0.015em; }
@@ -34,65 +33,26 @@
 /* Surfaces: flat cards, one radius. */
 .now-card { border-radius: var(--r-lg); padding: 20px 24px; gap: 16px; box-shadow: none; }
 .now-label { color: var(--accent); }
-.launch, .way, .climb-card { border-radius: var(--r-lg); }
+.launch, .way { border-radius: var(--r-lg); }
 .cbar { border-radius: var(--r-lg); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .05); }
 .msg.me, .echo { background: var(--accent); color: light-dark(#fff, #0f1a16); }
 
 /* Goal page: a long plan folds to one line so the next step stays in view. */
 .plan-fold { margin: 0; }
-.plan-fold > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: 500 14px var(--body); color: var(--ink-2); cursor: pointer; }
+.plan-fold > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+  font: 500 14px var(--body); color: var(--ink); cursor: pointer; user-select: none;
+}
 .plan-fold > summary::-webkit-details-marker { display: none; }
-.plan-fold > summary::before { content: '›'; color: var(--mute); transition: transform .15s; }
+.plan-fold > summary::before { content: '›'; font-size: 17px; line-height: 1; color: var(--ink-2); transition: transform .15s; }
 .plan-fold[open] > summary::before { transform: rotate(90deg); }
-.plan-fold > summary:hover { color: var(--ink); }
+.plan-fold > summary:hover { background: var(--hover); }
+.plan-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .plan-fold[open] > .plan-card { margin-top: 10px; }
 
-/* New goal: ready-made climbs as one list of rows, like a track list. */
-.home .ready-head { margin-bottom: 8px; }
-.home { margin-bottom: 32px; }
-.home .climb-hero {
-  display: block; padding: 0; gap: 0; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; overflow: hidden;
-}
-.home .climb-hero:last-child { border-radius: var(--r-lg); }
-.home .climb-copy, .home .climb-cards .card-copy {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 1px; align-items: center;
-  padding: 9px 16px; margin: 0;
-}
-.home .climb-copy h2, .home .climb-cards .card-copy h3 { grid-column: 1; margin: 0; font: 600 15px/1.3 var(--body); letter-spacing: 0; color: var(--ink); }
-.home .climb-copy p, .home .climb-cards .card-copy p {
-  display: block; grid-column: 1; margin: 0; max-width: none; font-size: 13px; line-height: 1.35; color: var(--mute);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.home .climb-actions, .home .climb-cards .card-go { grid-column: 2; grid-row: 1 / span 2; }
-.home .climb-actions { gap: 6px; flex-wrap: nowrap; }
-.home :is(.climb-start, .climb-watch, .climb-cards .card-go) {
-  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 32px; padding: 0 12px; border-radius: var(--r-md); font: 500 13.5px var(--body); white-space: nowrap;
-}
-.home .climb-actions .climb-start { background: var(--primary); color: var(--on-primary); }
-.home .climb-actions .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
-.home .climb-actions .climb-watch { color: var(--ink-2); }
-.home .climb-actions .climb-watch:hover { background: var(--hover); color: var(--ink); }
-.home .climb-cards .card-go { grid-column: 2; grid-row: 1 / span 2; border: 1px solid var(--line); color: var(--ink); background: none; margin: 0; align-self: center; }
-.home .climb-cards .card-go:hover { background: var(--hover); filter: none; }
-.home :is(.climb-start, .climb-watch, .card-go):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.home :is(.climb-start, .card-go):disabled { opacity: .5; cursor: default; }
-.home .climb-cards {
-  display: block; margin: 0; background: var(--surface);
-  border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-lg) var(--r-lg); overflow: hidden;
-}
-.home .ready-head + .climb-cards { border-top: 1px solid var(--line); border-radius: var(--r-lg); }
-.home .climb-cards .climb-card { display: block; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
-.home .climb-cards .climb-card:first-child { border-top: 0; }
-.home .climb-hero + .climb-cards .climb-card:first-child { border-top: 1px solid var(--line); }
-.home .climb-cards .climb-card:hover, .home .climb-hero:hover { background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
-@media (max-width: 760px) {
-  .home .climb-copy p, .home .climb-cards .card-copy p { display: none; }
-  .home .climb-copy, .home .climb-cards .card-copy { padding: 8px 14px; }
-  .home :is(.climb-copy h2, .climb-cards .card-copy h3) { grid-row: 1 / span 2; }
-  .home .climb-actions .climb-watch { display: none; }
-}
+/* New goal: keeps its own look (featured climb, card grid, serif titles). */
+.hero, .home { --display: "Literata Variable", Georgia, serif; }
 
 /* Code sandbox: the editor takes the app's own surface, like a platform IDE.
    Run tests is the one filled button; the rest stay quiet. */
