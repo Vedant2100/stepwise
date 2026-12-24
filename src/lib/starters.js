@@ -21,7 +21,7 @@ export const STARTER_LABELS = {
   [BLOG]: 'Read a post: LLM-powered autonomous agents',
   [REPO]: 'LLM and RL training exercises',
   [CS336]: 'Stanford CS336: language models from scratch',
-  [CS336_LECTURES]: 'CS336 lectures, Spring 2026',
+  [CS336_LECTURES]: 'CS336 lectures',
   [RIE]: 'Papers from scratch in PyTorch',
   [NEETCODE]: 'NeetCode 150',
 }

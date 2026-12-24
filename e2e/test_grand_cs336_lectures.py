@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    card = p.locator('article.climb-card', has_text='CS336 lectures, Spring 2026')
+    card = p.locator('article.climb-card', has_text='CS336 lectures')
     expect(card).to_contain_text('all 18 Spring 2026 lectures, 129 steps')
     card.get_by_role('button', name='Start').click()
     ws = p.locator('.ws.open')
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
 
     p.reload()
     p.get_by_role('button', name='New goal', exact=True).click()
-    expect(p.locator('article.climb-card', has_text='CS336 lectures, Spring 2026').get_by_role('button', name='Continue')).to_be_visible()
+    expect(p.locator('article.climb-card', has_text='CS336 lectures').get_by_role('button', name='Continue')).to_be_visible()
     expect(p.locator('article.climb-card', has_text='Stanford CS336').get_by_role('button', name='Start')).to_be_visible()
     assert not calls, f'model calls: {calls}'
     print('3. once started it continues, and the assignments climb is still offered separately')
