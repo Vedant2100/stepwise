@@ -69,10 +69,10 @@
   all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 0 12px; border-radius: var(--r-md); font: 500 13.5px var(--body); white-space: nowrap;
 }
-.home .climb-start { background: var(--primary); color: var(--on-primary); }
-.home .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
-.home .climb-watch { color: var(--ink-2); }
-.home .climb-watch:hover { background: var(--hover); color: var(--ink); }
+.home .climb-actions .climb-start { background: var(--primary); color: var(--on-primary); }
+.home .climb-actions .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+.home .climb-actions .climb-watch { color: var(--ink-2); }
+.home .climb-actions .climb-watch:hover { background: var(--hover); color: var(--ink); }
 .home .climb-cards .card-go { border: 1px solid var(--line); color: var(--ink); background: none; margin: 0; align-self: center; }
 .home .climb-cards .card-go:hover { background: var(--hover); filter: none; }
 .home :is(.climb-start, .climb-watch, .card-go):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
