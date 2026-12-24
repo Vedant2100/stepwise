@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from '../components/Icons.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import { checkCell, resetNotebook, runCell } from '../lib/runner.js'
 import CodeView from './CodeView.jsx'
 import Record from '../components/Record.jsx'
@@ -66,7 +67,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
   return (
     <div className="panes two" style={{ gridTemplateColumns: 'minmax(260px, 0.8fr) minmax(0, 1.6fr)' }}>
       <section className="pane">
-        <Md>{exercise.intro}</Md>
+        <Brief>{exercise.intro}</Brief>
         <p className="label">Tasks</p>
         <ol className="steps">
           {tasks.map((t, i) => (

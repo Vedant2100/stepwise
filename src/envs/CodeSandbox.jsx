@@ -7,6 +7,7 @@ import { dracula } from '@uiw/codemirror-theme-dracula'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { python } from '@codemirror/lang-python'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import { runTests } from '../lib/runner.js'
 import Record from '../components/Record.jsx'
 
@@ -96,7 +97,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   return (
     <div className="panes code-ws">
       <section className="pane task-pane">
-        <Md>{exercise.brief}</Md>
+        <Brief>{exercise.brief}</Brief>
         {exercise.hints?.slice(0, hints).map((h) => <p key={h} className="nudge">{h}</p>)}
         {(exercise.hints?.length > 0 || exercise.reference) && (
           <div className="row task-actions">

@@ -1971,3 +1971,22 @@ a.feature { text-decoration: none; }
 .side .goal .meter { height: 2px; }
 .goals { gap: 1px; }
 .goal.in-grand { margin-left: 13px; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 0 8px 8px 0; }
+
+/* Step briefs: the task leads; context and the worked example fold away;
+   the source sits in small print. */
+.brief { display: grid; gap: 10px; }
+.brief-main > :first-child { margin-top: 0; }
+.brief-main p { font-size: 15.5px; line-height: 1.55; }
+.brief-check p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.brief-check strong { color: var(--ink); font-weight: 600; }
+.brief-bg { border-top: 1px solid var(--glass-line, var(--line)); padding-top: 8px; }
+.brief-bg > summary { cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--ink-2); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.brief-bg > summary::-webkit-details-marker { display: none; }
+.brief-bg > summary::before { content: '›'; color: var(--mute); transition: transform .15s; }
+.brief-bg[open] > summary::before { transform: rotate(90deg); }
+.brief-bg > summary:hover { color: var(--ink); }
+.brief-part { margin-top: 10px; }
+.brief-part p { font-size: 14.5px; line-height: 1.55; }
+.brief-label { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--mute); text-transform: uppercase; }
+.brief-src p { margin: 0; font-size: 12.5px; color: var(--mute); }
+.brief-src a { color: inherit; }

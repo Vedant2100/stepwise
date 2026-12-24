@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
 import { LABEL, PASSING, normalizeGrading, splitSteps, workScore } from '../lib/work.js'
@@ -81,7 +82,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
     <div className="panes two work">
       <section className="pane">
         <p className="label">Problem</p>
-        <Md>{exercise.problem}</Md>
+        <Brief>{exercise.problem}</Brief>
         {accepted.length || graded ? (<p className="label">Your solution</p>) : null}
         {accepted.length || graded ? (
           <ol className="work-steps">

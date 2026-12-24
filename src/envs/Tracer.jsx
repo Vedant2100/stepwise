@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import CodeView from './CodeView.jsx'
 import Record from '../components/Record.jsx'
 
@@ -72,7 +73,7 @@ export default function TracerWorkspace({ exercise, onDone }) {
   return (
     <div className="panes two">
       <section className="pane">
-        <Md>{exercise.brief}</Md>
+        <Brief>{exercise.brief}</Brief>
         <CodeView value={exercise.code} />
       </section>
       <section className="pane">

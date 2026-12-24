@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from '../components/Icons.jsx'
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
+import Brief from '../components/Brief.jsx'
 import { ask } from '../lib/llm.js'
 import { checkStepPrompt, system } from '../lib/prompts.js'
 import { sameStep } from '../lib/stepcheck.js'
@@ -48,7 +49,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
     <div className="panes two">
       <section className="pane">
         <p className="label">Problem</p>
-        <Md>{exercise.problem}</Md>
+        <Brief>{exercise.problem}</Brief>
         <p className="label">Your derivation, {i} of {exercise.steps.length} steps</p>
         <ol className="steps">
           {done.map((d, k) => (
