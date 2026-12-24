@@ -9,7 +9,7 @@ export default function Brief({ children }) {
   return (
     <div className="brief">
       <div className="brief-main"><Md>{b.main}</Md></div>
-      {b.check && <div className="brief-check"><Md>{`**Check yourself:** ${b.check}`}</Md></div>}
+      {b.check && <div className="brief-check"><Md>{b.check}</Md></div>}
       {b.background.length > 0 && (
         <details className="brief-bg">
           <summary>{b.background.map((p, i) => (i ? (p.label || 'background').toLowerCase() : p.label || 'Background')).join(' and ')}</summary>

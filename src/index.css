@@ -1977,6 +1977,7 @@ a.feature { text-decoration: none; }
 .brief { display: grid; gap: 10px; }
 .brief-main > :first-child { margin-top: 0; }
 .brief-main p { font-size: 15.5px; line-height: 1.55; }
+.brief-check { padding-left: 10px; border-left: 2px solid var(--glass-line, var(--line)); }
 .brief-check p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .brief-check strong { color: var(--ink); font-weight: 600; }
 .brief-bg { border-top: 1px solid var(--glass-line, var(--line)); padding-top: 8px; }
