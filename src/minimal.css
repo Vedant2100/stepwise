@@ -137,3 +137,8 @@ textarea { border-radius: 18px; }
 .climbs-list { border-color: var(--bar-border); border-radius: 20px; box-shadow: var(--bar-shadow); }
 .climbs-list li + li { border-top-color: var(--line-soft); }
 .climbs-list em { border-color: var(--bar-border); }
+
+/* The goals dropdown hangs from the bar, so it takes the bar's edge and shadow; its rows are pills like the bar's buttons. */
+.app.bar-app .side { border-radius: 24px; border-color: var(--bar-border); box-shadow: var(--bar-shadow); padding: 14px 10px; }
+.app.bar-app .side .goal { border-radius: 999px; }
+.side-today-bar { border-radius: 999px; }
