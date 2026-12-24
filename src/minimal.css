@@ -132,3 +132,8 @@ textarea { border-radius: 18px; }
 /* Chips and icon buttons are round, like the bar's icons. */
 .pick, .chip, .file-chip, .badge { border-radius: 999px; }
 .icon-btn { border-radius: 999px; }
+
+/* Grouped lists (Climbs) are panels with the bar's edge and corner. */
+.climbs-list { border-color: var(--bar-border); border-radius: 20px; box-shadow: var(--bar-shadow); }
+.climbs-list li + li { border-top-color: var(--line-soft); }
+.climbs-list em { border-color: var(--bar-border); }
