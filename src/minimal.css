@@ -415,8 +415,12 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   /* Goals panel as a sheet */
   .app.bar-app .side { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 82dvh; box-sizing: border-box;
     transform: translateY(24px); border-radius: 14px 14px 0 0; border: 0; padding: 6px 12px calc(16px + var(--tabbar));
-    background: var(--surface); box-shadow: 0 -8px 30px rgb(0 0 0 / .14); }
+    background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -8px 30px rgb(0 0 0 / .14); }
   .app.bar-app .side.open { transform: none; }
+  .app.bar-app .side-top .side-title { font: 600 20px/1.2 var(--display); }
+  .app.bar-app .side-top .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; display: grid; place-items: center; }
+  .side p.side-label:has(+ .goals) { display: none; }
+  .side .goals { background: var(--surface); border-radius: 10px; padding: 2px 4px; }
   .app.bar-app .side::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 4px; }
   .app.bar-app .scrim { background: rgb(0 0 0 / .3); }
   .app.bar-app .side .goal, .side-grand { min-height: 44px; }
