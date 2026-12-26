@@ -335,7 +335,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 }
 .ws.inline .ws-head { padding: 10px 14px; background: none; border-bottom: 1px solid var(--edge); }
 .ws.inline .ws-main { height: min(76vh, 760px); }
-.ws-slot { display: grid; }
+.ws-slot { display: grid; margin-bottom: 96px; }
 .ws-done { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
 .ws-done li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: 14.5px; }
 .ws-done li + li { border-top: 1px solid var(--edge); }
