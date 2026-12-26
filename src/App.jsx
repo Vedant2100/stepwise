@@ -5,6 +5,7 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
+import { dueChecks, isMany } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
@@ -37,6 +38,7 @@ import useAccount from './lib/useAccount.js'
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
 const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
+const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
@@ -66,6 +68,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null)
+  const [many, setMany] = useState(null)
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -126,7 +129,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (openWs || ingesting || repsFor || watching || authOpen || summit || (earthOpen && !['e', '/', '?'].includes(e.key.toLowerCase()))) return
+      if (openWs || ingesting || many || repsFor || watching || authOpen || summit || (earthOpen && !['e', '/', '?'].includes(e.key.toLowerCase()))) return
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
@@ -202,6 +205,12 @@ export default function App() {
 
   const push = (...items) => setFeed((f) => [...f, ...items])
   const say = (text, extra) => push(item('t', { text, ...extra }))
+
+  // A recall check on posts taken in together is due: say so once on load.
+  useEffect(() => {
+    const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
+    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A post sent from the learner's own browser by the Send to Stepwise button.
   useEffect(() => {
@@ -543,6 +552,7 @@ export default function App() {
     const failed = tried.filter((_, k) => got[k].status === 'rejected')
     if (!pages.length) return say(`${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: true })
     if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
+    if (pages.length > 1) return setMany({ pages })
     return startIngest(pages)
   }
 
@@ -740,6 +750,7 @@ export default function App() {
   }
   function openReading(item) {
     setSideOpen(false)
+    if (isMany(item)) return setMany({ saved: item })
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
     setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, saved: item.reading }], at: 0 })
   }
@@ -983,6 +994,17 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
+      {many && (
+        <MultiIngest
+          pages={many.pages}
+          saved={many.saved}
+          tracks={data.tracks}
+          onSave={(item) => changeTracks((ts) => [item, ...ts])}
+          onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
+          onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
+          onClose={() => setMany(null)}
+        />
+      )}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
@@ -992,7 +1014,7 @@ export default function App() {
         <Earth
           tracks={data.tracks}
           dark={dark}
-          covered={Boolean(openWs || ingesting || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
+          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
           composer={composer}
           onClose={() => setEarthOpen(false)}

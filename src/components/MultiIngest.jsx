@@ -1,0 +1,358 @@
+import { useEffect, useRef, useState } from 'react'
+import { ask } from '../lib/llm.js'
+import { system } from '../lib/prompts.js'
+import { mapLimit, postClaims } from '../lib/distill.js'
+import {
+  MODES, MODE_KEYS, betScore, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
+  modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
+  orderChecks, recordCheck, suggestMode, teachable,
+} from '../lib/many.js'
+import Md from './Md.jsx'
+
+const BETS = [['true', true, true, 'True, sure'], ['true?', true, false, 'True, I think'], ['false?', false, false, 'False, I think'], ['false', false, true, 'False, sure']]
+
+function Quote({ idea, posts }) {
+  const s = idea.sources[0]
+  const post = posts[s.post]
+  return (
+    <blockquote className="many-quote">
+      <p>{s.quote}</p>
+      <cite>{post?.url ? <a href={post.url} target="_blank" rel="noreferrer">{post.title}</a> : post?.title}{idea.sources.length > 1 ? ` and ${idea.sources.length - 1} more` : ''}</cite>
+    </blockquote>
+  )
+}
+
+function Options({ q, picked, onPick }) {
+  return (
+    <div className="reps-options">
+      {q.options.map((o, n) => (
+        <button key={n} className={`reps-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}>
+          <span className="key">{n + 1}</span><Md inline>{o}</Md>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function ModeStats({ stats }) {
+  const rows = MODE_KEYS.filter((m) => stats[m].sessions)
+  if (!rows.length) return null
+  return (
+    <table className="many-stats">
+      <thead><tr><th>Way</th><th>Sessions</th><th>Recalled after a day</th><th>After a week</th></tr></thead>
+      <tbody>{rows.map((m) => (
+        <tr key={m}><td>{MODES[m].name}</td><td>{stats[m].sessions}</td><td>{pct(stats[m].day) ?? '–'}{pct(stats[m].day) !== null && '%'}</td><td>{pct(stats[m].week) ?? '–'}{pct(stats[m].week) !== null && '%'}</td></tr>
+      ))}</tbody>
+    </table>
+  )
+}
+
+// Takes in many posts at once in one of four ways, or runs a saved session's
+// recall check. `pages` are freshly read posts; `saved` is a saved session.
+export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onClose }) {
+  const sessions = manySessions(tracks)
+  const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'pick')
+  const [mode, setMode] = useState(() => saved?.reading.many.mode ?? suggestMode(sessions))
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [item, setItem] = useState(saved ?? null)
+  const many = item?.reading.many
+  const posts = many?.posts ?? pages?.map((p) => ({ title: p.title, url: p.url })) ?? []
+  const taught = many ? teachable(many.ideas) : []
+  const byId = new Map((many?.ideas ?? []).map((x) => [x.id, x]))
+
+  function save(next) {
+    setItem(next)
+    onUpdate?.(next)
+  }
+  const setWork = (work) => save({ ...item, reading: { ...item.reading, many: { ...many, work: { ...many.work, ...work } } } })
+
+  async function prepare(chosen) {
+    setMode(chosen)
+    setPhase('prep')
+    setError('')
+    try {
+      let done = 0
+      setNote(`Reading ${pages.length} posts in full (0 of ${pages.length})`)
+      const got = await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setNote(`Reading ${pages.length} posts in full (${done} of ${pages.length})`); return c }))
+      const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
+      if (stopped) throw stopped.reason
+      const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
+      if (!perPost.some((c) => c.length)) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('Couldn’t find clear ideas in these posts.')
+      const claims = pooledClaims(perPost)
+      setNote('Merging what the posts say and checking it against what you know')
+      const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims)
+      if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
+      const ideas = teachable(merged.ideas)
+      let work = {}
+      if (ideas.length && chosen === 'problem') {
+        setNote('Writing problems these posts solve')
+        work = { problems: normalizeProblems(await ask(system(), problemsPrompt(posts, ideas), { variant: 0, long: true }), ideas), attempts: [], grades: [] }
+        if (!work.problems.length) throw new Error('Couldn’t write problems from these posts. Try another way.')
+      } else if (ideas.length && chosen === 'bets') {
+        setNote('Writing your bets')
+        work = { bets: normalizeBets(await ask(system(), betsPrompt(ideas), { variant: 0, long: true }), ideas), picks: [] }
+        if (!work.bets.length) throw new Error('Couldn’t write bets from these posts. Try another way.')
+      } else if (ideas.length && chosen === 'guess') {
+        setNote('Finding the question each post answers')
+        work = { guesses: normalizeGuesses(await ask(system(), guessPrompt(posts, ideas), { variant: 0, long: true }), posts, ideas), attempts: [], grades: [] }
+        if (!work.guesses.length) throw new Error('Couldn’t set up guesses from these posts. Try another way.')
+      }
+      const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, mode: chosen, work })
+      setItem(next)
+      onSave?.(next)
+      setPhase(ideas.length ? 'run' : 'done')
+    } catch (e) {
+      if (e.stopped) return
+      setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete. Try again.' : e.message)
+    }
+  }
+
+  return (
+    <div className="reps ingest many" role="dialog" aria-label={`Take in ${posts.length} posts`}>
+      <header className="reps-head">
+        <button className="btn ghost sm" onClick={onClose}>{phase === 'pick' || phase === 'done' || phase === 'review' ? 'Close' : 'Stop'}</button>
+        <span className="ingest-phase">{many ? MODES[many.mode].name : `${posts.length} posts`}</span>
+      </header>
+      <div className="ingest-body"><main className="ingest-main">
+        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} suggested={mode} onPick={prepare} onOneByOne={onOneByOne} />}
+        {phase === 'prep' && (
+          <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
+            {error ? (
+              <>
+                <p className="bad">{error}</p>
+                <div className="row"><button className="btn" onClick={() => prepare(mode)} autoFocus>Try again</button><button className="btn ghost" onClick={() => { setError(''); setPhase('pick') }}>Pick another way</button></div>
+              </>
+            ) : <p className="many-note">{note}</p>}
+          </div></div>
+        )}
+        {phase === 'run' && many.mode === 'problem' && <Problems many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'cards' && <Cards ideas={taught} posts={posts} onDone={() => setPhase('done')} />}
+        {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
+        {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
+      </main></div>
+    </div>
+  )
+}
+
+function Pick({ posts, stats, suggested, onPick, onOneByOne }) {
+  return (
+    <div className="reps-stage"><div className="reps-card many-pick">
+      <p className="reps-kind">{posts.length} posts</p>
+      <h2>How do you want to take these in?</h2>
+      <p className="why">Stepwise reads every post in full, merges what they say, and skips what you already know. A day and a week later it checks what you kept, so you can see which way works for you.</p>
+      <div className="reps-options">
+        {MODE_KEYS.map((m) => (
+          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)}>
+            <span><b>{MODES[m].name}</b>{m === suggested && <small className="many-tag">Try this one next</small>}<br /><small>{MODES[m].line}</small></span>
+          </button>
+        ))}
+      </div>
+      <ModeStats stats={stats} />
+      {onOneByOne && <button className="link" onClick={onOneByOne}>Or go through them one post at a time</button>}
+      <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>
+    </div></div>
+  )
+}
+
+export function Problems({ many, posts, byId, setWork, onDone }) {
+  const { problems, attempts = [], grades = [] } = many.work
+  const [k, setK] = useState(Math.min(grades.length, problems.length - 1))
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const p = problems[k]
+  const grade = grades[k]
+  async function check() {
+    setBusy(true)
+    let g
+    try {
+      g = normalizeGrade(await ask(system(), gradeAttemptPrompt(p, text), { model: 'haiku' }), p)
+    } catch (e) {
+      if (e.stopped) return setBusy(false)
+      g = p.points.map((x) => ({ idea: x.idea, hit: false, note: 'Couldn’t grade this one; compare your answer with the point.' }))
+    }
+    const a = [...attempts]; a[k] = text
+    const gs = [...grades]; gs[k] = g
+    setWork({ attempts: a, grades: gs })
+    setBusy(false)
+  }
+  return (
+    <div className="reps-stage"><div className={`reps-card${grade ? ' right' : ''}`}>
+      <p className="reps-kind"><span>Problem {k + 1} of {problems.length}</span><span>Try it before you see anything</span></p>
+      <p className="q-setup">{p.setup}</p>
+      <p className="ingest-ask">{p.ask}</p>
+      {!grade ? (
+        <>
+          <textarea className="many-attempt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer, in a few lines. A rough guess counts." aria-label="Your answer" rows={5} autoFocus />
+          <div className="row"><button className="btn" disabled={!text.trim() || busy} onClick={check}>{busy ? 'Checking' : 'Check my answer'}</button></div>
+        </>
+      ) : (
+        <>
+          <p className="many-score">You had {grade.filter((g) => g.hit).length} of {grade.length} points the posts make.</p>
+          <ol className="many-points">{p.points.map((pt, i) => (
+            <li key={i} className={grade[i].hit ? 'hit' : 'miss'}>
+              <p><b>{grade[i].hit ? 'You had it.' : 'Missed.'}</b> {pt.point}</p>
+              {grade[i].note && <p className="why">{grade[i].note}</p>}
+              {!grade[i].hit && byId.get(pt.idea) && <Quote idea={byId.get(pt.idea)} posts={posts} />}
+            </li>
+          ))}</ol>
+          <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < problems.length ? (setK(k + 1), setText('')) : onDone())}>{k + 1 < problems.length ? 'Next problem' : 'Finish'}</button></div>
+        </>
+      )}
+    </div></div>
+  )
+}
+
+export function Bets({ many, posts, byId, setWork, onDone }) {
+  const { bets, picks = [] } = many.work
+  const [k, setK] = useState(Math.min(picks.length, bets.length - 1))
+  const b = bets[k]
+  const pick = picks[k]
+  const total = picks.reduce((n, x, i) => n + (x ? betScore(bets[i], x.saidTrue, x.sure) : 0), 0)
+  function bet(saidTrue, sure) {
+    if (pick) return
+    const next = [...picks]; next[k] = { saidTrue, sure }
+    setWork({ picks: next })
+  }
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest?.('input, textarea')) return
+      const n = /^[1-4]$/.test(e.key) ? +e.key - 1 : -1
+      if (!pick && n >= 0) bet(BETS[n][1], BETS[n][2])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+  const right = pick && pick.saidTrue === b.true
+  return (
+    <div className="reps-stage"><div className={`reps-card${pick ? (right ? ' right' : ' wrong') : ''}`}>
+      <p className="reps-kind"><span>Bet {k + 1} of {bets.length}</span><span>Score {total}</span></p>
+      <p className="ingest-ask">{b.statement}</p>
+      <div className="reps-options many-bets">
+        {BETS.map(([key, t, sure, label], n) => (
+          <button key={key} className={`reps-option${pick && t === b.true && sure === pick.sure && t === pick.saidTrue ? ' is-answer' : ''}${pick && t === pick.saidTrue && sure === pick.sure && t !== b.true ? ' is-wrong' : ''}`} disabled={Boolean(pick)} onClick={() => bet(t, sure)}>
+            <span className="key">{n + 1}</span><span>{label}</span>
+          </button>
+        ))}
+      </div>
+      {pick && (
+        <div className="reps-why">
+          <p><b>{b.true ? 'True.' : 'False.'}</b> {b.why} {right ? `+${betScore(b, pick.saidTrue, pick.sure)}` : `${betScore(b, pick.saidTrue, pick.sure)}`}</p>
+          {!right && pick.sure && <p className="why">You were sure, so this one comes back first in your recall check.</p>}
+          {byId.get(b.idea) && <Quote idea={byId.get(b.idea)} posts={posts} />}
+          <button className="btn" autoFocus onClick={() => (k + 1 < bets.length ? setK(k + 1) : onDone())}>{k + 1 < bets.length ? 'Next bet' : 'Finish'}</button>
+        </div>
+      )}
+    </div></div>
+  )
+}
+
+export function Guesses({ many, posts, byId, setWork, onDone }) {
+  const { guesses, attempts = [], grades = [] } = many.work
+  const [k, setK] = useState(Math.min(grades.length, guesses.length - 1))
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const g = guesses[k]
+  const grade = grades[k]
+  async function check(e) {
+    e.preventDefault()
+    if (!text.trim() || busy) return
+    setBusy(true)
+    let out
+    try {
+      out = normalizeGuessGrade(await ask(system(), gradeGuessPrompt(g, text), { model: 'haiku' }))
+    } catch (err) {
+      if (err.stopped) return setBusy(false)
+      out = { score: 0, gap: '' }
+    }
+    const a = [...attempts]; a[k] = text
+    const gs = [...grades]; gs[k] = out
+    setWork({ attempts: a, grades: gs })
+    setBusy(false)
+  }
+  return (
+    <div className="reps-stage"><div className={`reps-card${grade ? (grade.score ? ' right' : ' wrong') : ''}`}>
+      <p className="reps-kind"><span>Post {k + 1} of {guesses.length}</span><span>{posts[g.post]?.title}</span></p>
+      {g.setup && <p className="q-setup">{g.setup}</p>}
+      <p className="ingest-ask">{g.ask}</p>
+      {!grade ? (
+        <form className="row" onSubmit={check}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Your guess, in a line" aria-label="Your guess" style={{ flex: 1 }} autoFocus />
+          <button className="btn" disabled={!text.trim() || busy}>{busy ? 'Checking' : 'Guess'}</button>
+        </form>
+      ) : (
+        <div className="reps-why">
+          <p><b>{['Not this time.', 'Partly.', 'You got it.'][grade.score]}</b> {g.answer}</p>
+          {grade.gap && <p className="why">{grade.gap}</p>}
+          {g.ideas.map((id) => byId.get(id)).filter(Boolean).slice(0, 2).map((x) => <Quote key={x.id} idea={x} posts={posts} />)}
+          <button className="btn" autoFocus onClick={() => (k + 1 < guesses.length ? (setK(k + 1), setText('')) : onDone())}>{k + 1 < guesses.length ? 'Next post' : 'Finish'}</button>
+        </div>
+      )}
+    </div></div>
+  )
+}
+
+export function Cards({ ideas, posts, onDone }) {
+  const [k, setK] = useState(0)
+  const x = ideas[k]
+  return (
+    <div className="reps-stage"><div className="reps-card">
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}</span><span>{x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="ingest-ask">{x.claim}</p>
+      <Quote idea={x} posts={posts} />
+      <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
+    </div></div>
+  )
+}
+
+function Summary({ many, posts, stats, onClose }) {
+  const known = many.ideas.filter((x) => x.status === 'known')
+  const taught = teachable(many.ideas)
+  const next = many.checks.map((c) => c.due[c.results.length]).filter(Boolean).sort((a, b) => a - b)[0]
+  const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
+  return (
+    <div className="reps-stage"><div className="reps-card reps-end">
+      <p className="reps-kind">{posts.length} posts taken in · {MODES[many.mode].name}</p>
+      <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
+      {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
+      <ol className="ingest-notes">{taught.map((x) => <li key={x.id}>{x.claim}</li>)}</ol>
+      {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Reading then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
+      <ModeStats stats={stats} />
+      <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
+    </div></div>
+  )
+}
+
+function Check({ item, posts, byId, onSave, onDone }) {
+  const many = item.reading.many
+  const due = useRef(orderChecks(many, dueChecks(many))).current
+  const [k, setK] = useState(0)
+  const [picked, setPicked] = useState(undefined)
+  const [cur, setCur] = useState(item)
+  const c = due[k]
+  const idea = byId.get(c.idea)
+  const q = idea.check
+  function pick(n) {
+    if (picked !== undefined) return
+    setPicked(n)
+    const next = { ...cur, reading: { ...cur.reading, many: recordCheck(cur.reading.many, c.idea, n === q.answer) } }
+    setCur(next)
+    onSave(next)
+  }
+  return (
+    <div className="reps-stage"><div className={`reps-card${picked !== undefined ? (picked === q.answer ? ' right' : ' wrong') : ''}`}>
+      <p className="reps-kind"><span>Recall check {k + 1} of {due.length}</span><span>{c.results.length ? 'One week on' : 'One day on'}</span></p>
+      {q.setup && <p className="q-setup">{q.setup}</p>}
+      <div className="reps-prompt"><Md>{q.ask}</Md></div>
+      <Options q={q} picked={picked} onPick={pick} />
+      {picked !== undefined && (
+        <div className="reps-why">
+          {picked !== q.answer && <><p>{idea.claim}</p><Quote idea={idea} posts={posts} /></>}
+          <button className="btn" autoFocus onClick={() => { setPicked(undefined); if (k + 1 < due.length) setK(k + 1); else onDone() }}>{k + 1 < due.length ? 'Next' : 'See results'}</button>
+        </div>
+      )}
+    </div></div>
+  )
+}

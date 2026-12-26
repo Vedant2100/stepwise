@@ -1991,3 +1991,27 @@ a.feature { text-decoration: none; }
 .brief-label { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--mute); text-transform: uppercase; }
 .brief-src p { margin: 0; font-size: 12.5px; color: var(--mute); }
 .brief-src a { color: inherit; }
+
+/* Taking in many posts at once */
+.many-pick h2 { margin: 0 0 8px; font: 600 22px/1.3 var(--display); }
+.many-pick .why { margin: 0 0 16px; }
+.many-mode { align-items: flex-start; }
+.many-mode small { color: var(--mute); font-size: 14px; }
+.many-mode.suggested { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); }
+.many-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--raised); font-size: 12px !important; }
+.many-posts { margin: 16px 0 0; padding-left: 20px; color: var(--mute); font-size: 14px; }
+.many-pick .link { margin-top: 12px; }
+.many-note { margin: 0; color: var(--mute); }
+.many-attempt { width: 100%; margin: 12px 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 400 16px/1.5 var(--body); resize: vertical; }
+.many-score { font-weight: 600; }
+.many-points { margin: 8px 0 16px; padding-left: 20px; display: grid; gap: 12px; }
+.many-points li.hit::marker { color: var(--leaf); }
+.many-points li.miss::marker { color: var(--brick); }
+.many-points p { margin: 0 0 4px; }
+.many-quote { margin: 8px 0 12px; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--ink); }
+.many-quote p { margin: 0 0 4px; }
+.many-quote cite { font-style: normal; font-size: 13px; color: var(--mute); }
+.many-bets { grid-template-columns: 1fr 1fr; }
+.many-stats { width: 100%; margin: 16px 0 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.many-stats th, .many-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.many-stats th { color: var(--mute); font-weight: 500; }
