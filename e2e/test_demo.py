@@ -60,7 +60,7 @@ with sync_playwright() as pw:
 
     ws.get_by_role('button', name='Back', exact=True).click()
     p.once('dialog', lambda d: d.accept())
-    p.get_by_role('button', name='Steps and progress').click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     sheet = p.get_by_role('dialog', name='Steps and progress')
     expect(sheet.locator('.pg-step')).to_have_count(8)
     expect(sheet.locator('.pg-env svg')).to_have_count(8)

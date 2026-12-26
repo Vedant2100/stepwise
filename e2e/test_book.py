@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     assert len(json.dumps(t)) < 60_000 and 'book' in t, len(json.dumps(t))
     print('3. what syncs is the map, not the book:', len(json.dumps(t)), 'bytes')
     p.goto(BASE + '/goal/' + t['id']); calls.clear()
-    p.get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Attention heads').click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Attention heads').click()
     expect(p.locator('.ws.open')).to_have_count(1)
     p.wait_for_timeout(500)
     assert any("the sections about this concept" in c["prompt"] for c in calls), [c["prompt"][:120] for c in calls]

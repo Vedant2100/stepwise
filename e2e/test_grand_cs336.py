@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     print('1. Stanford CS336 is featured in place of LLM and RL training exercises; Start opens its first step from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name='Steps and progress').click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     sheet = p.get_by_role('dialog', name='Steps and progress')
     grand = sheet.get_by_role('region', name='CS336')
     expect(grand).to_contain_text('0 of 6 climbs topped, 0/115 steps')
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     print('2. the six climbs stay separate climbs, shown together as the CS336 grand climb in course order')
 
-    p.get_by_role('button', name='Goals and reading').click()
+    p.get_by_role('button', name='Goals', exact=True).click()
     side = p.get_by_role('complementary', name='Objectives')
     expect(side.locator('.side-grand')).to_contain_text('CS336')
     expect(side.locator('.side-grand small')).to_have_text('6 climbs · 0/115')

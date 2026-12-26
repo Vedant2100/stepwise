@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm)
     p.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/llm') ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o)")
     p.goto(BASE + '/goal/t1')
-    p.get_by_role('button', name='Steps and progress').click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     expect(p.get_by_role('dialog').locator('.pg-env svg')).to_have_count(2)
     p.get_by_role('button', name='Close steps and progress').click()
     print('1. every step in the climb shows its workspace icon')

@@ -5,7 +5,7 @@ import { isMastered } from '../lib/learner.js'
 const SHOWN = 4
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps }) {
   const [allGoals, setAllGoals] = useState(false)
   const panel = useRef(null)
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       }}>
       <div className="side-top">
         <b className="side-title">Goals and reading</b>
-        <button className="icon-btn" onClick={onClose} aria-label="Close goals and reading" title="Close (Esc)">×</button>
+        <button className="icon-btn" onClick={onClose} aria-label="Close goals" title="Close (Esc)">×</button>
       </div>
       {tracks.length > 0 && day && (
         <div className="side-today" aria-label={`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps`}>
@@ -73,9 +73,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
               )
             })}
           </div>
-          {list.length > SHOWN && (
-            <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>
-          )}
+          <div className="side-links">
+            {list.length > SHOWN && <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>}
+            {onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
+          </div>
         </div>
       )}
       {readings.length > 0 && (

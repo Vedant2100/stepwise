@@ -1,4 +1,4 @@
-import { GearIcon, MapIcon, Mark, WorldIcon } from './Icons.jsx'
+import { GearIcon, Mark, WorldIcon } from './Icons.jsx'
 
 const icon = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -24,7 +24,7 @@ function TodayRing({ day }) {
   )
 }
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onProgress, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals }) {
   if (hidden) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
   }
@@ -36,10 +36,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {b('Home', onHome, <Mark size={22} />, { className: 'bar-btn bar-brand' }, 'H')}
       <span className="bar-sep" aria-hidden="true" />
       {b('New goal', onNew, <PlusIcon />, {}, 'N')}
-      {b('Goals and reading', onGoals, <GoalsIcon />, { 'aria-expanded': goalsOpen }, 'G')}
-      {hasGoals && (day
-        ? b(`Steps and progress: ${Math.min(day.done, day.goal)} of ${day.goal} today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}`, onProgress, <TodayRing day={day} />, {}, 'P')
-        : b('Steps and progress', onProgress, <MapIcon />, {}, 'P'))}
+      {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E')}
       {b('Climbs', onClimbs, <ClimbsIcon />, {}, 'C')}
@@ -49,7 +46,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
   )
 }
 
-export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Steps and progress'], ['E', 'Your world'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
+export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Every step, goal by goal'], ['E', 'Your world'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
 
 export function KeysSheet({ onClose }) {
   return (

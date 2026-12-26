@@ -139,7 +139,7 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    page.get_by_role('button', name='Steps and progress').click()
+    page.get_by_role('button', name='Goals', exact=True).click(); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
     page.keyboard.press('Escape')
     print('6. progress card + dark mode')

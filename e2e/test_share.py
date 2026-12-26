@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     me.wait_for_timeout(1000); me.screenshot(path=f'{OUT}/m1-welcome.png')
     print('1. a due review is the next step on the focus screen')
 
-    me.get_by_role('button', name='Steps and progress').click(); me.locator('.pg-step', has_text='Ordering').click(); 
+    me.get_by_role('button', name='Goals', exact=True).click(); me.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); me.locator('.pg-step', has_text='Ordering').click(); 
     expect(me.locator('.ws.open')).to_have_count(1)
     me.get_by_label('Your answer').fill('a'); me.get_by_label('Your answer').press('Enter')
     me.get_by_role('button', name='Record it').click()
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     them.get_by_role('button', name='Start this climb').click()
     expect(them.locator('.ws.open')).to_have_count(1)
     them.get_by_role('button', name='Back', exact=True).click()
-    them.get_by_role('button', name='Goals and reading').click()
+    them.get_by_role('button', name='Goals', exact=True).click()
     expect(them.locator('.goal')).to_have_text('Order food in Spanish0/4')
     print('4. visitor opened the link, started a fresh copy at the bottom (notes not included)')
     them.reload(); expect(them.locator('.goal')).to_have_count(1)
