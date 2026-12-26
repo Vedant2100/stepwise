@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     expect(p.locator('article.climb-card', has_text='CS336')).to_have_count(0)
-    p.get_by_role('button', name='Climbs', exact=True).click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('button', name='Browse climbs').click()
     card = p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')
     expect(card).to_contain_text('Start')
     card.click()
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     print('3. the bar lists them on one CS336 shelf, open on the current climb, that folds away')
 
     p.reload()
-    p.get_by_role('button', name='Climbs', exact=True).click()
+    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('button', name='Browse climbs').click()
     expect(p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')).to_contain_text('Continue')
     assert not calls, f'model calls: {calls}'
     print('4. once started, the featured card continues it instead of adding it twice')

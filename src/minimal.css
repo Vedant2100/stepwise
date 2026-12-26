@@ -499,3 +499,12 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 
   .main:has(.now-card) .composer:not(.centered) { display: none; }
 }
+
+/* Goals panel: one flat list. Climbs live here too, so the bar has no separate Climbs button. */
+.side .goal[aria-current='true'] { box-shadow: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.side-grand { grid-template-columns: minmax(0, 1fr) auto; margin: 10px 0 0; padding: 8px 10px 4px; font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.side-grand::before { content: none; }
+.side-grand:hover { background: none; color: var(--ink); }
+.side-grand small { text-transform: none; letter-spacing: 0; }
+.goal.in-grand { margin-left: 0; padding-left: 10px; border-left: 0; border-radius: var(--r-ctl, 8px); }
+.side-links { display: grid; justify-items: start; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

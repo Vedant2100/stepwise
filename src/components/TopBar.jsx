@@ -8,7 +8,6 @@ const icon = (d) => (
 )
 const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />)
 const GoalsIcon = () => icon(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
-const ClimbsIcon = () => icon(<path d="M3 20h5v-5h5v-5h5V5h3" />)
 const HomeIcon = () => <span className="bar-home-ico">{icon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></>)}</span>
 const UpIcon = () => icon(<path d="m6 15 6-6 6 6" />)
 const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
@@ -28,7 +27,7 @@ function TodayRing({ day }) {
   )
 }
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals, current }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, day, hasGoals, current }) {
   const phone = usePhone()
   if (hidden && !phone) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
@@ -44,7 +43,6 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E', 'World')}
-      {b('Climbs', onClimbs, <ClimbsIcon />, {}, 'C')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
       {b('Hide the bar', () => setHidden(true), <UpIcon />, { className: 'bar-btn bar-hide' }, '\\')}
     </nav>

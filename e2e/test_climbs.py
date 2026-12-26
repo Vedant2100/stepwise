@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     print('2. published from the share dialog')
 
     them = page(b, size={'width': 390, 'height': 844}); them.goto(BASE + '/')
-    them.get_by_role('button', name='Climbs').click()
+    them.get_by_role('button', name='Goals', exact=True).click(); them.get_by_role('button', name='Browse climbs').click()
     expect(them).to_have_url(BASE + '/climbs')
     sheet = them.get_by_role('dialog', name='Climbs')
     expect(sheet.locator('.climbs-list').first.locator('li')).to_have_count(7)
