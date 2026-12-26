@@ -47,6 +47,11 @@ SEED = {"tracks": [{"id": "known1", "kind": "reading", "objective": "u", "title"
                     "reading": {"url": "", "ideas": [{"name": "r", "takeaway": "Retrieval beats rereading", "excerpt": "e"}], "flow": [], "highlights": [], "glosses": {}, "status": "read", "goalId": None}}],
         "deleted": [], "prefs": {"at": 0}, "sync": {"version": 0, "username": None}}
 
+def close_world(p):
+    p.wait_for_timeout(500)
+    btn = p.get_by_role('button', name='Close your world')
+    if btn.is_visible(): btn.click()
+
 errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
@@ -55,6 +60,7 @@ with sync_playwright() as pw:
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); localStorage.setItem('stepwise.v1', " + json.dumps(json.dumps(SEED)) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest)
     p.goto(BASE + '/')
+    close_world(p)
     p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
     d = p.locator('.many')
     expect(d.get_by_role('heading', name='How do you want to take these in?')).to_be_visible()
@@ -88,6 +94,7 @@ with sync_playwright() as pw:
     for c in s['reading']['many']['checks']: c['due'][0] = 1
     p.evaluate("(d) => localStorage.setItem('stepwise.v1', d)", json.dumps(data))
     p.reload()
+    close_world(p)
     expect(p.get_by_text('Your recall check on “3 posts: agent memory” is due.')).to_be_visible()
     side = p.locator('.side-read', has_text='3 posts: agent memory')
     if not side.is_visible(): p.get_by_role('button', name='Goals', exact=True).click()
