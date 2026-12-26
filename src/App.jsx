@@ -897,11 +897,11 @@ export default function App() {
   const shownInPage = inPageWs.filter((x) => openWs === x.id || (!phone && !wsFull && !folded.has(x.id)))
   const pageOpen = shownInPage.length > 0
 
-  // The card's flag follows the step on screen: the last one whose top has passed under the card.
+  // The card's flag follows the step on screen: the last one whose top has passed a line under the card, near the middle of the screen.
   useEffect(() => {
     if (phone || !pageOpen) { setViewStep(null); return }
     const follow = () => {
-      const line = (document.querySelector('.now-card.compact')?.getBoundingClientRect().bottom ?? 0) + 40
+      const line = Math.max((document.querySelector('.now-card.compact')?.getBoundingClientRect().bottom ?? 0) + 40, innerHeight * 0.45)
       let at = null
       for (const el of document.querySelectorAll('.wrap.now [data-step]')) {
         if (el.getBoundingClientRect().top <= line) at = el.dataset.step
