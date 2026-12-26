@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
@@ -954,6 +954,7 @@ export default function App() {
 
   const composer = (
     <Composer
+      palette={!phone && !hero && !earthOpen}
       busy={Boolean(busy)}
       source={source}
       setSource={setSource}
@@ -1001,7 +1002,7 @@ export default function App() {
           dark={dark}
           covered={Boolean(openWs || ingesting || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
-          composer={composer}
+          composer={cloneElement(composer, { palette: false })}
           onClose={() => setEarthOpen(false)}
           onCheck={(trackId, conceptId, headStart) => {
             const track = data.tracks.find((t) => t.id === trackId)

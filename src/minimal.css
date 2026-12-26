@@ -578,3 +578,39 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .app.bar-app.railed .bar-handle:hover { height: 34px; color: var(--ink); }
   .app.bar-app.railed .bar-handle:hover::after { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 }
+
+/* ⌘K command menu: the message box away from Home on computer screens. */
+@media (min-width: 761px) {
+  .composer.palette.closed { display: none; }
+  .palette-scrim { position: fixed; inset: 0; z-index: 58; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .composer.palette { position: fixed; z-index: 59; top: 14vh; bottom: auto; left: calc((100vw + var(--nav-w)) / 2); transform: translateX(-50%); width: min(640px, calc(100vw - var(--nav-w) - 48px)); margin: 0; padding: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 60px rgb(0 0 0 / .18); overflow: hidden; }
+  .app.bar-hidden .composer.palette { left: 50%; width: min(640px, calc(100vw - 48px)); }
+  .composer.palette::before { content: none; }
+  .composer.palette .cbar { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 10px 12px; }
+  .composer.palette .cbar textarea { font-size: 16px; min-height: 40px; }
+  .composer.palette .cbar .btn { border-radius: 8px; }
+  .composer.palette .cmd-menu { position: static; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; max-height: 40vh; }
+  .composer.palette .pkg { margin: 10px 12px 0; }
+  .palette-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+  .side.pinned .nav-quick kbd { margin-left: auto; font: 500 11px var(--mono); color: var(--mute); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; background: var(--bg); }
+}
+
+/* Home on computer screens: one large text line under the question, then the climbs. No pill. */
+@media (min-width: 761px) {
+  .main:has(> .hero) > .hero { order: 0; }
+  .main:has(> .hero) > .composer.centered { order: 1; }
+  .main:has(> .hero) > :not(.hero, .composer) { order: 2; }
+  .main > .composer.centered { position: static; margin: 0 auto 36px; padding: 0 24px; width: 100%; max-width: 720px; box-sizing: border-box; }
+  .main > .composer.centered::before { content: none; }
+  .main > .composer.centered > * { max-width: none; }
+  .composer.centered .cbar { border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; box-shadow: none; background: none; padding: 4px 0 6px; gap: 6px; }
+  .composer.centered .cbar:focus-within { border-bottom-color: var(--ink); }
+  .composer.centered .cbar textarea { font: 400 22px/1.35 var(--display); padding: 6px 0; min-height: 0; letter-spacing: -0.01em; }
+  .composer.centered .cbar .att { order: 3; color: var(--mute); }
+  .composer.centered .cbar .btn:not(.att) { border-radius: 8px; }
+  .composer.centered .cbar .btn:not(.att):disabled { visibility: hidden; }
+  .composer.centered .features { justify-content: flex-start; gap: 2px 14px; margin-top: 12px; }
+  .composer.centered .feature { padding: 2px 0; border: 0; background: none; border-radius: 0; font-size: 13px; color: var(--mute); }
+  .composer.centered .feature:hover, .composer.centered .feature[aria-pressed='true'] { color: var(--ink); background: none; text-decoration: underline; text-underline-offset: 3px; }
+}

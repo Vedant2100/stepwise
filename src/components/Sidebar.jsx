@@ -7,6 +7,8 @@ const ico = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const PlusIco = () => ico(<path d="M12 5v14M5 12h14" />)
 const StepsIco = () => ico(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
 const ClimbsIco = () => ico(<path d="M3 20h5v-5h5v-5h5V5h3" />)
+const SearchIco = () => ico(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>)
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
@@ -65,6 +67,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             <button className="icon-btn nav-hide" onClick={nav.onHide} aria-label="Hide the sidebar" title={'Hide the sidebar   \\'}><PanelIcon /></button>
           </div>
           <button className="nav-item nav-new" onClick={nav.onNew} aria-label="New goal" title="New goal   N"><PlusIco /><span>New goal</span></button>
+          <button className="nav-item nav-quick" onClick={() => window.dispatchEvent(new CustomEvent('stepwise:palette'))}><SearchIco /><span>Quick add</span><kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd></button>
         </>
       ) : (
         <div className="side-top">
