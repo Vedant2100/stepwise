@@ -1,21 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
-import { GearIcon, Mark, PanelIcon, WorldIcon } from './Icons.jsx'
-
-const ico = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
-const PlusIco = () => ico(<path d="M12 5v14M5 12h14" />)
-const StepsIco = () => ico(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
-const ClimbsIco = () => ico(<path d="M3 20h5v-5h5v-5h5V5h3" />)
-const SearchIco = () => ico(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>)
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
 const LONG_SHELF = 8
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps, onClimbs, pinned = false, nav = {} }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps, onClimbs }) {
   const [allGoals, setAllGoals] = useState(false)
   const panel = useRef(null)
   useEffect(() => {
@@ -51,8 +43,8 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   }
   return (
     <>
-    {open && !pinned && <div className="scrim" onClick={onClose} aria-hidden="true" />}
-    <aside className={`side${open ? ' open' : ''}${pinned ? ' pinned' : ''}`} aria-label="Objectives" ref={panel}
+    {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
+    <aside className={`side${open ? ' open' : ''}`} aria-label="Objectives" ref={panel}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
         const items = [...panel.current.querySelectorAll('.goal, .side-grand, .side-read-open')]
@@ -60,21 +52,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         const next = items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]
         if (next) { e.preventDefault(); next.focus() }
       }}>
-      {pinned ? (
-        <>
-          <div className="nav-top">
-            <button className="nav-brand" onClick={nav.onHome} aria-label="Home" title="Home   H"><Mark size={22} /><span>Stepwise</span></button>
-            <button className="icon-btn nav-hide" onClick={nav.onHide} aria-label="Hide the sidebar" title={'Hide the sidebar   \\'}><PanelIcon /></button>
-          </div>
-          <button className="nav-item nav-new" onClick={nav.onNew} aria-label="New goal" title="New goal   N"><PlusIco /><span>New goal</span></button>
-          <button className="nav-item nav-quick" onClick={() => window.dispatchEvent(new CustomEvent('stepwise:palette'))}><SearchIco /><span>Quick add</span><kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd></button>
-        </>
-      ) : (
-        <div className="side-top">
-          <b className="side-title">Goals</b>
-          <button className="icon-btn" onClick={onClose} aria-label="Close goals" title="Close (Esc)">×</button>
-        </div>
-      )}
+      <div className="side-top">
+        <b className="side-title">Goals</b>
+        <button className="icon-btn" onClick={onClose} aria-label="Close goals" title="Close (Esc)">×</button>
+      </div>
       {tracks.length > 0 && day && (
         <div className="side-today" aria-label={`Today: ${Math.min(day.done, day.goal)} of ${day.goal} steps`}>
           <div className="side-today-row"><b>Today</b><span>{Math.min(day.done, day.goal)} of {day.goal}</span></div>
@@ -83,8 +64,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         </div>
       )}
       {tracks.length > 0 && (
-        <div className="side-goals">
-          {pinned && <p className="side-label">Goals</p>}
+        <div>
           <div className="goals">
             {shown.map((x) => {
               if (!x.items) return goal(x.track, x.track.title, false)
@@ -126,19 +106,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <p>Your goals appear here</p>
         </div>
       )}
-      {pinned ? (
-        <div className="nav-links">
-          {tracks.length > 0 && onSteps && <button className="nav-item" onClick={onSteps}><StepsIco /><span>Steps and progress</span></button>}
-          <button className="nav-item" onClick={onClimbs}><ClimbsIco /><span>Browse climbs</span></button>
-          {nav.onWorld && <button className="nav-item" onClick={nav.onWorld} aria-label="Your world" title="Your world   E"><WorldIcon /><span>Your world</span></button>}
-          <button className="nav-item" onClick={nav.onSettings} aria-label="Settings" title="Settings   ,"><GearIcon /><span>Settings</span></button>
-        </div>
-      ) : (
-        <div className="side-links">
-          {tracks.length > 0 && onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
-          {onClimbs && <button className="link side-link" onClick={onClimbs}>Browse climbs</button>}
-        </div>
-      )}
+      <div className="side-links">
+        {tracks.length > 0 && onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
+        {onClimbs && <button className="link side-link" onClick={onClimbs}>Browse climbs</button>}
+      </div>
       <div className="side-foot">
         {account.username ? (
           <button className="who" onClick={onAccount} title={SYNC_LABEL[account.status]}>

@@ -145,7 +145,7 @@ with sync_playwright() as pw:
 
     send('hi there')
     expect(page.get_by_text("Hi! You're 2 steps up Attention")).to_be_visible()
-    reply = page.locator('.message(page).t').last
+    reply = page.locator('.msg.t').last
     expect(reply.get_by_role('button', name='Next exercise')).to_be_visible()
     expect(reply.get_by_role('button', name='How am I doing?')).to_be_visible()
     last = histories[-1]

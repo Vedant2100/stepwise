@@ -541,51 +541,12 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
     border-radius: var(--r-panel); border: 1px solid var(--edge); overflow: hidden; box-shadow: 0 24px 64px rgb(0 0 0 / .22), 0 0 0 100vmax rgb(0 0 0 / .35); animation: none; }
 }
 
-/* Computer screens: a quiet left sidebar in place of the floating icon bar. */
-@media (min-width: 761px) {
-  :root { --nav-w: 252px; }
-  .app.bar-app.railed > .main { margin-left: var(--nav-w); padding-top: 32px; }
-  .app.bar-app.railed.bar-hidden > .main { margin-left: 0; padding-top: 32px; }
-  .app.bar-app .side.pinned {
-    position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: var(--nav-w); height: 100dvh; max-height: none; box-sizing: border-box;
-    transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: transform .2s ease, visibility .2s;
-    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none;
-    -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--ink) 2.5%, var(--bg));
-    padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
-  }
-  .app.bar-app.bar-hidden .side.pinned { transform: translateX(-100%); visibility: hidden; }
-  .side.pinned .nav-top { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px; }
-  .nav-brand { all: unset; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font: 600 15px var(--display); color: var(--ink); }
-  .side.pinned .nav-hide { color: var(--mute); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
-  .side.pinned .nav-hide svg { width: 18px; height: 18px; }
-  .nav-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 8px; cursor: pointer; font: 500 14px var(--body); color: var(--ink-2); }
-  .nav-item svg { flex: none; width: 18px; height: 18px; color: var(--mute); }
-  .nav-brand:hover, .nav-item:hover, .side.pinned .nav-hide:hover { background: var(--hover); color: var(--ink); }
-  .nav-brand:focus-visible, .nav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-  .side.pinned .side-today { margin: 12px 0 0; padding: 0 10px; gap: 6px; }
-  .side.pinned .side-today-row { font-size: 13px; }
-  .side.pinned .side-today-row b { color: var(--ink-2); }
-  .side.pinned .side-today-bar { height: 4px; }
-  .side.pinned .side-goals { margin-top: 18px; }
-  .side.pinned .side-label { margin: 0 10px 6px; font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
-  .side.pinned .goal span { font-size: 14px; }
-  .side.pinned .side-reading { margin-top: 18px; }
-  .side.pinned .empty-climb { margin: 18px 10px 0; color: var(--mute); font-size: 13px; }
-  .side.pinned .nav-links { margin-top: auto; padding-top: 10px; display: grid; gap: 2px; }
-  .side.pinned .side-foot { margin-top: 8px; padding: 8px 4px 0; border-top: 1px solid var(--line); }
-  .app.bar-app.railed .bar-handle { top: 12px; left: 12px; transform: none; width: 34px; height: 34px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
-  .app.bar-app.railed .bar-handle svg { width: 18px; height: 18px; }
-  .app.bar-app.railed .bar-handle:hover { height: 34px; color: var(--ink); }
-  .app.bar-app.railed .bar-handle:hover::after { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
-}
-
 /* ⌘K command menu: the message box away from Home on computer screens. */
 @media (min-width: 761px) {
   .composer.palette.closed { display: none; }
   .palette-scrim { position: fixed; inset: 0; z-index: 58; background: color-mix(in srgb, var(--ink) 16%, transparent); }
-  .composer.palette { position: fixed; z-index: 59; top: 14vh; bottom: auto; left: calc((100vw + var(--nav-w)) / 2); transform: translateX(-50%); width: min(640px, calc(100vw - var(--nav-w) - 48px)); margin: 0; padding: 0;
+  .composer.palette { position: fixed; z-index: 59; top: 14vh; bottom: auto; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 48px)); margin: 0; padding: 0;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 60px rgb(0 0 0 / .18); overflow: hidden; }
-  .app.bar-hidden .composer.palette { left: 50%; width: min(640px, calc(100vw - 48px)); }
   .composer.palette::before { content: none; }
   .composer.palette .cbar { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 10px 12px; }
   .composer.palette .cbar textarea { font-size: 16px; min-height: 40px; }
@@ -593,7 +554,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .composer.palette .cmd-menu { position: static; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; max-height: 40vh; }
   .composer.palette .pkg { margin: 10px 12px 0; }
   .palette-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
-  .side.pinned .nav-quick kbd { margin-left: auto; font: 500 11px var(--mono); color: var(--mute); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; background: var(--bg); }
 }
 
 /* Home on computer screens: one large text line under the question, then the climbs. No pill. */
@@ -624,7 +584,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-line i.here { background: var(--gold); }
   .now-line i:hover { background: color-mix(in srgb, var(--ink) 30%, transparent); }
   .now-card .now-climb p { margin: 0; font-size: 13px; color: var(--mute); }
-  .now-card.compact { top: 12px; }
   .now-card.compact .now-climb { width: 200px; align-self: center; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
   .ws-ahead { margin-top: 28px; }
   .ws-ahead li { gap: 14px; }

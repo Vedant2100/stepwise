@@ -1,4 +1,4 @@
-import { GearIcon, Mark, PanelIcon, WorldIcon } from './Icons.jsx'
+import { GearIcon, Mark, WorldIcon } from './Icons.jsx'
 import { usePhone } from '../lib/usePhone.js'
 
 // On a phone the bar is a tab bar at the bottom of the screen, which never hides.
@@ -9,7 +9,10 @@ const icon = (d) => (
 const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />)
 const GoalsIcon = () => icon(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
 const HomeIcon = () => <span className="bar-home-ico">{icon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></>)}</span>
+const SearchIcon = () => icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>)
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const UpIcon = () => icon(<path d="m6 15 6-6 6 6" />)
+const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
 
 function TodayRing({ day }) {
   const done = Math.min(day.done, day.goal)
@@ -26,10 +29,10 @@ function TodayRing({ day }) {
   )
 }
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, day, hasGoals, current }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, day, hasGoals, current, onQuick }) {
   const phone = usePhone()
   if (hidden && !phone) {
-    return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the sidebar" data-tip={"Show the sidebar   \\"} aria-keyshortcuts={"\\"}><PanelIcon /></button>
+    return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
   }
   const b = (label, onClick, child, extra = {}, key = '', tab = label) => (
     <button className="bar-btn" onClick={onClick} aria-label={label} data-current={current === label || undefined} data-tip={key ? `${label}   ${key}` : label} aria-keyshortcuts={key || undefined} {...extra}>{child}<span className="bar-label" aria-hidden="true">{tab}</span></button>
@@ -41,6 +44,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N')}
       {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
+      {onQuick && !phone && b('Quick add', onQuick, <SearchIcon />, {}, MAC ? '⌘K' : 'Ctrl K')}
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E', 'World')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
       {b('Hide the bar', () => setHidden(true), <UpIcon />, { className: 'bar-btn bar-hide' }, '\\')}

@@ -29,7 +29,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
   const phone = usePhone()
   const [addMenu, setAddMenu] = useState(false)
-  // On a computer, away from Home, the box is a command menu: hidden until ⌘K, / or the sidebar opens it.
+  // On a computer, away from Home, the box is a command menu: hidden until ⌘K, / or Quick add in the bar opens it.
   const [open, setOpen] = useState(false)
   const showing = !palette || open || Boolean(error || note || reading || source || mode)
   const close = () => { setOpen(false); box.current?.blur() }

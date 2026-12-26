@@ -52,9 +52,7 @@ FAKE_EMBED = """window.__stepwiseEmbedWorker = () => {
 
 
 def open_goals(p):
-    """On a computer your goals sit in the left sidebar already; on a phone they open from the tab bar."""
-    if (p.viewport_size or {}).get('width', 1280) > 760:
-        return
+    """Opens the Goals panel from the bar."""
     p.get_by_role('button', name='Goals', exact=True).click()
 
 

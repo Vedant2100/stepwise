@@ -132,11 +132,7 @@ export default function App() {
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
-        g: () => {
-          if (phone) return setSideOpen((o) => !o)
-          setBarHidden(false)
-          setTimeout(() => document.querySelector('.side.pinned .goal[aria-current="true"], .side.pinned .goal, .side.pinned .nav-new')?.focus(), 40)
-        },
+        g: () => setSideOpen((o) => !o),
         n: () => newObjective(),
         p: () => { if (progressOpen) setProgressOpen(false); else if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
         c: () => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) },
@@ -972,7 +968,7 @@ export default function App() {
   )
 
   return (
-    <div className={`app bar-app${barHidden ? ' bar-hidden' : ''}${phone ? '' : ' railed'}`}>
+    <div className={`app bar-app${barHidden ? ' bar-hidden' : ''}`}>
       {settingsOpen && (
         <SettingsScreen
           data={data}
@@ -1023,7 +1019,7 @@ export default function App() {
         />
       )}
       {keysOpen && <KeysSheet onClose={() => setKeysOpen(false)} />}
-      {(phone || barHidden) && <TopBar
+      <TopBar
         hidden={barHidden}
         setHidden={setBarHidden}
         onHome={goHome}
@@ -1036,7 +1032,8 @@ export default function App() {
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
         current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
-      />}
+        onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
+      />
       <Sidebar
         tracks={goals}
         readings={readings}
@@ -1051,14 +1048,6 @@ export default function App() {
         day={today(goals, Date.now())}
         onSteps={() => { setSideOpen(false); setProgressOpen(true) }}
         onClimbs={() => { closeSheets(); setClimbsOpen(true) }}
-        pinned={!phone}
-        nav={{
-          onHome: goHome,
-          onNew: () => { closeSheets(); newObjective() },
-          onWorld: data.tracks.length > 0 ? () => { const open = !earthOpen; closeSheets(); setEarthOpen(open) } : undefined,
-          onSettings: () => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') },
-          onHide: () => setBarHidden(true),
-        }}
       />
       <div className="main">
         {hero ? (
