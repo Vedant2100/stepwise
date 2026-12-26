@@ -765,3 +765,12 @@ describe('duplicate goals', () => {
     expect(kept.map((t) => t.id)).toEqual(['b', 'd'])
   })
 })
+
+describe('notes sent with links', () => {
+  it('keeps 60 words or more as notes, with pasted entities decoded, and ignores a short ask', async () => {
+    const { notesFrom } = await import('./readinglist.js')
+    const long = `Central Argument &amp; Takeaways: keep raw logs, don&#39;t compress. ${'Search the history at inference time. '.repeat(12)}`
+    expect(notesFrom(long)).toMatch(/^Central Argument & Takeaways: keep raw logs, don't compress\./)
+    expect(notesFrom('take these in please')).toBe('')
+  })
+})

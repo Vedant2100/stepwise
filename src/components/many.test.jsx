@@ -51,7 +51,7 @@ describe('MultiIngest', () => {
     expect(before).toContain('Try it before you see anything')
     const after = renderToStaticMarkup(<Problems many={{ work: { problems: [problem], attempts: ['x'], grades: [[{ idea: 'k0', hit: false, note: 'Missed the limit.' }]] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
     expect(after).toContain('You had 0 of 1 points')
-    expect(after).toContain('Post A</a> and 1 more')
+    expect(after).toContain('Post A</a></cite></blockquote><blockquote class="many-quote"><p>They forget.</p><cite>Post B</cite>')
     const bet = { idea: 'k0', statement: 'Agents always forget.', true: false, why: 'Only when full.' }
     expect(renderToStaticMarkup(<Bets many={{ work: { bets: [bet] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('True, sure')
     const lost = renderToStaticMarkup(<Bets many={{ work: { bets: [bet], picks: [{ saidTrue: true, sure: true }] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)

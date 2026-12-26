@@ -2021,3 +2021,4 @@ a.feature { text-decoration: none; }
 .many-thread { text-align: left; margin: 0.75rem 0; }
 .many-thread h3 { font-size: 1rem; margin: 0 0 0.25rem; }
 .many-thread .why { margin: 0 0 0.25rem; }
+.many-src { display: block; font-size: 0.8rem; color: var(--mute); }

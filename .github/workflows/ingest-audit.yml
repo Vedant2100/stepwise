@@ -2,6 +2,10 @@ name: Ingest audit
 
 on:
   workflow_dispatch:
+    inputs:
+      list:
+        description: Batch file in scripts/
+        default: ingest-urls.txt
   pull_request:
     paths: ['scripts/ingest-audit.mjs', 'scripts/ingest-urls.txt', 'server/readable.js', 'api/ingest.js']
 
@@ -19,6 +23,7 @@ jobs:
       - run: node scripts/ingest-audit.mjs
         env:
           URL: https://trystepwise.vercel.app
+          LIST: ${{ inputs.list || 'ingest-urls.txt' }}
           CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           STEPWISE_MODEL: ${{ secrets.STEPWISE_MODEL }}

@@ -27,7 +27,7 @@ import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/plann
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
-import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
+import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
@@ -544,7 +544,7 @@ export default function App() {
     return list
   }
 
-  async function readPages(urls, again) {
+  async function readPages(urls, again, notes = '') {
     const { articles, skipped } = pickArticles(urls)
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
     const extra = articles.length - tried.length
@@ -553,20 +553,21 @@ export default function App() {
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
+    if (notes) pages.push({ title: 'Your notes', url: '', text: notes.slice(0, POST_MAX), partial: false })
     const part = pages.filter((pg) => pg.partial).map((pg) => pg.url)
     const why = (code) => tried.filter((_, k) => got[k].status === 'rejected' && (got[k].reason?.code ?? '') === code)
     const send = [...why('x_article'), ...why('x_long')]
     const short = why('x_short')
     const failed = why('')
-    const notes = [
+    const said = [
       send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and use Send to Stepwise (in Settings): ${send.join(', ')}`,
       short.length && `${short.length === 1 ? 'One X post is' : `${short.length} X posts are`} short and link to no article, so there was nothing to distill: ${short.join(', ')}`,
       part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and use Send to Stepwise: ${part.join(', ')}`,
       failed.length && `Couldn’t open: ${failed.join(', ')}`,
       (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
     ].filter(Boolean)
-    if (!pages.length) return say(notes.length ? notes.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
-    if (notes.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.\n\n${notes.join('.\n\n')}.`)
+    if (!pages.length) return say(said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
+    if (said.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.\n\n${said.join('.\n\n')}.`)
     if (pages.length > 1) return setMany({ pages })
     return startIngest(pages)
   }
@@ -640,6 +641,9 @@ export default function App() {
     }
     const urls = src ? [] : findUrls(text)
     const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
+    // Links sent with notes of your own: the notes are one more source.
+    const notes = urls.length >= 2 ? notesFrom(urls.reduce((t, u) => t.replace(u, ''), text)) : ''
+    if (notes) return readPages(urls, again, notes)
     if (urls.length >= 2 && (isReadingList(text) || rest.split(' ').length < 3)) return readPages(urls, again)
     if (urls.length >= 2) {
       const list = await readingList(urls, again)

@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, betScore, byThread, namePosts, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, betScore, byThread, namePosts, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
   familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt,
 } from '../lib/many.js'
@@ -11,15 +11,19 @@ import Md from './Md.jsx'
 
 const BETS = [['true', true, true, 'True, sure'], ['true?', true, false, 'True, I think'], ['false?', false, false, 'False, I think'], ['false', false, true, 'False, sure']]
 
+// Every source an idea comes from, one quote per post, so none is lost.
 function Quote({ idea, posts }) {
-  const s = idea.sources[0]
-  const post = posts[s.post]
-  return (
-    <blockquote className="many-quote">
-      <p>{s.quote}</p>
-      <cite>{post?.url ? <a href={post.url} target="_blank" rel="noreferrer">{post.title}</a> : post?.title}{idea.sources.length > 1 ? ` and ${idea.sources.length - 1} more` : ''}</cite>
-    </blockquote>
-  )
+  const seen = new Set()
+  const each = idea.sources.filter((s) => !seen.has(s.post) && seen.add(s.post))
+  return each.map((s, i) => {
+    const post = posts[s.post]
+    return (
+      <blockquote key={i} className="many-quote">
+        <p>{s.quote}</p>
+        <cite>{post?.url ? <a href={post.url} target="_blank" rel="noreferrer">{post.title}</a> : post?.title}</cite>
+      </blockquote>
+    )
+  })
 }
 
 function Options({ q, picked, onPick }) {
@@ -434,7 +438,7 @@ function Summary({ many, posts, stats, onClose }) {
         <section key={i} className="many-thread">
           {g.name && <h3>{g.name}</h3>}
           {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-          <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim}</li>)}</ul>
+          <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim} <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
         </section>
       ))}
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}

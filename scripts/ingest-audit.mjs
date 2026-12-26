@@ -13,7 +13,10 @@ import { normalizeIngest, placeIdeas } from '../src/lib/ingestion.js'
 import { knownFrom, mergePrompt, normalizeMerge, pooledClaims } from '../src/lib/many.js'
 
 const { URL: API = 'https://trystepwise.vercel.app', CODE = '', ONLY = '' } = process.env
-const urls = [...new Set(readFileSync(new globalThis.URL('./ingest-urls.txt', import.meta.url), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))].filter((u) => !ONLY || u.includes(ONLY))
+// A batch file: one URL per line (# starts a comment), then, optionally, a
+// line "--- notes" and notes the learner typed beside the links.
+const [linkPart, notes = ''] = readFileSync(new globalThis.URL(`./${process.env.LIST || 'ingest-urls.txt'}`, import.meta.url), 'utf8').split(/^--- notes\s*$/m)
+const urls = [...new Set(linkPart.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))].filter((u) => !ONLY || u.includes(ONLY))
 const UA = 'Mozilla/5.0 (compatible; StepwiseReader/1.0)'
 const out = []
 const pages = []
@@ -52,6 +55,16 @@ async function ask(sys, prompt, share = {}) {
 
 const tweetId = (u) => u.match(/(?:x|twitter)\.com\/[^/]+\/status\/(\d+)/)?.[1]
 const synToken = (id) => ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '')
+
+// The app reads a PDF in the browser with pdf.js; this does the same in Node.
+async function pdfPage(url) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const bytes = new Uint8Array(await (await fetch(url, { headers: { 'user-agent': UA } })).arrayBuffer())
+  const doc = await pdfjs.getDocument({ data: bytes }).promise
+  const pages = []
+  for (let i = 1; i <= doc.numPages; i++) pages.push((await (await doc.getPage(i)).getTextContent()).items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join(''))
+  return { title: (await doc.getMetadata().catch(() => null))?.info?.Title || url, text: pages.join('\n\n').trim() }
+}
 
 async function get(url, accept = 'text/html') {
   const t0 = Date.now()
@@ -121,11 +134,13 @@ await mapLimit(urls, 4, async (url) => {
     row.fetch = { status: g.status, type: g.type, ms: g.ms, htmlChars: g.body.length, final: g.final }
     const t0 = Date.now()
     if (process.env.DUMP) console.log(`DUMP ${url} ${gzipSync(g.body).toString('base64')}`)
-    const page = g.type.includes('html') ? readPage(g.body, url) : { title: url, text: g.body }
+    const page = g.type.includes('html') ? readPage(g.body, url) : g.type.includes('pdf') ? await pdfPage(url) : { title: url, text: g.body }
     row.read = { ms: Date.now() - t0, title: page.title, partial: Boolean(page.partial), chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
     if (page.text.length >= 500) pages.push({ ...page, url })
   } catch (e) { row.error = e.message }
 })
+
+if (notes.trim()) { pages.push({ title: 'Your notes', url: 'notes', text: notes.trim() }); out.push({ url: 'notes', read: { title: 'Your notes', chars: notes.trim().length, words: notes.trim().split(/\s+/).length, sections: 1, head: '', tail: '', strays: 0, repeats: [], chrome: [], math: 0, code: 0, images: 0 } }) }
 
 if (CODE || KEY) {
   try { await ask('Reply with JSON only.', 'Return {"ok":true}', { model: 'haiku' }) } catch (e) { log(`direct model key: ${e.message}`); viaKey = false }
@@ -148,14 +163,14 @@ if (CODE || KEY) {
       const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
       const claims = pooledClaims(per)
       const merged = normalizeMerge(await ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true }), claims, pages.length)
-      out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
+      out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
     } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
   }
 }
 
 writeFileSync('ingest-audit.json', JSON.stringify({ calls, out }, null, 2))
 for (const r of out) {
-  if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.threads.forEach((t, i) => log(`  THREAD ${i} ${t.name}: ${t.link}`)); r.many.aside.forEach((a) => log(`  ASIDE P${a.post}: ${a.why}`)); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] T${x.thread} P${x.posts.join('+P')} (${x.words}w): ${x.claim}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
+  if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.threads.forEach((t, i) => log(`  THREAD ${i} ${t.name}: ${t.link}`)); r.many.aside.forEach((a) => log(`  ASIDE P${a.post}: ${a.why}`)); log(`  POSTS: ${pages.map((p, i) => `P${i} ${p.title}`).join(' | ')}`); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] T${x.thread} P${x.posts.join('+P')} (${x.words}w): ${x.claim}\n       CHECK: ${x.check.setup} ${x.check.ask} [${x.check.options.join(' / ')}] -> ${x.check.answer}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
   if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
   log(`\n## ${r.url}`)
   if (r.error) log(`  ERROR ${r.error}`)
