@@ -410,7 +410,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .auth-card .card-head h1 { font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
   .auth-card .card-head .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; }
   @media (prefers-reduced-motion: no-preference) { .auth-card { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); } }
-  @keyframes sheet-up { from { transform: translateY(40px); opacity: .6; } }
+  @keyframes sheet-up { from { transform: translateY(60px); } }
 
   .auth-card.settings-card section { background: var(--surface); border: 0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
   .auth-card.settings-card section h2 { font-size: 13px; font-weight: 500; color: var(--mute); text-transform: none; }
