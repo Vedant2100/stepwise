@@ -165,7 +165,7 @@ with sync_playwright() as pw:
     assert t['concepts'][0]['attempts'] == 1 and t['concepts'][0]['pL'] > 0.1, t['concepts'][0]
     print('6c. asking to change the climb rewrites it; kept concepts keep their progress')
     page.reload()
-    expect(page.locator('.now-card')).to_be_visible()
+    expect(page.locator('.now-card, .ws.inline').first).to_be_visible()  # a step in the URL reopens in the page
     expect(page.locator('.feed.notice')).to_have_count(0)
     t = json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'][0]
     log = [(l['conceptId'], l['env'], l['defaultEnv'], l['score']) for l in t['log']]
