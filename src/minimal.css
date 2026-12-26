@@ -514,10 +514,10 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact .row { flex-wrap: nowrap; margin-left: auto; }
   .now-card.compact .row .btn { border: 0; background: none; box-shadow: none; }
   .now-card.compact .now-climb { display: flex; align-items: center; gap: 12px; max-width: none; flex: none; }
-  .now-card.compact .now-climb svg { height: 44px; width: auto; }
+  .now-card.compact .now-climb svg { height: 44px; width: 150px; }
   .now-card.compact .now-climb p { margin: 0; white-space: nowrap; }
   .ws.inline { scroll-margin-top: 150px; }
-  .app:has(.ws.open.inline):not(:has(.ws.open:not(.inline))) .topbar-glass { opacity: 1; pointer-events: auto; }
+  .app:has(.ws.open.inline):not(:has(.ingest, .reps, .ws.open:not(.inline))) .topbar-glass { display: flex; opacity: 1; pointer-events: auto; }
   .ws-slot:has(.ws.inline) { margin-bottom: 0; }
   .ws-ahead { margin-bottom: 96px; }
   .ws-ahead-label { margin: 0 0 8px; font: 500 13px var(--body); color: var(--mute); }
