@@ -6,8 +6,6 @@ on:
       list:
         description: Batch file in scripts/
         default: ingest-urls.txt
-  pull_request:
-    paths: ['scripts/ingest-audit.mjs', 'scripts/ingest-urls.txt', 'server/readable.js', 'api/ingest.js']
 
 jobs:
   audit:
