@@ -1,6 +1,9 @@
 name: Screenshots
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['e2e/shots_ingest.py', '.github/workflows/screenshots.yml']
 
 jobs:
   shots:
