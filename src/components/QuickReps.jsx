@@ -127,7 +127,7 @@ export default function QuickReps({ track, onClose, onDone }) {
         {item && (
           <div key={i} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
             <p className="reps-kind">{KIND[item.kind]}</p>
-            {item.setup && <p className="q-setup">{item.setup}</p>}
+            {item.setup && <p className="q-setup"><Md inline>{item.setup}</Md></p>}
             <div className="reps-prompt"><Md>{item.prompt}</Md></div>
             {item.kind === 'recall' ? (
               <form className="reps-recall" onSubmit={(e) => { e.preventDefault(); if (answered) advance(); else if (typed.trim()) answer(typed) }}>
@@ -145,7 +145,7 @@ export default function QuickReps({ track, onClose, onDone }) {
             )}
             {answered && (
               <div className="reps-why">
-                {!correct && item.kind === 'recall' && <p><b>{item.accept[0]}</b></p>}
+                {!correct && item.kind === 'recall' && <p><b><Md inline>{item.accept[0]}</Md></b></p>}
                 {item.why && <Md>{item.why}</Md>}
                 {!correct && item.kind !== 'recall' && <button className="btn" onClick={advance}>Next</button>}
               </div>

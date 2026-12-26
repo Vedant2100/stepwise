@@ -99,7 +99,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
     <div className="panes code-ws">
       <section className="pane task-pane">
         <Brief>{exercise.brief}</Brief>
-        {exercise.hints?.slice(0, hints).map((h) => <p key={h} className="nudge">{h}</p>)}
+        {exercise.hints?.slice(0, hints).map((h) => <div key={h} className="nudge"><Md>{h}</Md></div>)}
         {(exercise.hints?.length > 0 || exercise.reference) && (
           <div className="row task-actions">
             {exercise.hints?.length > 0 && (

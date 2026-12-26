@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import Record from '../components/Record.jsx'
+import Md from '../components/Md.jsx'
+import { splitSource } from '../lib/brief.js'
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
@@ -50,11 +52,17 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
           </div>
         ) : (
           <>
-            <div className={`flash${shown ? ' flipped' : ''}`}>
-              <div>
-                <div>{cards[k].front}</div>
-                {shown && <div className="back">{cards[k].back}</div>}
-              </div>
+            <div className={`flash${shown ? ' flipped' : ''}${String(cards[k].front).length > 90 ? ' long' : ''}`}>
+              <div className="flash-front"><Md>{cards[k].front}</Md></div>
+              {shown && (() => {
+                const { body, source } = splitSource(cards[k].back)
+                return (
+                  <div className="back">
+                    <Md>{body}</Md>
+                    {source && <p className="flash-src"><Md inline>{`Source: ${source}`}</Md></p>}
+                  </div>
+                )
+              })()}
             </div>
             {!shown ? (
               <>

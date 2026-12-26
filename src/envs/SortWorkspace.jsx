@@ -65,7 +65,7 @@ function Order({ exercise, onDone }) {
         ) : (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{items.length}<small> in the right place</small></div>
-            {exercise.why && <p>{exercise.why}</p>}
+            {exercise.why && <Md>{exercise.why}</Md>}
             <Record onClick={() => onDone(score)}>Record it</Record>
           </div>
         )}
@@ -120,7 +120,7 @@ function Buckets({ exercise, onDone }) {
         ) : (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{pool.length}<small> sorted correctly</small></div>
-            {exercise.why && <p>{exercise.why}</p>}
+            {exercise.why && <Md>{exercise.why}</Md>}
             <Record onClick={() => onDone(Math.round((right / pool.length) * 100))}>Record it</Record>
           </div>
         )}

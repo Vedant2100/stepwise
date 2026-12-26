@@ -109,7 +109,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
           <div className="work-fork">
             <p className="label">Step {accepted.length + 1} went wrong</p>
             {graded.steps[fork].note && <p>{graded.steps[fork].note}</p>}
-            {graded.hint && <p className="work-hint"><b>Hint:</b> {graded.hint}</p>}
+            {graded.hint && <p className="work-hint"><b>Hint:</b> <Md inline>{graded.hint}</Md></p>}
             {!showFix && tries >= 2 && graded.fix && (
               <button className="btn ghost sm" onClick={() => setShowFix(true)}>Show the fix</button>
             )}
@@ -174,7 +174,7 @@ function Step({ n, step }) {
       <span className="n">{n}</span>
       <div className="grow">
         <Md>{step.text}</Md>
-        {step.note && <small>{step.note}</small>}
+        {step.note && <small><Md inline>{step.note}</Md></small>}
       </div>
       <span className="grade" data-grade={tag}>{LABEL[tag]}{step.hinted && PASSING.has(step.grade) ? ', after a hint' : ''}</span>
     </li>

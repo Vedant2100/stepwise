@@ -6,6 +6,7 @@ import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
 import { retryVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
+import Md from '../components/Md.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
@@ -131,7 +132,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           <div className="score">{avg}<small> /100 average</small></div>
           <ul className="steps">
             {history.map((h, k) => (
-              <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}{h.ask}</div></li>
+              <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}<Md inline>{h.ask}</Md></div></li>
             ))}
           </ul>
           <Record onClick={() => onDone(avg, weak.current.slice(-2).join(' '))}>Record it</Record>
@@ -161,7 +162,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         {voice && model.status === 'error' && (
           <p className="bad iv-voice" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speak(asked, true) }}>Try again</button></p>
         )}
-        <p className="iv-q">{asked}</p>
+        <p className="iv-q"><Md inline>{asked}</Md></p>
         {phase === 'ready' && (
           <>
             <div className="row">
@@ -200,10 +201,10 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         {phase === 'graded' && result && (
           <div className="res">
             <div className="score">{result.score}<small> /100</small></div>
-            <p><b>{result.verdict}</b> <span className="why">({mmss(result.took)} against a {mmss(target)} target)</span></p>
-            {result.weak && <><p className="label">What was weak</p><p>{result.weak}</p></>}
-            {result.missing.length > 0 && <><p className="label">What was missing</p><ul>{result.missing.map((m, k) => <li key={k}>{m}</li>)}</ul></>}
-            {result.tighter && <><p className="label">A tighter version, in your words</p><blockquote className="primer">{result.tighter}</blockquote></>}
+            <p><b><Md inline>{result.verdict}</Md></b> <span className="why">({mmss(result.took)} against a {mmss(target)} target)</span></p>
+            {result.weak && <><p className="label">What was weak</p><Md>{result.weak}</Md></>}
+            {result.missing.length > 0 && <><p className="label">What was missing</p><ul>{result.missing.map((m, k) => <li key={k}><Md inline>{m}</Md></li>)}</ul></>}
+            {result.tighter && <><p className="label">A tighter version, in your words</p><blockquote className="primer"><Md>{result.tighter}</Md></blockquote></>}
             <button className="btn" onClick={next}>
               {!followup && result.score < PASS && (spoken(result.followup) || spoken(q.followup)) ? 'Take the follow-up' : i + 1 < exercise.questions.length ? 'Next question' : 'Finish'}
             </button>

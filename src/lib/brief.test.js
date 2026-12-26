@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitBrief } from './brief.js'
+import { splitBrief, splitSource } from './brief.js'
 
 describe('splitBrief', () => {
   const md = '**Context.** Bytes, not characters.\n\n**Worked example.** "é" is two bytes.\n\n**Your task.** Implement `f(x)`.\nKeep order.\n\n**Think about / verify.** Empty text.\n\n**Official source:** [A1 handout](https://example.com/a1.pdf) · `run_x`'
@@ -20,4 +20,14 @@ describe('splitBrief', () => {
     expect(splitBrief('Write a function that adds two numbers.')).toBeNull()
     expect(splitBrief(undefined)).toBeNull()
   })
+})
+
+it('splitSource pulls a trailing official source off an answer', () => {
+  const back = 'Mechanics, mindset and intuitions.\n\n**Official source:** [Lecture 1](https://cs336.stanford.edu/lectures/?trace=lecture_01)'
+  expect(splitSource(back)).toEqual({ body: 'Mechanics, mindset and intuitions.', source: '[Lecture 1](https://cs336.stanford.edu/lectures/?trace=lecture_01)' })
+})
+
+it('splitSource leaves text without a source paragraph alone', () => {
+  const back = 'Mix data sources: web, code and books.'
+  expect(splitSource(back)).toEqual({ body: back, source: null })
 })

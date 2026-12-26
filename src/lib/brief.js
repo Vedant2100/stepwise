@@ -24,3 +24,14 @@ export function splitBrief(md) {
   if (!main) return null
   return { main, check, source, background: parts.filter((p) => p.text) }
 }
+
+// Answers and cards often end with a "**Official source:** [label](url)"
+// paragraph. Pull it off so the answer reads cleanly and the source can sit
+// under it in small print.
+const SOURCE = /(?:^|\n{2,})\s*(?:\*\*)?(?:official\s+)?sources?(?:[.:]\*\*|\*\*[.:]|:)\s*([\s\S]+)$/i
+export function splitSource(md) {
+  if (typeof md !== 'string') return { body: md, source: null }
+  const m = md.match(SOURCE)
+  if (!m || m.index === 0) return { body: md, source: null }
+  return { body: md.slice(0, m.index).trim(), source: m[1].trim() }
+}

@@ -114,7 +114,7 @@ export default function TracerWorkspace({ exercise, onDone }) {
                     <Md>{c}</Md>
                   </label>
                 ))}
-                {answers[i] !== undefined && q.why && <p className="why">{q.why}</p>}
+                {answers[i] !== undefined && q.why && <p className="why"><Md inline>{q.why}</Md></p>}
               </fieldset>
             ))}
             {allAnswered && (

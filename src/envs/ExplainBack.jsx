@@ -50,7 +50,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
                   <b className={p ? (p.met ? 'good' : 'bad') : ''}>{p ? (p.met ? <CheckIcon /> : <CrossIcon />) : k + 1}</b>
                   <span className="grow">{result ? (words.length > 9 ? `${words.slice(0, 8).join(' ')}…` : head) : '…'}</span>
                 </button>
-                {open && <div className="nudge"><p>{point}</p>{p?.note && <p className="why">{p.note}</p>}</div>}
+                {open && <div className="nudge"><p><Md inline>{point}</Md></p>{p?.note && <p className="why"><Md inline>{p.note}</Md></p>}</div>}
               </li>
             )
           })}
@@ -85,7 +85,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
         {result && (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{result.score}<small> /100</small></div>
-            <p><b>{result.verdict}</b></p>
+            <p><b><Md inline>{result.verdict}</Md></b></p>
             <details><summary>Model answer</summary><Md>{exercise.reference}</Md></details>
             <Record onClick={() => onDone(result.score, (result.points ?? []).map((p, n) => (p.met ? '' : exercise.rubric[n] ?? p.note)).filter(Boolean).join('; '))}>Record it</Record>
           </div>
