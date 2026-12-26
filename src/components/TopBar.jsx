@@ -46,7 +46,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
   )
 }
 
-export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals and reading'], ['P', 'Every step, goal by goal'], ['E', 'Your world'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
+export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals'], ['P', 'Every step, goal by goal'], ['E', 'Your world'], ['C', 'Climbs'], ['/', 'Commands'], [',', 'Settings'], ['D', 'Dark or light mode'], ['\\', 'Hide or show the bar'], ['?', 'These shortcuts']]
 
 export function KeysSheet({ onClose }) {
   return (

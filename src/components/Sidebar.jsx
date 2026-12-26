@@ -43,7 +43,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         if (next) { e.preventDefault(); next.focus() }
       }}>
       <div className="side-top">
-        <b className="side-title">Goals and reading</b>
+        <b className="side-title">Goals</b>
         <button className="icon-btn" onClick={onClose} aria-label="Close goals" title="Close (Esc)">×</button>
       </div>
       {tracks.length > 0 && day && (
