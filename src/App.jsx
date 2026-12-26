@@ -1,5 +1,4 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import Composer from './components/Composer.jsx'
 import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
@@ -80,7 +79,6 @@ export default function App() {
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
-  const [wsSlot, setWsSlot] = useState(null)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
@@ -882,6 +880,29 @@ export default function App() {
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
+  // Open steps. Those of the goal on screen live inside the goal page (so they
+  // keep their place, and their work, through Back, Resume and Full screen);
+  // any other goal's step still opens over the page.
+  const liveWs = feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId))
+  const inPageWs = hero || earthOpen ? [] : liveWs.filter((x) => x.trackId === activeId)
+  const pageOpen = inPageWs.some((x) => x.id === openWs)
+  const wsFor = (x, inPage) => (
+    <Workspace
+      key={x.id}
+      inline={inPage && openWs === x.id && !wsFull}
+      onFocus={() => setWsFull((f) => !f)}
+      it={x}
+      track={data.tracks.find((t) => t.id === x.trackId)}
+      open={openWs === x.id}
+      busy={Boolean(busy)}
+      onClose={() => setOpenWs(null)}
+      onSwitch={switchEnv}
+      onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
+      onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
+      onDone={(score, note) => finish(x, score, note)}
+      onNext={() => setGoOn(x.trackId)}
+    />
+  )
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = isGrandStarter(s) ? (() => { const mine = goals.filter((g) => g.grand?.id === GRANDS[s].id).sort((a, b) => a.grand.order - b.grand.order); return mine.find((g) => !g.concepts.every(isMastered)) ?? mine[0] })() : goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
@@ -1042,8 +1063,8 @@ export default function App() {
                   {done.map((x) => <li key={x.id}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
                 </ol>
               )}
-              {openWs && feed.some((x) => x.id === openWs && x.trackId === activeId) && <div className="ws-slot" ref={setWsSlot} />}
-              {goals.length > 0 && !busy && !(openWs && feed.some((x) => x.id === openWs && x.trackId === activeId)) && (
+              {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
+              {goals.length > 0 && !busy && !pageOpen && (
                 <NowCard
                   open={openStep}
                   pick={pick}
@@ -1062,27 +1083,7 @@ export default function App() {
           </>
         )}
       </div>
-      {feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId)).map((x) => {
-        const inPage = wsSlot && !earthOpen && openWs === x.id && x.trackId === activeId
-        const ws = (
-        <Workspace
-          key={x.id}
-          inline={Boolean(inPage) && !wsFull}
-          onFocus={() => setWsFull((f) => !f)}
-          it={x}
-          track={data.tracks.find((t) => t.id === x.trackId)}
-          open={openWs === x.id}
-          busy={Boolean(busy)}
-          onClose={() => setOpenWs(null)}
-          onSwitch={switchEnv}
-          onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
-          onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
-          onDone={(score, note) => finish(x, score, note)}
-          onNext={() => setGoOn(x.trackId)}
-        />
-        )
-        return inPage ? createPortal(ws, wsSlot, x.id) : ws
-      })}
+      {liveWs.filter((x) => !inPageWs.includes(x)).map((x) => wsFor(x, false))}
     </div>
   )
 }
