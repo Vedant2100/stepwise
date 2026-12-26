@@ -125,6 +125,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .msg.t > .body > :last-child { margin-bottom: 0; }
 .avatar { width: 30px; height: 30px; border-radius: 9px; background: var(--pine); display: grid; place-items: center; }
 .msg.err .body { color: var(--brick); }
+.msg.t .body a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.msg.t .body a:hover { text-decoration-color: currentColor; }
 .msg.me { align-self: flex-end; background: var(--pine-2); color: #fff; padding: 10px 16px; border-radius: 18px 18px 4px 18px; white-space: pre-wrap; max-width: 60ch; }
 .msg.wide { max-width: 100%; width: 100%; }
 .why { color: var(--mute); font-size: 0.92em; }
@@ -2011,14 +2013,16 @@ a.feature { text-decoration: none; }
 .many-quote { margin: 8px 0 12px; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--ink); }
 .many-quote p { margin: 0 0 4px; }
 .many-quote cite { font-style: normal; font-size: 13px; color: var(--mute); }
+.many-quote cite a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.many-quote cite a:hover { color: var(--ink-2); }
 .many-bets { grid-template-columns: 1fr 1fr; }
 .many-stats { width: 100%; margin: 16px 0 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .many-stats th, .many-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .many-stats th { color: var(--mute); font-weight: 500; }
 .many-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 12px; }
 .many-steps p { margin: 0 0 4px; }
-
-.many-thread { text-align: left; margin: 0.75rem 0; }
-.many-thread h3 { font-size: 1rem; margin: 0 0 0.25rem; }
-.many-thread .why { margin: 0 0 0.25rem; }
-.many-src { display: block; font-size: 0.8rem; color: var(--mute); }
+.many-thread { text-align: left; margin: 16px 0 0; }
+.many-thread h3 { margin: 0 0 4px; font: 600 16px/1.3 var(--display); color: var(--ink); }
+.many-thread .why { margin: 0 0 4px; text-align: left; }
+.many-thread .ingest-notes { margin-bottom: 0; }
+.many-src { display: block; margin-top: 2px; font-size: 13px; color: var(--mute); }

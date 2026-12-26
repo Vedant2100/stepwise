@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, byThread, namePosts, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
+import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -34,6 +34,8 @@ describe('merging posts', () => {
     expect(normalizeMerge({ ideas: [{ claim: 'x', from: ['p0.c0.0'], check }] }, claims).threads).toEqual([])
     const t = normalizeMerge({ tensions: [{ on: 'P0 says forget, P1 says edit.', from: ['p0.c0.0', 'p1.c0.0'] }, { on: 'One side only', from: ['p0.c0.0'] }, { on: 'Off theme', from: ['p0.c0.0', 'p2.c0.0'] }], aside: [{ post: 2 }], ideas: [] }, three, 3).tensions
     expect(t).toEqual([{ on: 'P0 says forget, P1 says edit.', sources: [{ post: 0, quote: 'Agents forget when context fills.' }, { post: 1, quote: 'Memory must be editable.' }] }])
+    expect(postsLabel([{ title: 'A', url: 'u' }, { title: 'Your notes', url: '' }])).toBe('1 post and your notes')
+    expect(postsLabel([{ title: 'A', url: 'u' }, { title: 'B', url: 'v' }])).toBe('2 posts')
     expect(namePosts('P0 and P2 agree; P9 does not.', [{ title: 'Dreaming' }, {}, { title: 'Dreams' }])).toBe('“Dreaming” and “Dreams” agree; P9 does not.')
   })
 

@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, betScore, byThread, namePosts, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, betScore, byThread, namePosts, postsLabel, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
   familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt,
 } from '../lib/many.js'
@@ -82,8 +82,8 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     setError('')
     try {
       let done = 0
-      setNote(`Reading ${pages.length} posts in full (0 of ${pages.length})`)
-      const got = await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setNote(`Reading ${pages.length} posts in full (${done} of ${pages.length})`); return c }))
+      setNote(`Reading ${postsLabel(pages)} in full (0 of ${pages.length})`)
+      const got = await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setNote(`Reading ${postsLabel(pages)} in full (${done} of ${pages.length})`); return c }))
       const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
       const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
@@ -142,10 +142,10 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
 
   const busy = phase === 'prep' || phase === 'gen'
   return (
-    <div className="reps ingest many" role="dialog" aria-label={`Take in ${posts.length} posts`}>
+    <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick', 'background'].includes(phase) ? 'Close' : 'Stop'}</button>
-        <span className="ingest-phase">{many ? MODES[many.mode].name : `${posts.length} posts`}</span>
+        <span className="ingest-phase">{many ? MODES[many.mode].name : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
       </header>
       <div className="ingest-body"><main className="ingest-main">
@@ -216,7 +216,7 @@ export function Pick({ posts, stats, known, terms, suggested, onPick }) {
   const fit = !terms ? 'These posts don’t assume much background.' : known < 0.5 ? 'This topic looks new to you, so guided ways are suggested: people new to a topic learn more from guidance than from working it out.' : 'You know the background, so ways that make you work it out are suggested: they teach more once you have the basics.'
   return (
     <div className="reps-stage"><div className="reps-card many-pick">
-      <p className="reps-kind">{posts.length} posts read in full</p>
+      <p className="reps-kind">{postsLabel(posts)}, read in full</p>
       <h2>How do you want to take these in?</h2>
       <p className="why">{fit} A day and a week later, Stepwise checks what you kept, so you can see which way works for you.</p>
       <div className="reps-options">
@@ -432,7 +432,7 @@ function Summary({ many, posts, stats, onClose }) {
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
-      <p className="reps-kind">{posts.length} posts taken in · {MODES[many.mode].name}</p>
+      <p className="reps-kind">{postsLabel(posts)} taken in · {MODES[many.mode].name}</p>
       <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {byThread(taught, many.threads).map((g, i) => (

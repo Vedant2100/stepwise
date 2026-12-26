@@ -36,8 +36,12 @@ def llm(route):
     elif 'bets on as true or false' in p:
         out = {"bets": [{"idea": "k0", "statement": "Agents always forget everything after one session.", "true": False, "why": "Only when the context fills."}]}
     elif 'has been read in full' in p or 'SOURCE' in p:
-        out = {"title": "Attention, briefly", "ideas": [{"name": "Every token sees all", "excerpt": "Attention lets every token look at every other token.", "takeaway": "Every token looks at every other.", "gloss": "",
-               "predict": {"ask": "Why can attention relate distant words?", "options": ["Every token sees all", "It reads left to right"], "answer": 0}, "recall": {"ask": "What does each token see?", "options": ["All tokens", "Its neighbours"], "answer": 0}}], "flow": [], "highlights": []}
+        def idea(name, excerpt):
+            return {"name": name, "excerpt": excerpt, "takeaway": f"{name} in one line.", "gloss": "",
+                    "predict": {"ask": f"Guess: why {name.lower()}?", "options": ["The right one", "A wrong one"], "answer": 0}, "recall": {"ask": f"Recall: {name.lower()}?", "options": ["Yes", "No"], "answer": 0}}
+        out = {"title": "Attention, briefly", "ideas": [idea("Every token sees all", "Attention lets every token look at every other token."),
+               idea("Scaling", "Scores are scaled by the square root of the key size so softmax does not saturate."),
+               idea("Many heads", "Multiple heads let the model attend to different relationships at once.")], "flow": [{"from": 0, "to": 1, "label": "needs"}], "highlights": []}
     else:
         out = {}
     route.fulfill(json={'text': json.dumps(out)})
@@ -62,7 +66,10 @@ def shots(b, name, width, height):
     # One post: the existing flow, as the reference for the new screens.
     p.get_by_label('Message').fill('https://blog.example/attention'); p.get_by_label('Message').press('Enter')
     p.wait_for_timeout(1500); snap('01-one-post')
-    p.keyboard.press('Escape'); p.wait_for_timeout(400)
+    close = p.locator('.ingest').get_by_role('button', name='Close')
+    if close.count(): close.first.click()
+    else: p.keyboard.press('Escape')
+    p.wait_for_timeout(400)
     snap('02-chat-after-one-post')
     # An X article, then links with notes.
     p.get_by_label('Message').fill('https://x.com/someone/status/123'); p.get_by_label('Message').press('Enter')
@@ -80,6 +87,11 @@ def shots(b, name, width, height):
         snap(f'08-many-card-{i + 2}')
     d.get_by_role('button', name='Finish').click(); p.wait_for_timeout(300); snap('09-many-summary')
     d.get_by_role('button', name='Done').click(); p.wait_for_timeout(300); snap('10-chat-after-many')
+    side = p.locator('.side-read').first
+    if not side.is_visible():
+        g = p.get_by_role('button', name='Goals', exact=True)
+        if g.count(): g.click(); p.wait_for_timeout(300)
+    snap('10b-sidebar')
     p.goto(BASE + '/settings'); p.wait_for_timeout(500)
     sec = p.get_by_text('Send pages to Stepwise').first
     if sec.is_visible(): sec.scroll_into_view_if_needed()

@@ -5,7 +5,7 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
-import { dueChecks, isMany } from './lib/many.js'
+import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
@@ -567,7 +567,7 @@ export default function App() {
       (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
     ].filter(Boolean)
     if (!pages.length) return say(said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
-    if (said.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.\n\n${said.join('.\n\n')}.`)
+    if (said.length) say(`Taking in ${postsLabel(pages)}.\n\n${said.join('.\n\n')}.`)
     if (pages.length > 1) return setMany({ pages })
     return startIngest(pages)
   }

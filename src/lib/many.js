@@ -270,13 +270,22 @@ export function manyItem({ posts, theme, ideas, mode, work = {}, background = nu
     id: crypto.randomUUID(),
     kind: 'reading',
     objective: posts.map((p) => p.url || p.title).join(' '),
-    title: theme ? `${posts.length} posts: ${theme}` : `${posts.length} posts`,
+    title: theme ? `${postsLabel(posts)}: ${theme}` : postsLabel(posts),
     source: ideas.map((x) => `- ${x.claim}\n${x.sources.map((s) => `  > ${s.quote} (${posts[s.post]?.title ?? ''})`).join('\n')}`).join('\n').slice(0, 40000),
     concepts: [],
     log: [],
     createdAt: now,
     reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, tensions, work, background, checks: checksFor(taught, mode, now) } },
   }
+}
+
+// "3 posts", or "3 posts and your notes" when notes typed beside the links
+// came in as a source.
+export const isNotes = (p) => !p?.url && p?.title === 'Your notes'
+export function postsLabel(posts) {
+  const n = posts.filter((p) => !isNotes(p)).length
+  const label = `${n} post${n === 1 ? '' : 's'}`
+  return posts.some(isNotes) ? `${label} and your notes` : label
 }
 
 export const isMany = (t) => Boolean(t?.reading?.many)
