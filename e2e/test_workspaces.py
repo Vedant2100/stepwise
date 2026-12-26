@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(f'{e} {e.stack}'))
     page.on('console', lambda m: m.type == 'error' and 'Content Security Policy' not in m.text and errors.append(m.text))
     page.goto(BASE + '/')
-    msg = message(page); send = lambda t: (msg.fill(t), msg.press('Enter'))
+    send = lambda t: (message(page).fill(t), message(page).press('Enter'))
     send(SOURCE); expect(page.get_by_text('treat that as source material')).to_be_visible(); send('Understand attention')
     ws = lambda: page.locator('.ws.open')
     shot = lambda n: page.screenshot(path=f'{OUT}/ws-{n}.png')

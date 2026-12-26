@@ -57,8 +57,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     page.goto(BASE + '/')
-    msg = message(page)
-    send = lambda t: (msg.fill(t), msg.press('Enter'))
+    send = lambda t: (message(page).fill(t), message(page).press('Enter'))
     ws = lambda: page.locator('.ws.open')
     expect(page.get_by_role('heading', name='What do you want to learn?')).to_be_visible()
 
@@ -146,7 +145,7 @@ with sync_playwright() as pw:
 
     send('hi there')
     expect(page.get_by_text("Hi! You're 2 steps up Attention")).to_be_visible()
-    reply = page.locator('.msg.t').last
+    reply = page.locator('.message(page).t').last
     expect(reply.get_by_role('button', name='Next exercise')).to_be_visible()
     expect(reply.get_by_role('button', name='How am I doing?')).to_be_visible()
     last = histories[-1]
