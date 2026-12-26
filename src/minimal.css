@@ -504,14 +504,20 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
    the progress card stays pinned on top while finished steps, the open step and the steps to come scroll under it. */
 @media (min-width: 761px) {
   .now-card.compact { position: sticky; top: 72px; z-index: 6; max-width: none; flex-direction: row; align-items: center; justify-content: space-between;
-    gap: 24px; padding: 12px 20px; border-radius: var(--r-panel); background: color-mix(in srgb, var(--surface) 94%, transparent);
+    gap: 24px; padding: 10px 12px 10px 20px; border-radius: var(--r-panel); background: color-mix(in srgb, var(--surface) 94%, transparent);
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  .now-card.compact .now-label { margin: 0 0 2px; }
-  .now-card.compact h2 { font-size: 17px; margin: 0; }
+  .now-card.compact .now-main { display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1; }
+  .now-card.compact .now-main > :is(.now-label, h2) { margin: 0; }
+  .now-card.compact .now-label { white-space: nowrap; }
+  .now-card.compact h2 { font-size: 16px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .now-card.compact .now-env { display: none; }
-  .now-card.compact .now-climb { display: flex; align-items: center; gap: 14px; max-width: none; }
-  .now-card.compact .now-climb svg { height: 40px; width: auto; }
+  .now-card.compact .row { flex-wrap: nowrap; margin-left: auto; }
+  .now-card.compact .row .btn { border: 0; background: none; box-shadow: none; }
+  .now-card.compact .now-climb { display: flex; align-items: center; gap: 12px; max-width: none; flex: none; }
+  .now-card.compact .now-climb svg { height: 44px; width: auto; }
   .now-card.compact .now-climb p { margin: 0; white-space: nowrap; }
+  .ws.inline { scroll-margin-top: 150px; }
+  .app:has(.ws.open.inline):not(:has(.ws.open:not(.inline))) .topbar-glass { opacity: 1; pointer-events: auto; }
   .ws-slot:has(.ws.inline) { margin-bottom: 0; }
   .ws-ahead { margin-bottom: 96px; }
   .ws-ahead-label { margin: 0 0 8px; font: 500 13px var(--body); color: var(--mute); }
