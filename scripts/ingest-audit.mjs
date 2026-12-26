@@ -4,6 +4,7 @@
 // short. Run in CI (Ingest audit workflow) or locally:
 //   URL=https://trystepwise.vercel.app CODE=... node scripts/ingest-audit.mjs
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { readPage } from '../api/ingest.js'
 import { parseJSON } from '../src/lib/llm.js'
 import { system } from '../src/lib/prompts.js'
@@ -110,6 +111,7 @@ await mapLimit(urls, 4, async (url) => {
     const g = await get(url)
     row.fetch = { status: g.status, type: g.type, ms: g.ms, htmlChars: g.body.length, final: g.final }
     const t0 = Date.now()
+    if (process.env.DUMP) console.log(`DUMP ${url} ${gzipSync(g.body).toString('base64')}`)
     const page = g.type.includes('html') ? readPage(g.body, url) : { title: url, text: g.body }
     row.read = { ms: Date.now() - t0, title: page.title, chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
     if (page.text.length >= 500) pages.push({ ...page, url })
