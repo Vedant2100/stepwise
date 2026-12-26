@@ -347,3 +347,8 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .app:has(.main .ws.open) > :is(.side, .main) { transform: none; filter: none; }
 /* In the page, the nudge sits in the workspace's own corner, not the window's. */
 .ws.inline aside.nudge { position: absolute; right: 16px; bottom: 16px; }
+/* What happened earlier this session, folded above the current step. */
+.earlier { margin: 0 0 12px; }
+.earlier > summary { cursor: pointer; width: fit-content; font: 500 14px var(--body); color: var(--ink-2); padding: 4px 0; }
+.earlier > summary:hover { color: var(--ink); }
+.earlier[open] > .feed { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--edge); }

@@ -79,6 +79,7 @@ export default function App() {
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
+  const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
@@ -915,6 +916,7 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
+  const earlier = feed.filter((x) => x.id <= since && !x.err)
   const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
@@ -1039,7 +1041,6 @@ export default function App() {
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
                 {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}>Share</button>}
-                <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session">History</button>
               </div>
             </header>
             <div className="wrap now">
@@ -1057,6 +1058,12 @@ export default function App() {
                     </div>
                   )}
                 </div>
+              )}
+              {earlier.length > 0 && (
+                <details className="earlier" onToggle={(e) => setEarlierOpen(e.currentTarget.open)}>
+                  <summary>Earlier this session</summary>
+                  {earlierOpen && <div className="feed">{earlier.map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />)}</div>}
+                </details>
               )}
               {done.length > 0 && (
                 <ol className="ws-done" aria-label="Done this session">
