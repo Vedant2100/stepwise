@@ -264,3 +264,20 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* Other in-flow panels share the panel corner and stay flat. */
 .reps-card, .work-fork, .work-fix, .climb-card { border-radius: var(--r-panel); }
 .launch.open { box-shadow: none; }
+
+/* Dialog section headings are interface labels, in the body face. */
+.settings-card section h2 { font: 600 15px/1.3 var(--body); letter-spacing: 0; }
+.setting.install code { font-size: 13.5px; padding: 6px 10px; border-radius: var(--r-ctl); border-color: var(--edge); }
+.grand-head h2 { font-family: var(--body); font-weight: 600; }
+/* One filled button per view: the grand climb's shortcut is secondary. */
+.btn.grand-next { background: var(--surface); color: var(--ink); border-color: var(--edge); }
+.btn.grand-next:hover:not(:disabled) { background: var(--hover); }
+/* Destructive actions read as such. */
+.btn.danger, .btn.ghost.danger { color: var(--brick); }
+.btn.ghost.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--brick) 8%, transparent); color: var(--brick); }
+
+/* New goal: the featured climb keeps the one filled button; the list's
+   Start and Read are secondary, so the page doesn't shout six times. */
+.card-go { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); border-radius: var(--r-ctl); font-weight: 500; }
+.card-go:hover { filter: none; background: var(--hover); }
+.feature { border-radius: var(--r-ctl); }
