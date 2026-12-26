@@ -64,7 +64,7 @@ export default function ReadRetain({ exercise, onDone }) {
         {phase === 'recall' && (
           <>
             <p className="label">From memory, {i + 1} of {chunks.length}</p>
-            <p className="retain-cue">{c.cue}</p>
+            <p className="retain-cue"><Md inline>{c.cue}</Md></p>
             <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="Answer without looking back" aria-label="Your answer" style={{ minHeight: 90 }} />
             {!shown ? (
               <div className="row"><button className="btn" disabled={!answer.trim()} onClick={() => setShown(true)}>Check</button></div>
@@ -80,7 +80,7 @@ export default function ReadRetain({ exercise, onDone }) {
         {phase === 'connect' && (
           <>
             <p className="label">Connect it</p>
-            <p className="retain-cue">{exercise.connect}</p>
+            <p className="retain-cue"><Md inline>{exercise.connect}</Md></p>
             <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="How it connects to something you know" aria-label="Your connection" style={{ minHeight: 110 }} />
             <div className="row"><button className="btn" onClick={() => setPhase('done')}>{connect.trim() ? 'Done' : 'Skip'}</button></div>
           </>

@@ -105,7 +105,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (commit) await store.set(keyOf(commit), pack, { ttl: FETCH_TTL, name: 'stepwise exercise pack' }).catch(() => {})
       return { status: 200, data: pack }
     }
-    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
+    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }

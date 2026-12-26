@@ -140,7 +140,8 @@ function planError(status, data) {
   if (code === 'subscription_sharing_usage_limit_exceeded' || status === 429) return fail(429, 'Your ChatGPT plan’s limit for Stepwise is used up for now. Check its usage in ChatGPT settings.')
   if (code === 'subscription_sharing_user_not_eligible' || status === 403) return fail(403, 'This ChatGPT account can’t share its plan with apps. Plus or Pro is needed.')
   if (status === 401) return fail(401, 'Your ChatGPT sign-in has expired. Sign in again in Settings.')
-  return fail(502, data?.error?.message || 'ChatGPT couldn’t answer. Try again.')
+  if (data?.error?.message) console.error('ChatGPT request failed:', data.error.message)
+  return fail(502, 'ChatGPT couldn’t answer. Try again.')
 }
 
 export async function readStream(body) {

@@ -86,7 +86,7 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
           {ideas.map((x, k) => (
             <g key={k} className={`im-node${k === active ? ' on' : ''}`} transform={`translate(${pos[k].x} ${pos[k].y})`} onClick={() => onPick(k)} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(k)} aria-label={`Idea ${k + 1}: ${x.name}`}>
               <rect width={W} height={H} rx="12" />
-              <text x="16" y="22" className="im-num">{String(k + 1).padStart(2, '0')}</text>
+              <text x="16" y="22" className="im-num">{k + 1}</text>
               <foreignObject x="40" y="6" width={W - 50} height={H - 12}>
                 <div className="im-label">{x.name}</div>
               </foreignObject>
@@ -97,8 +97,8 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
       <ol className="im-list" aria-hidden="true">
         {ideas.map((x, k) => (
           <li key={k} className={k === active ? 'on' : ''} onClick={() => onPick(k)}>
-            <span className="im-num">{String(k + 1).padStart(2, '0')}</span>
-            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} {String(l.a + 1).padStart(2, '0')}</small>)}</span>
+            <span className="im-num">{k + 1}</span>
+            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} {l.a + 1}</small>)}</span>
           </li>
         ))}
       </ol>

@@ -9,6 +9,7 @@ export function system(track) {
       ? 'Ground everything in the SOURCE you are given. Do not teach claims the source does not support. Ask about the ideas in it, never about its titles, numbering, links or layout.'
       : 'No source material was given, so use well-established, standard knowledge only.',
     ...(track?.context ? ["The learner's own material is the source of truth about them and their goal. Never contradict it or make up details it doesn't contain."] : []),
+    'Write the way a careful teacher writes, not the way a chatbot does: plain words, no em dashes, no emoji, no hype or filler such as "delve", "unlock" or "great question". Titles, labels, options and short answers are plain text with no Markdown; use Markdown only in longer fields that say they take it.',
     'Reply with a single JSON object and nothing else.',
   ].join('\n')
 }

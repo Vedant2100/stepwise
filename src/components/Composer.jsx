@@ -155,7 +155,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           {FEATURES.map((f) => (
             <button key={f.cmd} type="button" className="feature" aria-pressed={mode === f.cmd} onClick={() => pickMode(f.cmd)} disabled={busy} title={f.hint}>{f.label}</button>
           ))}
-          <a className="feature agent-link" href="/mcp" title="Use Stepwise from Claude, ChatGPT, Cursor or another agent">Connect your AI ↗</a>
+          <a className="feature agent-link" href="/mcp" title="Use Stepwise from Claude, ChatGPT, Cursor or another agent">Connect your AI</a>
         </div>
       )}
       {centered && starters.length > 0 && (

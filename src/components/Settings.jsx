@@ -31,7 +31,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const fileRef = useRef(null)
 
   useEffect(() => {
-    ;(focus === 'access' ? codeRef : backRef).current?.focus()
+    ;(focus === 'access' ? codeRef : backRef).current?.focus({ focusVisible: focus === 'access' })
     const esc = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
@@ -147,7 +147,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         <section>
           <h2>AI agents</h2>
-          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP ↗</a>
+          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP</a>
         </section>
 
         <section>

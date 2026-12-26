@@ -1,54 +1,100 @@
 /* Design layer, loaded after index.css.
-   Every screen now follows two references already in the app:
-   - the top bar: pill-shaped controls, a 12% ink hairline, and one soft
-     shadow for anything that floats (composer, popovers, the ask panel);
-   - the new-goal page: serif titles and filled pine buttons.
-   Buttons are pills and panels use the bar's hairline and shadow. */
+
+   Rules, written down so every screen follows the same ones:
+   1. Elevation means floating. Only things that sit over the page get a
+      shadow: the top bar, the composer, menus, the Ask panel and dialogs.
+      Everything in the page flow is flat, with a hairline edge or none.
+   2. Glass (blur) is for the top bar and composer only.
+   3. Corners scale with size: 6px for controls (buttons, fields, chips,
+      switches), 10px for panels and lists, 14px for dialogs and menus.
+      Fully round shapes are kept for the floating top bar and composer,
+      round icon buttons and progress bars.
+   4. Three button kinds: one filled primary per view, outlined secondary,
+      and plain text for low-stakes actions. No icons beside button words.
+   5. One face for the whole interface: IBM Plex Sans, with Plex Mono for
+      code. Long reading passages keep a reader serif. */
+
+/* Type: IBM Plex Sans for the whole interface, Plex Mono for code. Reading
+   passages keep their own reader font (Literata by default). */
+:root {
+  --body: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --display: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body { font-feature-settings: normal; }
+:is(.hero h1, .main-head h1, .climb-copy h2, .now-card h2, .now h2, .ws-head h1, .ws-head h2, .auth-card h1, .card-head h1) { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; }
 
 :root {
-  --line-soft: color-mix(in srgb, var(--ink) 12%, transparent);
-  --r-btn: 9px;
-  --r-card: 16px;
-  --r-float: 20px;
-  --float-shadow: 0 10px 30px rgb(0 0 0 / .12);
-  --hover: color-mix(in srgb, var(--ink) 8%, transparent);
-  /* The top bar's surface, reused by everything that should match it. */
-  --bar-border: color-mix(in srgb, var(--ink) 12%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-soft: var(--edge);
+  --well: color-mix(in srgb, var(--ink) 4%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 7%, transparent);
+  --r-ctl: 6px;
+  --r-panel: 10px;
+  --r-float: 14px;
+  --float-shadow: 0 12px 32px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .06);
+  /* The top bar's own surface (TopBar keeps using these). */
+  --bar-border: var(--edge);
   --bar-bg: color-mix(in srgb, var(--surface) 62%, transparent);
   --bar-blur: blur(18px) saturate(1.5);
   --bar-shadow: 0 10px 30px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .3);
   --accent: light-dark(var(--pine-2), #6fb59a);
 }
-:root[data-theme='dark'] { --float-shadow: 0 10px 30px rgb(0 0 0 / .45); --bar-shadow: 0 10px 30px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .06); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --float-shadow: 0 10px 30px rgb(0 0 0 / .45); --bar-shadow: 0 10px 30px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .06); } }
+:root[data-theme='dark'] { --float-shadow: 0 12px 32px rgb(0 0 0 / .5); --bar-shadow: 0 10px 30px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .06); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --float-shadow: 0 12px 32px rgb(0 0 0 / .5); --bar-shadow: 0 10px 30px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .06); } }
 
-/* Buttons: pill-shaped, like the top bar's controls. */
-.btn { border-radius: 999px; font-weight: 600; }
-
-/* Share and History sit in their own small bar, built exactly like the top
-   bar: one glass pill, a 12% hairline, the same shadow, round hovers. */
-.head-actions {
-  gap: 2px; padding: 5px 6px; border-radius: 999px; border: 1px solid var(--bar-border);
-  background: var(--bar-bg); -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow);
+/* ---------- Buttons ---------- */
+.btn, .type-btn, .card-go, .climb-start, .climb-watch, .working-stop,
+.side-link, .skim-toggle, .auth-switch > .link, .linkish, .agent-link:not(.feature) {
+  border-radius: var(--r-ctl);
 }
-.head-actions .btn {
-  min-height: 38px; padding: 0 14px; gap: 7px; border: 0; border-radius: 999px; background: none;
-  color: var(--ink-2); font: 500 14px var(--body);
+.btn { min-height: 34px; padding: 0 14px; border-width: 1px; font: 500 14px var(--body); gap: 6px; }
+.btn.sm { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
+.btn.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
+.btn:active:not(:disabled) { transform: none; }
+/* Secondary: outlined. */
+.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature) {
+  display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
+  min-height: 34px; padding: 0 14px; border: 1px solid var(--edge);
+  background: var(--surface); color: var(--ink); font: 500 14px var(--body);
+  text-decoration: none; cursor: pointer; box-shadow: none;
+}
+.btn.ghost.sm, .working-stop, .skim-toggle { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
+.btn.ghost.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
+:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+/* Tertiary: plain text with a hover tint. */
+.linkish, .side-link {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 0; background: none;
+  color: var(--ink-2); font: 500 13.5px var(--body); text-decoration: none; cursor: pointer;
+}
+.linkish:hover, .side-link:hover { background: var(--hover); color: var(--ink); }
+:is(.side-link, .skim-toggle, .linkish, .agent-link:not(.feature)) { width: fit-content; align-self: flex-start; justify-self: start; }
+.side-link { margin: 6px 10px 0; }
+.card-go, .climb-start { padding: 8px 14px; }
+/* Disabled keeps its shape; only the text dims. */
+.btn:disabled, .btn[disabled] { opacity: 1; color: var(--mute); border-color: var(--edge); box-shadow: none; }
+.btn:not(.ghost):disabled { background: var(--well); }
+.btn.ghost:disabled { background: transparent; }
+.btn svg { flex: none; }
+.icon-btn { border-radius: 999px; }
+
+/* ---------- Goal page ---------- */
+/* Share and History are plain text actions beside the title. */
+.head-actions { gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.head-actions .btn, .head-actions .btn.ghost {
+  min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--ink-2); font: 500 14px var(--body);
 }
 .head-actions .btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-.head-actions .btn svg { width: 18px; height: 18px; }
 
-/* Next step: a card like the new-goal page's, spanning the column. Text and
-   actions on the left, the climb on the right; Start or Resume is the one
-   filled button and Skip is a quiet text button. */
+/* Next step: a flat panel. Text and actions on the left, the climb on the right. */
 .now-card {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); align-items: center; column-gap: 48px; row-gap: 20px;
-  max-width: none; padding: 24px 28px; border-radius: 28px; border: 1px solid var(--bar-border); background: var(--surface); box-shadow: var(--bar-shadow);
+  max-width: none; padding: 24px 28px; border-radius: var(--r-panel); border: 1px solid var(--edge); background: var(--surface); box-shadow: none;
 }
 .now-card .now-env { margin-bottom: 20px; }
-.now-card .row { gap: 6px; }
-.now-card .row .btn:first-child { min-width: 96px; justify-content: center; }
-.now-card .row .btn.ghost:not(.reps-btn) { border-color: transparent; background: none; color: var(--ink-2); border-radius: 999px; }
+.now-card .row { gap: 8px; }
+.now-card .row .btn:first-child { min-width: 88px; justify-content: center; }
+.now-card .row .btn.ghost:not(.reps-btn) { border-color: transparent; background: none; color: var(--ink-2); }
 .now-card .row .btn.ghost:not(.reps-btn):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .now-climb { width: auto; }
 .now-climb p { margin-top: 8px; }
@@ -57,149 +103,129 @@
   .now-climb { max-width: 280px; }
 }
 .now-label { color: var(--accent); }
-.launch, .way { border-radius: var(--r-card); }
+.launch, .way { border-radius: var(--r-panel); }
 .msg.me, .echo { background: var(--accent); color: light-dark(#fff, #0f1a16); }
 
-/* Goal page: a long plan folds behind a button so the next step stays in view. */
+/* A long plan folds behind a plain disclosure. */
 .plan-fold { margin: 0; }
 .plan-fold > summary {
-  list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
-  border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg);
-  -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow);
-  font: 500 14px var(--body); color: var(--ink); cursor: pointer; user-select: none;
+  list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 6px;
+  border: 0; border-radius: var(--r-ctl); background: none;
+  font: 500 14px var(--body); color: var(--ink-2); cursor: pointer; user-select: none;
 }
 .plan-fold > summary::-webkit-details-marker { display: none; }
-.plan-fold > summary::before { content: '›'; font-size: 17px; line-height: 1; color: var(--ink-2); transition: transform .15s; }
+.plan-fold > summary::before { content: '›'; font-size: 17px; line-height: 1; color: var(--mute); transition: transform .15s; }
 .plan-fold[open] > summary::before { transform: rotate(90deg); }
-.plan-fold > summary:hover { background: var(--hover); }
+.plan-fold > summary:hover { background: var(--hover); color: var(--ink); }
 .plan-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .plan-fold[open] > .plan-card { margin-top: 10px; }
 
-/* Code sandbox: the editor takes the app's own surface, like a platform IDE.
-   Run tests is the one filled button; the rest stay quiet. */
-.ide.native { box-shadow: none; border-color: var(--line); }
-.ide.native .cm-editor, .ide.native .cm-gutters { background-color: var(--surface); }
-.ide.native .cm-gutters { color: var(--mute); }
-.ide.native .ide-bar { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); border-top-color: var(--line); }
-.ide.native .ide-bar .btn { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-.ide.native .ide-bar .btn.record { background: none; color: var(--ink); border-color: var(--line); }
-.ide.native .ide-bar .btn.record:hover:not(:disabled) { background: var(--hover); }
-.ide.native .ide-theme { border-color: transparent; color: var(--ink-2); }
-.ide.native .ide-theme:hover { border-color: var(--line); }
-.ide.native :is(.ide-panel, .ide-bar) { border-color: var(--line); }
+/* ---------- Floating surfaces ---------- */
+.ask-panel { border-radius: var(--r-float); border: 1px solid var(--edge); box-shadow: var(--float-shadow); }
+.auth-card { border: 1px solid var(--edge); border-radius: var(--r-float); box-shadow: var(--float-shadow); }
+/* The goals menu hangs from the bar. */
+.app.bar-app .side { border-radius: var(--r-float); border-color: var(--edge); box-shadow: var(--float-shadow); padding: 10px 8px; }
+.app.bar-app .side .goal { border-radius: var(--r-ctl); padding-inline: 10px; }
+.side .who { border-radius: var(--r-ctl); }
 
-/* Overlays: same glass, a little less of it. */
-:root { --glass-blur: blur(16px) saturate(1.3); }
-.ask-panel { border-radius: 24px; border: 1px solid var(--bar-border); box-shadow: var(--bar-shadow); }
-/* Dialogs (settings, climbs, progress, history) share the bar's hairline and highlight. */
-.auth-card { border: 1px solid var(--bar-border); border-radius: 28px; box-shadow: 0 30px 80px -30px #0008, inset 0 1px 0 rgb(255 255 255 / .06); }
-
-/* Every other surface takes the top bar's look: the same hairline, glass,
-   shadow and pill shapes. */
-.ws-head { background: var(--bg); border-bottom-color: var(--bar-border); }
-.ws-head .btn, .ws-head .btn.ghost {
-  border: 1px solid var(--bar-border); background: var(--bar-bg); color: var(--ink);
-  -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow);
+/* ---------- Step workspace ---------- */
+/* Header: Back, Next and Ask are plain words; Next fills in once it's ready. */
+.ws-head { background: var(--bg); border-bottom-color: var(--edge); }
+.ws-head .btn.btn, .ws-head .btn.ghost.ghost {
+  min-height: 32px; padding: 0 10px; border-color: transparent; background: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink); font-weight: 500;
 }
-.ws-head .btn:hover:not(:disabled), .ws-head .btn.ghost:hover:not(:disabled) { background: var(--hover); }
-.ws-head .btn:disabled { box-shadow: none; }
+.ws-head .btn.btn:hover:not(:disabled) { background: var(--hover); }
+.ws-head .ask-btn.on { background: var(--hover); }
+.ws-head .next-btn.next-btn:not(:disabled) { padding: 0 14px; background: var(--primary); color: var(--on-primary); }
+.ws-head .next-btn.next-btn:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+.ws-head .next-btn.next-btn:disabled { background: transparent; color: var(--mute); }
 
-/* The practice rail floats as a bar: vertical on wide screens, a row across the top on phones and tablets. */
+/* Practice modes: a flat column of icons on wide screens, a flat row on phones. */
 .ws-rail.env-tabs {
-  align-self: start; padding: 6px; gap: 2px;
-  border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg);
-  -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow);
+  align-self: start; padding: 0; gap: 4px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 @media (min-width: 901px) {
-  .ws-main { grid-template-columns: 68px minmax(0, 1fr); }
-  .ws-rail.env-tabs { width: 52px; margin: 12px 0 0 12px; }
+  .ws-main { grid-template-columns: 60px minmax(0, 1fr); }
+  .ws-rail.env-tabs { width: 44px; margin: 14px 0 0 10px; }
 }
 @media (max-width: 900px) {
-  .ws-rail.env-tabs { justify-self: start; width: auto; max-width: calc(100% - 24px); margin: 10px 12px 0; border-bottom: 1px solid var(--bar-border); }
+  .ws-rail.env-tabs { justify-self: stretch; width: auto; max-width: none; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--edge); }
 }
-.ws-rail .tab { width: 38px; height: 38px; border-radius: 999px; }
-.ws-rail .tab.on { background: var(--hover); box-shadow: none; }
+.ws-rail .tab { width: 38px; height: 38px; border-radius: var(--r-ctl); }
+.ws-rail .tab:hover { background: var(--hover); }
+.ws-rail .tab.on { background: var(--hover); box-shadow: none; color: var(--ink); }
 
-/* Panels inside a step. */
-.ide.native { border-radius: 24px; border-color: var(--bar-border); box-shadow: var(--bar-shadow); }
-.sim { border-radius: 20px; border: 1px solid var(--bar-border); box-shadow: var(--bar-shadow); }
-.work-step { border-radius: 20px; border-color: var(--bar-border); }
-.flash { border-radius: 24px; }
+/* Panels inside a step: flat, hairline edge, panel corner. */
+.ide.native { border-radius: var(--r-panel); border-color: var(--edge); box-shadow: none; }
+.ide.native .cm-editor, .ide.native .cm-gutters { background-color: var(--surface); }
+.ide.native .cm-gutters { color: var(--mute); }
+.ide.native .ide-bar { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); border-top-color: var(--edge); }
+.ide.native .ide-bar .btn { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.ide.native .ide-bar .btn.record { background: var(--surface); color: var(--ink); border-color: var(--edge); }
+.ide.native .ide-bar .btn.record:hover:not(:disabled) { background: var(--hover); }
+.ide.native .ide-theme { border-color: transparent; color: var(--ink-2); border-radius: var(--r-ctl); }
+.ide.native .ide-theme:hover { border-color: var(--edge); }
+.ide.native :is(.ide-panel, .ide-bar) { border-color: var(--edge); }
+.sim { border-radius: var(--r-panel); border: 1px solid var(--edge); box-shadow: none; }
+.work-step { border-radius: var(--r-panel); border-color: var(--edge); }
 
-/* Segmented controls, like the theme picker, are small bars too. */
-.choice { padding: 4px; border-radius: 999px; border: 1px solid var(--bar-border); background: var(--bar-bg); box-shadow: var(--bar-shadow); }
-.choice button { border-radius: 999px; }
+/* Flash cards: a flat panel, question and answer in the interface face,
+   the answer under a hairline. No striped edge, no highlighter block. */
+.flash {
+  display: block; min-height: 120px; padding: 24px 26px; text-align: left;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-panel); box-shadow: none;
+  font: 600 19px/1.4 var(--body); letter-spacing: -0.01em;
+}
+.flash .flash-front p { margin: 0; text-wrap: pretty; }
+.flash.long { font-size: 17px; }
+.flash .back {
+  display: block; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--edge);
+  background: none; color: var(--ink-2); border-radius: 0; text-align: left;
+  font: 400 16px/1.6 var(--body); letter-spacing: 0;
+}
+.flash .back p { margin: 0 0 8px; }
+.flash .back p:last-child { margin-bottom: 0; }
+.flash .back strong { font-weight: 600; color: var(--ink); }
+@media (max-width: 600px) { .flash { padding: 20px; font-size: 17px; } }
 
-/* Fields: single-line inputs are pills like the bar; text areas get the panels' corner. */
-:is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: 999px; }
-textarea { border-radius: 18px; }
-:is(input, textarea, select):not(:focus) { border-color: var(--bar-border); }
+/* ---------- Controls ---------- */
+/* Segmented switches (theme picker and the like). */
+.choice { padding: 2px; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: var(--well); box-shadow: none; }
+.choice button { border-radius: 5px; }
+.choice button.on { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent); }
+/* Fields. */
+:is(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='password'], input[type='url'], select) { border-radius: var(--r-ctl); }
+textarea { border-radius: var(--r-ctl); }
+.cbar textarea, .cbar input { border-radius: 0; }
+:is(input, textarea, select):not(:focus) { border-color: var(--edge); }
+/* Chips and tags. */
+.pick, .chip, .file-chip, .badge { border-radius: var(--r-ctl); }
+.pick { border-color: var(--edge); }
+/* Answer choices: rows, not pills. */
+.reps-option, .earth-option, .point-row { border-radius: var(--r-ctl); border: 1px solid var(--edge); }
+.pick:disabled, .reps-option:disabled, .earth-option:disabled { opacity: 1; color: var(--mute); }
 
-/* Chips and icon buttons are round, like the bar's icons. */
-.pick, .chip, .file-chip, .badge { border-radius: 999px; }
-.icon-btn { border-radius: 999px; }
-
-/* Grouped lists (Climbs) are panels with the bar's edge and corner. */
-.climbs-list { border-color: var(--bar-border); border-radius: 20px; box-shadow: var(--bar-shadow); }
-.climbs-list li + li { border-top-color: var(--line-soft); }
-.climbs-list em { border-color: var(--bar-border); }
-
-/* The goals dropdown hangs from the bar, so it takes the bar's edge and shadow; its rows are pills like the bar's buttons. */
-.app.bar-app .side { border-radius: 24px; border-color: var(--bar-border); box-shadow: var(--bar-shadow); padding: 14px 10px; }
-.app.bar-app .side .goal { border-radius: 999px; padding-inline: 14px; }
+/* ---------- Lists ---------- */
+.climbs-list { border-color: var(--edge); border-radius: var(--r-panel); box-shadow: none; }
+.climbs-list li + li { border-top-color: var(--edge); }
+.climbs-list em { border-color: var(--edge); border-radius: var(--r-ctl); }
 .side-today-bar { border-radius: 999px; }
 
-/* Stop while building is a real button: a small pill like the bar's. */
-.working-stop { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--bar-border); background: var(--bar-bg); box-shadow: var(--bar-shadow); color: var(--ink-2); font-weight: 600; }
-.working-stop:hover { background: var(--hover); color: var(--ink); }
-
-/* One button look, everywhere (audit of every button class in src/).
-   Every standalone action is a pill with the bar's edge; filled = primary, outlined = the rest.
-   Only links inside a sentence ("Forgot password?") stay as underlined text. */
-.btn, .type-btn, .card-go, .climb-start, .climb-watch, .working-stop,
-.side-link, .skim-toggle, .auth-switch > .link, .linkish, .agent-link:not(.feature) {
-  border-radius: 999px;
-}
-.btn.ghost, .type-btn, .climb-watch, .working-stop,
-.side-link, .skim-toggle, .auth-switch > .link, .linkish, .agent-link:not(.feature) {
-  display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
-  min-height: 34px; padding: 0 14px; border: 1px solid var(--bar-border);
-  background: var(--bar-bg); color: var(--ink); font: 600 14px var(--body);
-  text-decoration: none; cursor: pointer;
-}
-.btn.ghost.sm, .btn.ghost.xs, .side-link, .skim-toggle, .linkish { min-height: 30px; padding: 0 12px; font-size: 13px; }
-:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .side-link, .skim-toggle, .auth-switch > .link, .linkish, .agent-link:not(.feature)):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-.side-link { align-self: flex-start; margin: 6px 10px 0; }
-.card-go, .climb-start { padding: 9px 16px; }
-
-/* Disabled keeps the same shape and edge; only the text dims. */
-.btn:disabled, .btn[disabled] { opacity: 1; color: var(--mute); border-color: var(--bar-border); box-shadow: none; }
-.btn.primary:disabled, .btn:not(.ghost):disabled { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.btn.ghost:disabled { background: transparent; }
-.btn svg { flex: none; }
-
-/* Answer choices can wrap to two lines, so they are rows with the card corner, not pills; same edge as the bar. */
-.reps-option, .earth-option, .point-row { border-radius: 16px; border: 1px solid var(--bar-border); }
-.pick { border-color: var(--bar-border); }
-.pick:disabled, .reps-option:disabled, .earth-option:disabled { opacity: 1; color: var(--mute); }
-.side .who { border-radius: 999px; }
-
-/* Buttons that live inside a glass group (Share/History, workspace header) take the group's edge, not their own. */
-.head-actions .btn.ghost, .head-actions .btn { border: 0; background: none; min-height: 38px; padding: 0 14px; font-weight: 500; }
-.head-actions .btn:hover:not(:disabled) { background: var(--hover); }
-.cbar .btn.ghost.att { border: 0; background: none; min-height: 0; padding: 0; width: 38px; height: 38px; justify-content: center; font-size: 20px; font-weight: 400; }
+/* Composer: its add button is a plain icon. */
+.cbar .btn.ghost.att { border: 0; background: none; min-height: 0; padding: 0; width: 38px; height: 38px; justify-content: center; font-size: 20px; font-weight: 400; border-radius: 999px; }
 .cbar .btn.ghost.att:hover { background: var(--hover); }
-:is(.side-link, .skim-toggle, .linkish, .agent-link:not(.feature)) { width: fit-content; align-self: flex-start; justify-self: start; }
 
-/* Code tests area: tabs are a small pill switch like the bar; each test is a soft row with a round status mark. */
+/* Code tests area: a small segmented switch for Tests and Console; each test is a soft row with a round status mark. */
 .ide-panel { gap: 6px; padding-top: 10px; }
-.ide-tabs { align-self: flex-start; gap: 2px; margin: 0 12px; padding: 3px; border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg); }
-.ide-tabs button { padding: 5px 14px; border-radius: 999px; font: 600 13px var(--body); color: var(--ide-mute); }
+.ide-tabs { align-self: flex-start; gap: 2px; margin: 0 12px; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--well); }
+.ide-tabs button { padding: 4px 12px; border-radius: 5px; font: 500 13px var(--body); color: var(--ide-mute); }
 .ide-tabs button:hover { color: var(--ide-ink); }
 .ide-tabs button[aria-selected="true"] { box-shadow: none; color: var(--ide-ink); background: color-mix(in srgb, var(--ide-ink) 10%, transparent); }
 .ide-out { padding: 2px 8px 10px; }
 .ide-out .tests { display: flex; flex-direction: column; gap: 2px; }
-.ide-out .tt { border: 0; border-radius: 12px; padding: 9px 10px; gap: 0 10px; align-items: center; font-size: 14px; }
+.ide-out .tt { border: 0; border-radius: var(--r-ctl); padding: 9px 10px; gap: 0 10px; align-items: center; font-size: 14px; }
 .ide-out .tt:hover { background: color-mix(in srgb, var(--ide-ink) 5%, transparent); }
 .ide-out .tt b { position: relative; flex: none; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; }
 .ide-out .tt.wait b { background: transparent; border: 1.5px solid color-mix(in srgb, var(--ide-ink) 28%, transparent); }
@@ -209,21 +235,77 @@ textarea { border-radius: 18px; }
 .ide-out .tt.pass b::before { content: "✓" / ""; }
 .ide-out .tt.fail b::before { content: "✕" / ""; }
 .ide-out .tt.fail { background: color-mix(in srgb, var(--brick) 8%, transparent); }
-.ide-out .tt pre { margin: 8px 0 2px 28px; flex-basis: calc(100% - 28px); border-radius: 10px; }
-.ide-out .console { border-radius: 12px; margin: 4px; }
+.ide-out .tt pre { margin: 8px 0 2px 28px; flex-basis: calc(100% - 28px); border-radius: var(--r-ctl); }
+.ide-out .console { border-radius: var(--r-ctl); margin: 4px; }
 .ide-out { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
 .ide-editor .cm-scroller { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ide-ink) 25%, transparent) transparent; }
 
 /* Phones: keep every control on screen and the page calm. */
 @media (max-width: 760px) {
-  .head-actions { padding: 3px 4px; }
-  .head-actions .btn, .head-actions .btn.ghost { min-height: 34px; padding: 0 12px; }
   .ide-bar { flex-wrap: wrap; row-gap: 8px; }
   .ide-bar .score { margin-right: auto; }
-  .now-card { border-radius: 24px; }
   .now-climb { max-width: 220px; }
-  .ws-head .btn, .ws-head .btn.ghost { min-height: 34px; }
 }
 
 /* Long "Next on …" buttons in Progress stay inside the dialog and end in an ellipsis */
 .btn.grand-next { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 30px; text-align: left; }
+
+/* Text with TeX waits, invisibly, for the math renderer instead of flashing $…$ */
+.md-wait { visibility: hidden; }
+
+/* Section labels inside a brief read as words, not shouted tags */
+.brief-label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* Idea map numbers are plain figures in the body face, not 01/02 in mono */
+.im-num, .im-list .im-num { font: 600 12px var(--body); letter-spacing: 0; }
+
+/* Hints, setups and explanations are quiet notes, not comic speech or
+   thought bubbles: a tinted block, no dashed edge, no tails, no offset shadow. */
+.q-setup, :is(p.nudge, div.nudge, .work-hint, .reps-why) {
+  border: 0; border-radius: var(--r-panel); background: var(--well); box-shadow: none;
+  padding: 12px 16px; font-weight: 400;
+}
+.q-setup { margin-bottom: 16px; }
+:is(p.nudge, div.nudge, .work-hint, .reps-why) { margin-top: 14px; }
+.q-setup::before, .q-setup::after,
+:is(p.nudge, div.nudge, .work-hint, .reps-why)::before, :is(p.nudge, div.nudge, .work-hint, .reps-why)::after { content: none; }
+/* The floating nudge (aside.nudge) is a menu-like surface. */
+aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-shadow: var(--float-shadow); }
+
+/* Other in-flow panels share the panel corner and stay flat. */
+.reps-card, .work-fork, .work-fix, .climb-card { border-radius: var(--r-panel); }
+.launch.open { box-shadow: none; }
+
+/* Dialog section headings are interface labels, in the body face. */
+.settings-card section h2 { font: 600 15px/1.3 var(--body); letter-spacing: 0; }
+.setting.install code { font-size: 13.5px; padding: 6px 10px; border-radius: var(--r-ctl); border-color: var(--edge); }
+.grand-head h2 { font-family: var(--body); font-weight: 600; }
+/* One filled button per view: the grand climb's shortcut is secondary. */
+.btn.grand-next { background: var(--surface); color: var(--ink); border-color: var(--edge); }
+.btn.grand-next:hover:not(:disabled) { background: var(--hover); }
+/* Destructive actions read as such. */
+.btn.danger, .btn.ghost.danger { color: var(--brick); }
+.btn.ghost.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--brick) 8%, transparent); color: var(--brick); }
+
+/* New goal: the featured climb keeps the one filled button; the list's
+   Start and Read are secondary, so the page doesn't shout six times. */
+.card-go { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); border-radius: var(--r-ctl); font-weight: 500; }
+.card-go:hover { filter: none; background: var(--hover); }
+.feature { border-radius: var(--r-ctl); }
+/* List rows use the interface face; the serif stays for page titles. */
+.climbs-list b { font: 500 15px var(--body); }
+.climbs-list em { background: var(--surface); font-weight: 500; font-size: 13.5px; }
+.climbs-list button { padding: 11px 14px; }
+
+/* Questions and labels inside the work use the interface face, like the flash
+   cards; the serif is kept for page titles, step titles and reading text. */
+.retain-cue, .reps-prompt, .iv-q, .ingest-ask, .skim-choose-q { font-family: var(--body); font-weight: 600; letter-spacing: -0.01em; }
+.retain-cue, .reps-prompt, .iv-q { font-size: clamp(17px, 2vw, 20px); line-height: 1.4; }
+.launch b, .tr > summary b, .ask-panel > header b { font-family: var(--body); font-weight: 600; }
+.goal small, .plan-list li::marker { font-family: var(--body); }
+.type-btn { font-family: var(--body); }
+
+/* Settings: one filled button (Sign in); saving a code is secondary. */
+.settings-card form.row .btn:not(.ghost), .settings-card form.row .btn:not(.ghost):hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+.settings-card .icon-btn:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+.settings-card form.row .btn:not(.ghost) { border: 0; }

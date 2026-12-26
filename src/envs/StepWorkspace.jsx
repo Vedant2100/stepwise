@@ -83,7 +83,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
               aria-label="Current step"
             />
             {input.trim() && <div className="res" style={{ marginTop: 0 }}><p className="label">Preview</p><Md>{input}</Md></div>}
-            {hinted && <p className="nudge">{exercise.steps[i].hint}</p>}
+            {hinted && <p className="nudge"><Md inline>{exercise.steps[i].hint}</Md></p>}
             {feedback && <p className="bad">{feedback}</p>}
             <div className="row" style={{ margin: 0 }}>
               <button className="btn" title="⌘/Ctrl + Enter" onClick={check} disabled={busy || !input.trim()}>{busy ? 'Checking…' : 'Check step'}</button>
