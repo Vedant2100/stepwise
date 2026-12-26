@@ -1,0 +1,130 @@
+// Ingest audit: reads every post in scripts/ingest-urls.txt the way Stepwise
+// does, distills each with the real model (through the live /api/llm), merges
+// them as a many-posts session, and reports what came out and where it falls
+// short. Run in CI (Ingest audit workflow) or locally:
+//   URL=https://trystepwise.vercel.app CODE=... node scripts/ingest-audit.mjs
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { readPage } from '../api/ingest.js'
+import { parseJSON } from '../src/lib/llm.js'
+import { system } from '../src/lib/prompts.js'
+import { distill, mapLimit, postClaims, sections } from '../src/lib/distill.js'
+import { normalizeIngest, placeIdeas } from '../src/lib/ingestion.js'
+import { knownFrom, mergePrompt, normalizeMerge, pooledClaims } from '../src/lib/many.js'
+
+const { URL: API = 'https://trystepwise.vercel.app', CODE = '', ONLY = '' } = process.env
+const urls = [...new Set(readFileSync(new globalThis.URL('./ingest-urls.txt', import.meta.url), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))].filter((u) => !ONLY || u.includes(ONLY))
+const UA = 'Mozilla/5.0 (compatible; StepwiseReader/1.0)'
+const out = []
+const log = (...a) => console.log(...a)
+let calls = 0
+
+async function ask(sys, prompt, share = {}) {
+  calls++
+  const res = await fetch(`${API}/api/llm`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-access-code': CODE },
+    body: JSON.stringify({ system: sys, prompt, model: share.model === 'haiku' ? 'haiku' : 'sonnet', long: Boolean(share.long), cache: share.variant !== undefined ? { variant: share.variant, fresh: share.fresh } : undefined }),
+    signal: AbortSignal.timeout(180_000),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw Object.assign(new Error(`model HTTP ${res.status}: ${data.error ?? ''}`), { status: res.status })
+  return parseJSON(data.text)
+}
+
+const tweetId = (u) => u.match(/(?:x|twitter)\.com\/[^/]+\/status\/(\d+)/)?.[1]
+const synToken = (id) => ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '')
+
+async function get(url, accept = 'text/html') {
+  const t0 = Date.now()
+  const res = await fetch(url, { headers: { 'user-agent': UA, accept }, redirect: 'follow', signal: AbortSignal.timeout(20_000) })
+  const body = await res.text()
+  return { status: res.status, type: res.headers.get('content-type') ?? '', body, ms: Date.now() - t0, final: res.url }
+}
+
+// What a server can see of an X post, by each route that needs no sign-in.
+async function probeX(url) {
+  const id = tweetId(url)
+  const r = { direct: null, syndication: null, oembed: null }
+  try { const g = await get(url); r.direct = { status: g.status, chars: g.body.length, text: readPage(g.body, url).text.slice(0, 300) } } catch (e) { r.direct = { error: e.message } }
+  try {
+    const g = await get(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${synToken(id)}&lang=en`, 'application/json')
+    let j = null
+    try { j = JSON.parse(g.body) } catch {}
+    r.syndication = { status: g.status, keys: j ? Object.keys(j) : [], text: j?.text ?? j?.note_tweet?.text ?? '', article: j?.article ?? null, urls: (j?.entities?.urls ?? []).map((x) => x.expanded_url), quoted: j?.quoted_tweet?.text ?? '', raw: g.body.slice(0, 1500) }
+  } catch (e) { r.syndication = { error: e.message } }
+  try {
+    const g = await get(`https://publish.twitter.com/oembed?omit_script=1&url=${encodeURIComponent(url)}`, 'application/json')
+    let j = null
+    try { j = JSON.parse(g.body) } catch {}
+    r.oembed = { status: g.status, html: (j?.html ?? g.body).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 600) }
+  } catch (e) { r.oembed = { error: e.message } }
+  return r
+}
+
+function junk(text) {
+  const lines = text.split('\n\n')
+  const seen = new Map()
+  for (const l of lines) seen.set(l, (seen.get(l) ?? 0) + 1)
+  return {
+    strays: (text.match(/\w [.,;:)!?]/g) ?? []).length,
+    repeats: [...seen.entries()].filter(([l, n]) => n > 1 && l.length > 20).map(([l, n]) => `${n}× ${l.slice(0, 60)}`).slice(0, 5),
+    chrome: (text.match(/\b(subscribe|sign in|sign up|log in|cookie|newsletter|share this|all rights reserved|privacy policy|related posts|comments)\b/gi) ?? []).slice(0, 10),
+    math: (text.match(/\$[^$\n]{1,80}\$/g) ?? []).length,
+    code: (text.match(/```/g) ?? []).length / 2,
+    images: (text.match(/!\[[^\]]*\]\(/g) ?? []).length,
+  }
+}
+
+const pages = []
+await mapLimit(urls, 4, async (url) => {
+  const row = { url }
+  out.push(row)
+  if (tweetId(url)) { row.x = await probeX(url); return }
+  try {
+    const g = await get(url)
+    row.fetch = { status: g.status, type: g.type, ms: g.ms, htmlChars: g.body.length, final: g.final }
+    const t0 = Date.now()
+    const page = g.type.includes('html') ? readPage(g.body, url) : { title: url, text: g.body }
+    row.read = { ms: Date.now() - t0, title: page.title, chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
+    if (page.text.length >= 500) pages.push({ ...page, url })
+  } catch (e) { row.error = e.message }
+})
+
+if (CODE) {
+  await mapLimit(pages, 2, async (page) => {
+    const row = out.find((r) => r.url === page.url)
+    const t0 = Date.now()
+    try {
+      const { raw, claims } = await distill(page, ask, { system: system() })
+      const got = normalizeIngest(raw, page.text, () => 0.5)
+      const placed = placeIdeas(page.text, got.ideas)
+      const at = (x) => Math.round((100 * page.text.indexOf(x.excerpt.slice(0, 40))) / page.text.length)
+      row.distill = { ms: Date.now() - t0, claims: claims?.length ?? null, proposed: raw?.ideas?.length ?? 0, kept: got.ideas.length, placed: placed.ideas.length, title: got.title,
+        ideas: got.ideas.map((x) => ({ name: x.name, takeaway: x.takeaway, at: at(x), predict: x.predict.ask, setup: x.predict.setup })), highlights: got.highlights.length }
+    } catch (e) { row.distillError = e.message; row.distill = { ms: Date.now() - t0 } }
+  })
+  if (pages.length > 1) {
+    const t0 = Date.now()
+    try {
+      const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
+      const claims = pooledClaims(per)
+      const merged = normalizeMerge(await ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true }), claims)
+      out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, ideas: merged.ideas.map((x) => ({ claim: x.claim, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
+    } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
+  }
+}
+
+writeFileSync('ingest-audit.json', JSON.stringify({ calls, out }, null, 2))
+for (const r of out) {
+  if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] P${x.posts.join('+P')}: ${x.claim}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
+  if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
+  log(`\n## ${r.url}`)
+  if (r.error) log(`  ERROR ${r.error}`)
+  if (r.x) log(`  X direct: ${JSON.stringify(r.x.direct)}\n  X syndication: ${JSON.stringify(r.x.syndication)}\n  X oembed: ${JSON.stringify(r.x.oembed)}`)
+  if (r.fetch) log(`  fetch ${r.fetch.status} ${r.fetch.type} ${r.fetch.htmlChars} chars in ${r.fetch.ms}ms -> ${r.fetch.final}`)
+  if (r.read) log(`  read "${r.read.title}" ${r.read.chars} chars / ${r.read.words} words / ${r.read.sections} sections in ${r.read.ms}ms; strays ${r.read.strays}, math ${r.read.math}, code ${r.read.code}, images ${r.read.images}\n  chrome: ${r.read.chrome.join(', ')}\n  repeats: ${r.read.repeats.join(' | ')}\n  HEAD: ${JSON.stringify(r.read.head)}\n  TAIL: ${JSON.stringify(r.read.tail)}`)
+  if (r.distill) log(`  distill ${Math.round(r.distill.ms / 1000)}s claims ${r.distill.claims} proposed ${r.distill.proposed} kept ${r.distill.kept} placed ${r.distill.placed}${r.distillError ? ` ERROR ${r.distillError}` : ''}`)
+  for (const x of r.distill?.ideas ?? []) log(`    @${x.at}% ${x.name}: ${x.takeaway}\n        Q: ${x.setup} ${x.predict}`)
+}
+log(`\nmodel calls: ${calls}`)
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Ingest audit: ${out.length} rows, ${calls} model calls. See the log and the ingest-audit artifact.\n`)
