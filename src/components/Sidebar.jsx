@@ -86,10 +86,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           {list.length > SHOWN && <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>}
         </div>
       )}
-      <div className="side-links">
-        {tracks.length > 0 && onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
-        {onClimbs && <button className="link side-link" onClick={onClimbs}>Browse climbs</button>}
-      </div>
       {readings.length > 0 && (
         <div className="side-reading">
           <p className="side-label">Reading</p>
@@ -110,6 +106,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <p>Your goals appear here</p>
         </div>
       )}
+      <div className="side-links">
+        {tracks.length > 0 && onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
+        {onClimbs && <button className="link side-link" onClick={onClimbs}>Browse climbs</button>}
+      </div>
       <div className="side-foot">
         {account.username ? (
           <button className="who" onClick={onAccount} title={SYNC_LABEL[account.status]}>
