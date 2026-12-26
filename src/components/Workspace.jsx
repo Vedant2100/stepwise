@@ -54,7 +54,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const slot = useMemo(() => ({ record, setReady }), [])
 
   const root = useRef(null)
-  useEffect(() => { if (inline && open) root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [inline, open, it.id])
+  useEffect(() => { if (inline && open) root.current?.scrollIntoView({ block: 'start' }) }, [inline, open, it.id])
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 

@@ -345,3 +345,5 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* A workspace opened full screen from the page lives inside .main, so the
    page behind it must not be scaled or blurred (that would scale it too). */
 .app:has(.main .ws.open) > :is(.side, .main) { transform: none; filter: none; }
+/* In the page, the nudge sits in the workspace's own corner, not the window's. */
+.ws.inline aside.nudge { position: absolute; right: 16px; bottom: 16px; }
