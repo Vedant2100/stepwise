@@ -17,7 +17,8 @@ const CARDS = {
 
 export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
-  const rest = starters.filter((s) => s !== DEMO)
+  // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
+  const rest = starters.filter((s) => s !== DEMO && s !== CS336 && s !== CS336_LECTURES)
   const go = (s) => (started[s] ? onContinue(started[s]) : onStarter(s))
   return (
     <section className="home" aria-labelledby="ready-title">
