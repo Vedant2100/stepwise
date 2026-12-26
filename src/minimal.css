@@ -667,3 +667,19 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact .now-line { width: 140px; flex: none; }
   .ws-rail.env-tabs { align-self: stretch; }
 }
+
+/* One card style on computer screens: the featured climb is a light card like the rest, not a dark block. */
+@media (min-width: 761px) {
+  .climb-hero { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r-panel, 14px); }
+  .climb-copy h2 { color: var(--ink); }
+  .climb-copy p { color: var(--ink-2); }
+  .climb-start { background: var(--primary); color: var(--on-primary); border-radius: 8px; }
+  .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+  .climb-watch { color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+  .climb-watch:hover { background: var(--hover); color: var(--ink); }
+  .climb-start:focus-visible, .climb-watch:focus-visible { outline-color: var(--focus); }
+  .stairs li { background: color-mix(in srgb, var(--ink) calc(3% + var(--i) * 0.6%), transparent); border-top-color: color-mix(in srgb, var(--accent) calc(35% + var(--i) * 8%), transparent); }
+  .stairs li:last-child { background: color-mix(in srgb, var(--gold) 16%, transparent); border-top-color: var(--gold); }
+  .stairs svg { color: var(--accent); }
+  .stairs span { color: var(--ink-2); }
+}
