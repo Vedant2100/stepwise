@@ -137,6 +137,12 @@ await mapLimit(urls, 4, async (url) => {
     const page = g.type.includes('html') ? readPage(g.body, url) : g.type.includes('pdf') ? await pdfPage(url) : { title: url, text: g.body }
     row.read = { ms: Date.now() - t0, title: page.title, partial: Boolean(page.partial), chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
     if (page.text.length >= 500) pages.push({ ...page, url })
+    else {
+      const mem = new Map()
+      const r = await handleIngest({ url }, '', { ANTHROPIC_API_KEY: KEY || 'none' }, { get: async (k) => mem.get(k) ?? null, set: async (k, v) => void mem.set(k, v) })
+      row.server = { status: r.status, code: r.data.code ?? '', error: r.data.error ?? '', title: r.data.title ?? '', chars: r.data.text?.length ?? 0, via: null }
+      if (r.status === 200 && r.data.text?.length >= 500) pages.push({ title: r.data.title, text: r.data.text, url })
+    }
   } catch (e) { row.error = e.message }
 })
 
@@ -163,14 +169,14 @@ if (CODE || KEY) {
       const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
       const claims = pooledClaims(per)
       const merged = normalizeMerge(await ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true }), claims, pages.length)
-      out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
+      out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, tensions: merged.tensions.map((t) => `${t.on} [P${[...new Set(t.sources.map((x) => x.post))].join(' vs P')}]`), ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
     } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
   }
 }
 
 writeFileSync('ingest-audit.json', JSON.stringify({ calls, out }, null, 2))
 for (const r of out) {
-  if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.threads.forEach((t, i) => log(`  THREAD ${i} ${t.name}: ${t.link}`)); r.many.aside.forEach((a) => log(`  ASIDE P${a.post}: ${a.why}`)); log(`  POSTS: ${pages.map((p, i) => `P${i} ${p.title}`).join(' | ')}`); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] T${x.thread} P${x.posts.join('+P')} (${x.words}w): ${x.claim}\n       CHECK: ${x.check.setup} ${x.check.ask} [${x.check.options.join(' / ')}] -> ${x.check.answer}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
+  if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.threads.forEach((t, i) => log(`  THREAD ${i} ${t.name}: ${t.link}`)); r.many.aside.forEach((a) => log(`  ASIDE P${a.post}: ${a.why}`)); r.many.tensions.forEach((t) => log(`  TENSION ${t}`)); log(`  POSTS: ${pages.map((p, i) => `P${i} ${p.title}`).join(' | ')}`); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] T${x.thread} P${x.posts.join('+P')} (${x.words}w): ${x.claim}\n       CHECK: ${x.check.setup} ${x.check.ask} [${x.check.options.join(' / ')}] -> ${x.check.answer}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
   if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
   log(`\n## ${r.url}`)
   if (r.error) log(`  ERROR ${r.error}`)

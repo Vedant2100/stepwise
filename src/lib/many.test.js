@@ -32,6 +32,8 @@ describe('merging posts', () => {
     expect(out.ideas.map((x) => [x.claim, x.thread])).toEqual([['Forgetting', 0], ['Editing', null]])
     expect(byThread(out.ideas, out.threads).map((g) => [g.name, g.ideas.map((x) => x.claim)])).toEqual([['What memory needs', ['Forgetting']], ['Also', ['Editing']]])
     expect(normalizeMerge({ ideas: [{ claim: 'x', from: ['p0.c0.0'], check }] }, claims).threads).toEqual([])
+    const t = normalizeMerge({ tensions: [{ on: 'P0 says forget, P1 says edit.', from: ['p0.c0.0', 'p1.c0.0'] }, { on: 'One side only', from: ['p0.c0.0'] }, { on: 'Off theme', from: ['p0.c0.0', 'p2.c0.0'] }], aside: [{ post: 2 }], ideas: [] }, three, 3).tensions
+    expect(t).toEqual([{ on: 'P0 says forget, P1 says edit.', sources: [{ post: 0, quote: 'Agents forget when context fills.' }, { post: 1, quote: 'Memory must be editable.' }] }])
     expect(namePosts('P0 and P2 agree; P9 does not.', [{ title: 'Dreaming' }, {}, { title: 'Dreams' }])).toBe('“Dreaming” and “Dreams” agree; P9 does not.')
   })
 

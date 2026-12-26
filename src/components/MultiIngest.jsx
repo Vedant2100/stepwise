@@ -104,7 +104,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(merged, mode, work, answers) {
-    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, mode, work, background: merged.assumes.length ? { terms: merged.assumes.map((a) => a.term), knew: answers } : null })
+    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work, background: merged.assumes.length ? { terms: merged.assumes.map((a) => a.term), knew: answers } : null })
     setItem(next)
     onSave?.(next)
     setPhase(teachable(merged.ideas).length ? 'run' : 'done')
@@ -168,7 +168,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'worked' && <Worked many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} posts={posts} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={() => setPhase('done')} />}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
       </main></div>
@@ -409,15 +409,16 @@ export function Worked({ many, posts, byId, setWork, onDone }) {
   )
 }
 
-export function Cards({ ideas, threads = [], posts, onDone }) {
+export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone }) {
   const [k, setK] = useState(0)
+  const ideas = [...only, ...tensions.map((t, i) => ({ id: `t${i}`, claim: t.on, sources: t.sources, tension: true }))]
   const x = ideas[k]
-  const thread = threads[x.thread]
+  const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
-      <p className="ingest-ask">{x.claim}</p>
+      <p className="ingest-ask">{x.tension ? namePosts(x.claim, posts) : x.claim}</p>
       <Quote idea={x} posts={posts} />
       <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
     </div></div>
@@ -441,6 +442,12 @@ function Summary({ many, posts, stats, onClose }) {
           <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim} <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
         </section>
       ))}
+      {many.tensions?.length > 0 && (
+        <section className="many-thread">
+          <h3>Where they disagree</h3>
+          <ul className="ingest-notes">{many.tensions.map((t, i) => <li key={i}>{namePosts(t.on, posts)} <span className="many-src">{sourcesOf(t, posts).join(' vs ')}</span></li>)}</ul>
+        </section>
+      )}
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
       {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Reading then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />

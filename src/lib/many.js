@@ -64,8 +64,10 @@ ${known.length ? known.map((k) => `- ${k}`).join('\n') : '- (nothing recorded ye
 
 Merge claims that say the same thing across posts into ideas, and pick the ${MAX_IDEAS} or fewer ideas most worth knowing across ALL the posts. Keep disagreements between posts as separate ideas; never smooth them into one stronger claim, and keep each claim's stated scope.
 Organize them so they are easy to hold in mind together:
-- Group the ideas into 2–6 "threads" (clusters), each a question or theme the posts speak to. Posts on different topics go in different threads; one post can feed several. Notes the learner wrote count as a source like any post. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. In the link, name posts by a short form of their title or site ("the Dreaming post"), never as P0 or P1.
+- Group the ideas into 2–6 "threads" (clusters), each a question or theme the posts speak to. Posts on different topics go in different threads; one post can feed several. Notes the learner wrote count as a source like any post. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. In the link, name posts by a short form of their title or site ("the Dreaming post"), never as P0 or P1. Call a source titled "Your notes" "your notes", and say what it records, not whose post it is.
 - Prefer an idea that two or more posts support, or that they disagree on, over one more fact from the same post.
+- Make a thread a question that two or more sources answer when the posts allow it, rather than one thread per post.
+- Find the "tensions": up to 3 places where sources disagree, or where one source's result undercuts another's claim (including across threads). For each give "on", one plain sentence of 25 words or fewer saying what they disagree on and who holds which side, and "from", claim ids from BOTH sides. A learner remembers ideas best through these contrasts, so look hard for them, but list only real ones.
 - Every post that is about the theme gives at least one idea. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
 For each idea:
 - "claim": ONE idea in one plain sentence of 25 words or fewer, no stronger than its quotes support. Leave numbers and detail to the check.
@@ -74,7 +76,7 @@ For each idea:
 - "status": "known" if the learner already knows it, "contradicts" if it contradicts something they believe, else "new".
 - "check": a multiple-choice question that tests the idea later, applied rather than word matching, with a "setup" of 1–2 sentences so it stands alone; 3–4 short options; "answer" is the index of the right one.
 Also list up to 4 terms or ideas the posts ASSUME the reader knows but never explain, and that the ideas above depend on (skip any the learner already knows). For each: "term"; "primer", 2–3 plain sentences that explain it from scratch with a concrete example; and "check", a multiple-choice question someone who knows the term answers in seconds, with 3 short options.
-Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"ideas":[{"claim":"","thread":0,"from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
+Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"tensions":[{"on":"","from":["c0.0","c1.0"]}],"ideas":[{"claim":"","thread":0,"from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
 
 export function normalizeMerge(raw, claims, posts = Infinity) {
   const byId = new Map(claims.map((c) => [c.id, c]))
@@ -99,7 +101,12 @@ export function normalizeMerge(raw, claims, posts = Infinity) {
     .filter((a) => str(a?.term) && str(a.primer) && okQ(a.check))
     .slice(0, 4)
     .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
-  return { theme: str(raw?.theme, 80), threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
+  const tensions = (Array.isArray(raw?.tensions) ? raw.tensions : [])
+    .map((t) => ({ on: str(t?.on, 300), from: (Array.isArray(t?.from) ? t.from : []).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter((c) => c && !off.has(c.post)) }))
+    .filter((t) => t.on && new Set(t.from.map((c) => c.post)).size >= 2)
+    .slice(0, 3)
+    .map((t) => ({ on: t.on, sources: t.from.map((c) => ({ post: c.post, quote: c.quote })) }))
+  return { theme: str(raw?.theme, 80), tensions, threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
 }
 
 // The posts an idea comes from, by title, each once.
@@ -257,7 +264,7 @@ export function modeStats(sessions) {
 
 export const pct = ([ok, n]) => (n ? Math.round((100 * ok) / n) : null)
 
-export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [] }, now = Date.now()) {
+export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [], tensions = [] }, now = Date.now()) {
   const taught = teachable(ideas)
   return {
     id: crypto.randomUUID(),
@@ -268,7 +275,7 @@ export function manyItem({ posts, theme, ideas, mode, work = {}, background = nu
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, work, background, checks: checksFor(taught, mode, now) } },
+    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, tensions, work, background, checks: checksFor(taught, mode, now) } },
   }
 }
 
