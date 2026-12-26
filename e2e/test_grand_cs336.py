@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
 
 calls = []
 def llm(route):
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     expect(p.locator('article.climb-card', has_text='CS336')).to_have_count(0)
-    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('button', name='Browse climbs').click()
+    open_goals(p); p.get_by_role('button', name='Browse climbs').click()
     card = p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')
     expect(card).to_contain_text('Start')
     card.click()
@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     print('1. Stanford CS336 is on the Climbs page, not the home page; Start opens its first step from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     sheet = p.get_by_role('dialog', name='Steps and progress')
     grand = sheet.get_by_role('region', name='CS336')
     expect(grand).to_contain_text('0 of 6 climbs topped, 0/115 steps')
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     print('2. the six climbs stay separate climbs, shown together as the CS336 grand climb in course order')
 
-    p.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(p)
     side = p.get_by_role('complementary', name='Objectives')
     expect(side.locator('.side-grand')).to_contain_text('CS336')
     expect(side.locator('.side-grand small')).to_have_text('6 climbs · 0/115')
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     print('3. the bar lists them on one CS336 shelf, open on the current climb, that folds away')
 
     p.reload()
-    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('button', name='Browse climbs').click()
+    open_goals(p); p.get_by_role('button', name='Browse climbs').click()
     expect(p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')).to_contain_text('Continue')
     assert not calls, f'model calls: {calls}'
     print('4. once started, the featured card continues it instead of adding it twice')

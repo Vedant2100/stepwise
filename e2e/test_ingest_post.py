@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, open_goals
 
 POST = ("A short intro paragraph that sets the scene for the reader.\n\n"
         "Attention lets every token look at every other token. That is the core move.\n\n"
@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     print('4. the post becomes a climb grounded in it; what you recalled starts further up')
 
     n = len(calls)
-    p.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(p)
     p.locator('.side-read-open', has_text='Attention, briefly').click()
     expect(p.locator('.skim-dot')).to_have_count(3)
     assert len(calls) == n, 'reopening a saved post called the model'

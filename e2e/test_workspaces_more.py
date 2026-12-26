@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals
 C = lambda i, n, t: {"id": i, "name": n, "type": t, "summary": f"About {n}.", "prereqs": []}
 PLAN = {"title": "CS fundamentals", "concepts": [C("read", "Reading loops", "reading"), C("order", "Steps of merge sort", "ordering"),
         C("data", "Summary statistics", "data"), C("algo", "Bubble sort", "algorithm")]}
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     shot = lambda n: page.screenshot(path=f'{OUT}/n-{n}.png')
     def open_concept(name):
         if ws().count(): ws().get_by_role('button', name='Back', exact=True).click()
-        page.get_by_role('button', name='Goals', exact=True).click(); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+        open_goals(page); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
         page.locator('.pg-step', has_text=name).click()
 
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Read & debug', timeout=120000)

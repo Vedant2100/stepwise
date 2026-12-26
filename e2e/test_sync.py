@@ -1,6 +1,6 @@
 import json, secrets, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals
 C = lambda i, n, t: {"id": i, "name": n, "type": t, "summary": f"About {n}.", "prereqs": []}
 PLANS = {"Laptop goal": {"title": "Laptop goal", "concepts": [C("x", "Term one", "recall")]},
          "Phone goal": {"title": "Phone goal", "concepts": [C("y", "Term two", "recall")]}}
@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     laptop.get_by_label('Your answer').fill('a'); laptop.get_by_label('Your answer').press('Enter')
     laptop.get_by_role('button', name='Record it').click()
     expect(laptop.get_by_text('100/100 on Term one')).to_be_visible()
-    laptop.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(laptop)
     laptop.get_by_role('button', name='Sign in to sync').click()
     dlg = laptop.get_by_role('dialog')
     dlg.get_by_role('button', name='Create an account').click()
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     pctx, phone = setup(b, 'phone', {'width': 390, 'height': 844})
     send(phone, 'Phone goal'); expect(phone.locator('.ws.open')).to_have_count(1)
     phone.get_by_role('button', name='Back', exact=True).click()
-    phone.get_by_role('button', name='Goals', exact=True).click(); phone.get_by_role('button', name='Sign in to sync').click()
+    open_goals(phone); phone.get_by_role('button', name='Sign in to sync').click()
     dlg = phone.get_by_role('dialog')
     dlg.get_by_label('Username').fill(USER); dlg.get_by_label('Password').fill('wrong password')
     dlg.get_by_role('button', name='Sign in').click()
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     phone.screenshot(path=f'{OUT}/auth-phone.png')
     dlg.get_by_label('Password').fill('correct horse'); dlg.get_by_role('button', name='Sign in').click()
     expect(dlg).to_have_count(0)
-    phone.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(phone)
     expect(phone.locator('.goal')).to_have_count(2)
     expect(phone.locator('.who small')).to_have_text('Synced', timeout=10000)
     print('2. phone: wrong password refused; signed in; both objectives present (merge)')
@@ -57,15 +57,15 @@ with sync_playwright() as pw:
     laptop.reload(); expect(laptop.locator('.goal')).to_have_count(2, timeout=10000)
     data = json.loads(laptop.evaluate("localStorage.getItem('stepwise.v1')"))
     assert all('updatedAt' in t for t in data['tracks'])
-    laptop.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(laptop)
     laptop.locator('.goal', has_text='Phone goal').click()
-    laptop.get_by_role('button', name='Goals', exact=True).click(); laptop.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_goals(laptop); laptop.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     laptop.once('dialog', lambda d: d.accept())
     laptop.locator('details.pg-climb', has_text='Phone goal').get_by_role('button', name='Delete').click()
     laptop.keyboard.press('Escape')
     expect(laptop.locator('.goal')).to_have_count(1)
     expect(laptop.locator('.who small')).to_have_text('Synced', timeout=10000)
-    phone.reload(); phone.get_by_role('button', name='Goals', exact=True).click()
+    phone.reload(); open_goals(phone)
     expect(phone.locator('.goal')).to_have_count(1, timeout=10000)
     print('3. laptop reload sees phone objective; deletion on laptop reaches phone')
 
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     phone.screenshot(path=f'{OUT}/settings-phone.png')
     phone.get_by_role('button', name='Close settings').click()
     expect(phone.get_by_role('dialog')).to_have_count(0)
-    phone.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(phone)
     expect(phone.locator('.goal')).to_have_count(0)
     cookies = pctx.cookies(); print('   cookie after sign-out:', [c['name'] for c in cookies if c['name'] == 'sw_session'] or 'cleared')
     lc = [c for c in lctx.cookies() if c['name'] == 'sw_session'][0]

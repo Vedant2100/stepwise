@@ -1,6 +1,6 @@
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors
+from _env import BASE, LAUNCH, OUT, check_errors, open_goals
 now = int(time.time()*1000)
 def con(i, n, pL, pre=None): return {"id": i, "name": n, "type": "recall", "summary": "s", "prereqs": pre or [], "pL": pL, "attempts": 2, "misses": 0, "review": {"due": now + 86400000*5, "interval": 5, "ease": 2.5, "reps": 2} if pL > .95 else None}
 def track(i, title, *cs): return {"id": i, "title": title, "objective": title, "source": "", "concepts": list(cs), "log": [], "createdAt": now - 86400000*3}
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps({'tracks': TRACKS, 'deleted': []}))}); sessionStorage.seeded = 1 }}")
         p.goto(BASE + '/goal/chess')
-        p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+        open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
         sheet = p.get_by_role('dialog', name='Steps and progress')
         grand = sheet.get_by_role('region', name='Grand climb')
         expect(grand).to_contain_text('1 of 3 climbs topped, 5/8 steps')
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     one.on('pageerror', lambda e: errors.append(str(e)))
     one.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps({'tracks': TRACKS[1:2], 'deleted': []}))}); sessionStorage.seeded = 1 }}")
     one.goto(BASE + '/goal/spanish')
-    one.get_by_role('button', name='Goals', exact=True).click(); one.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_goals(one); one.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     expect(one.get_by_role('dialog', name='Steps and progress').locator('details.pg-climb')).to_have_count(1)
     expect(one.locator('.grand')).to_have_count(0)
     print('4. with one climb there is no grand climb')

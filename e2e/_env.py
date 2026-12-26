@@ -49,3 +49,10 @@ FAKE_EMBED = """window.__stepwiseEmbedWorker = () => {
     }, 0),
   }
 }"""
+
+
+def open_goals(p):
+    """On a computer your goals sit in the left sidebar already; on a phone they open from the tab bar."""
+    if (p.viewport_size or {}).get('width', 1280) > 760:
+        return
+    p.get_by_role('button', name='Goals', exact=True).click()
