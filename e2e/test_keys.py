@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     p.keyboard.press('n'); expect(p).to_have_url(BASE + '/home')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.get_by_role('heading', name='Your goals')).to_have_count(0)
-    p.get_by_role('button', name='Goals and reading').click()
+    p.get_by_role('button', name='Goals', exact=True).click()
     p.get_by_role('complementary', name='Objectives').locator('.goal').first.click()
     expect(p.locator('.now-card')).to_be_visible()
     print('2. with goals, Home opens your world; E toggles it; New goal shows only the ready-made climbs, and your goals open from the bar')

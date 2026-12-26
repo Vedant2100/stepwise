@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     shot = lambda n: page.screenshot(path=f'{OUT}/n-{n}.png')
     def open_concept(name):
         if ws().count(): ws().get_by_role('button', name='Back', exact=True).click()
-        page.get_by_role('button', name='Steps and progress').click()
+        page.get_by_role('button', name='Goals', exact=True).click(); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
         page.locator('.pg-step', has_text=name).click()
 
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Read & debug', timeout=120000)

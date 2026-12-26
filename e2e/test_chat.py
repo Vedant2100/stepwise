@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     expect(page.get_by_text("I’ll treat that as source material")).to_be_visible()
     expect(page.locator('.composer .file-chip')).to_contain_text('Pasted text')
     send('Understand and implement attention')
-    expect(page.get_by_text(re.compile(r'^Your climb: \d+ steps, each in the workspace that fits it\.$'))).to_be_visible()
+    expect(page.get_by_text(re.compile(r'^Your climb has \d+ steps\.$'))).to_be_visible()
     expect(page.locator('.warn')).to_have_count(1)
     print('1. paste read as notes -> source; objective -> plan (1 ungrounded quote flagged)')
 
@@ -139,7 +139,7 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    page.get_by_role('button', name='Steps and progress').click()
+    page.get_by_role('button', name='Goals', exact=True).click(); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
     page.keyboard.press('Escape')
     print('6. progress card + dark mode')

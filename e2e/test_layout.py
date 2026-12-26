@@ -20,7 +20,7 @@ with sync_playwright() as pw:
             assert bb['x'] >= 0 and bb['x'] + bb['width'] <= w, (look, w, bb)
             side = p.locator('aside.side')
             expect(side).to_be_hidden()
-            p.get_by_role('button', name='Goals and reading').click()
+            p.get_by_role('button', name='Goals', exact=True).click()
             expect(side).to_be_visible()
             sb = side.bounding_box()
             assert sb['x'] >= 0 and sb['x'] + sb['width'] <= w, (look, w, sb)

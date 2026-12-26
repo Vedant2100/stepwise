@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     print('1. the CS336 lectures card starts lecture 1 from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name='Goals and reading').click()
+    p.get_by_role('button', name='Goals', exact=True).click()
     side = p.get_by_role('complementary', name='Objectives')
     shelf = side.locator('.side-grand', has_text='CS336 Lectures')
     expect(shelf.locator('small')).to_have_text('18 climbs · 0/129')

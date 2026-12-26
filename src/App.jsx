@@ -968,7 +968,6 @@ export default function App() {
         onNew={() => { closeSheets(); newObjective() }}
         onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
         goalsOpen={sideOpen}
-        onProgress={() => { const open = !progressOpen; closeSheets(); setProgressOpen(open) }}
         onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
@@ -988,6 +987,7 @@ export default function App() {
         account={account}
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
         day={today(goals, Date.now())}
+        onSteps={() => { setSideOpen(false); setProgressOpen(true) }}
       />
       <div className="main">
         {hero ? (

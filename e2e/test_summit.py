@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(data))}); sessionStorage.seeded = 1 }}")
         p.goto(BASE + '/goal/t1')
-        p.get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Paying').click()
+        p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Paying').click()
         expect(p.locator('.ws.open')).to_have_count(1)
         p.get_by_label('Your answer').fill('a'); p.get_by_label('Your answer').press('Enter')
         p.get_by_role('button', name='Record it').click()
