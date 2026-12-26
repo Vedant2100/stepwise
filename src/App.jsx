@@ -204,11 +204,13 @@ export default function App() {
   const say = (text, extra) => push(item('t', { text, ...extra }))
 
   // A post sent from the learner's own browser by the Send to Stepwise button.
+  const wantsCapture = useRef(location.hash === CAPTURE_HASH)
   useEffect(() => {
-    if (location.hash !== CAPTURE_HASH) return
-    history.replaceState(null, '', location.pathname + location.search)
+    if (!wantsCapture.current) return
+    if (location.hash === CAPTURE_HASH) history.replaceState(null, '', location.pathname + location.search)
     setBusy('Waiting for the page')
     return awaitCapture(async (cap) => {
+      wantsCapture.current = false
       setBusy('Reading the page')
       try {
         const page = await readCaptured(cap)
