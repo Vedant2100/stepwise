@@ -324,3 +324,31 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .climbs-search { border-radius: var(--r-ctl); }
 .skim-more { border-radius: var(--r-ctl); border-color: var(--edge); }
 .res { border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
+
+/* ---------- Workspaces inside the goal page ----------
+   The open step sits in the page under what you've done, not over it. Full
+   screen is one click away for the modes that want the room. */
+.app:has(.ws.open.inline) > :is(.side, .main) { transform: none; filter: none; }
+.ws.inline {
+  position: relative; inset: auto; z-index: auto; opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: none;
+  border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); overflow: hidden; scroll-margin-top: 84px;
+}
+.ws.inline .ws-head { padding: 10px 14px; background: none; border-bottom: 1px solid var(--edge); }
+.ws.inline .ws-main { height: min(76vh, 760px); }
+.ws-slot { display: grid; margin-bottom: 96px; }
+.ws-done { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
+.ws-done li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: 14.5px; }
+.ws-done li + li { border-top: 1px solid var(--edge); }
+.ws-done .grow { flex: 1; }
+.ws-done li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); align-self: center; }
+@media (max-width: 760px) { .ws.inline .ws-main { height: min(80dvh, 720px); } }
+/* A workspace opened full screen from the page lives inside .main, so the
+   page behind it must not be scaled or blurred (that would scale it too). */
+.app:has(.main .ws.open) > :is(.side, .main) { transform: none; filter: none; }
+/* In the page, the nudge sits in the workspace's own corner, not the window's. */
+.ws.inline aside.nudge { position: absolute; right: 16px; bottom: 16px; }
+/* What happened earlier this session, folded above the current step. */
+.earlier { margin: 0 0 12px; }
+.earlier > summary { cursor: pointer; width: fit-content; font: 500 14px var(--body); color: var(--ink-2); padding: 4px 0; }
+.earlier > summary:hover { color: var(--ink); }
+.earlier[open] > .feed { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--edge); }

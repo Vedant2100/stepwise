@@ -78,6 +78,9 @@ export default function App() {
   const retry = useRef(null)
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
+  const [wsFull, setWsFull] = useState(false)
+  const [earlierOpen, setEarlierOpen] = useState(false)
+  useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
   const retire = (id) => {
@@ -878,9 +881,33 @@ export default function App() {
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
+  // Open steps. Those of the goal on screen live inside the goal page (so they
+  // keep their place, and their work, through Back, Resume and Full screen);
+  // any other goal's step still opens over the page.
+  const liveWs = feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId))
+  const inPageWs = hero || earthOpen ? [] : liveWs.filter((x) => x.trackId === activeId)
+  const pageOpen = inPageWs.some((x) => x.id === openWs)
+  const wsFor = (x, inPage) => (
+    <Workspace
+      key={x.id}
+      inline={inPage && openWs === x.id && !wsFull}
+      onFocus={() => setWsFull((f) => !f)}
+      it={x}
+      track={data.tracks.find((t) => t.id === x.trackId)}
+      open={openWs === x.id}
+      busy={Boolean(busy)}
+      onClose={() => setOpenWs(null)}
+      onSwitch={switchEnv}
+      onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
+      onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
+      onDone={(score, note) => finish(x, score, note)}
+      onNext={() => setGoOn(x.trackId)}
+    />
+  )
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = isGrandStarter(s) ? (() => { const mine = goals.filter((g) => g.grand?.id === GRANDS[s].id).sort((a, b) => a.grand.order - b.grand.order); return mine.find((g) => !g.concepts.every(isMastered)) ?? mine[0] })() : goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
+  const done = feed.filter((x) => x.kind === 'exercise' && x.done === 'finished' && x.trackId === activeId)
   const openStep = open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
@@ -889,6 +916,7 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
+  const earlier = feed.filter((x) => x.id <= since && !x.err)
   const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
@@ -1013,7 +1041,6 @@ export default function App() {
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
                 {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}>Share</button>}
-                <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session">History</button>
               </div>
             </header>
             <div className="wrap now">
@@ -1032,7 +1059,19 @@ export default function App() {
                   )}
                 </div>
               )}
-              {goals.length > 0 && !busy && (
+              {earlier.length > 0 && (
+                <details className="earlier" onToggle={(e) => setEarlierOpen(e.currentTarget.open)}>
+                  <summary>Earlier this session</summary>
+                  {earlierOpen && <div className="feed">{earlier.map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />)}</div>}
+                </details>
+              )}
+              {done.length > 0 && (
+                <ol className="ws-done" aria-label="Done this session">
+                  {done.map((x) => <li key={x.id}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
+                </ol>
+              )}
+              {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
+              {goals.length > 0 && !busy && !pageOpen && (
                 <NowCard
                   open={openStep}
                   pick={pick}
@@ -1051,21 +1090,7 @@ export default function App() {
           </>
         )}
       </div>
-      {feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId)).map((x) => (
-        <Workspace
-          key={x.id}
-          it={x}
-          track={data.tracks.find((t) => t.id === x.trackId)}
-          open={openWs === x.id}
-          busy={Boolean(busy)}
-          onClose={() => setOpenWs(null)}
-          onSwitch={switchEnv}
-          onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
-          onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
-          onDone={(score, note) => finish(x, score, note)}
-          onNext={() => setGoOn(x.trackId)}
-        />
-      ))}
+      {liveWs.filter((x) => !inPageWs.includes(x)).map((x) => wsFor(x, false))}
     </div>
   )
 }
