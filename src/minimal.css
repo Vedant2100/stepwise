@@ -11,8 +11,18 @@
       round icon buttons and progress bars.
    4. Three button kinds: one filled primary per view, outlined secondary,
       and plain text for low-stakes actions. No icons beside button words.
-   5. One face for the interface (the body sans). The serif is for page and
-      step titles only. */
+   5. One face for the whole interface: IBM Plex Sans, with Plex Mono for
+      code. Long reading passages keep a reader serif. */
+
+/* Type: IBM Plex Sans for the whole interface, Plex Mono for code. Reading
+   passages keep their own reader font (Literata by default). */
+:root {
+  --body: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --display: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body { font-feature-settings: normal; }
+:is(.hero h1, .main-head h1, .climb-copy h2, .now-card h2, .now h2, .ws-head h1, .ws-head h2, .auth-card h1, .card-head h1) { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; }
 
 :root {
   --edge: color-mix(in srgb, var(--ink) 12%, transparent);
