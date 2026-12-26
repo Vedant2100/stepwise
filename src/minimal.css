@@ -367,3 +367,72 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 @media (max-width: 760px) {
   .features { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
 }
+
+/* ===== Phone layout, following iOS conventions =====
+   - Navigation is a tab bar at the bottom: icon over a short label, the current tab tinted.
+   - Dialogs and the Goals panel are sheets that rise from the bottom, with a grabber.
+   - A step has a nav bar: ‹ Back on the left, its name in the middle, actions on the right.
+   - Practice modes are a segmented control. Tap targets are 44px or taller. */
+.bar-label { display: none; }
+@media (max-width: 760px) {
+  :root { --tabbar: calc(50px + env(safe-area-inset-bottom)); }
+
+  /* Tab bar */
+  .topbar-glass { top: auto; bottom: 0; left: 0; right: 0; transform: none; max-width: none; width: 100%; box-sizing: border-box;
+    justify-content: space-around; gap: 0; padding: 4px 4px env(safe-area-inset-bottom); height: var(--tabbar);
+    border-radius: 0; border: 0; border-top: 0.5px solid var(--edge); box-shadow: none;
+    background: color-mix(in srgb, var(--surface) 88%, transparent); animation: none; }
+  .topbar-glass .bar-sep, .topbar-glass .bar-new, .topbar-glass .bar-hide { display: none; }
+  .topbar-glass .bar-btn { flex: 1 1 0; width: auto; height: 46px; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--mute); background: none; }
+  .topbar-glass .bar-btn:hover, .topbar-glass .bar-btn[aria-expanded="true"] { background: none; }
+  .topbar-glass .bar-btn[data-current] { color: var(--pine-2); }
+  .topbar-glass .bar-btn svg, .topbar-glass .bar-brand svg { width: 24px; height: 24px; }
+  .topbar-glass .bar-label { display: block; font: 500 10px/1 var(--body); letter-spacing: .01em; }
+  .topbar-glass .today-ring svg { width: 24px; height: 24px; }
+  .topbar-glass .bar-btn[aria-label="Home"] { order: 1; }
+  .topbar-glass .bar-btn[aria-label="Goals"] { order: 2; }
+  .topbar-glass .bar-btn[aria-label="Climbs"] { order: 3; }
+  .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
+  .topbar-glass .bar-btn[aria-label="Settings"] { order: 5; }
+  .app.bar-app > .main, .app.bar-app.bar-hidden > .main { padding-top: 12px; padding-bottom: var(--tabbar); }
+  .composer { bottom: var(--tabbar); padding-bottom: 10px; }
+  .app:has(.ws.open) .composer { bottom: 0; }
+
+  /* Sheets */
+  .auth { place-items: end stretch; align-items: end; padding: 0; padding-top: 44px; }
+  .auth-card, .auth-card.settings-card { width: 100%; max-width: none; max-height: calc(100dvh - 44px); overflow-y: auto; box-sizing: border-box;
+    border: 0; border-radius: 14px 14px 0 0; padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgb(0 0 0 / .12); }
+  .auth-card::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 10px; }
+  .auth-card .card-head { position: sticky; top: -6px; z-index: 2; margin: 0 -16px 8px; padding: 4px 16px 10px; background: inherit; align-items: center; }
+  .auth-card .card-head h1 { font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
+  .auth-card .card-head .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; }
+  @media (prefers-reduced-motion: no-preference) { .auth-card { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); } }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: .6; } }
+
+  /* Goals panel as a sheet */
+  .app.bar-app .side { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 82dvh; box-sizing: border-box;
+    transform: translateY(24px); border-radius: 14px 14px 0 0; border: 0; padding: 6px 12px calc(16px + var(--tabbar));
+    background: var(--surface); box-shadow: 0 -8px 30px rgb(0 0 0 / .14); }
+  .app.bar-app .side.open { transform: none; }
+  .app.bar-app .side::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 4px; }
+  .app.bar-app .scrim { background: rgb(0 0 0 / .3); }
+  .app.bar-app .side .goal, .side-grand { min-height: 44px; }
+
+  /* Lists: rows at least 44px */
+  .climbs-list button { min-height: 48px; }
+
+  /* Step nav bar */
+  .ws-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }
+  .ws-head > .btn { color: var(--pine-2); background: none; border: 0; box-shadow: none; font-weight: 500; font-size: 16px; padding: 0 8px; height: 36px; }
+  .ws-head > .btn:disabled { color: var(--mute); }
+  .ws-head > .btn:first-child { display: inline-flex; align-items: center; gap: 4px; padding-left: 4px; }
+  .ws-head > .btn:first-child::before { content: ''; width: 10px; height: 10px; border-left: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); border-radius: 1px; margin-left: 4px; }
+  .ws-head > :not(.btn) { justify-self: center; min-width: 0; font-weight: 600; }
+
+  /* Practice modes as a segmented control */
+  .ws-rail.env-tabs { margin: 8px 12px; padding: 2px; gap: 2px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: visible; }
+  .ws-rail hr { display: none; }
+  .ws-rail .tab { flex: 1 1 0; width: auto; height: 32px; border-radius: 7px; }
+  .ws-rail .tab.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+}

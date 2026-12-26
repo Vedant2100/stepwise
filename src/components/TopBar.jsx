@@ -1,4 +1,10 @@
+import { useSyncExternalStore } from 'react'
 import { GearIcon, Mark, WorldIcon } from './Icons.jsx'
+
+// On a phone the bar is a tab bar at the bottom of the screen, which never hides.
+const PHONE = '(max-width: 760px)'
+const subscribe = (cb) => { const m = window.matchMedia?.(PHONE); m?.addEventListener('change', cb); return () => m?.removeEventListener('change', cb) }
+const usePhone = () => useSyncExternalStore(subscribe, () => Boolean(window.matchMedia?.(PHONE).matches), () => false)
 
 const icon = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -24,24 +30,25 @@ function TodayRing({ day }) {
   )
 }
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals }) {
-  if (hidden) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onClimbs, onSettings, day, hasGoals, current }) {
+  const phone = usePhone()
+  if (hidden && !phone) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
   }
-  const b = (label, onClick, child, extra = {}, key = '') => (
-    <button className="bar-btn" onClick={onClick} aria-label={label} data-tip={key ? `${label}   ${key}` : label} aria-keyshortcuts={key || undefined} {...extra}>{child}</button>
+  const b = (label, onClick, child, extra = {}, key = '', tab = label) => (
+    <button className="bar-btn" onClick={onClick} aria-label={label} data-current={current === label || undefined} data-tip={key ? `${label}   ${key}` : label} aria-keyshortcuts={key || undefined} {...extra}>{child}<span className="bar-label" aria-hidden="true">{tab}</span></button>
   )
   return (
     <nav className="topbar-glass" aria-label="Stepwise">
       {b('Home', onHome, <Mark size={22} />, { className: 'bar-btn bar-brand' }, 'H')}
       <span className="bar-sep" aria-hidden="true" />
-      {b('New goal', onNew, <PlusIcon />, {}, 'N')}
+      {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N')}
       {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
-      {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E')}
+      {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E', 'World')}
       {b('Climbs', onClimbs, <ClimbsIcon />, {}, 'C')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
-      {b('Hide the bar', () => setHidden(true), <UpIcon />, {}, '\\')}
+      {b('Hide the bar', () => setHidden(true), <UpIcon />, { className: 'bar-btn bar-hide' }, '\\')}
     </nav>
   )
 }
