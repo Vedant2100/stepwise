@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
+import { DAY, betScore, byThread, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -18,6 +18,20 @@ describe('merging posts', () => {
     expect(out.ideas.map((x) => [x.id, x.status, x.sources.length])).toEqual([['k0', 'known', 2], ['k1', 'new', 1]])
     expect(out.ideas[0].sources[1]).toEqual({ post: 1, quote: 'Memory must be editable.' })
     expect(teachable(out.ideas).map((x) => x.id)).toEqual(['k1'])
+  })
+
+  it('groups ideas into threads across posts, and takes nothing from posts set aside', () => {
+    const three = [...claims, claim('p2.c0.0', 2, 'Apply by naming the professor.')]
+    const out = normalizeMerge({ threads: [{ name: 'What memory needs', link: 'Both posts say memory must change as the agent learns.' }, { name: '' }], aside: [{ post: 2, why: 'an admissions page' }, { post: 9 }], ideas: [
+      { claim: 'Forgetting', thread: 0, from: ['p0.c0.0'], check },
+      { claim: 'Editing', thread: 7, from: ['p1.c0.0'], check },
+      { claim: 'Admissions', thread: 0, from: ['p2.c0.0'], check },
+    ] }, three, 3)
+    expect(out.threads).toEqual([{ name: 'What memory needs', link: 'Both posts say memory must change as the agent learns.' }])
+    expect(out.aside).toEqual([{ post: 2, why: 'an admissions page' }])
+    expect(out.ideas.map((x) => [x.claim, x.thread])).toEqual([['Forgetting', 0], ['Editing', null]])
+    expect(byThread(out.ideas, out.threads).map((g) => [g.name, g.ideas.map((x) => x.claim)])).toEqual([['What memory needs', ['Forgetting']], ['Also', ['Editing']]])
+    expect(normalizeMerge({ ideas: [{ claim: 'x', from: ['p0.c0.0'], check }] }, claims).threads).toEqual([])
   })
 
   it('gives each post a fair share of the request budget', () => {

@@ -63,23 +63,34 @@ WHAT THE LEARNER ALREADY KNOWS:
 ${known.length ? known.map((k) => `- ${k}`).join('\n') : '- (nothing recorded yet)'}
 
 Merge claims that say the same thing across posts into ideas, and pick the ${MAX_IDEAS} or fewer ideas most worth knowing across ALL the posts. Keep disagreements between posts as separate ideas; never smooth them into one stronger claim, and keep each claim's stated scope.
+Organize them so they are easy to hold in mind together:
+- Group the ideas into 2–4 "threads", each a question or theme several posts speak to. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds.
+- Prefer an idea that two or more posts support, or that they disagree on, over one more fact from the same post.
+- Every post that is about the theme gives at least one idea. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
 For each idea:
-- "claim": the idea in one plain sentence, no stronger than its quotes support.
+- "claim": ONE idea in one plain sentence of 25 words or fewer, no stronger than its quotes support. Leave numbers and detail to the check.
+- "thread": the index of its thread.
 - "from": the ids of the claims it merges (the first is the best quote).
 - "status": "known" if the learner already knows it, "contradicts" if it contradicts something they believe, else "new".
 - "check": a multiple-choice question that tests the idea later, applied rather than word matching, with a "setup" of 1–2 sentences so it stands alone; 3–4 short options; "answer" is the index of the right one.
 Also list up to 4 terms or ideas the posts ASSUME the reader knows but never explain, and that the ideas above depend on (skip any the learner already knows). For each: "term"; "primer", 2–3 plain sentences that explain it from scratch with a concrete example; and "check", a multiple-choice question someone who knows the term answers in seconds, with 3 short options.
-Return JSON only: {"theme":"what these posts are about, 3–6 words","ideas":[{"claim":"","from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
+Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"ideas":[{"claim":"","thread":0,"from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
 
-export function normalizeMerge(raw, claims) {
+export function normalizeMerge(raw, claims, posts = Infinity) {
   const byId = new Map(claims.map((c) => [c.id, c]))
+  const threads = (Array.isArray(raw?.threads) ? raw.threads : []).filter((t) => str(t?.name)).slice(0, 4).map((t) => ({ name: str(t.name, 80), link: str(t.link, 300) }))
+  const count = Number.isFinite(posts) ? posts : Math.max(0, ...claims.map((c) => c.post + 1))
+  const aside = (Array.isArray(raw?.aside) ? raw.aside : []).filter((a) => Number.isInteger(a?.post) && a.post >= 0 && a.post < count).map((a) => ({ post: a.post, why: str(a.why, 120) }))
+  const off = new Set(aside.map((a) => a.post))
   const ideas = (Array.isArray(raw?.ideas) ? raw.ideas : [])
     .map((x) => ({ x, from: (Array.isArray(x?.from) ? x.from : [x?.from]).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter(Boolean) }))
+    .map(({ x, from }) => ({ x, from: from.filter((c) => !off.has(c.post)) }))
     .filter(({ x, from }) => str(x?.claim) && from.length && okQ(x.check))
     .slice(0, MAX_IDEAS)
     .map(({ x, from }, i) => ({
       id: `k${i}`,
       claim: str(x.claim, 400),
+      thread: Number.isInteger(x.thread) && x.thread >= 0 && x.thread < threads.length ? x.thread : null,
       status: ['known', 'contradicts', 'new'].includes(x.status) ? x.status : 'new',
       sources: from.map((c) => ({ post: c.post, quote: c.quote })),
       check: { setup: str(x.check.setup, 400), ask: str(x.check.ask, 300), options: x.check.options.map((o) => str(o, 200)), answer: x.check.answer },
@@ -88,7 +99,14 @@ export function normalizeMerge(raw, claims) {
     .filter((a) => str(a?.term) && str(a.primer) && okQ(a.check))
     .slice(0, 4)
     .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
-  return { theme: str(raw?.theme, 80), ideas, assumes }
+  return { theme: str(raw?.theme, 80), threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
+}
+
+// Ideas in their threads, in thread order; ideas with no thread come last.
+export function byThread(ideas, threads = []) {
+  const groups = threads.map((t, i) => ({ ...t, ideas: ideas.filter((x) => x.thread === i) })).filter((g) => g.ideas.length)
+  const loose = ideas.filter((x) => x.thread == null || !threads[x.thread])
+  return loose.length ? [...groups, { name: groups.length ? 'Also' : '', link: '', ideas: loose }] : groups
 }
 
 // How familiar the topic is, from the background check: the share of assumed
@@ -233,7 +251,7 @@ export function modeStats(sessions) {
 
 export const pct = ([ok, n]) => (n ? Math.round((100 * ok) / n) : null)
 
-export function manyItem({ posts, theme, ideas, mode, work = {}, background = null }, now = Date.now()) {
+export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [] }, now = Date.now()) {
   const taught = teachable(ideas)
   return {
     id: crypto.randomUUID(),
@@ -244,7 +262,7 @@ export function manyItem({ posts, theme, ideas, mode, work = {}, background = nu
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, work, background, checks: checksFor(taught, mode, now) } },
+    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, work, background, checks: checksFor(taught, mode, now) } },
   }
 }
 

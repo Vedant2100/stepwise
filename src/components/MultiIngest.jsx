@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, betScore, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, betScore, byThread, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
   familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt,
 } from '../lib/many.js'
@@ -86,7 +86,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
       if (!perPost.some((c) => c.length)) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('Couldn’t find clear ideas in these posts.')
       const claims = pooledClaims(perPost)
       setNote('Merging what the posts say and checking it against what you know')
-      const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims)
+      const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims, posts.length)
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
       setDraft(merged)
       if (!teachable(merged.ideas).length) return finish(merged, 'cards', {}, [])
@@ -100,7 +100,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(merged, mode, work, answers) {
-    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, mode, work, background: merged.assumes.length ? { terms: merged.assumes.map((a) => a.term), knew: answers } : null })
+    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, mode, work, background: merged.assumes.length ? { terms: merged.assumes.map((a) => a.term), knew: answers } : null })
     setItem(next)
     onSave?.(next)
     setPhase(teachable(merged.ideas).length ? 'run' : 'done')
@@ -164,7 +164,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'worked' && <Worked many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'cards' && <Cards ideas={taught} posts={posts} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} posts={posts} onDone={() => setPhase('done')} />}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
       </main></div>
@@ -405,12 +405,14 @@ export function Worked({ many, posts, byId, setWork, onDone }) {
   )
 }
 
-export function Cards({ ideas, posts, onDone }) {
+export function Cards({ ideas, threads = [], posts, onDone }) {
   const [k, setK] = useState(0)
   const x = ideas[k]
+  const thread = threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}</span><span>{x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{thread.link}</p>}
       <p className="ingest-ask">{x.claim}</p>
       <Quote idea={x} posts={posts} />
       <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
@@ -428,7 +430,14 @@ function Summary({ many, posts, stats, onClose }) {
       <p className="reps-kind">{posts.length} posts taken in · {MODES[many.mode].name}</p>
       <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
-      <ol className="ingest-notes">{taught.map((x) => <li key={x.id}>{x.claim}</li>)}</ol>
+      {byThread(taught, many.threads).map((g, i) => (
+        <section key={i} className="many-thread">
+          {g.name && <h3>{g.name}</h3>}
+          {g.link && <p className="why">{g.link}</p>}
+          <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim}</li>)}</ul>
+        </section>
+      ))}
+      {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
       {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Reading then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />
       <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
