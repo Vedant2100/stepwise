@@ -627,12 +627,14 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact { top: 12px; }
   .now-card.compact .now-climb { width: 200px; align-self: center; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
   .ws-ahead { margin-top: 28px; }
-  .ws-ahead ol { counter-reset: step; }
-  .ws-ahead li { counter-increment: step; gap: 14px; }
+  .ws-ahead li { gap: 14px; }
+  .ws-ahead li .btn { opacity: 0; border-color: transparent; background: none; }
+  .ws-ahead li:hover .btn, .ws-ahead li:focus-within .btn { opacity: 1; }
+  .ws-ahead li:hover { background: var(--hover); }
   .ws-ahead-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 500 11px var(--body); color: var(--mute); }
-  .ws-ahead-mark::before { content: counter(step); }
   .ws-ahead li.mastered .ws-ahead-mark { background: var(--accent); border-color: var(--accent); color: light-dark(#fff, #0f1a16); }
-  .ws-ahead li.mastered .ws-ahead-mark::before { content: '✓'; }
+  .ws-ahead li.mastered .ws-ahead-mark { font-size: 0; }
+  .ws-ahead li.mastered .ws-ahead-mark::before { content: '✓'; font-size: 12px; }
   .ws-ahead li.mastered .grow { color: var(--ink-2); }
   .ws-ahead li small { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
   /* The outline lists the steps, so the plain "Your climb has N steps" line folds away unless it flags a problem. */
@@ -659,4 +661,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .ws-rail .rail-more { color: var(--mute); }
   .rail-tip { display: none; }
   .ws-body { flex: 1; }
+}
+@media (min-width: 761px) {
+  .now-card.compact .now-climb { display: flex; align-items: center; gap: 12px; width: auto; }
+  .now-card.compact .now-line { width: 140px; flex: none; }
+  .ws-rail.env-tabs { align-self: stretch; }
 }

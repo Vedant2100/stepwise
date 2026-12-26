@@ -1144,7 +1144,7 @@ export default function App() {
                         const verb = m ? 'Review' : 'Start'
                         return (
                           <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
-                            <span className="ws-ahead-mark" aria-hidden="true" />
+                            <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow">{c.name}</span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
                             <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
