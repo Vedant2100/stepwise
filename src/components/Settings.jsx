@@ -147,7 +147,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         <section>
           <h2>AI agents</h2>
-          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP ↗</a>
+          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP</a>
         </section>
 
         <section>
