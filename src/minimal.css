@@ -540,3 +540,41 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .reps { inset: auto; top: 50%; left: 50%; width: min(680px, calc(100vw - 48px)); height: min(680px, calc(100dvh - 96px)); transform: translate(-50%, -50%);
     border-radius: var(--r-panel); border: 1px solid var(--edge); overflow: hidden; box-shadow: 0 24px 64px rgb(0 0 0 / .22), 0 0 0 100vmax rgb(0 0 0 / .35); animation: none; }
 }
+
+/* Computer screens: a quiet left sidebar in place of the floating icon bar. */
+@media (min-width: 761px) {
+  :root { --nav-w: 252px; }
+  .app.bar-app.railed > .main { margin-left: var(--nav-w); padding-top: 32px; }
+  .app.bar-app.railed.bar-hidden > .main { margin-left: 0; padding-top: 32px; }
+  .app.bar-app .side.pinned {
+    position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: var(--nav-w); height: 100dvh; max-height: none; box-sizing: border-box;
+    transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: transform .2s ease, visibility .2s;
+    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--ink) 2.5%, var(--bg));
+    padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
+  }
+  .app.bar-app.bar-hidden .side.pinned { transform: translateX(-100%); visibility: hidden; }
+  .side.pinned .nav-top { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px; }
+  .nav-brand { all: unset; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font: 600 15px var(--display); color: var(--ink); }
+  .side.pinned .nav-hide { color: var(--mute); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
+  .side.pinned .nav-hide svg { width: 18px; height: 18px; }
+  .nav-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 8px; cursor: pointer; font: 500 14px var(--body); color: var(--ink-2); }
+  .nav-item svg { flex: none; width: 18px; height: 18px; color: var(--mute); }
+  .nav-brand:hover, .nav-item:hover, .side.pinned .nav-hide:hover { background: var(--hover); color: var(--ink); }
+  .nav-brand:focus-visible, .nav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .side.pinned .side-today { margin: 12px 0 0; padding: 0 10px; gap: 6px; }
+  .side.pinned .side-today-row { font-size: 13px; }
+  .side.pinned .side-today-row b { color: var(--ink-2); }
+  .side.pinned .side-today-bar { height: 4px; }
+  .side.pinned .side-goals { margin-top: 18px; }
+  .side.pinned .side-label { margin: 0 10px 6px; font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  .side.pinned .goal span { font-size: 14px; }
+  .side.pinned .side-reading { margin-top: 18px; }
+  .side.pinned .empty-climb { margin: 18px 10px 0; color: var(--mute); font-size: 13px; }
+  .side.pinned .nav-links { margin-top: auto; padding-top: 10px; display: grid; gap: 2px; }
+  .side.pinned .side-foot { margin-top: 8px; padding: 8px 4px 0; border-top: 1px solid var(--line); }
+  .app.bar-app.railed .bar-handle { top: 12px; left: 12px; transform: none; width: 34px; height: 34px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+  .app.bar-app.railed .bar-handle svg { width: 18px; height: 18px; }
+  .app.bar-app.railed .bar-handle:hover { height: 34px; color: var(--ink); }
+  .app.bar-app.railed .bar-handle:hover::after { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
+}
