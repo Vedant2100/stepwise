@@ -99,8 +99,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
           <div key={c.id} className="cell">
             <div className="row" style={{ margin: 0 }}>
               <span className="label" style={{ margin: 0 }}>Cell {i + 1}</span>
-              <button className="btn sm" onClick={() => run(c)} disabled={c.busy || !setupOut}>{c.busy ? 'Running…' : 'Run'}</button>
-              <span className="kbd">Shift + Enter</span>
+              <button className="btn sm" onClick={() => run(c)} disabled={c.busy || !setupOut} title="Run (Shift + Enter)">{c.busy ? 'Running…' : 'Run'}</button>
               {cells.length > 1 && <button className="btn ghost sm" onClick={() => setCells(cells.filter((x) => x.id !== c.id))}>Delete cell</button>}
             </div>
             <CodeView value={c.code} onChange={(code) => patch(c.id, { code })} onRun={() => setupOut && run(c)} />

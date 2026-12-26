@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ENVIRONMENTS, alternativesFor, envForConcept, topEnvs } from '../lib/planner.js'
 import { isMastered } from '../lib/learner.js'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
-import { EnvIcon, LockIcon } from './Icons.jsx'
+import { EnvIcon } from './Icons.jsx'
 import { RecordSlot } from './Record.jsx'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
@@ -129,10 +129,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           </ol>
         </details>
         <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
-          {!ready && <LockIcon />}Next
+          Next
         </button>
         <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5" /><path d="M12 18h.01" /><circle cx="12" cy="12" r="9.5" /></svg>
           Ask
         </button>
       </header>
@@ -171,8 +170,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           <p>{NUDGE[nudge]}</p>
           <div className="row">
             {suggestions.map((k) => {
-              const Icon = EnvIcon[k]
-              return <button key={k} className="btn sm" disabled={busy} onClick={() => pick(k)}><Icon /> {ENVIRONMENTS[k].label}</button>
+              return <button key={k} className="btn sm" disabled={busy} onClick={() => pick(k)}>{ENVIRONMENTS[k].label}</button>
             })}
             {nudge !== 'bored' && <button className="btn sm" onClick={() => { setNudge(null); setAsking(true) }}>Ask for a hint</button>}
             <button className="btn ghost sm" onClick={() => setNudge(null)}>Keep going</button>

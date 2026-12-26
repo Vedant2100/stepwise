@@ -15,7 +15,7 @@ function Options({ q, picked, onPick }) {
     <div className="reps-options">
       {q.options.map((o, n) => (
         <button key={n} className={`reps-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}>
-          <span className="key">{n + 1}</span><Md>{o}</Md>
+          <Md inline>{o}</Md>
         </button>
       ))}
     </div>

@@ -138,7 +138,7 @@ export default function QuickReps({ track, onClose, onDone }) {
               <div className="reps-options">
                 {item.options.map((o, k) => (
                   <button key={k} className={`reps-option${answered && k === item.answer ? ' is-answer' : ''}${answered && k === chosen && k !== item.answer ? ' is-wrong' : ''}`} disabled={answered} onClick={() => answer(k)}>
-                    <span className="key">{k + 1}</span><Md>{o}</Md>
+                    <Md inline>{o}</Md>
                   </button>
                 ))}
               </div>

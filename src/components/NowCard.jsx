@@ -1,6 +1,6 @@
 import { isMastered } from '../lib/learner.js'
 import { ENVIRONMENTS } from '../lib/planner.js'
-import { BoltIcon, EnvIcon } from './Icons.jsx'
+import { EnvIcon } from './Icons.jsx'
 import Staircase from './Staircase.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -29,7 +29,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
                   ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
                   : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
                 {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
-                {goal && <button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}><BoltIcon /> Quick reps</button>}
+                {goal && <button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}>Quick reps</button>}
               </div>
             </>
           ) : (
@@ -37,7 +37,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
               <p className="now-label">All caught up</p>
               <h2>Everything is mastered</h2>
               {nextReview && <p className="why">Next review on {fmtDate(nextReview)}</p>}
-              {goal && <div className="row"><button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}><BoltIcon /> Quick reps</button></div>}
+              {goal && <div className="row"><button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}>Quick reps</button></div>}
             </>
           )}
         </div>

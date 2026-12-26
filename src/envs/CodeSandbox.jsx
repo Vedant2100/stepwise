@@ -10,7 +10,6 @@ import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import { runTests } from '../lib/runner.js'
 import Record from '../components/Record.jsx'
-import { LockIcon } from '../components/Icons.jsx'
 
 const extensions = [python()]
 const THEMES = {
@@ -109,7 +108,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
             )}
             {exercise.reference && (
               <button className="btn ghost sm" onClick={() => setRevealed(true)} disabled={runs === 0 || revealed} title={runs ? '' : 'Unlocks after your first run'}>
-                {!runs && <LockIcon />}Solution (caps score at 50)
+                Solution (caps score at 50)
               </button>
             )}
           </div>

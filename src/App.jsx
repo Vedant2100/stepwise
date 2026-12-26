@@ -15,7 +15,6 @@ import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar, { KeysSheet } from './components/TopBar.jsx'
-import { HistoryIcon, MapIcon, ShareIcon } from './components/Icons.jsx'
 import Workspace from './components/Workspace.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
@@ -1012,9 +1011,9 @@ export default function App() {
                 {active && !planning && <h1>{active.title}</h1>}
               </div>
               <div className="head-actions">
-                {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}><MapIcon /> Reading map</button>}
-                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}><ShareIcon /> Share</button>}
-                <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session"><HistoryIcon /> History</button>
+                {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
+                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}>Share</button>}
+                <button className="btn ghost sm history-btn" onClick={() => setHistoryOpen(true)} title="Everything from this session">History</button>
               </div>
             </header>
             <div className="wrap now">

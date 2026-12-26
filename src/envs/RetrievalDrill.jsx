@@ -54,15 +54,7 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
           <>
             <div className={`flash${shown ? ' flipped' : ''}${String(cards[k].front).length > 90 ? ' long' : ''}`}>
               <div className="flash-front"><Md>{cards[k].front}</Md></div>
-              {shown && (() => {
-                const { body, source } = splitSource(cards[k].back)
-                return (
-                  <div className="back">
-                    <Md>{body}</Md>
-                    {source && <p className="flash-src"><Md inline>{`Source: ${source}`}</Md></p>}
-                  </div>
-                )
-              })()}
+              {shown && <div className="back"><Md>{splitSource(cards[k].back).body}</Md></div>}
             </div>
             {!shown ? (
               <>
@@ -74,13 +66,13 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
                   autoFocus={active}
                   aria-label="Your answer"
                 />
-                <div className="row" style={{ margin: 0 }}><button className="btn" onClick={reveal}>Check</button><span className="kbd">Enter</span></div>
+                <div className="row" style={{ margin: 0 }}><button className="btn" onClick={reveal} title="Check (Enter)">Check</button></div>
               </>
             ) : (
               <div className="row" style={{ margin: 0 }}>
                 {input && <span className="why">You said: “{input}”</span>}
-                <button className="btn ghost" onClick={() => mark(false)}>Missed it <span className="kbd">1</span></button>
-                <button className="btn" onClick={() => mark(true)}>I had it <span className="kbd">2</span></button>
+                <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
+                <button className="btn" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
               </div>
             )}
           </>
