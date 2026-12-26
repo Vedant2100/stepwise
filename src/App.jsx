@@ -84,6 +84,7 @@ export default function App() {
   const [viewStep, setViewStep] = useState(null)
   // Steps folded away with Back; on a wider screen any other open step shows in the goal page.
   const [folded, setFolded] = useState(() => new Set())
+  const shownRef = useRef([])
   const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
@@ -675,7 +676,7 @@ export default function App() {
     mark()
     const open = openExercise()
     const step = { concept, mode: isMastered(concept) ? 'review' : 'learn' }
-    if (open && openWs === open.id) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
+    if (open && (openWs === open.id || shownRef.current.includes(open.id))) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     await run('Thinking', () => start(track, step))
   }
@@ -896,6 +897,7 @@ export default function App() {
   // On a phone a step takes the screen when you open it.
   const shownInPage = inPageWs.filter((x) => openWs === x.id || (!phone && !wsFull && !x.done && !folded.has(x.id)))
   const pageOpen = shownInPage.length > 0
+  shownRef.current = shownInPage.map((x) => x.id)
 
   // The card's flag follows the step on screen: the last one whose top has passed a line under the card, near the middle of the screen.
   useEffect(() => {

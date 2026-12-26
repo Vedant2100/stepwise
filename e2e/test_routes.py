@@ -15,9 +15,10 @@ with sync_playwright() as pw:
     goal = step.rsplit('/step/', 1)[0]
     print('1. a step has its own URL:', step)
     p.go_back()
-    expect(p.locator('.ws.open')).to_have_count(0)
+    expect(p.locator('.ws.open:not(.inline)')).to_have_count(0)
+    expect(p.locator('.ws.open.inline')).to_have_count(1)
     assert p.evaluate('location.pathname') == goal
-    print('2. Back closes the step and returns to the goal')
+    print('2. Back leaves the step full screen and returns to the goal, with the step in the page')
     p.get_by_role('button', name='Settings').first.click()
     expect(p).to_have_url(BASE + '/settings')
     p.go_back()
