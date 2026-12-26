@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
+import { DAY, betScore, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -31,6 +31,24 @@ describe('merging posts', () => {
   it('knows what the learner already knows from climbs and posts', () => {
     const tracks = [{ kind: 'reading', reading: { ideas: [{ takeaway: 'Retrieval beats rereading' }] }, concepts: [] }, { concepts: [{ name: 'Softmax', summary: 'turns scores into weights', pL: 0.9 }, { name: 'Unlearned', pL: 0.2 }] }]
     expect(knownFrom(tracks)).toEqual(['Retrieval beats rereading', 'Softmax: turns scores into weights'])
+  })
+})
+
+describe('background and worked examples', () => {
+  it('keeps assumed terms that have a primer and a real check', () => {
+    const claims = [claim('p0.c0.0', 0, 'Agents forget when context fills.')]
+    const out = normalizeMerge({ ideas: [{ claim: 'x', from: ['p0.c0.0'], check }], assumes: [{ term: 'KV cache', primer: 'Stored keys and values.', check }, { term: 'No primer', check }, { term: 'Bad', primer: 'p', check: { ask: 'q', options: ['a'], answer: 3 } }] }, claims)
+    expect(out.assumes.map((a) => a.term)).toEqual(['KV cache'])
+    expect(normalizeMerge({ ideas: [] }, claims).assumes).toEqual([])
+  })
+
+  it('keeps worked examples with real steps, and the learner’s steps only with valid options', () => {
+    const ex = normalizeWorked({ examples: [
+      { setup: 's', ask: 'Fix it?', result: 'r', steps: [{ text: 'one', idea: 'k0' }, { text: 'two', idea: 'k9', options: ['a', 'b', 'c'], answer: 2 }, { text: 'three', options: ['a'], answer: 0 }] },
+      { ask: 'Too short', steps: [{ text: 'only' }] },
+    ] }, [{ id: 'k0' }])
+    expect(ex).toHaveLength(1)
+    expect(ex[0].steps.map((s) => [s.idea, s.answer ?? null])).toEqual([['k0', null], [null, 2], [null, null]])
   })
 })
 
@@ -83,8 +101,12 @@ describe('recall check', () => {
     expect(orderChecks(s, [{ idea: 'k0' }, { idea: 'k2' }]).map((c) => c.idea)).toEqual(['k2', 'k0'])
   })
 
-  it('suggests the way used least, so the comparison fills in', () => {
+  it('suggests the way used least among those that fit how familiar the topic is', () => {
     expect(suggestMode([])).toBe('problem')
     expect(suggestMode([{ mode: 'problem' }, { mode: 'bets' }])).toBe('guess')
+    expect(suggestMode([], 0.25)).toBe('worked')
+    expect(suggestMode([{ mode: 'worked' }], 0)).toBe('cards')
+    expect(familiarity([true, false, false, false])).toBe(0.25)
+    expect(familiarity([])).toBe(1)
   })
 })

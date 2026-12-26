@@ -95,7 +95,7 @@ with sync_playwright() as pw:
 
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
     p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
-    p.locator('.many').get_by_role('button', name='Or go through them one post at a time').click()
+    p.locator('.many').get_by_role('button', name='One post at a time').click()
     d = p.locator('.ingest:not(.many)')
     expect(d.locator('.ingest-phase')).to_have_text('Post 1 of 2')
     expect(d.locator('.skim-dot')).to_have_count(3)

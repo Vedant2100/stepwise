@@ -2015,3 +2015,5 @@ a.feature { text-decoration: none; }
 .many-stats { width: 100%; margin: 16px 0 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .many-stats th, .many-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .many-stats th { color: var(--mute); font-weight: 500; }
+.many-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 12px; }
+.many-steps p { margin: 0 0 4px; }

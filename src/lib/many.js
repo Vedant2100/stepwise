@@ -15,16 +15,26 @@ import { fitClaims } from './distill.js'
 //   Butterfield & Metcalfe 2001) but return if not seen again (Butler 2011).
 // - guess: guess each post's conclusion from its setup; guessing helps on what
 //   was guessed (prequestions; St. Hilaire et al. 2023, g = 0.54).
+// - worked: follow a solved problem step by step, then finish the next one;
+//   for topics new to the learner, who learn more from guidance than from
+//   working it out (expertise reversal; Tetzlaff et al. 2025, d = 0.51).
 // - cards: just the new ideas with their quotes, the plain baseline the other
-//   three are compared against.
+//   ways are compared against.
+// Before choosing, a background check asks about the terms the posts assume
+// but never explain, and teaches the ones the learner doesn't know. How many
+// they knew decides which ways are suggested: guided ones for a new topic,
+// ones that make them work it out for a familiar one.
 
 export const MODES = {
   problem: { name: 'Problem first', line: 'Try the problem these posts solve, then see where their answers differ from yours.' },
   bets: { name: 'Confidence bets', line: 'Bet true or false on each idea. Some are quietly overstated.' },
   guess: { name: 'Guess the conclusion', line: 'See what each post sets out to answer, and guess its answer in a line.' },
+  worked: { name: 'Worked example', line: 'Follow a solved problem from the posts step by step, then finish the next one yourself.' },
   cards: { name: 'Just the new ideas', line: 'Each new idea in a sentence, with the line it comes from.' },
 }
 export const MODE_KEYS = Object.keys(MODES)
+export const GUIDED = ['worked', 'cards']
+export const ACTIVE = ['problem', 'bets', 'guess']
 export const DAY = 24 * 60 * 60 * 1000
 export const CHECK_AFTER = [DAY, 7 * DAY]
 const MAX_IDEAS = 12
@@ -58,7 +68,8 @@ For each idea:
 - "from": the ids of the claims it merges (the first is the best quote).
 - "status": "known" if the learner already knows it, "contradicts" if it contradicts something they believe, else "new".
 - "check": a multiple-choice question that tests the idea later, applied rather than word matching, with a "setup" of 1–2 sentences so it stands alone; 3–4 short options; "answer" is the index of the right one.
-Return JSON only: {"theme":"what these posts are about, 3–6 words","ideas":[{"claim":"","from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}]}`
+Also list up to 4 terms or ideas the posts ASSUME the reader knows but never explain, and that the ideas above depend on (skip any the learner already knows). For each: "term"; "primer", 2–3 plain sentences that explain it from scratch with a concrete example; and "check", a multiple-choice question someone who knows the term answers in seconds, with 3 short options.
+Return JSON only: {"theme":"what these posts are about, 3–6 words","ideas":[{"claim":"","from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
 
 export function normalizeMerge(raw, claims) {
   const byId = new Map(claims.map((c) => [c.id, c]))
@@ -73,8 +84,16 @@ export function normalizeMerge(raw, claims) {
       sources: from.map((c) => ({ post: c.post, quote: c.quote })),
       check: { setup: str(x.check.setup, 400), ask: str(x.check.ask, 300), options: x.check.options.map((o) => str(o, 200)), answer: x.check.answer },
     }))
-  return { theme: str(raw?.theme, 80), ideas }
+  const assumes = (Array.isArray(raw?.assumes) ? raw.assumes : [])
+    .filter((a) => str(a?.term) && str(a.primer) && okQ(a.check))
+    .slice(0, 4)
+    .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
+  return { theme: str(raw?.theme, 80), ideas, assumes }
 }
+
+// How familiar the topic is, from the background check: the share of assumed
+// terms the learner knew. Posts that assume nothing count as familiar enough.
+export const familiarity = (answers = []) => (answers.length ? answers.filter(Boolean).length / answers.length : 1)
 
 // Claims from all posts, tagged with their post, inside the request budget:
 // each post gets its share, so one long post can't crowd out the others.
@@ -153,6 +172,27 @@ Return JSON only: {"score":0,"gap":""}`
 
 export const normalizeGuessGrade = (raw) => ({ score: [0, 1, 2].includes(raw?.score) ? raw.score : 0, gap: str(raw?.gap, 300) })
 
+export const workedPrompt = (posts, ideas) => `IDEAS from ${posts.length} posts (${posts.map((p) => p.title).join('; ')}):
+${ideas.map((x) => `[${x.id}] ${x.claim}`).join('\n')}
+The learner is new to this topic. Write 2 worked examples: concrete problems a practitioner would face, each solved in 3–6 short steps that apply the ideas, so that together they use every idea.
+The first example is fully worked. In the second, the LAST 2 steps are for the learner: give each of those "options", 3 short candidate steps, with "answer" the index of the right one; the wrong ones are plausible mistakes a beginner makes.
+For each example: "setup" (2 sentences with concrete details), "ask" (at most 16 words), "steps": [{"text": the step and why, in one or two sentences, "idea": the id it applies, and for the learner's steps "options" and "answer"}], and "result" (one sentence: what the solution achieves).
+Return JSON only: {"examples":[{"setup":"","ask":"","steps":[{"text":"","idea":"k0"}],"result":""}]}`
+
+export function normalizeWorked(raw, ideas) {
+  const ids = new Set(ideas.map((x) => x.id))
+  return (Array.isArray(raw?.examples) ? raw.examples : [])
+    .map((e) => ({
+      setup: str(e?.setup), ask: str(e?.ask, 300), result: str(e?.result, 400),
+      steps: (Array.isArray(e?.steps) ? e.steps : []).filter((st) => str(st?.text)).slice(0, 6).map((st) => ({
+        text: str(st.text, 400), idea: ids.has(st.idea) ? st.idea : null,
+        ...(okQ({ ask: 'x', options: st.options, answer: st.answer }) && { options: st.options.map((o) => str(o, 300)), answer: st.answer }),
+      })),
+    }))
+    .filter((e) => e.ask && e.steps.length >= 2)
+    .slice(0, 2)
+}
+
 // The recall check: every taught idea is asked again a day and a week later,
 // whichever way it was taught, so the ways can be compared on the same test.
 export function checksFor(ideas, mode, now = Date.now()) {
@@ -193,7 +233,7 @@ export function modeStats(sessions) {
 
 export const pct = ([ok, n]) => (n ? Math.round((100 * ok) / n) : null)
 
-export function manyItem({ posts, theme, ideas, mode, work = {} }, now = Date.now()) {
+export function manyItem({ posts, theme, ideas, mode, work = {}, background = null }, now = Date.now()) {
   const taught = teachable(ideas)
   return {
     id: crypto.randomUUID(),
@@ -204,16 +244,19 @@ export function manyItem({ posts, theme, ideas, mode, work = {} }, now = Date.no
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, work, checks: checksFor(taught, mode, now) } },
+    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, work, background, checks: checksFor(taught, mode, now) } },
   }
 }
 
 export const isMany = (t) => Boolean(t?.reading?.many)
 export const manySessions = (tracks) => tracks.filter(isMany).map((t) => t.reading.many)
 
-// Picks the way the learner has used least, so the comparison fills in evenly.
-export function suggestMode(sessions) {
+// Picks a way that fits how familiar the topic is (guided ways when it is
+// new, ways that make the learner work it out when it is not), and among
+// those the one used least, so the comparison fills in evenly.
+export function suggestMode(sessions, known = 1) {
   const n = Object.fromEntries(MODE_KEYS.map((m) => [m, 0]))
   for (const s of sessions) if (s.mode in n) n[s.mode] += 1
-  return MODE_KEYS.reduce((a, b) => (n[b] < n[a] ? b : a))
+  const pool = known < 0.5 ? GUIDED : ACTIVE
+  return pool.reduce((a, b) => (n[b] < n[a] ? b : a))
 }

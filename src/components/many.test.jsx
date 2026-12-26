@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import MultiIngest, { Bets, Cards, Guesses, Problems } from './MultiIngest.jsx'
+import MultiIngest, { Background, Bets, Cards, Guesses, Pick, Problems, Worked } from './MultiIngest.jsx'
 import { DAY, manyItem } from '../lib/many.js'
 
 const check = { setup: 's', ask: 'Which one?', options: ['a', 'b'], answer: 0 }
@@ -11,12 +11,25 @@ const ideas = [
 const posts = [{ title: 'Post A', url: 'https://a.example' }, { title: 'Post B', url: '' }]
 
 describe('MultiIngest', () => {
-  it('opens on the choice of ways for freshly read posts', () => {
+  it('starts reading fresh posts right away, with one post at a time still on offer', () => {
     const html = renderToStaticMarkup(<MultiIngest pages={posts.map((p) => ({ ...p, text: 't' }))} tracks={[]} onOneByOne={() => {}} onClose={() => {}} />)
-    expect(html).toContain('How do you want to take these in?')
-    for (const name of ['Problem first', 'Confidence bets', 'Guess the conclusion', 'Just the new ideas']) expect(html).toContain(name)
-    expect(html).toContain('Try this one next')
-    expect(html).toContain('one post at a time')
+    expect(html).toContain('One post at a time')
+    expect(html).toContain('role="status"')
+  })
+
+  it('suggests guided ways for a new topic and working-it-out ways for a familiar one', () => {
+    const stats = { problem: { sessions: 0 }, bets: { sessions: 0 }, guess: { sessions: 0 }, worked: { sessions: 0 }, cards: { sessions: 0 } }
+    const fresh = renderToStaticMarkup(<Pick posts={posts} stats={stats} known={0.25} terms={4} suggested="worked" onPick={() => {}} />)
+    for (const name of ['Problem first', 'Confidence bets', 'Guess the conclusion', 'Worked example', 'Just the new ideas']) expect(fresh).toContain(name)
+    expect(fresh).toContain('looks new to you')
+    expect(fresh).toMatch(/suggested"><span><b>Worked example/)
+    expect(renderToStaticMarkup(<Pick posts={posts} stats={stats} known={1} terms={2} suggested="problem" onPick={() => {}} />)).toContain('You know the background')
+  })
+
+  it('asks about assumed terms, with a way to say you don’t know one', () => {
+    const html = renderToStaticMarkup(<Background terms={[{ term: 'KV cache', primer: 'Stored keys and values.', check: { setup: '', ask: 'What does it store?', options: ['keys and values', 'weights'], answer: 0 } }]} onDone={() => {}} />)
+    expect(html).toContain('KV cache')
+    expect(html).toContain('I don’t know this')
   })
 
   it('opens a saved session on its recall check when one is due, and on its summary otherwise', () => {
@@ -48,5 +61,7 @@ describe('MultiIngest', () => {
     expect(renderToStaticMarkup(<Guesses many={{ work: { guesses: [g] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Your guess, in a line')
     expect(renderToStaticMarkup(<Guesses many={{ work: { guesses: [g], attempts: ['x'], grades: [{ score: 1, gap: 'g' }] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Partly.')
     expect(renderToStaticMarkup(<Cards ideas={[ideas[0]]} posts={posts} onDone={() => {}} />)).toContain('New to you')
+    const ex = { setup: 'An agent forgets names.', ask: 'Fix it?', result: 'It remembers.', steps: [{ text: 'Notice the context fills.', idea: 'k0' }, { text: 'Write notes.', idea: 'k0', options: ['Write notes.', 'Buy more GPUs.'], answer: 0 }] }
+    expect(renderToStaticMarkup(<Worked many={{ work: { examples: [ex] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Watch it worked out')
   })
 })

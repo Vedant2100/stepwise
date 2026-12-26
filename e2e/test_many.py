@@ -25,12 +25,21 @@ def llm(route):
             {"claim": "Agents forget when the context window fills.", "from": ['p0.c0.0', 'p1.c0.1'], "status": "new", "check": CHECK(0)},
             {"claim": "Editable memory works best.", "from": ['p1.c0.0'], "status": "new", "check": CHECK(1)},
             {"claim": "Rereading is slower than retrieving.", "from": ['p2.c0.1'], "status": "known", "check": CHECK(2)},
-            {"claim": "Invented", "from": ['p9.c0.0'], "status": "new", "check": CHECK(3)}]}
+            {"claim": "Invented", "from": ['p9.c0.0'], "status": "new", "check": CHECK(3)}],
+            "assumes": [{"term": "Context window", "primer": "The text a model can see at once.", "check": {"ask": "What is a context window?", "options": ["what the model sees at once", "a GPU"], "answer": 0}},
+                        {"term": "Embedding", "primer": "A list of numbers that stands for a piece of text.", "check": {"ask": "What is an embedding?", "options": ["numbers for text", "a database"], "answer": 0}}]}
         assert {'p0.c0.0', 'p1.c0.1', 'p2.c0.1'} <= set(ids), ids
     elif 'bets on as true or false' in p:
         assert 'Rereading is slower' not in p, 'known ideas are skipped'
         out = {"bets": [{"idea": "k0", "statement": "Agents always forget everything after one session.", "true": False, "why": "Only when the context fills."},
                         {"idea": "k1", "statement": "Memory the agent can edit works best.", "true": True, "why": "The post says so."}]}
+    elif 'Write 2 worked examples' in p:
+        out = {"examples": [
+            {"setup": "A chat agent forgets the user's name after 50 turns.", "ask": "How do you fix it?", "result": "It remembers the name.", "steps": [
+                {"text": "See that the context window filled and dropped early turns.", "idea": "k0"}, {"text": "Give it notes it can edit.", "idea": "k1"}]},
+            {"setup": "A coding agent forgets the style guide.", "ask": "How do you fix it?", "result": "It follows the guide.", "steps": [
+                {"text": "Check whether the guide fell out of context.", "idea": "k0"},
+                {"text": "Save the guide in editable memory.", "idea": "k1", "options": ["Save the guide in editable memory.", "Restart the agent every hour."], "answer": 0}]}]}
     elif 'Write 2 or 3 concrete problems' in p:
         out = {"problems": [{"setup": "Your support agent loses the user's name after 50 turns.", "ask": "What would you change?", "points": [{"idea": "k0", "point": "The context fills, so early turns drop."}, {"idea": "k1", "point": "Let it write editable notes."}]}]}
     elif 'A GOOD ANSWER MAKES THESE POINTS' in p:
@@ -63,11 +72,21 @@ with sync_playwright() as pw:
     close_world(p)
     p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
     d = p.locator('.many')
+    expect(d.locator('.reps-kind')).to_contain_text('Before you start: 1 of 2')
+    expect(d.locator('.ingest-ask')).to_have_text('Context window')
+    d.locator('.reps-option', has_text='what the model sees at once').click()
+    expect(d.get_by_text('You know this one.')).to_be_visible()
+    d.get_by_role('button', name='Next term').click()
+    d.locator('.reps-option', has_text='I don’t know this').click()
+    expect(d.get_by_text('A list of numbers that stands for a piece of text.')).to_be_visible()
+    d.get_by_role('button', name='Choose how to take them in').click()
+    print('0. before choosing: a quick check on the terms the posts assume, with a primer for the one you didn’t know')
     expect(d.get_by_role('heading', name='How do you want to take these in?')).to_be_visible()
-    expect(d.locator('.many-mode')).to_have_count(4)
+    expect(d.locator('.many-mode')).to_have_count(5)
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
+    expect(d.get_by_text('You know the background')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-pick.png')
-    print('1. three links: pick a way to take them in; the least-tried way is suggested')
+    print('1. three links: pick a way to take them in; knowing the background, a work-it-out way is suggested')
 
     d.locator('.many-mode', has_text='Confidence bets').click()
     expect(d.locator('.ingest-ask')).to_have_text('Agents always forget everything after one session.')
@@ -110,10 +129,34 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Done').click()
     print('4. a day later: the recall check, confident miss first, and the way it was taught gets its score')
 
+    def background(known):
+        for k, opt in enumerate(known):
+            d.locator('.reps-option', has_text=opt).click()
+            d.get_by_role('button', name='Next term' if k == 0 else 'Choose how to take them in').click()
+
     p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
     d = p.locator('.many')
-    expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
+    background(['I don’t know this', 'I don’t know this'])
+    expect(d.locator('.many-mode.suggested')).to_contain_text('Worked example')
+    expect(d.get_by_text('This topic looks new to you')).to_be_visible()
     expect(d.locator('.many-stats')).to_contain_text('Confidence bets')
+    d.locator('.many-mode', has_text='Worked example').click()
+    expect(d.locator('.reps-kind')).to_contain_text('Watch it worked out')
+    d.get_by_role('button', name='Next step').click()
+    d.get_by_role('button', name='Next example').click()
+    d.get_by_role('button', name='Next step').click()
+    expect(d.get_by_text('What’s the next step?')).to_be_visible()
+    d.locator('.reps-option', has_text='Restart the agent every hour.').click()
+    expect(d.locator('.many-steps .why', has_text='Save the guide in editable memory.')).to_be_visible()
+    d.get_by_role('button', name='Finish').click()
+    expect(d.locator('.reps-score')).to_have_text('2 new ideas')
+    d.get_by_role('button', name='Done').click()
+    print('5. a new topic: guided worked examples are suggested; you watch one solved, then finish the next yourself')
+
+    p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
+    d = p.locator('.many')
+    background(['what the model sees at once', 'numbers for text'])
+    expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
     d.locator('.many-mode', has_text='Problem first').click()
     expect(d.locator('.q-setup')).to_have_text("Your support agent loses the user's name after 50 turns.")
     d.get_by_label('Your answer').fill('Its context fills up so old turns drop.')
@@ -121,6 +164,6 @@ with sync_playwright() as pw:
     expect(d.locator('.many-score')).to_have_text('You had 1 of 2 points the posts make.')
     expect(d.locator('.many-points li.miss .many-quote')).to_have_count(1)
     p.screenshot(path=f'{OUT}/many-problem.png')
-    print('5. problem first: you try before seeing anything, then see the points you missed with their quotes')
+    print('6. problem first: you try before seeing anything, then see the points you missed with their quotes')
     check_errors(errors)
     b.close()
