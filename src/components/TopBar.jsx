@@ -1,10 +1,7 @@
-import { useSyncExternalStore } from 'react'
 import { GearIcon, Mark, WorldIcon } from './Icons.jsx'
+import { usePhone } from '../lib/usePhone.js'
 
 // On a phone the bar is a tab bar at the bottom of the screen, which never hides.
-const PHONE = '(max-width: 760px)'
-const subscribe = (cb) => { const m = window.matchMedia?.(PHONE); m?.addEventListener('change', cb); return () => m?.removeEventListener('change', cb) }
-const usePhone = () => useSyncExternalStore(subscribe, () => Boolean(window.matchMedia?.(PHONE).matches), () => false)
 
 const icon = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>

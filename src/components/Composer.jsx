@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { droppedLinks, readFile } from '../lib/ingest.js'
 import { matchCommands } from '../lib/commands.js'
+import { usePhone } from '../lib/usePhone.js'
 
 const FEATURES = [
   { cmd: 'read', label: 'Read posts', hint: 'Paste links to posts, one per line' },
@@ -25,6 +26,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
+  // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
+  const phone = usePhone()
+  const [addMenu, setAddMenu] = useState(false)
   useEffect(() => {
     const open = (e) => {
       const m = String(e.detail ?? '').match(/^\/([a-z]+) $/)
@@ -119,7 +123,15 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         </ul>
       )}
       <div className="cbar">
-        <button type="button" className="btn ghost att" onClick={() => file.current.click()} title="Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)" aria-label="Attach notes">+</button>
+        <button type="button" className="btn ghost att" onClick={() => (phone && features ? setAddMenu((o) => !o) : file.current.click())} aria-expanded={phone && features ? addMenu : undefined} title="Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)" aria-label="Attach notes">+</button>
+        {phone && features && addMenu && (
+          <div className="add-menu" role="menu" aria-label="Add">
+            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}>Attach a file</button>
+            {FEATURES.map((f) => (
+              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}<small>{f.hint}</small></button>
+            ))}
+          </div>
+        )}
         <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,.html,.htm,image/*,text/plain,text/markdown,text/html,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
         <textarea
           ref={box}
@@ -150,7 +162,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))}>{feature ? 'Go' : hasTracks ? 'Add' : 'Start'}</button>
       </div>
-      {features && (
+      {features && !phone && (
         <div className="features" role="group" aria-label="What Stepwise can do">
           {FEATURES.map((f) => (
             <button key={f.cmd} type="button" className="feature" aria-pressed={mode === f.cmd} onClick={() => pickMode(f.cmd)} disabled={busy} title={f.hint}>{f.label}</button>
