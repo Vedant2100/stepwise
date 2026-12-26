@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
+import { usePhone } from '../lib/usePhone.js'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 import InfoLinks from './InfoLinks.jsx'
@@ -18,6 +19,7 @@ function Choice({ label, value, options, onChange }) {
 }
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
+  const phone = usePhone()
   const [code, setCode] = useState(localStorage.getItem(ACCESS_KEY) ?? '')
   const [saved, setSaved] = useState(false)
   const [message, setMessage] = useState('')
@@ -145,10 +147,13 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           )}
         </section>
 
-        <section>
-          <h2>AI agents</h2>
-          <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP</a>
-        </section>
+        {/* Running Stepwise locally and connecting an agent are both set up from a computer. */}
+        {!phone && (
+          <section>
+            <h2>AI agents</h2>
+            <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP</a>
+          </section>
+        )}
 
         <section>
           <h2>Appearance</h2>
@@ -176,7 +181,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           </section>
         )}
 
-        <ChatGPTSettings />
+        {!phone && <ChatGPTSettings />}
 
         <section>
           <h2>Access code</h2>

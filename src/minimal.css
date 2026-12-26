@@ -313,6 +313,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 
 /* Goals panel: the per-step view opens from a quiet link under the goal list. */
 .side-links { display: flex; gap: 16px; margin-top: 6px; }
+.side-link.shelf-more { display: block; margin: 2px 0 6px 22px; }
 
 /* Milestones read as plain status lines, not stickers: no glyphs, no fills. */
 .badges { gap: 4px 16px; }
@@ -335,13 +336,21 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 }
 .ws.inline .ws-head { padding: 10px 14px; background: none; border-bottom: 1px solid var(--edge); }
 .ws.inline .ws-main { height: min(76vh, 760px); }
-.ws-slot { display: grid; margin-bottom: 96px; }
+.ws-slot { display: grid; }
+.ws-slot:has(.ws.inline) { margin-bottom: 96px; }
 .ws-done { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
 .ws-done li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: 14.5px; }
 .ws-done li + li { border-top: 1px solid var(--edge); }
 .ws-done .grow { flex: 1; }
 .ws-done li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); align-self: center; }
-@media (max-width: 760px) { .ws.inline .ws-main { height: min(80dvh, 720px); } }
+/* Phones have no room for a workspace inside the page: it takes the screen,
+   as before, and Full screen has nothing to switch. */
+@media (max-width: 760px) {
+  .ws.inline { position: fixed; inset: 0; z-index: 40; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+  .ws.inline .ws-main { height: auto; flex: 1; min-height: 0; }
+  .ws .focus-btn { display: none; }
+  .ws-slot:has(.ws.inline) { margin-bottom: 0; }
+}
 /* A workspace opened full screen from the page lives inside .main, so the
    page behind it must not be scaled or blurred (that would scale it too). */
 .app:has(.main .ws.open) > :is(.side, .main) { transform: none; filter: none; }
@@ -352,3 +361,141 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .earlier > summary { cursor: pointer; width: fit-content; font: 500 14px var(--body); color: var(--ink-2); padding: 4px 0; }
 .earlier > summary:hover { color: var(--ink); }
 .earlier[open] > .feed { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--edge); }
+
+/* Phone pass */
+.btn.grand-next { white-space: normal; line-height: 1.35; padding-block: 7px; height: auto; }
+@media (max-width: 760px) {
+  .features { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
+}
+
+/* ===== Phone layout, following iOS conventions =====
+   - Navigation is a tab bar at the bottom: icon over a short label, the current tab tinted.
+   - Dialogs and the Goals panel are sheets that rise from the bottom, with a grabber.
+   - A step has a nav bar: ‹ Back on the left, its name in the middle, actions on the right.
+   - Practice modes are a segmented control. Tap targets are 44px or taller. */
+.bar-label, .bar-home-ico { display: none; }
+@media (max-width: 760px) {
+  :root { --tabbar: calc(50px + env(safe-area-inset-bottom)); }
+
+  /* Tab bar */
+  .topbar-glass { top: auto; bottom: 0; left: 0; right: 0; transform: none; max-width: none; width: 100%; box-sizing: border-box;
+    justify-content: space-around; gap: 0; padding: 4px 4px env(safe-area-inset-bottom); height: var(--tabbar);
+    border-radius: 0; border: 0; border-top: 0.5px solid var(--edge); box-shadow: none;
+    background: color-mix(in srgb, var(--surface) 88%, transparent); animation: none; }
+  .topbar-glass .bar-sep, .topbar-glass .bar-btn.bar-new, .topbar-glass .bar-btn.bar-hide, .topbar-glass .bar-brand > svg { display: none; }
+  .topbar-glass .bar-home-ico { display: block; }
+  .topbar-glass .bar-btn { flex: 1 1 0; width: auto; height: 46px; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--mute); background: none; }
+  .topbar-glass .bar-btn:hover, .topbar-glass .bar-btn[aria-expanded="true"] { background: none; }
+  .topbar-glass .bar-btn[data-current] { color: var(--pine-2); }
+  .topbar-glass .bar-btn svg, .topbar-glass .bar-brand svg { width: 24px; height: 24px; }
+  .topbar-glass .bar-label { display: block; font: 500 10px/1 var(--body); letter-spacing: .01em; }
+  .topbar-glass .today-ring svg { width: 24px; height: 24px; }
+  .topbar-glass .bar-btn[aria-label="Home"] { order: 1; }
+  .topbar-glass .bar-btn[aria-label="Goals"] { order: 2; }
+  .topbar-glass .bar-btn[aria-label="Climbs"] { order: 3; }
+  .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
+  .topbar-glass .bar-btn[aria-label="Settings"] { order: 5; }
+  .app.bar-app > .main, .app.bar-app.bar-hidden > .main { padding-top: 12px; padding-bottom: var(--tabbar); }
+  .composer { bottom: var(--tabbar); padding-bottom: 10px; }
+  .app:has(.ws.open) .composer { bottom: 0; }
+
+  /* Sheets */
+  .auth { place-items: end stretch; align-items: end; padding: 0; padding-top: 44px; }
+  .auth-card, .auth-card.settings-card { width: 100%; max-width: none; max-height: calc(100dvh - 44px); overflow-y: auto; box-sizing: border-box;
+    border: 0; border-radius: 14px 14px 0 0; padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgb(0 0 0 / .12);
+    background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .auth-card::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 10px; }
+  .auth-card .card-head { position: sticky; top: -6px; z-index: 2; margin: 0 -16px 8px; padding: 4px 16px 10px; background: var(--bg); align-items: center; }
+  .auth-card .card-head h1 { font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
+  .auth-card .card-head .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; }
+  @media (prefers-reduced-motion: no-preference) { .auth-card { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); } }
+  @keyframes sheet-up { from { transform: translateY(60px); } }
+
+  .auth-card.settings-card section { background: var(--surface); border: 0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .auth-card.settings-card section h2 { font-size: 13px; font-weight: 500; color: var(--mute); text-transform: none; }
+
+  /* Goals panel as a sheet */
+  .app.bar-app .side { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 82dvh; box-sizing: border-box;
+    transform: translateY(24px); border-radius: 14px 14px 0 0; border: 0; padding: 6px 12px calc(16px + var(--tabbar));
+    background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -8px 30px rgb(0 0 0 / .14); }
+  .app.bar-app .side.open { transform: none; }
+  .app.bar-app .side-top .side-title { font: 600 20px/1.2 var(--display); }
+  .app.bar-app .side-top .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; display: grid; place-items: center; }
+  .side p.side-label:has(+ .goals) { display: none; }
+  .side .goals { background: var(--surface); border-radius: 10px; padding: 2px 4px; }
+  .app.bar-app .side::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 4px; }
+  .app.bar-app .scrim { background: rgb(0 0 0 / .3); }
+  .app.bar-app .side .goal, .side-grand { min-height: 44px; }
+
+  /* Lists: rows at least 44px */
+  .climbs-list button { min-height: 48px; }
+
+  /* Step nav bar */
+  .ws-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }
+  .ws-head > .btn { color: var(--pine-2); background: none; border: 0; box-shadow: none; font-weight: 500; font-size: 16px; padding: 0 8px; height: 36px; }
+  .ws-head > .btn:disabled { color: var(--mute); }
+  .ws-head > .btn:first-child { display: inline-flex; align-items: center; gap: 4px; padding-left: 4px; }
+  .ws-head > .btn:first-child::before { content: ''; width: 10px; height: 10px; border-left: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); border-radius: 1px; margin-left: 4px; }
+  .ws-head > :not(.btn) { justify-self: center; min-width: 0; font-weight: 600; }
+
+  /* Practice modes as a segmented control */
+  .ws-rail.env-tabs { margin: 8px 12px; padding: 2px; gap: 2px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: visible; }
+  .ws-rail hr { display: none; }
+  .ws-rail .tab { flex: 1 1 0; width: auto; height: 32px; border-radius: 7px; }
+  .ws-rail .tab.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+}
+
+/* Phone: the iPhone's own font, and an input bar like the iMessage compose field */
+.add-menu { display: none; }
+@media (max-width: 760px) {
+  :root:root {
+    --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  body { font-family: var(--body); -webkit-font-smoothing: antialiased; }
+
+  .composer, .composer.centered { padding: 6px 10px 6px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-top: 0.5px solid var(--edge); }
+  .composer::before { content: none; }
+  .composer.centered { position: sticky; max-width: none; padding-inline: 10px; }
+  .cbar { position: relative; align-items: flex-end; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  :root[data-theme='dark'] .cbar { box-shadow: none; }
+  .cbar textarea { min-height: 36px; padding: 7px 14px; border-radius: 18px; border: 1px solid var(--edge); background: var(--surface); font-size: 16px; line-height: 20px; }
+  .cbar:focus-within textarea { border-color: color-mix(in srgb, var(--ink) 26%, transparent); }
+  .cbar .btn.ghost.att { width: 34px; height: 34px; margin-bottom: 1px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink-2); font-size: 22px; }
+  .cbar > .btn:last-child { height: 34px; min-height: 0; padding: 0 14px; border-radius: 17px; margin-bottom: 1px; font-size: 15px; }
+
+  .add-menu { display: grid; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 10; width: min(320px, calc(100vw - 20px));
+    background: var(--surface); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .18), 0 0 0 .5px var(--edge); overflow: hidden; }
+  .add-menu > :is(button, a) { all: unset; box-sizing: border-box; display: grid; gap: 1px; min-height: 44px; padding: 11px 16px; font: 400 16px/1.25 var(--body); color: var(--ink); cursor: pointer; }
+  .add-menu > :is(button, a) + :is(button, a) { border-top: 0.5px solid var(--edge); }
+  .add-menu > :is(button, a):active { background: var(--hover); }
+  .add-menu > button[aria-pressed='true'] { color: var(--pine-2); font-weight: 600; }
+  .add-menu small { font-size: 13px; color: var(--mute); }
+}
+
+/* Phone: less on each screen
+   - Home: ready-made climbs are one grouped list; each row opens with a tap, with a gray detail word and a chevron.
+   - Goal page: one full-width button for the next step; the rest are quiet text buttons.
+   - The input bar stays on Home; the goal page drops it. */
+@media (max-width: 760px) {
+  .climb-watch { display: none; }
+  .climb-cards { gap: 0; margin-top: 10px; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 .5px var(--edge); }
+  .climb-card { position: relative; border: 0; border-radius: 0; box-shadow: none; background: none; grid-template-columns: 44px minmax(0, 1fr); padding-left: 12px; }
+  .climb-card + .climb-card .card-copy { border-top: .5px solid var(--edge); }
+  .climb-card .card-art { min-height: 0; height: 32px; width: 32px; align-self: center; border-radius: 8px; overflow: hidden; }
+  .climb-card .card-copy { padding: 12px 14px 12px 4px; min-height: 52px; box-sizing: border-box; }
+  .climb-card .card-copy h3 { font-weight: 500; font-size: 16px; }
+  .climb-card .card-go { position: static; border: 0; background: none; box-shadow: none; padding: 0; color: var(--mute); font-weight: 400; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+  .climb-card .card-go::after { content: ''; width: 7px; height: 7px; border-right: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); border-top: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); transform: rotate(45deg); margin-left: 2px; }
+  .climb-card .card-go::before { content: ''; position: absolute; inset: 0; }
+  .climb-card:active { background: var(--hover); }
+
+  .now-card .row { flex-wrap: wrap; gap: 4px 16px; }
+  .now-card .row > .btn:not(.ghost) { flex: 1 0 100%; height: 48px; border-radius: 12px; font-size: 17px; font-weight: 600; }
+  .now-card .row > .btn.ghost { border: 0; background: none; box-shadow: none; padding: 6px 0; color: var(--pine-2); font-weight: 500; }
+
+  .main:has(.now-card) .composer:not(.centered) { display: none; }
+}
