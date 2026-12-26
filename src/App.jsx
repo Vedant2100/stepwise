@@ -1130,19 +1130,27 @@ export default function App() {
                 </ol>
               )}
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
-              {pageOpen && !phone && active && (() => {
+              {!phone && active && !busy && (() => {
+                // The goal page reads as a course outline: every step, in order, under the card.
                 const here = new Set(shownInPage.map((x) => x.conceptId))
-                const ahead = active.concepts.filter((c) => !isMastered(c) && !here.has(c.id))
-                return ahead.length > 0 && (
-                  <section className="ws-ahead" aria-label="Still to come">
-                    <p className="ws-ahead-label">Still to come</p>
+                const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)
+                const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
+                return rows.length > 0 && (
+                  <section className="ws-ahead" aria-label="Steps in this climb">
+                    <p className="ws-ahead-label">{pageOpen ? 'The rest of the climb' : 'All steps'}</p>
                     <ol>
-                      {ahead.map((c) => (
-                        <li key={c.id} data-step={c.id}>
-                          <span className="grow">{c.name}</span>
-                          <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`Start ${c.name}`}>Start</button>
-                        </li>
-                      ))}
+                      {rows.map((c) => {
+                        const m = isMastered(c)
+                        const verb = m ? 'Review' : 'Start'
+                        return (
+                          <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
+                            <span className="ws-ahead-mark" aria-hidden="true" />
+                            <span className="grow">{c.name}</span>
+                            <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
+                            <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
+                          </li>
+                        )
+                      })}
                     </ol>
                   </section>
                 )
