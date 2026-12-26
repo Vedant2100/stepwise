@@ -306,5 +306,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .type-btn { font-family: var(--body); }
 
 /* Settings: one filled button (Sign in); saving a code is secondary. */
-.settings-card form.row .btn:not(.ghost) { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+.settings-card form.row .btn:not(.ghost), .settings-card form.row .btn:not(.ghost):hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
 .settings-card .icon-btn:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+.settings-card form.row .btn:not(.ghost) { border: 0; }
