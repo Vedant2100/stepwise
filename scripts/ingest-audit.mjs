@@ -18,8 +18,25 @@ const out = []
 const log = (...a) => console.log(...a)
 let calls = 0
 
+const KEY = process.env.ANTHROPIC_API_KEY
+const MODELS = { sonnet: process.env.STEPWISE_MODEL || 'claude-sonnet-5-5', haiku: process.env.STEPWISE_HAIKU_MODEL || 'claude-haiku-5-5' }
+let viaKey = Boolean(KEY)
+
+// Straight to the model API with the repo's key when there is one (the same
+// request /api/llm makes), else through the live site's /api/llm.
 async function ask(sys, prompt, share = {}) {
   calls++
+  if (viaKey) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: MODELS[share.model === 'haiku' ? 'haiku' : 'sonnet'], max_tokens: share.long ? 12000 : 4096, system: sys, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(180_000),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw Object.assign(new Error(`model API ${res.status}: ${data?.error?.type ?? ''} ${data?.error?.message ?? ''}`), { status: res.status })
+    return parseJSON(data.content.map((c) => c.text ?? '').join(''))
+  }
   const res = await fetch(`${API}/api/llm`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-access-code': CODE },
@@ -57,6 +74,15 @@ async function probeX(url) {
     let j = null
     try { j = JSON.parse(g.body) } catch {}
     r.oembed = { status: g.status, html: (j?.html ?? g.body).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 600) }
+    const links = [...new Set((j?.html ?? '').match(/https:\/\/t\.co\/\w+/g) ?? [])]
+    r.links = []
+    for (const l of links) {
+      try {
+        const t = await get(l)
+        const read = t.type.includes('html') ? readPage(t.body, t.final) : { title: '', text: '' }
+        r.links.push({ tco: l, final: t.final, status: t.status, title: read.title, chars: read.text.length, head: read.text.slice(0, 200) })
+      } catch (e) { r.links.push({ tco: l, error: e.message }) }
+    }
   } catch (e) { r.oembed = { error: e.message } }
   return r
 }
@@ -90,7 +116,9 @@ await mapLimit(urls, 4, async (url) => {
   } catch (e) { row.error = e.message }
 })
 
-if (CODE) {
+if (CODE || KEY) {
+  try { await ask('Reply with JSON only.', 'Return {"ok":true}', { model: 'haiku' }) } catch (e) { log(`direct model key: ${e.message}`); viaKey = false }
+  try { await ask('Reply with JSON only.', 'Return {"ok":true}', { model: 'haiku' }); log(`model reachable ${viaKey ? 'with the repo key' : 'through ' + API}`) } catch (e) { log(`model unreachable: ${e.message}`) }
   await mapLimit(pages, 2, async (page) => {
     const row = out.find((r) => r.url === page.url)
     const t0 = Date.now()
@@ -120,7 +148,7 @@ for (const r of out) {
   if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
   log(`\n## ${r.url}`)
   if (r.error) log(`  ERROR ${r.error}`)
-  if (r.x) log(`  X direct: ${JSON.stringify(r.x.direct)}\n  X syndication: ${JSON.stringify(r.x.syndication)}\n  X oembed: ${JSON.stringify(r.x.oembed)}`)
+  if (r.x) log(`  X direct: ${JSON.stringify(r.x.direct).slice(0, 200)}\n  X syndication: ${r.x.syndication?.status}\n  X oembed: ${JSON.stringify(r.x.oembed)}\n  X links: ${JSON.stringify(r.x.links)}`)
   if (r.fetch) log(`  fetch ${r.fetch.status} ${r.fetch.type} ${r.fetch.htmlChars} chars in ${r.fetch.ms}ms -> ${r.fetch.final}`)
   if (r.read) log(`  read "${r.read.title}" ${r.read.chars} chars / ${r.read.words} words / ${r.read.sections} sections in ${r.read.ms}ms; strays ${r.read.strays}, math ${r.read.math}, code ${r.read.code}, images ${r.read.images}\n  chrome: ${r.read.chrome.join(', ')}\n  repeats: ${r.read.repeats.join(' | ')}\n  HEAD: ${JSON.stringify(r.read.head)}\n  TAIL: ${JSON.stringify(r.read.tail)}`)
   if (r.distill) log(`  distill ${Math.round(r.distill.ms / 1000)}s claims ${r.distill.claims} proposed ${r.distill.proposed} kept ${r.distill.kept} placed ${r.distill.placed}${r.distillError ? ` ERROR ${r.distillError}` : ''}`)
