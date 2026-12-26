@@ -69,7 +69,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
           )}
           {it.badges?.length > 0 && (
             <div className="badges">
-              {it.badges.map((b) => <span key={b.text} className={`badge ${b.kind}`}>{b.kind === 'mastered' ? '★' : '↑'} {b.text}</span>)}
+              {it.badges.map((b) => <span key={b.text} className={`badge ${b.kind}`}>{b.text}</span>)}
             </div>
           )}
           {it.suggest?.length > 0 && (

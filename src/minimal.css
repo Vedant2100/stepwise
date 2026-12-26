@@ -313,3 +313,14 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* Goals panel: the per-step view opens from a quiet link under the goal list. */
 .side-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
 .side-links .side-link:only-child { margin-left: auto; }
+
+/* Milestones read as plain status lines, not stickers: no glyphs, no fills. */
+.badges { gap: 4px 16px; }
+.badge, .badge.mastered, .badge.unlocked { background: none; padding: 0; border-radius: 0; font: 500 14px var(--body); color: var(--ink); }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); }
+.badge.mastered::before { background: var(--gold); }
+
+/* The last pill-shaped controls in content: search and the "more" toggle. */
+.climbs-search { border-radius: var(--r-ctl); }
+.skim-more { border-radius: var(--r-ctl); border-color: var(--edge); }
+.res { border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
