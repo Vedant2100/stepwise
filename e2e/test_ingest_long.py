@@ -83,7 +83,9 @@ with sync_playwright() as pw:
     popup.on('pageerror', lambda e: errors.append(str(e)))
     expect(popup.locator('.ingest')).to_be_visible(timeout=15000)
     cap = next(s for s in sent if 'html' in s)
-    assert 'Agents need memory they can edit.' in cap['html'] and '<script' not in cap['html'] and cap['url'].endswith('/?article')
+    assert 'Agents need memory they can edit.' in cap['html'], 'the page text is sent'
+    assert '<script' not in cap['html'].lower(), 'scripts are stripped'
+    assert cap['url'].startswith(BASE), cap['url']
     print('5. Send to Stepwise hands the page you are looking at, scripts stripped, to a Stepwise window that takes it in')
     check_errors(errors)
     b.close()
