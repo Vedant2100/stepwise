@@ -894,7 +894,7 @@ export default function App() {
   // On a wider screen the goal page is one scroll: the progress card pinned on top,
   // finished steps, the open step already open in the page, then the steps still to come.
   // On a phone a step takes the screen when you open it.
-  const shownInPage = inPageWs.filter((x) => openWs === x.id || (!phone && !wsFull && !folded.has(x.id)))
+  const shownInPage = inPageWs.filter((x) => openWs === x.id || (!phone && !wsFull && !x.done && !folded.has(x.id)))
   const pageOpen = shownInPage.length > 0
 
   // The card's flag follows the step on screen: the last one whose top has passed a line under the card, near the middle of the screen.
@@ -1125,7 +1125,7 @@ export default function App() {
                       {ahead.map((c) => (
                         <li key={c.id} data-step={c.id}>
                           <span className="grow">{c.name}</span>
-                          <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)}>Start</button>
+                          <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`Start ${c.name}`}>Start</button>
                         </li>
                       ))}
                     </ol>
