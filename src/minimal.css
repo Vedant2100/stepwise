@@ -475,3 +475,27 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .add-menu > button[aria-pressed='true'] { color: var(--pine-2); font-weight: 600; }
   .add-menu small { font-size: 13px; color: var(--mute); }
 }
+
+/* Phone: less on each screen
+   - Home: ready-made climbs are one grouped list; each row opens with a tap, with a gray detail word and a chevron.
+   - Goal page: one full-width button for the next step; the rest are quiet text buttons.
+   - The input bar stays on Home; the goal page drops it. */
+@media (max-width: 760px) {
+  .climb-watch { display: none; }
+  .climb-cards { gap: 0; margin-top: 10px; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 .5px var(--edge); }
+  .climb-card { position: relative; border: 0; border-radius: 0; box-shadow: none; background: none; grid-template-columns: 44px minmax(0, 1fr); padding-left: 12px; }
+  .climb-card + .climb-card .card-copy { border-top: .5px solid var(--edge); }
+  .climb-card .card-art { min-height: 0; height: 32px; width: 32px; align-self: center; border-radius: 8px; overflow: hidden; }
+  .climb-card .card-copy { padding: 12px 14px 12px 4px; min-height: 52px; box-sizing: border-box; }
+  .climb-card .card-copy h3 { font-weight: 500; font-size: 16px; }
+  .climb-card .card-go { position: static; border: 0; background: none; box-shadow: none; padding: 0; color: var(--mute); font-weight: 400; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+  .climb-card .card-go::after { content: ''; width: 7px; height: 7px; border-right: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); border-top: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); transform: rotate(45deg); margin-left: 2px; }
+  .climb-card .card-go::before { content: ''; position: absolute; inset: 0; }
+  .climb-card:active { background: var(--hover); }
+
+  .now-card .row { flex-wrap: wrap; gap: 4px 16px; }
+  .now-card .row > .btn:not(.ghost) { flex: 1 0 100%; height: 48px; border-radius: 12px; font-size: 17px; font-weight: 600; }
+  .now-card .row > .btn.ghost { border: 0; background: none; box-shadow: none; padding: 6px 0; color: var(--pine-2); font-weight: 500; }
+
+  .main:has(.now-card) .composer:not(.centered) { display: none; }
+}
