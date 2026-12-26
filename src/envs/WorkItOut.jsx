@@ -147,7 +147,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
             </label>
             <textarea
               id="attempt"
-              className="mono grow"
+              className="grow"
               rows={10}
               value={draft}
               placeholder="One step per line"

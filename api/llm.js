@@ -69,7 +69,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     return { status: 401, data: { error: 'Wrong or missing access code.' } }
   }
   if (!env.ANTHROPIC_API_KEY) {
-    return { status: 500, data: { error: 'ANTHROPIC_API_KEY is not set on the server.' } }
+    return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
   }
 
   if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
@@ -99,7 +99,10 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     return { status: 503, data: { error: 'The model is busy right now. Try again in a moment.' } }
   }
   if (res.status === 401 || res.status === 403) return { status: 500, data: { error: 'The server’s model key isn’t working. Tell whoever runs this Stepwise.' } }
-  if (!res.ok || !Array.isArray(data?.content)) return { status: 502, data: { error: data?.error?.message || 'The model request failed. Try again.' } }
+  if (!res.ok || !Array.isArray(data?.content)) {
+    if (data?.error?.message) console.error('model request failed:', data.error.message)
+    return { status: 502, data: { error: 'The model request failed. Try again.' } }
+  }
   const text = data.content.map((c) => c.text ?? '').join('')
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})
   return { status: 200, data: { text, cached: false } }

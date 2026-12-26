@@ -255,3 +255,6 @@ textarea { border-radius: 18px; }
 
 /* Section labels inside a brief read as words, not shouted tags */
 .brief-label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* Idea map numbers are plain figures in the body face, not 01/02 in mono */
+.im-num, .im-list .im-num { font: 600 12px var(--body); letter-spacing: 0; }
