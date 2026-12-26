@@ -112,4 +112,18 @@ describe('link safety', () => {
       await expect(assertPublic(u), u).rejects.toThrow('private address')
     await expect(assertPublic('http://93.184.215.14/')).resolves.toBeUndefined()
   })
+
+  it('reads a page sent from the learner’s own browser, without fetching anything', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const html = `<html><head><title>Thread / X</title></head><body><nav>Home Explore</nav><article><h1>An X article</h1><p>${'Agents need memory they can edit. '.repeat(30)}</p><p>${'Retrieval beats rereading. '.repeat(20)}</p></article></body></html>`
+    const a = await handleIngest({ html, url: 'https://x.com/someone/article/1' }, 'c', env, createStore({}))
+    expect(a.status).toBe(200)
+    expect(a.data.text).toContain('Agents need memory they can edit.')
+    expect(a.data.text).not.toContain('Home Explore')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await handleIngest({ html: 'x'.repeat(4_000_001), url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(413)
+    expect((await handleIngest({ html: '<p>tiny</p>', url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(422)
+    expect((await handleIngest({ html, url: 'https://x.com/a' }, 'wrong', env, createStore({}))).status).toBe(401)
+  })
 })

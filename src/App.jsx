@@ -24,7 +24,8 @@ import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
-import { REPO_RE, URL_RE, packExercise, readLink, readRepo } from './lib/ingest.js'
+import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
+import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
 import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
@@ -46,6 +47,9 @@ const Earth = later(() => import('./components/Earth.jsx'))
 const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
+const POST_MAX = 150_000
+const NEEDS_BROWSER = /^https?:\/\/([\w-]+\.)*(x\.com|twitter\.com)\//i
+const SEND_FROM_BROWSER = 'X only shows posts and articles to signed-in browsers, so Stepwise can’t open that link itself. Open it in your browser and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.'
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
@@ -198,6 +202,27 @@ export default function App() {
 
   const push = (...items) => setFeed((f) => [...f, ...items])
   const say = (text, extra) => push(item('t', { text, ...extra }))
+
+  // A post sent from the learner's own browser by the Send to Stepwise button.
+  useEffect(() => {
+    if (location.hash !== CAPTURE_HASH) return
+    history.replaceState(null, '', location.pathname + location.search)
+    setBusy('Waiting for the page')
+    return awaitCapture(async (cap) => {
+      setBusy('Reading the page')
+      try {
+        const page = await readCaptured(cap)
+        setBusy('')
+        startIngest([{ title: page.title, url: cap.url, text: page.text.slice(0, POST_MAX) }])
+      } catch (e) {
+        setBusy('')
+        if (e.status === 401) return needCode(false)
+        say(e.message, { err: true })
+      }
+    }, {
+      onTimeout: () => { setBusy(''); say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true }) },
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
   const goalsNow = () => dataRef.current.tracks.filter(isGoal)
 
@@ -511,7 +536,7 @@ export default function App() {
     setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} link${urls.length > 1 ? 's' : ''}`)
     const { articles } = pickArticles(urls)
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
-    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, SOURCE_MAX) }))))
+    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, POST_MAX) }))))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
@@ -600,6 +625,7 @@ export default function App() {
     }
     const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
     if (link && REPO_RE.test(link[0]) && text.trim() === link[0] && (await importRepo(link[0], again)) !== false) return
+    if (link && NEEDS_BROWSER.test(link[0])) return say(SEND_FROM_BROWSER)
     if (link) {
       let page
       setBusy('Reading the link')
@@ -613,7 +639,7 @@ export default function App() {
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
-      return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
+      return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, POST_MAX) }])
     }
     if (!src && text.length > PASTE_AS_SOURCE) {
       let read

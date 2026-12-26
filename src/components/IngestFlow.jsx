@@ -3,7 +3,8 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import TypeMenu from './TypeMenu.jsx'
 import useCardSwipe from '../lib/useCardSwipe.js'
-import { MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, ingestPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
+import { MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
+import { claimsFromIdeas, distill } from '../lib/distill.js'
 import Md from './Md.jsx'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import SkimView from './SkimView.jsx'
@@ -24,13 +25,13 @@ function Options({ q, picked, onPick }) {
 
 const STATE_WORDS = { read: 'Read', cur: 'Now', ok: 'Recalled', miss: 'Missed' }
 
-function ReadingProgress({ title, words, since }) {
+function ReadingProgress({ title, words, since, step }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
-  const expected = 12 + words / 120
+  const expected = 12 + Math.min(words, 4000) / 120 + (step?.total > 1 ? 10 : 0)
   const t = (now - since) / 1000
   const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / (expected / 2)))))
-  const phase = pct < 25 ? 'Reading the post' : pct < 60 ? 'Finding its key ideas' : pct < 85 ? 'Writing your questions' : 'Almost there'
+  const phase = step?.phase === 'claims' ? `Reading the whole post (${step.done} of ${step.total} sections)` : pct < 25 ? 'Reading the post' : pct < 60 ? 'Finding its key ideas' : pct < 85 ? 'Writing your questions' : 'Almost there'
   return (
     <div className="read-progress">
       <p className="read-progress-title">{title}</p>
@@ -89,12 +90,14 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [tries, setTries] = useState(0)
+  const [step, setStep] = useState(null)
   const [startedAt, setStartedAt] = useState(() => Date.now())
   function extract(again = false) {
     setError('')
     setStartedAt(Date.now())
-    ask(system(), ingestPrompt(page.title, page.text), { variant: again ? 1 + (tries % 8) : 0, long: true, ...(again && { fresh: true }) })
-      .then((raw) => {
+    setStep(null)
+    distill(page, ask, { system: system(), again, variant: again ? 1 + (tries % 8) : 0, onStep: setStep })
+      .then(({ raw, claims: found }) => {
         const out = normalizeIngest(raw, page.text)
         const placed = placeIdeas(page.text, out.ideas)
         if (placed.ideas.length < MIN_IDEAS) throw new Error('Couldn’t pull enough clear ideas out of this post to walk you through it.')
@@ -102,7 +105,8 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         setParas(placed.paras)
         setIdeas(placed.ideas)
         setExtra({ flow: out.flow, highlights: out.highlights, glosses: out.glosses })
-        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights, glosses: out.glosses })
+        const claims = found ?? claimsFromIdeas(out)
+        onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights, glosses: out.glosses, claims })
       })
       .catch((e) => { if (!e.stopped) setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete.' : e.message) })
   }
@@ -219,7 +223,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
           {!error && !ideas && (
             <div className="reps-stage"><div className="reps-card loading" role="status">
-              <ReadingProgress title={page.title} words={(page.text.match(/\S+/g) ?? []).length} since={startedAt} />
+              <ReadingProgress title={page.title} words={(page.text.match(/\S+/g) ?? []).length} since={startedAt} step={step} />
             </div></div>
           )}
 
