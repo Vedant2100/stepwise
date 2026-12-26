@@ -28,10 +28,8 @@ function PlanCard({ track }) {
       <ol className="plan-list">
         {track.concepts.map((c) => {
           const env = envForConcept(c, track)
-          const Icon = EnvIcon[env]
           return (
             <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[env].label.toLowerCase()}`}>
-              <Icon />
               <span>{c.name}{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
             </li>
           )
@@ -99,7 +97,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
       if (!track) return null
       return (
         <Teacher wide>
-          <p>{it.revised ? <>Updated climb: <b>{track.title}</b></> : <>Your climb: {track.concepts.length} steps, each in the workspace that fits it.</>}</p>
+          <p>{it.revised ? <>Updated climb: <b>{track.title}</b></> : <>Your climb has {track.concepts.length} steps.</>}</p>
           {it.diff && (it.diff.added.length > 0 || it.diff.removed.length > 0) && (
             <ul className="plan-diff">
               {it.diff.added.map((n) => <li key={`+${n}`} className="add">Added {n}</li>)}
