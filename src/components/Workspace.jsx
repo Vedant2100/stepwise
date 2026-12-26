@@ -98,7 +98,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     )
   }
   return (
-    <div ref={root} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
         <details className="step-menu" ref={stepMenu}
