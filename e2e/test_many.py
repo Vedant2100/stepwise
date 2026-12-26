@@ -91,11 +91,11 @@ with sync_playwright() as pw:
     d.locator('.many-mode', has_text='Confidence bets').click()
     expect(d.locator('.ingest-ask')).to_have_text('Agents always forget everything after one session.')
     assert sum('SECTION 1 OF 1' in x for x in prompts) == 3
-    print('2. every post is read in full, merged, and what you already know is left out')
+    print('2. every post is read in full, merged, and what you already know is left out; an idea shows a quote from each post it comes from')
     d.get_by_role('button', name='True, sure').click()
     expect(d.locator('.reps-card.wrong')).to_be_visible()
     expect(d.get_by_text('You were sure, so this one comes back first')).to_be_visible()
-    expect(d.locator('.many-quote cite')).to_contain_text('Why agents forget and 1 more')
+    expect(d.locator('.many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
     d.get_by_role('button', name='Next bet').click()
     p.keyboard.press('2')
     expect(d.locator('.reps-card.right')).to_be_visible()
