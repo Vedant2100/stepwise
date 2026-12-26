@@ -30,7 +30,7 @@ const NUDGE = {
   bored: 'On a roll. Mix it up with a different kind of practice.',
 }
 
-export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked }) {
+export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked, inline = false, onFocus }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envForConcept(concept, track)
@@ -52,6 +52,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const [ready, setReady] = useState(false)
   const record = useRef(null)
   const slot = useMemo(() => ({ record, setReady }), [])
+
+  const root = useRef(null)
+  useEffect(() => { if (inline && open) root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [inline, open, it.id])
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
@@ -95,7 +98,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     )
   }
   return (
-    <div className={`ws${open ? ' open' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div ref={root} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
         <details className="step-menu" ref={stepMenu}
@@ -128,6 +131,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             })}
           </ol>
         </details>
+        {onFocus && <button className="btn ghost sm focus-btn" onClick={onFocus} title={inline ? 'Use the whole screen' : 'Back into the page'}>{inline ? 'Full screen' : 'In page'}</button>}
         <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
           Next
         </button>

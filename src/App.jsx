@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Composer from './components/Composer.jsx'
 import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
@@ -78,6 +79,9 @@ export default function App() {
   const retry = useRef(null)
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
+  const [wsFull, setWsFull] = useState(false)
+  const [wsSlot, setWsSlot] = useState(null)
+  useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
   const retire = (id) => {
@@ -881,6 +885,7 @@ export default function App() {
   const startedAs = Object.fromEntries(STARTERS.flatMap((s) => { const t = isGrandStarter(s) ? (() => { const mine = goals.filter((g) => g.grand?.id === GRANDS[s].id).sort((a, b) => a.grand.order - b.grand.order); return mine.find((g) => !g.concepts.every(isMastered)) ?? mine[0] })() : goals.find((g) => g.objective.trim().toLowerCase() === s.toLowerCase()); return t ? [[s, t.id]] : [] }))
   const starters = STARTERS
   const open = openExercise()
+  const done = feed.filter((x) => x.kind === 'exercise' && x.done === 'finished' && x.trackId === activeId)
   const openStep = open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
@@ -1032,7 +1037,13 @@ export default function App() {
                   )}
                 </div>
               )}
-              {goals.length > 0 && !busy && (
+              {done.length > 0 && (
+                <ol className="ws-done" aria-label="Done this session">
+                  {done.map((x) => <li key={x.id}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
+                </ol>
+              )}
+              {openWs && feed.some((x) => x.id === openWs && x.trackId === activeId) && <div className="ws-slot" ref={setWsSlot} />}
+              {goals.length > 0 && !busy && !(openWs && feed.some((x) => x.id === openWs && x.trackId === activeId)) && (
                 <NowCard
                   open={openStep}
                   pick={pick}
@@ -1051,9 +1062,13 @@ export default function App() {
           </>
         )}
       </div>
-      {feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId)).map((x) => (
+      {feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId)).map((x) => {
+        const inPage = wsSlot && openWs === x.id && x.trackId === activeId
+        const ws = (
         <Workspace
           key={x.id}
+          inline={Boolean(inPage) && !wsFull}
+          onFocus={() => setWsFull((f) => !f)}
           it={x}
           track={data.tracks.find((t) => t.id === x.trackId)}
           open={openWs === x.id}
@@ -1065,7 +1080,9 @@ export default function App() {
           onDone={(score, note) => finish(x, score, note)}
           onNext={() => setGoOn(x.trackId)}
         />
-      ))}
+        )
+        return inPage ? createPortal(ws, wsSlot, x.id) : ws
+      })}
     </div>
   )
 }
