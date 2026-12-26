@@ -373,7 +373,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
    - Dialogs and the Goals panel are sheets that rise from the bottom, with a grabber.
    - A step has a nav bar: ‹ Back on the left, its name in the middle, actions on the right.
    - Practice modes are a segmented control. Tap targets are 44px or taller. */
-.bar-label { display: none; }
+.bar-label, .bar-home-ico { display: none; }
 @media (max-width: 760px) {
   :root { --tabbar: calc(50px + env(safe-area-inset-bottom)); }
 
@@ -382,7 +382,8 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
     justify-content: space-around; gap: 0; padding: 4px 4px env(safe-area-inset-bottom); height: var(--tabbar);
     border-radius: 0; border: 0; border-top: 0.5px solid var(--edge); box-shadow: none;
     background: color-mix(in srgb, var(--surface) 88%, transparent); animation: none; }
-  .topbar-glass .bar-sep, .topbar-glass .bar-new, .topbar-glass .bar-hide { display: none; }
+  .topbar-glass .bar-sep, .topbar-glass .bar-btn.bar-new, .topbar-glass .bar-btn.bar-hide, .topbar-glass .bar-brand > svg { display: none; }
+  .topbar-glass .bar-home-ico { display: block; }
   .topbar-glass .bar-btn { flex: 1 1 0; width: auto; height: 46px; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     color: var(--mute); background: none; }
   .topbar-glass .bar-btn:hover, .topbar-glass .bar-btn[aria-expanded="true"] { background: none; }
