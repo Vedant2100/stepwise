@@ -412,6 +412,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   @media (prefers-reduced-motion: no-preference) { .auth-card { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); } }
   @keyframes sheet-up { from { transform: translateY(40px); opacity: .6; } }
 
+  .auth-card.settings-card section { background: var(--surface); border: 0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .auth-card.settings-card section h2 { font-size: 13px; font-weight: 500; color: var(--mute); text-transform: none; }
+
   /* Goals panel as a sheet */
   .app.bar-app .side { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 82dvh; box-sizing: border-box;
     transform: translateY(24px); border-radius: 14px 14px 0 0; border: 0; padding: 6px 12px calc(16px + var(--tabbar));
