@@ -50,8 +50,6 @@ const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
 const POST_MAX = 150_000
-const NEEDS_BROWSER = /^https?:\/\/([\w-]+\.)*(x\.com|twitter\.com)\//i
-const SEND_FROM_BROWSER = 'X only shows posts and articles to signed-in browsers, so Stepwise can’t open that link itself. Open it in your browser and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.'
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
@@ -547,16 +545,28 @@ export default function App() {
   }
 
   async function readPages(urls, again) {
-    setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} link${urls.length > 1 ? 's' : ''}`)
-    const { articles } = pickArticles(urls)
+    const { articles, skipped } = pickArticles(urls)
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
-    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, POST_MAX) }))))
+    const extra = articles.length - tried.length
+    setBusy(`Reading ${tried.length} link${tried.length > 1 ? 's' : ''}`)
+    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, POST_MAX), partial: Boolean(pg.partial) }))))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
-    const failed = tried.filter((_, k) => got[k].status === 'rejected')
-    if (!pages.length) return say(`${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: true })
-    if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
+    const part = pages.filter((pg) => pg.partial).map((pg) => pg.url)
+    const why = (code) => tried.filter((_, k) => got[k].status === 'rejected' && (got[k].reason?.code ?? '') === code)
+    const send = [...why('x_article'), ...why('x_long')]
+    const short = why('x_short')
+    const failed = why('')
+    const notes = [
+      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and use Send to Stepwise (in Settings): ${send.join(', ')}`,
+      short.length && `${short.length === 1 ? 'One X post is' : `${short.length} X posts are`} short and link to no article, so there was nothing to distill: ${short.join(', ')}`,
+      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and use Send to Stepwise: ${part.join(', ')}`,
+      failed.length && `Couldn’t open: ${failed.join(', ')}`,
+      (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
+    ].filter(Boolean)
+    if (!pages.length) return say(notes.length ? notes.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
+    if (notes.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.\n\n${notes.join('.\n\n')}.`)
     if (pages.length > 1) return setMany({ pages })
     return startIngest(pages)
   }
@@ -640,7 +650,6 @@ export default function App() {
     }
     const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
     if (link && REPO_RE.test(link[0]) && text.trim() === link[0] && (await importRepo(link[0], again)) !== false) return
-    if (link && NEEDS_BROWSER.test(link[0])) return say(SEND_FROM_BROWSER)
     if (link) {
       let page
       setBusy('Reading the link')
@@ -648,9 +657,11 @@ export default function App() {
         page = await readLink(link[0])
       } catch (e) {
         setBusy('')
-        return e.status === 401 ? needCode(again) : say(e.message, { err: true })
+        return e.status === 401 ? needCode(again) : say(e.message, { err: !e.code })
       }
       setBusy('')
+      if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
+      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)

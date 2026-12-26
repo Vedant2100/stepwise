@@ -252,10 +252,10 @@ https://jobs.ashbyhq.com/somewhere/123/application`
     expect(isReadingList(Array.from({ length: 6 }, (_, i) => `https://blog.example.com/post-${i}`).join('\n'))).toBe(true)
   })
 
-  it('drops duplicates (ignoring tracking and anchors) and links that are not articles', () => {
+  it('drops duplicates (ignoring tracking and anchors) and links that are not articles, keeping X posts', () => {
     const { articles, skipped } = pickArticles(findUrls(exportFile))
-    expect(articles).toEqual(['https://example.com/post?utm_source=chatgpt.com', 'https://blog.example.org/2026/11/01/idea.html'])
-    expect(skipped).toBe(4)
+    expect(articles).toEqual(['https://example.com/post?utm_source=chatgpt.com', 'https://x.com/someone/status/1', 'https://blog.example.org/2026/11/01/idea.html'])
+    expect(skipped).toBe(3)
   })
 })
 

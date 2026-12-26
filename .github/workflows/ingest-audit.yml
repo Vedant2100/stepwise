@@ -3,7 +3,7 @@ name: Ingest audit
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/ingest-audit.mjs', 'scripts/ingest-urls.txt']
+    paths: ['scripts/ingest-audit.mjs', 'scripts/ingest-urls.txt', 'server/readable.js', 'api/ingest.js']
 
 jobs:
   audit:
@@ -22,7 +22,6 @@ jobs:
           CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           STEPWISE_MODEL: ${{ secrets.STEPWISE_MODEL }}
-          DUMP: '1'
       - uses: actions/upload-artifact@v5
         if: always()
         with:

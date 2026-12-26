@@ -5,7 +5,7 @@
 //   URL=https://trystepwise.vercel.app CODE=... node scripts/ingest-audit.mjs
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { readPage } from '../api/ingest.js'
+import { handleIngest, readPage } from '../api/ingest.js'
 import { parseJSON } from '../src/lib/llm.js'
 import { system } from '../src/lib/prompts.js'
 import { distill, mapLimit, postClaims, sections } from '../src/lib/distill.js'
@@ -16,6 +16,7 @@ const { URL: API = 'https://trystepwise.vercel.app', CODE = '', ONLY = '' } = pr
 const urls = [...new Set(readFileSync(new globalThis.URL('./ingest-urls.txt', import.meta.url), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))].filter((u) => !ONLY || u.includes(ONLY))
 const UA = 'Mozilla/5.0 (compatible; StepwiseReader/1.0)'
 const out = []
+const pages = []
 const log = (...a) => console.log(...a)
 let calls = 0
 
@@ -102,18 +103,26 @@ function junk(text) {
   }
 }
 
-const pages = []
 await mapLimit(urls, 4, async (url) => {
   const row = { url }
   out.push(row)
-  if (tweetId(url)) { row.x = await probeX(url); return }
+  if (tweetId(url)) {
+    // The same path the app takes for an X link (api/ingest.js).
+    const mem = new Map()
+    const store = { get: async (k) => mem.get(k) ?? null, set: async (k, v) => void mem.set(k, v) }
+    const r = await handleIngest({ url }, '', { ANTHROPIC_API_KEY: KEY || 'none' }, store)
+    row.server = { status: r.status, code: r.data.code ?? '', error: r.data.error ?? '', title: r.data.title ?? '', chars: r.data.text?.length ?? 0, via: r.data.via ?? null }
+    if (r.status === 200 && r.data.text?.length >= 500) pages.push({ title: r.data.title, text: r.data.text, url })
+    if (process.env.PROBE_X) row.x = await probeX(url)
+    return
+  }
   try {
     const g = await get(url)
     row.fetch = { status: g.status, type: g.type, ms: g.ms, htmlChars: g.body.length, final: g.final }
     const t0 = Date.now()
     if (process.env.DUMP) console.log(`DUMP ${url} ${gzipSync(g.body).toString('base64')}`)
     const page = g.type.includes('html') ? readPage(g.body, url) : { title: url, text: g.body }
-    row.read = { ms: Date.now() - t0, title: page.title, chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
+    row.read = { ms: Date.now() - t0, title: page.title, partial: Boolean(page.partial), chars: page.text.length, words: (page.text.match(/\S+/g) ?? []).length, sections: sections(page.text).length, head: page.text.slice(0, 400), tail: page.text.slice(-300), ...junk(page.text) }
     if (page.text.length >= 500) pages.push({ ...page, url })
   } catch (e) { row.error = e.message }
 })
@@ -150,9 +159,10 @@ for (const r of out) {
   if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
   log(`\n## ${r.url}`)
   if (r.error) log(`  ERROR ${r.error}`)
+  if (r.server) log(`  server ${r.server.status} ${r.server.code} "${r.server.title}" ${r.server.chars} chars${r.server.via ? ` via post: ${r.server.via.post.slice(0, 120)}` : ''}${r.server.error ? `\n  says: ${r.server.error}` : ''}`)
   if (r.x) log(`  X direct: ${JSON.stringify(r.x.direct).slice(0, 200)}\n  X syndication: ${r.x.syndication?.status}\n  X oembed: ${JSON.stringify(r.x.oembed)}\n  X links: ${JSON.stringify(r.x.links)}`)
   if (r.fetch) log(`  fetch ${r.fetch.status} ${r.fetch.type} ${r.fetch.htmlChars} chars in ${r.fetch.ms}ms -> ${r.fetch.final}`)
-  if (r.read) log(`  read "${r.read.title}" ${r.read.chars} chars / ${r.read.words} words / ${r.read.sections} sections in ${r.read.ms}ms; strays ${r.read.strays}, math ${r.read.math}, code ${r.read.code}, images ${r.read.images}\n  chrome: ${r.read.chrome.join(', ')}\n  repeats: ${r.read.repeats.join(' | ')}\n  HEAD: ${JSON.stringify(r.read.head)}\n  TAIL: ${JSON.stringify(r.read.tail)}`)
+  if (r.read) log(`  read "${r.read.title}"${r.read.partial ? ' (PARTIAL)' : ''} ${r.read.chars} chars / ${r.read.words} words / ${r.read.sections} sections in ${r.read.ms}ms; strays ${r.read.strays}, math ${r.read.math}, code ${r.read.code}, images ${r.read.images}\n  chrome: ${r.read.chrome.join(', ')}\n  repeats: ${r.read.repeats.join(' | ')}\n  HEAD: ${JSON.stringify(r.read.head)}\n  TAIL: ${JSON.stringify(r.read.tail)}`)
   if (r.distill) log(`  distill ${Math.round(r.distill.ms / 1000)}s claims ${r.distill.claims} proposed ${r.distill.proposed} kept ${r.distill.kept} placed ${r.distill.placed}${r.distillError ? ` ERROR ${r.distillError}` : ''}`)
   for (const x of r.distill?.ideas ?? []) log(`    @${x.at}% ${x.name}: ${x.takeaway}\n        Q: ${x.setup} ${x.predict}`)
 }
