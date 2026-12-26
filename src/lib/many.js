@@ -64,7 +64,7 @@ ${known.length ? known.map((k) => `- ${k}`).join('\n') : '- (nothing recorded ye
 
 Merge claims that say the same thing across posts into ideas, and pick the ${MAX_IDEAS} or fewer ideas most worth knowing across ALL the posts. Keep disagreements between posts as separate ideas; never smooth them into one stronger claim, and keep each claim's stated scope.
 Organize them so they are easy to hold in mind together:
-- Group the ideas into 2–4 "threads", each a question or theme several posts speak to. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds.
+- Group the ideas into 2–4 "threads", each a question or theme several posts speak to. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. In the link, name posts by a short form of their title or site ("the Dreaming post"), never as P0 or P1.
 - Prefer an idea that two or more posts support, or that they disagree on, over one more fact from the same post.
 - Every post that is about the theme gives at least one idea. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
 For each idea:
@@ -101,6 +101,9 @@ export function normalizeMerge(raw, claims, posts = Infinity) {
     .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
   return { theme: str(raw?.theme, 80), threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
 }
+
+// Post labels the model may still write (P0, P2) as the posts' titles.
+export const namePosts = (text, posts) => text.replace(/\bP(\d+)\b/g, (m, n) => (posts[+n]?.title ? `“${posts[+n].title}”` : m))
 
 // Ideas in their threads, in thread order; ideas with no thread come last.
 export function byThread(ideas, threads = []) {

@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, betScore, byThread, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, betScore, byThread, namePosts, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
   familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt,
 } from '../lib/many.js'
@@ -412,7 +412,7 @@ export function Cards({ ideas, threads = [], posts, onDone }) {
   return (
     <div className="reps-stage"><div className="reps-card">
       <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
-      {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{thread.link}</p>}
+      {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
       <p className="ingest-ask">{x.claim}</p>
       <Quote idea={x} posts={posts} />
       <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
@@ -433,7 +433,7 @@ function Summary({ many, posts, stats, onClose }) {
       {byThread(taught, many.threads).map((g, i) => (
         <section key={i} className="many-thread">
           {g.name && <h3>{g.name}</h3>}
-          {g.link && <p className="why">{g.link}</p>}
+          {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
           <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim}</li>)}</ul>
         </section>
       ))}

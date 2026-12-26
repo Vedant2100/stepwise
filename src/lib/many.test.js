@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, byThread, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
+import { DAY, betScore, byThread, namePosts, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -32,6 +32,7 @@ describe('merging posts', () => {
     expect(out.ideas.map((x) => [x.claim, x.thread])).toEqual([['Forgetting', 0], ['Editing', null]])
     expect(byThread(out.ideas, out.threads).map((g) => [g.name, g.ideas.map((x) => x.claim)])).toEqual([['What memory needs', ['Forgetting']], ['Also', ['Editing']]])
     expect(normalizeMerge({ ideas: [{ claim: 'x', from: ['p0.c0.0'], check }] }, claims).threads).toEqual([])
+    expect(namePosts('P0 and P2 agree; P9 does not.', [{ title: 'Dreaming' }, {}, { title: 'Dreams' }])).toBe('“Dreaming” and “Dreams” agree; P9 does not.')
   })
 
   it('gives each post a fair share of the request budget', () => {
