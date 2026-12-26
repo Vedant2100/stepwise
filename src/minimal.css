@@ -403,9 +403,10 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   /* Sheets */
   .auth { place-items: end stretch; align-items: end; padding: 0; padding-top: 44px; }
   .auth-card, .auth-card.settings-card { width: 100%; max-width: none; max-height: calc(100dvh - 44px); overflow-y: auto; box-sizing: border-box;
-    border: 0; border-radius: 14px 14px 0 0; padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgb(0 0 0 / .12); }
+    border: 0; border-radius: 14px 14px 0 0; padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgb(0 0 0 / .12);
+    background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .auth-card::before { content: ''; flex: none; align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 10px; }
-  .auth-card .card-head { position: sticky; top: -6px; z-index: 2; margin: 0 -16px 8px; padding: 4px 16px 10px; background: inherit; align-items: center; }
+  .auth-card .card-head { position: sticky; top: -6px; z-index: 2; margin: 0 -16px 8px; padding: 4px 16px 10px; background: var(--bg); align-items: center; }
   .auth-card .card-head h1 { font: 600 20px/1.2 var(--display); letter-spacing: -0.01em; }
   .auth-card .card-head .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; }
   @media (prefers-reduced-motion: no-preference) { .auth-card { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); } }
