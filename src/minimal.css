@@ -79,7 +79,6 @@ body { font-feature-settings: normal; }
 .icon-btn { border-radius: 999px; }
 
 /* ---------- Goal page ---------- */
-/* Share and History are plain text actions beside the title. */
 .head-actions { gap: 8px; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Page actions are real secondary buttons: outlined, same height as every other button. */
 .head-actions .btn, .head-actions .btn.ghost {
