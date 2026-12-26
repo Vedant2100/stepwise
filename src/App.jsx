@@ -207,7 +207,10 @@ export default function App() {
   const say = (text, extra) => push(item('t', { text, ...extra }))
 
   // A recall check on posts taken in together is due: say so once on load.
+  const nudged = useRef(false)
   useEffect(() => {
+    if (nudged.current) return
+    nudged.current = true
     const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
     if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
