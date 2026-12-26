@@ -36,12 +36,14 @@ def llm(route):
     elif 'bets on as true or false' in p:
         out = {"bets": [{"idea": "k0", "statement": "Agents always forget everything after one session.", "true": False, "why": "Only when the context fills."}]}
     elif 'has been read in full' in p or 'SOURCE' in p:
+        ids = re.findall(r'\[(c\d+\.\d+)\]', p)
         def idea(name, excerpt):
-            return {"name": name, "excerpt": excerpt, "takeaway": f"{name} in one line.", "gloss": "",
+            return {"name": name, "from": ids[min(len(out_ideas), len(ids) - 1)] if ids else '', "excerpt": excerpt, "takeaway": f"{name} in one line.", "gloss": "",
                     "predict": {"ask": f"Guess: why {name.lower()}?", "options": ["The right one", "A wrong one"], "answer": 0}, "recall": {"ask": f"Recall: {name.lower()}?", "options": ["Yes", "No"], "answer": 0}}
-        out = {"title": "Attention, briefly", "ideas": [idea("Every token sees all", "Attention lets every token look at every other token."),
-               idea("Scaling", "Scores are scaled by the square root of the key size so softmax does not saturate."),
-               idea("Many heads", "Multiple heads let the model attend to different relationships at once.")], "flow": [{"from": 0, "to": 1, "label": "needs"}], "highlights": []}
+        out_ideas = []
+        for n, e in [("Every token sees all", "Attention lets every token look at every other token."), ("Scaling", "Scores are scaled by the square root of the key size so softmax does not saturate."), ("Many heads", "Multiple heads let the model attend to different relationships at once.")]:
+            out_ideas.append(idea(n, e))
+        out = {"title": "Attention, briefly", "ideas": out_ideas, "flow": [{"from": 0, "to": 1, "label": "needs"}], "highlights": []}
     else:
         out = {}
     route.fulfill(json={'text': json.dumps(out)})
