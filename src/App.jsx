@@ -1063,7 +1063,7 @@ export default function App() {
         )}
       </div>
       {feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId)).map((x) => {
-        const inPage = wsSlot && openWs === x.id && x.trackId === activeId
+        const inPage = wsSlot && !earthOpen && openWs === x.id && x.trackId === activeId
         const ws = (
         <Workspace
           key={x.id}
