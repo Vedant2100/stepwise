@@ -1,7 +1,7 @@
 import base64, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
 PLAN = {"title": "From your material", "concepts": [{"id": "a", "name": "Idea A", "type": "recall", "summary": "s", "prereqs": [], "quote": "unique sentence"}]}
 DRILL = {"cards": [{"front": "Q?", "back": "a"}]}
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     p = b.new_page(viewport={'width': 1200, 'height': 850})
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    msg = p.get_by_label('Message')
+    msg = message(p)
     msg.fill('https://en.wikipedia.org/wiki/Softmax_function'); msg.press('Enter')
     expect(p.get_by_role('dialog', name='Take in: Softmax - Wikipedia')).to_be_visible()
     p.get_by_role('button', name='Stop').click()

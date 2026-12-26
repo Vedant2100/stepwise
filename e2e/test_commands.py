@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors, route_reply
+from _env import BASE, LAUNCH, check_errors, route_reply, message
 
 POST = "Sakana's continuous memory model keeps a running state across steps so each step builds on the last.\n\nIt avoids rereading the whole context. That makes long tasks cheaper.\n\nThe model learns what to write and what to forget."
 def idea(name, excerpt):
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     p.route('**/api/ingest', lambda r: (fetched.append(json.loads(r.request.post_data).get('url')), r.fulfill(json={"title": "Sakana CMM", "text": POST}))[1])
     p.route('**/api/llm', lambda r: r.fulfill(json={"text": json.dumps(route_reply(json.loads(r.request.post_data)["prompt"]) or IDEAS)}))
     p.goto(BASE + '/')
-    box = p.get_by_label('Message')
+    box = message(p)
     box.fill('/')
     menu = p.get_by_role('listbox', name='Commands')
     expect(menu).to_be_visible()

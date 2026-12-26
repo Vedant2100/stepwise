@@ -1,6 +1,6 @@
 import json, secrets, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals, message
 C = lambda i, n, t: {"id": i, "name": n, "type": t, "summary": f"About {n}.", "prereqs": []}
 PLANS = {"Laptop goal": {"title": "Laptop goal", "concepts": [C("x", "Term one", "recall")]},
          "Phone goal": {"title": "Phone goal", "concepts": [C("y", "Term two", "recall")]}}
@@ -18,7 +18,7 @@ def setup(b, name, size):
     page.on('pageerror', lambda e: errors.append(f'{name}: {e}'))
     page.goto(BASE + '/'); return ctx, page
 def send(page, text):
-    page.get_by_label('Message').fill(text); page.get_by_label('Message').press('Enter')
+    message(page).fill(text); message(page).press('Enter')
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     lctx, laptop = setup(b, 'laptop', {'width': 1280, 'height': 800})

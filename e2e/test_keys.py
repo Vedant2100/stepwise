@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, FAKE_EMBED, check_errors, open_goals
+from _env import BASE, LAUNCH, FAKE_EMBED, check_errors, open_goals, message
 
 errs = []
 with sync_playwright() as pw:
@@ -23,8 +23,8 @@ with sync_playwright() as pw:
     p.keyboard.press('p'); expect(p).to_have_url(BASE + '/progress')
     p.keyboard.press('p'); expect(p).not_to_have_url(BASE + '/progress')
     p.keyboard.press('/'); expect(p.get_by_role('listbox', name='Commands')).to_be_visible()
-    p.get_by_label('Message').fill('hg'); expect(side).to_be_visible()
-    p.get_by_label('Message').fill(''); p.locator('h1').first.click()
+    message(p).fill('hg'); expect(side).to_be_visible()
+    message(p).fill(''); p.keyboard.press('Escape')
     p.keyboard.press('Shift+?'); expect(p.get_by_role('heading', name='Keyboard shortcuts')).to_be_visible(); p.keyboard.press('Escape')
     print('1. \\ G , / ? all work from the keyboard, and not while typing')
     p.get_by_role('button', name='Home').click()

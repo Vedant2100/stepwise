@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals, message
 C = lambda i, n, t: {"id": i, "name": n, "type": t, "summary": f"About {n}.", "prereqs": []}
 PLAN = {"title": "CS fundamentals", "concepts": [C("read", "Reading loops", "reading"), C("order", "Steps of merge sort", "ordering"),
         C("data", "Summary statistics", "data"), C("algo", "Bubble sort", "algorithm")]}
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.route('**/api/llm', llm); page.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     page.on('pageerror', lambda e: errors.append(str(e))); page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     page.goto(BASE + '/')
-    page.get_by_label('Message').fill('CS fundamentals'); page.get_by_label('Message').press('Enter')
+    message(page).fill('CS fundamentals'); message(page).press('Enter')
     ws = lambda: page.locator('.ws.open')
     shot = lambda n: page.screenshot(path=f'{OUT}/n-{n}.png')
     def open_concept(name):

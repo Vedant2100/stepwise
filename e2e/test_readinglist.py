@@ -1,6 +1,6 @@
 import json, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors, route_reply
+from _env import BASE, LAUNCH, check_errors, route_reply, message
 
 PAGES = {
   'https://blog.example/attention': ('Attention explained', 'Attention lets each token look at every other token. Scores come from dot products of queries and keys.'),
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     p.locator('input[type=file]').set_input_files({'name': 'blogs.txt', 'mimeType': 'text/plain', 'buffer': LIST.encode()})
     expect(p.locator('.file-chip')).to_contain_text('blogs.txt')
-    p.get_by_label('Message').fill('Teach me the key ideas from these'); p.get_by_label('Message').press('Enter')
+    message(p).fill('Teach me the key ideas from these'); message(p).press('Enter')
     expect(p.get_by_text('Read 3 of 4 posts. Couldn’t open: https://blog.example/private.')).to_be_visible()
     expect(p.get_by_text('The big picture across 3 posts')).to_be_visible()
     ideas = p.locator('.rmap-idea > summary b')

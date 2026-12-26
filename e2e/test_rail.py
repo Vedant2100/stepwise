@@ -1,7 +1,7 @@
 import re
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, open_goals
+from _env import BASE, LAUNCH, OUT, check_errors, open_goals, message
 
 now = int(time.time() * 1000)
 def con(i, n, t): return {"id": i, "name": n, "type": t, "summary": "s", "prereqs": [], "pL": 0.1, "attempts": 0, "misses": 0, "review": None}
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.locator('.climb-hero')).not_to_have_count(0)
     expect(p.locator('.side').get_by_text('Ready-made climbs')).to_have_count(0)
-    p.get_by_label('Message').press('Escape')
+    message(p).press('Escape')
     expect(p.locator('.now-card')).to_be_visible()
     print('5. ready-made climbs show under New goal, not in the sidebar')
     b.close()

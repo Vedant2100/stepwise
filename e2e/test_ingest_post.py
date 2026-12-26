@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply, open_goals
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, open_goals, message
 
 POST = ("A short intro paragraph that sets the scene for the reader.\n\n"
         "Attention lets every token look at every other token. That is the core move.\n\n"
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm)
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Attention post", "text": POST}))
     p.goto(BASE + '/')
-    p.get_by_label('Message').fill('https://blog.example/attention'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://blog.example/attention'); message(p).press('Enter')
     d = p.locator('.ingest')
     expect(d).to_have_attribute('role', 'dialog')
     expect(d.locator('.reps-progress li')).to_have_count(3)
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     print('5. reopening a post from Reading is instant: no model call')
 
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
-    p.get_by_label('Message').fill('https://blog.example/a https://blog.example/b'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://blog.example/a https://blog.example/b'); message(p).press('Enter')
     d = p.locator('.ingest')
     expect(d.locator('.ingest-phase')).to_have_text('Post 1 of 2')
     expect(d.locator('.skim-dot')).to_have_count(3)

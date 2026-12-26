@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors
+from _env import BASE, LAUNCH, check_errors, message
 
 BOOKMARKS = '''<!DOCTYPE NETSCAPE-Bookmark-file-1>
 <DL><p><DT><H3>AI</H3><DL><p>
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
       dt.setData('text/uri-list', 'https://blog.example/attention\\r\\nhttps://blog.example/softmax')
       document.querySelector('form.composer').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
     }''')
-    expect(p.get_by_label('Message')).to_have_value('https://blog.example/attention\nhttps://blog.example/softmax')
+    expect(message(p)).to_have_value('https://blog.example/attention\nhttps://blog.example/softmax')
     print('2. tabs or links dragged onto the box land in it, one per line')
     b.close()
 check_errors(errors)

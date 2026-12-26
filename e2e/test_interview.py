@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, message
 PASTE = ("You are my interview coach. I have attached my resume and the two job descriptions. Read all three files first. "
          "I am Shashwat, MS Robotics at UCR, interviewing for a robotics field engineer role at Nimble. ") * 6
 PLAN = {"title": "Nimble field engineer interview", "concepts": [{"id": "why-nimble", "name": "Why Nimble", "type": "interview", "summary": "Explain why this role.", "prereqs": []}]}
@@ -40,10 +40,10 @@ with sync_playwright() as pw:
     p.add_init_script(FAKE_SR); p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     expect(p.get_by_role('heading', name='Stepwise')).to_have_count(0)
-    p.get_by_label('Message').fill(PASTE); p.get_by_label('Message').press('Enter')
+    message(p).fill(PASTE); message(p).press('Enter')
     expect(p.get_by_text('Your message mentions your resume and the two job descriptions')).to_be_visible()
     print('1. long paste read as a request; asks for the missing resume and job descriptions')
-    p.get_by_label('Message').fill('RESUME: Archtech Automation 2023-2024, Printerior KUKA deployment'); p.get_by_label('Message').press('Enter')
+    message(p).fill('RESUME: Archtech Automation 2023-2024, Printerior KUKA deployment'); message(p).press('Enter')
     expect(p.locator('.ws.open')).to_have_count(1)
     plan_prompt = next(x for x in seen if 'Break the objective' in x)
     assert "THE LEARNER'S OWN MATERIAL" in plan_prompt and 'RESUME: Archtech' in plan_prompt and 'SOURCE:' not in plan_prompt
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     print('4. weak answer -> one follow-up built from what they said (templated ones dropped); score = average of main questions (55, 85 -> 70), recorded')
     plans = [x for x in seen if 'Break the objective' in x]
     assert 'technical interview preparation' in plans[-1], 'an interview with no round named defaults to technical'
-    p.get_by_label('Message').fill('make it recruiter side only, not technical'); p.get_by_label('Message').press('Enter')
+    message(p).fill('make it recruiter side only, not technical'); message(p).press('Enter')
     expect(p.get_by_text('Updated climb: Recruiter screen')).to_be_visible()
     assert len([x for x in seen if 'Break the objective' in x]) == len(plans), 'the recruiter round is seeded, not generated'
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'][0]

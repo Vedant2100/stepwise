@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message
 
 STEPS = [
     ('Feel the learning rate', 'Simulation'),
@@ -74,10 +74,10 @@ with sync_playwright() as pw:
 
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
-    p.get_by_label('Message').press('Escape')
+    message(p).press('Escape')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_have_count(0)
     p.get_by_role('button', name='New goal', exact=True).click()
-    p.get_by_label('Message').press('Escape')
+    message(p).press('Escape')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_have_count(0)
     print('5. Cancel and Escape close the new-goal screen')
     b.close()

@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, PYO, check_errors
+from _env import BASE, LAUNCH, PYO, check_errors, message
 
 SHA = 'e' * 40
 REVERSE = '# Definition for singly-linked list.\n# class ListNode:\n#     def __init__(self, x):\n#         self.val = x\n#         self.next = None\n\n\nclass Solution:\n    def reverseList(self, head: ListNode) -> ListNode:\n        prev, curr = None, head\n\n        while curr:\n            temp = curr.next\n            curr.next = prev\n            prev = curr\n            curr = temp\n        return prev\n'
@@ -37,8 +37,8 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     p.get_by_role('button', name='Import from GitHub').click()
     expect(p.get_by_role('button', name='Import from GitHub')).to_have_attribute('aria-pressed', 'true')
-    expect(p.get_by_label('Message')).to_have_attribute('placeholder', 'Paste a GitHub repository link')
-    expect(p.get_by_label('Message')).to_be_focused()
+    expect(message(p)).to_have_attribute('placeholder', 'Paste a GitHub repository link')
+    expect(message(p)).to_be_focused()
     p.keyboard.type('https://github.com/neetcode-gh/leetcode'); p.keyboard.press('Enter')
     expect(p.get_by_text('Imported 2 exercises from NeetCode 150.')).to_be_visible(timeout=20000)
     ws = lambda: p.locator('.ws.open')
