@@ -313,6 +313,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 
 /* Goals panel: the per-step view opens from a quiet link under the goal list. */
 .side-links { display: flex; gap: 16px; margin-top: 6px; }
+.side-link.shelf-more { display: block; margin: 2px 0 6px 22px; }
 
 /* Milestones read as plain status lines, not stickers: no glyphs, no fills. */
 .badges { gap: 4px 16px; }
@@ -335,13 +336,21 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 }
 .ws.inline .ws-head { padding: 10px 14px; background: none; border-bottom: 1px solid var(--edge); }
 .ws.inline .ws-main { height: min(76vh, 760px); }
-.ws-slot { display: grid; margin-bottom: 96px; }
+.ws-slot { display: grid; }
+.ws-slot:has(.ws.inline) { margin-bottom: 96px; }
 .ws-done { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--surface); }
 .ws-done li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: 14.5px; }
 .ws-done li + li { border-top: 1px solid var(--edge); }
 .ws-done .grow { flex: 1; }
 .ws-done li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); align-self: center; }
-@media (max-width: 760px) { .ws.inline .ws-main { height: min(80dvh, 720px); } }
+/* Phones have no room for a workspace inside the page: it takes the screen,
+   as before, and Full screen has nothing to switch. */
+@media (max-width: 760px) {
+  .ws.inline { position: fixed; inset: 0; z-index: 40; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+  .ws.inline .ws-main { height: auto; flex: 1; min-height: 0; }
+  .ws .focus-btn { display: none; }
+  .ws-slot:has(.ws.inline) { margin-bottom: 0; }
+}
 /* A workspace opened full screen from the page lives inside .main, so the
    page behind it must not be scaled or blurred (that would scale it too). */
 .app:has(.main .ws.open) > :is(.side, .main) { transform: none; filter: none; }
@@ -352,3 +361,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .earlier > summary { cursor: pointer; width: fit-content; font: 500 14px var(--body); color: var(--ink-2); padding: 4px 0; }
 .earlier > summary:hover { color: var(--ink); }
 .earlier[open] > .feed { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--edge); }
+
+/* Phone pass */
+.btn.grand-next { white-space: normal; line-height: 1.35; padding-block: 7px; height: auto; }
+@media (max-width: 760px) {
+  .features { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
+}
