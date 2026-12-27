@@ -50,7 +50,7 @@ export default function ClimbsSheet({ started = {}, mine = {}, busy, onFeatured,
         <h2 className="climbs-h">From learners</h2>
         {error ? <p className="why" role="alert">{error}</p>
           : !climbs ? <p className="why">Loading…</p>
-          : !rest.length ? <p className="why">{q ? 'No climbs match.' : 'None yet. Share a climb and tick “List it on the Climbs page”.'}</p>
+          : !rest.length ? <p className="why">{q ? 'No climbs match.' : 'No climbs yet.'}</p>
           : (
             <ul className="climbs-list">
               {rest.map((c) => (

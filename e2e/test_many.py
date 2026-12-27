@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     print('2. every post is read in full, merged, and what you already know is left out; an idea shows a quote from each post it comes from')
     d.get_by_role('button', name='True, sure').click()
     expect(d.locator('.reps-card.wrong')).to_be_visible()
-    expect(d.get_by_text('You were sure, so this one comes back first')).to_be_visible()
+    expect(d.get_by_text('This one comes back first.')).to_be_visible()
     expect(d.locator('.many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
     d.get_by_role('button', name='Next bet').click()
     p.keyboard.press('2')
