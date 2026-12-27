@@ -1070,6 +1070,7 @@ export default function App() {
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
+        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
       />
       <Sidebar
         tracks={goals}
