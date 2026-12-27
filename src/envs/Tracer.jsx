@@ -80,8 +80,8 @@ export default function TracerWorkspace({ exercise, onDone }) {
         {tracing ? (
           <>
             <div className="dots-row">{steps.map((_, i) => <i key={i} className={i < credits.length ? (credits[i] === 1 ? 'ok' : credits[i] > 0 ? 'now' : 'no') : i === k ? 'now' : ''} />)}</div>
-            <p className="label">Step {k + 1} of {steps.length}: what does the state look like at the next trace() call?</p>
-            {k > 0 ? <State state={steps[k - 1]} prev={steps[k - 2]} title="State at the previous step" /> : <p className="why">Start from the input in the code.</p>}
+            <p className="label">Step {k + 1} of {steps.length}: the state at the next trace() call</p>
+            {k > 0 ? <State state={steps[k - 1]} prev={steps[k - 2]} title="State at the previous step" /> : null}
             {Object.keys(truth).map((n) => (
               <label key={n} className="var">
                 <span className="mono">{n}</span>

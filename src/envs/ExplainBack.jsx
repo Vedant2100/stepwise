@@ -78,7 +78,6 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
         {!result && (
           <div className="row" style={{ margin: 0, alignItems: 'center' }}>
             <button className="btn" title="⌘/Ctrl + Enter" onClick={submit} disabled={busy || words < 3}>{busy ? 'Grading…' : 'Submit'}</button>
-            {words < 3 && <span className="why">Write a few words to submit</span>}
           </div>
         )}
         {error && <p className="bad">{error}</p>}

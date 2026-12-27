@@ -184,7 +184,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
               disabled={phase !== 'answering'}
-              placeholder={SR ? 'Your words appear here as you speak. You can edit them.' : 'Type your answer.'}
+              placeholder={SR ? 'Speak or type your answer' : 'Type your answer'}
               aria-label="Your answer"
             />
           </>
