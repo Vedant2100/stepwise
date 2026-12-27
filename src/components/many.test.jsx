@@ -18,7 +18,7 @@ describe('MultiIngest', () => {
   })
 
   it('suggests guided ways for a new topic and working-it-out ways for a familiar one', () => {
-    const stats = { problem: { sessions: 0 }, bets: { sessions: 0 }, guess: { sessions: 0 }, worked: { sessions: 0 }, cards: { sessions: 0 } }
+    const stats = { problem: { sessions: 0 }, bets: { sessions: 0 }, guess: { sessions: 0 }, worked: { sessions: 0 }, comic: { sessions: 0 }, cards: { sessions: 0 } }
     const fresh = renderToStaticMarkup(<Pick posts={posts} stats={stats} known={0.25} terms={4} suggested="worked" onPick={() => {}} />)
     for (const name of ['Problem first', 'Confidence bets', 'Guess the conclusion', 'Worked example', 'Just the new ideas']) expect(fresh).toContain(name)
     expect(fresh).toContain('looks new to you')
