@@ -775,3 +775,13 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card .row > .reps-btn { order: 2; }
   .now-card .row > .btn.ghost:not(.reps-btn) { order: 3; color: var(--mute); margin: 0 auto; }
 }
+@media (max-width: 760px) {
+  .main-head h1 { font-size: 28px; line-height: 1.15; }
+  .now-card:not(.compact) h2 { font-size: 20px; line-height: 1.25; font-weight: 600; }
+}
+/* Climbs list: the row is the button, so the action is quiet grey text with a chevron, not a boxed pill. */
+.climbs-list em { border: 0; background: none; padding: 0; font-style: normal; font-weight: 400; font-size: 15px; color: var(--mute); display: inline-flex; align-items: center; gap: 8px; }
+.climbs-list em::after { content: ''; width: 7px; height: 7px; border-right: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); border-top: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); transform: rotate(45deg); }
+.climbs-list button { align-items: center; }
+/* Goals sheet: Sign in to sync is a quiet text action like the links above it. */
+.side button.btn.sync-signin { border: 0; background: none; box-shadow: none; padding: 6px 10px; color: var(--pine-2); }
