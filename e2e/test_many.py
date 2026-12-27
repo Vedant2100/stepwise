@@ -84,7 +84,6 @@ with sync_playwright() as pw:
     expect(d.get_by_role('heading', name='How do you want to take these in?')).to_be_visible()
     expect(d.locator('.many-mode')).to_have_count(5)
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
-    expect(d.get_by_text('You know the background')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-pick.png')
     print('1. three links: pick a way to take them in; knowing the background, a work-it-out way is suggested')
 
@@ -138,7 +137,6 @@ with sync_playwright() as pw:
     d = p.locator('.many')
     background(['I don’t know this', 'I don’t know this'])
     expect(d.locator('.many-mode.suggested')).to_contain_text('Worked example')
-    expect(d.get_by_text('This topic looks new to you')).to_be_visible()
     expect(d.locator('.many-stats')).to_contain_text('Confidence bets')
     d.locator('.many-mode', has_text='Worked example').click()
     expect(d.locator('.reps-kind')).to_contain_text('Watch it worked out')

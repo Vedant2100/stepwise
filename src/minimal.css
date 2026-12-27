@@ -726,3 +726,15 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .settings-card .li-group { display: contents; }
 .settings-card .li .check { margin-left: auto; color: var(--pine-2); flex: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The way-to-take-it-in picker is a grouped list: names only, Suggested on the right, hairlines between. */
+.many-pick .reps-options { gap: 0; background: var(--surface); border-radius: 12px; overflow: hidden; border: 0.5px solid var(--edge); }
+.many-pick .reps-option.many-mode { border: 0; border-radius: 0; min-height: 48px; padding: 0 16px; background: none; justify-content: space-between; position: relative; }
+.many-pick .reps-option.many-mode + .reps-option.many-mode::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+.many-pick .reps-option.many-mode b { font-weight: 500; }
+.many-pick .many-tag { margin-left: auto; color: var(--pine-2); font-size: 14px; background: none; padding: 0; border: 0; }
+.many-pick .reps-option.many-mode.suggested { border: 0; box-shadow: none; }
+.many-pick h2 { margin-bottom: 14px; }
+/* The header of reading and reps sheets: plain text actions, like an iOS nav bar, not boxed buttons. */
+.reps-head .btn.ghost.sm { border: 0; box-shadow: none; background: none; padding: 0 4px; color: var(--pine-2); font-weight: 500; }
+.reps-head .btn.ghost.sm:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }

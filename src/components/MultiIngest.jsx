@@ -163,7 +163,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
           </div></div>
         )}
         {phase === 'background' && <Background terms={draft.assumes} onDone={(answers) => { setKnew(answers); setPhase('pick') }} />}
-        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} known={familiarity(knew)} terms={draft?.assumes.length ?? 0} suggested={suggestMode(sessions, familiarity(knew))} onPick={begin} />}
+        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} suggested={suggestMode(sessions, familiarity(knew))} onPick={begin} />}
         {phase === 'run' && many.mode === 'problem' && <Problems many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
@@ -212,17 +212,15 @@ export function Background({ terms, onDone }) {
   )
 }
 
-export function Pick({ posts, stats, known, terms, suggested, onPick }) {
-  const fit = !terms ? 'These posts don’t assume much background.' : known < 0.5 ? 'This topic looks new to you, so guided ways come first.' : 'You know the background, so hands-on ways come first.'
+// The ways to take posts in, as a plain list: the name, and Suggested on the one that fits what you know.
+export function Pick({ posts, stats, suggested, onPick }) {
   return (
     <div className="reps-stage"><div className="reps-card many-pick">
-      <p className="reps-kind">{postsLabel(posts)}, read in full</p>
       <h2>How do you want to take these in?</h2>
-      {fit && <p className="why">{fit}</p>}
       <div className="reps-options">
         {MODE_KEYS.map((m) => (
-          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)}>
-            <span><b>{MODES[m].name}</b>{m === suggested && <small className="many-tag">Suggested</small>}<br /><small>{MODES[m].line}</small></span>
+          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)} title={MODES[m].line}>
+            <span><b>{MODES[m].name}</b></span>{m === suggested && <small className="many-tag">Suggested</small>}
           </button>
         ))}
       </div>
