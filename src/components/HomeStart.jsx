@@ -23,7 +23,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
   return (
     <section className="home" aria-labelledby="ready-title">
       <div className="ready-head">
-        <h2 id="ready-title" className="ready-title"><span>Ready-made </span>climbs</h2>
+        <h2 id="ready-title" className="ready-title sr-only"><span>Ready-made </span>climbs</h2>
       </div>
       {demo && (
         <article className="climb-hero">

@@ -454,7 +454,6 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           ) : (
             <section className="earth-card" role="status">
               <h2>Charting your world</h2>
-              <p>Placing your ideas…</p>
               <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Downloading the map’s language model"><i style={{ width: `${pct}%` }} /></div>
             </section>
           )}

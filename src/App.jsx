@@ -1224,7 +1224,6 @@ export default function App() {
                 const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
-                    <p className="ws-ahead-label">{pageOpen ? 'The rest of the climb' : 'All steps'}</p>
                     <ol>
                       {rows.map((c) => {
                         const m = isMastered(c)

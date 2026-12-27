@@ -19,7 +19,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         <div className="now-main">
           {shown ? (
             <>
-              <p className="now-label">{open ? 'In progress' : shown.mode === 'review' ? 'Review' : 'Next'}</p>
+              {(open || shown.mode === 'review') && <p className="now-label">{open ? 'In progress' : 'Review'}</p>}
               <h2>{shown.concept.name}</h2>
               <p className="now-env">
                 <Icon />

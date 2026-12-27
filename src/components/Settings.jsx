@@ -173,11 +173,10 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <h2>Send pages to Stepwise</h2>
             <div className="list">
               <div className="li">
-                <span>Bookmarks bar button</span>
+                <span>Drag to your bookmarks bar</span>
                 <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar">Send to Stepwise</a>
               </div>
             </div>
-            <p className="foot">Drag it to your bookmarks bar, then click it on any post to add it.</p>
           </section>
         )}
 

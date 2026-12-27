@@ -205,7 +205,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
         </div>
       )}
-      {palette && <p className="palette-hint" aria-hidden="true">Enter to add · / for commands · Esc to close</p>}
     </form>
     </>
   )
