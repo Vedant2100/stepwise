@@ -141,9 +141,9 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           <h2>Appearance</h2>
           <div className="list">
             <div role="radiogroup" aria-label="Theme" className="li-group">
-              {[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(([v, text]) => (
+              {[['', 'Device default'], ['light', 'Light'], ['dark', 'Dark']].map(([v, text]) => (
                 <button key={v} role="radio" aria-checked={theme === v} className="li" onClick={() => setTheme(v)}>
-                  {text}{theme === v && <svg className="check" width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><path d="M1.5 7 6 11.5 14.5 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                  {text}{theme === v && <svg className="tick" width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><path d="M1.5 7 6 11.5 14.5 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                 </button>
               ))}
             </div>

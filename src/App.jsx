@@ -45,7 +45,11 @@ const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
-const SettingsScreen = later(() => import('./components/Settings.jsx'))
+const loadSettings = () => import('./components/Settings.jsx')
+const SettingsScreen = later(loadSettings)
+// Fetch the Settings screen once the page is idle, so opening it (or a /settings link) shows it at once.
+// Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
 const Earth = later(() => import('./components/Earth.jsx'))
@@ -168,7 +172,8 @@ export default function App() {
   const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
   const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
+  // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
+  const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)

@@ -699,7 +699,8 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15.5px/1.3 var(--body); text-align: left; text-decoration: none; cursor: default; }
 .settings-card .li + .li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
 .settings-card :is(button, a).li { cursor: pointer; }
-.settings-card :is(button, a).li:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+/* Hover only where a pointer hovers: on a phone a tapped row would keep the grey box. */
+@media (hover: hover) { .settings-card :is(button, a).li:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
 .settings-card :is(button, a).li:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .settings-card .li:disabled { color: var(--mute); cursor: default; }
 .settings-card .li > span { flex: 1; min-width: 0; }
@@ -735,7 +736,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .earth-status { padding-bottom: var(--tabbar); }
 }
 .settings-card .li-group { display: contents; }
-.settings-card .li .check { margin-left: auto; color: var(--pine-2); flex: none; }
+.settings-card .li .tick { margin-left: auto; color: var(--pine-2); flex: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* The way-to-take-it-in picker is a grouped list: names only, Suggested on the right, hairlines between. */

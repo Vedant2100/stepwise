@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const PAPERS = [['', 'Auto'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]
+const PAPERS = [['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]
 export const READ_FONTS = {
   literata: ['Literata', '"Literata Variable", Georgia, serif'],
   baskerville: ['Baskerville', '"Libre Baskerville", Baskerville, Georgia, serif'],
