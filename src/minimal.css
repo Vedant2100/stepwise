@@ -766,3 +766,12 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .earth-idea h2 { padding-right: 28px; }
   .earth-head > .earth-meta { display: none; }
 }
+/* Code on a phone: no editor theme picker in the run row. */
+@media (max-width: 760px) { .ide-bar .ide-theme { display: none; } }
+@media (max-width: 760px) {
+  /* The next-step card already shows the climb's progress, so the plain "Your climb has N steps" line folds away. */
+  .main:has(.now-card) .msg.t:has(> .body > details.plan-fold:not([open])):not(:has(.plan-diff)) { display: none; }
+  /* Resume, then Quick reps, then Skip as a quiet text action. */
+  .now-card .row > .reps-btn { order: 2; }
+  .now-card .row > .btn.ghost:not(.reps-btn) { order: 3; color: var(--mute); margin: 0 auto; }
+}

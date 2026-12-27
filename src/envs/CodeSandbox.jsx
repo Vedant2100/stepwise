@@ -137,7 +137,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
           <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); if (e.target.value === MATCH) localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, e.target.value) }}>
             {[MATCH, ...Object.keys(THEMES)].map((t) => <option key={t}>{t}</option>)}
           </select>
-          <Record className="btn sm record" onClick={() => onDone(score)} disabled={runs === 0}>Record {score}/100</Record>
+          {runs > 0 && <Record className="btn sm record" onClick={() => onDone(score)}>Record {score}/100</Record>}
         </div>
         <div className="ide-panel">
           <div className="ide-tabs" role="tablist">
