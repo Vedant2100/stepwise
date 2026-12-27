@@ -660,3 +660,4 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .app.bar-app .side.open { transform: translate(0, -50%); }
   .now-card.compact { top: 12px; }
 }
+@media (min-width: 761px) { .bar-btn[aria-expanded="true"]::after { display: none; } }
