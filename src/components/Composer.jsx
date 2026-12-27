@@ -26,6 +26,14 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
+  // The empty box cycles through what it can take, so people learn they can paste a blog link or a GitHub repo, not only type.
+  const hints = Array.isArray(placeholder) ? placeholder : null
+  const [hintAt, setHintAt] = useState(0)
+  useEffect(() => {
+    if (!hints || text) return
+    const t = setInterval(() => setHintAt((i) => (i + 1) % hints.length), 3200)
+    return () => clearInterval(t)
+  }, [hints?.length, text]) // eslint-disable-line react-hooks/exhaustive-deps
   // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
   const phone = usePhone()
   const [addMenu, setAddMenu] = useState(false)
@@ -159,7 +167,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
+          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : hints ? hints[hintAt % hints.length] : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')

@@ -59,6 +59,12 @@ const item = (kind, props) => ({ id: ++seq, kind, ...props })
 const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+// What the Home box can take in, shown one at a time as its placeholder.
+const HOME_HINTS = {
+  phone: ['Name a goal', 'Paste a blog post link', 'Paste a GitHub repo of exercises', 'Tap + to add a PDF or notes'],
+  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF, slides or your notes'],
+}
+
 export default function App() {
   const [data, setData] = useState(load)
   const [feed, setFeed] = useState([])
@@ -1039,7 +1045,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
-      placeholder={hero ? (innerWidth < 600 ? 'Name a goal or paste a link' : 'Name a goal, or paste a link to a blog post') : undefined}
+      placeholder={hero ? HOME_HINTS[phone ? 'phone' : 'computer'] : undefined}
       cancelButton={false}
       features={hero}
       hasTracks={goals.length > 0}
