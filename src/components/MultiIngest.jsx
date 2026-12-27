@@ -5,10 +5,12 @@ import { mapLimit, postClaims } from '../lib/distill.js'
 import {
   MODES, MODE_KEYS, betScore, byThread, namePosts, postsLabel, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
-  familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt, comicPrompt, normalizeComic,
+  familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
+import Diagram from './Diagram.jsx'
+import { speakAloud, stopVoice, unlockAudio, useVoice, warmVoice, retryVoice } from '../lib/voice.js'
 
 const BETS = [['true', true, true, 'True, sure'], ['true?', true, false, 'True, I think'], ['false?', false, false, 'False, I think'], ['false', false, true, 'False, sure']]
 
@@ -138,6 +140,10 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         setNote('Drawing a comic strip for each idea')
         work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, draft.tensions), { variant: 0, long: true }), posts, ideas, draft.tensions), picks: [] }
         if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts. Try another way.')
+      } else if (mode === 'watch') {
+        setNote('Drawing a diagram for each group of ideas')
+        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, draft.threads), { variant: 0, long: true }), ideas), seen: 0 }
+        if (!work.scenes.length) throw new Error('Couldn’t draw diagrams from these posts. Try another way.')
       }
       finish(draft, mode, work, knew)
     } catch (e) {
@@ -174,6 +180,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'worked' && <Worked many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={() => setPhase('done')} />}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
@@ -471,6 +478,75 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
           <div className="row"><button className="btn" autoFocus onClick={next}>{label}</button></div>
         </>
       )}
+    </div></div>
+  )
+}
+
+const VOICE_KEY = 'stepwise.watch.voice'
+
+// Each group of ideas as a diagram that draws itself, a step at a time, while
+// the step is read aloud by the voice that runs in the browser. With the voice
+// on, the words stay hidden unless asked for, since narration beside the same
+// printed words teaches less than narration alone.
+export function Watch({ many, posts, byId, setWork, onDone }) {
+  const { scenes, missing = [], seen = 0 } = many.work
+  const total = scenes.length + missing.length
+  const [k, setK] = useState(Math.min(seen, total - 1))
+  const [step, setStep] = useState(0)
+  const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off')
+  const [words, setWords] = useState(false)
+  const [started, setStarted] = useState(false)
+  const model = useVoice()
+  const sc = scenes[k]
+  const says = sc?.steps[step]?.says
+  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice(); else stopVoice() }, [voice])
+  useEffect(() => { if (voice && started && says) speakAloud(says) }, [voice, started, says, k])
+  useEffect(() => () => stopVoice(), [])
+  function go(nk) {
+    stopVoice()
+    if (nk >= total) return onDone()
+    setWork({ seen: Math.max(seen, nk) })
+    setK(nk)
+    setStep(0)
+  }
+  const label = k + 1 < total ? 'Next' : 'Finish'
+  if (!sc) {
+    const x = byId.get(missing[k - scenes.length])
+    return (
+      <div className="reps-stage"><div className="reps-card">
+        <p className="reps-kind"><span>{k + 1} of {total}</span><span>No diagram for this one</span></p>
+        <p className="ingest-ask">{x.claim}</p>
+        <Quote idea={x} posts={posts} />
+        <div className="row"><button className="btn" autoFocus onClick={() => go(k + 1)}>{label}</button></div>
+      </div></div>
+    )
+  }
+  const last = step + 1 >= sc.steps.length
+  const showWords = !voice || words || model.status === 'error'
+  const covered = [...new Set([...sc.ideas, ...sc.steps.map((s) => s.idea)].filter(Boolean))].map((id) => byId.get(id)).filter(Boolean)
+  const thread = many.threads[covered[0]?.thread]?.name
+  return (
+    <div className="reps-stage"><div className="reps-card watch">
+      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span><span>Step {step + 1} of {sc.steps.length}</span></p>
+      <h2 className="comic-title">{sc.title}</h2>
+      <Diagram key={`${k}`} scene={sc} step={step} />
+      {showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>}
+      {voice && model.status === 'loading' && <p className="why" role="status">Loading the voice{model.total ? ` (${Math.round((100 * model.loaded) / model.total)}%)` : ''}. The words show until it’s ready.</p>}
+      {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
+      {voice && model.status === 'error' && <p className="bad" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speakAloud(says) }}>Try again</button></p>}
+      <div className="row watch-controls">
+        <label className="watch-toggle"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Read aloud</label>
+        {voice && model.status !== 'error' && <label className="watch-toggle"><input type="checkbox" checked={words} onChange={(e) => setWords(e.target.checked)} /> Show words</label>}
+      </div>
+      {last && <details className="comic-src"><summary>Where this comes from</summary>{covered.map((x) => <Quote key={x.id} idea={x} posts={posts} />)}</details>}
+      <div className="row">
+        {voice && !started
+          ? <button className="btn" autoFocus onClick={() => { unlockAudio(); setStarted(true) }}>Play</button>
+          : last
+            ? <button className="btn" autoFocus onClick={() => go(k + 1)}>{label}</button>
+            : <button className="btn" autoFocus onClick={() => setStep(step + 1)}>Next step</button>}
+        {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>Back</button>}
+      </div>
     </div></div>
   )
 }

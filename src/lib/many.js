@@ -25,6 +25,11 @@ import { fitClaims } from './distill.js'
 //   are recalled better than words alone (dual coding; Aleixo & Sumner 2016),
 //   comics are read faster at the same understanding (Rasamimanana et al.
 //   2025), and the guess adds the prequestion effect above.
+// - watch: each group of ideas as a diagram that draws itself one step at a
+//   time while the step is read aloud. Narrated pictures beat pictures with
+//   printed words (modality; Berney & Bétrancourt 2016, g = 0.34 with
+//   narration, 0.88 without on-screen text), most of all when what changes
+//   is the point (Ploetzner et al. 2020).
 // Before choosing, a background check asks about the terms the posts assume
 // but never explain, and teaches the ones the learner doesn't know. How many
 // they knew decides which ways are suggested: guided ones for a new topic,
@@ -36,10 +41,11 @@ export const MODES = {
   guess: { name: 'Guess the conclusion', line: 'See what each post sets out to answer, and guess its answer in a line.' },
   worked: { name: 'Worked example', line: 'Follow a solved problem from the posts step by step, then finish the next one yourself.' },
   comic: { name: 'Comic strips', line: 'Each idea as a short comic with the posts as characters. Guess the last panel before it shows.' },
+  watch: { name: 'Watch it build', line: 'Each group of ideas as a diagram that draws itself while it’s read aloud.' },
   cards: { name: 'Just the new ideas', line: 'Each new idea in a sentence, with the line it comes from.' },
 }
 export const MODE_KEYS = Object.keys(MODES)
-export const GUIDED = ['worked', 'comic', 'cards']
+export const GUIDED = ['worked', 'comic', 'watch', 'cards']
 export const ACTIVE = ['problem', 'bets', 'guess', 'comic']
 export const DAY = 24 * 60 * 60 * 1000
 export const CHECK_AFTER = [DAY, 7 * DAY]
@@ -272,6 +278,75 @@ export function normalizeComic(raw, posts, ideas, tensions = []) {
     .filter((s) => s.panels.length >= 1 && s.guess && s.last && !seen.has(s.idea) && seen.add(s.idea))
   const missing = ideas.map((x) => x.id).filter((id) => !seen.has(id))
   return { cast, strips, missing }
+}
+
+// Watch it build. One scene per group of ideas: a flow of boxes and arrows,
+// or a trend (lines that rise, fall or level off, never numbers), shown one
+// step at a time with a line to read aloud.
+export const SHAPES = ['rise', 'fall', 'flat', 'plateau', 'late', 'peak']
+export const watchPrompt = (posts, ideas, threads = []) => `POSTS: ${posts.map((p, i) => `P${i}. ${p.title}`).join('; ')}
+GROUPS: ${threads.map((t, i) => `T${i}. ${t.name}`).join('; ') || 'none'}
+IDEAS, with their group and the lines they rest on:
+${ideas.map((x) => `[${x.id}]${x.thread !== null && x.thread !== undefined ? ` T${x.thread}` : ''} ${x.claim}\n${x.sources.map((s) => `   P${s.post}: "${s.quote}"`).join('\n')}`).join('\n')}
+Explain each group (or each idea without one) as a diagram that draws itself while a narrator speaks. Make one scene per group, covering every idea in it.
+A scene is either "flow" (boxes joined by arrows: how one thing leads to another, or what a system is made of) or "trend" (lines over an axis: how something changes as something else grows). Use "trend" only when the lines say how a thing changes; it shows shapes, never numbers.
+flow: "nodes" (2 to 6: "id", "label" of at most 4 words, "row" 0 to 3, "col" 0 to 2, one node per cell) and "edges" ("id", "from", "to", optional "label" of at most 3 words).
+trend: "x" and "y" (axis names of at most 5 words) and "lines" (1 to 3: "id", "label" of at most 3 words, "shape": one of ${SHAPES.join(', ')}). The id "cross" marks where two lines cross.
+"steps": 2 to 6, each {"says": what the narrator says, at most 22 words, spoken plainly; "show": the ids that appear at this step; "idea": the idea id it explains, if any}. Start from the problem, end on the point. Say only what the ideas and their lines support.
+Return JSON only: {"scenes":[{"title":"","ideas":["k0"],"kind":"flow","nodes":[{"id":"a","label":"","row":0,"col":0}],"edges":[{"id":"e1","from":"a","to":"b","label":""}],"steps":[{"says":"","show":["a"],"idea":"k0"}]}]}`
+
+const id = (x) => (typeof x === 'string' && /^[A-Za-z][\w-]{0,19}$/.test(x) ? x : null)
+function scene(raw, ideaIds) {
+  const kind = raw?.kind === 'trend' ? 'trend' : raw?.kind === 'flow' ? 'flow' : null
+  if (!kind) return null
+  const ids = new Set()
+  const cells = new Set()
+  const nodes = kind !== 'flow' ? [] : (Array.isArray(raw.nodes) ? raw.nodes : [])
+    .filter((n) => id(n?.id) && !ids.has(n.id) && str(n.label) && [0, 1, 2, 3].includes(n.row) && [0, 1, 2].includes(n.col) && !cells.has(`${n.row},${n.col}`) && cells.add(`${n.row},${n.col}`) && ids.add(n.id))
+    .slice(0, 6).map((n) => ({ id: n.id, label: str(n.label, 40), row: n.row, col: n.col }))
+  const edges = kind !== 'flow' ? [] : (Array.isArray(raw.edges) ? raw.edges : [])
+    .filter((e) => id(e?.id) && !ids.has(e.id) && ids.has(e.from) && ids.has(e.to) && e.from !== e.to && ids.add(e.id))
+    .slice(0, 8).map((e) => ({ id: e.id, from: e.from, to: e.to, label: str(e.label, 30) }))
+  const lines = kind !== 'trend' ? [] : (Array.isArray(raw.lines) ? raw.lines : [])
+    .filter((l) => id(l?.id) && l.id !== 'cross' && !ids.has(l.id) && str(l.label) && SHAPES.includes(l.shape) && ids.add(l.id))
+    .slice(0, 3).map((l) => ({ id: l.id, label: str(l.label, 30), shape: l.shape }))
+  if (lines.length >= 2) ids.add('cross')
+  const steps = (Array.isArray(raw.steps) ? raw.steps : [])
+    .map((st) => ({ says: str(st?.says, 220), show: (Array.isArray(st?.show) ? st.show : []).filter((x) => ids.has(x)), idea: ideaIds.has(st?.idea) ? st.idea : null }))
+    .filter((st) => st.says).slice(0, 6)
+  const ok = kind === 'flow' ? nodes.length >= 2 : lines.length >= 1
+  if (!ok || steps.length < 2) return null
+  return { title: str(raw.title, 80), kind, nodes, edges, lines, x: str(raw.x, 50), y: str(raw.y, 50), steps, ideas: (Array.isArray(raw.ideas) ? raw.ideas : []).filter((i) => ideaIds.has(i)) }
+}
+
+export function normalizeWatch(raw, ideas) {
+  const ideaIds = new Set(ideas.map((x) => x.id))
+  const scenes = (Array.isArray(raw?.scenes) ? raw.scenes : []).map((r) => scene(r, ideaIds)).filter(Boolean).slice(0, 8)
+  const covered = new Set(scenes.flatMap((sc) => [...sc.ideas, ...sc.steps.map((st) => st.idea)]))
+  return { scenes, missing: ideas.map((x) => x.id).filter((i) => !covered.has(i)) }
+}
+
+// A trend line's shape, as a height from 0 to 1 along the axis.
+export function shapeAt(shape, t) {
+  if (shape === 'rise') return 0.12 + 0.76 * t
+  if (shape === 'fall') return 0.88 - 0.76 * t
+  if (shape === 'flat') return 0.5
+  if (shape === 'plateau') return 0.12 + 0.5 * (1 - Math.exp(-5 * t))
+  if (shape === 'late') return 0.1 + 0.85 * t ** 2
+  if (shape === 'peak') return 0.15 + 0.7 * Math.sin(Math.PI * t)
+  return 0.5
+}
+
+// Where two trend lines first cross, as a point on the axis, or null.
+export function crossing(a, b, n = 60) {
+  let prev = shapeAt(a, 0) - shapeAt(b, 0)
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n
+    const d = shapeAt(a, t) - shapeAt(b, t)
+    if (Math.sign(d) !== Math.sign(prev) && prev !== 0) return { t, y: shapeAt(a, t) }
+    prev = d
+  }
+  return null
 }
 
 // The recall check: every taught idea is asked again a day and a week later,

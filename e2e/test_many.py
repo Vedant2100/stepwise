@@ -51,6 +51,14 @@ def llm(route):
              "guess": {"ask": "What keeps the early instructions?", "options": ["A bigger prompt", "Notes it can edit"], "answer": 1},
              "last": {"who": 1, "says": "Let it write notes it can edit, and nothing is lost.", "prop": "book", "face": "glad"}},
             {"idea": "k9", "title": "Not an idea", "panels": [], "guess": None, "last": None}]}
+    elif 'diagram that draws itself while a narrator speaks' in p:
+        out = {"scenes": [
+            {"title": "Why early turns vanish", "kind": "flow", "ideas": ["k0"], "nodes": [
+                {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "Old turns dropped", "row": 1, "col": 2}],
+             "edges": [{"id": "e1", "from": "ctx", "to": "full", "label": "grows"}, {"id": "e2", "from": "full", "to": "drop"}],
+             "steps": [{"says": "An agent only sees what fits in its context window.", "show": ["ctx"], "idea": "k0"},
+                       {"says": "As the chat grows, the window fills.", "show": ["full", "e1"]},
+                       {"says": "Then the oldest turns are dropped first.", "show": ["drop", "e2"]}]}]}
     elif 'A GOOD ANSWER MAKES THESE POINTS' in p:
         out = {"points": [{"hit": True, "note": "You saw the context limit."}, {"hit": False, "note": "No notes the agent can edit."}]}
     else:
@@ -91,7 +99,7 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Choose how to take them in').click()
     print('0. before choosing: a quick check on the terms the posts assume, with a primer for the one you didn’t know')
     expect(d.get_by_role('heading', name='How do you want to take these in?')).to_be_visible()
-    expect(d.locator('.many-mode')).to_have_count(6)
+    expect(d.locator('.many-mode')).to_have_count(7)
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
     expect(d.get_by_text('You know the background')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-pick.png')
@@ -202,5 +210,33 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Finish').click()
     expect(d.locator('.reps-score')).to_have_text('2 new ideas')
     print('7. comic strips: the posts as characters, a guess before the last panel, sources one tap away, and an idea with no strip still shown')
+    d.get_by_role('button', name='Done').click()
+
+    p.evaluate("localStorage.setItem('stepwise.watch.voice', 'off')")
+    message(p).fill(' '.join(POSTS)); message(p).press('Enter')
+    d = p.locator('.many')
+    background(['what the model sees at once', 'numbers for text'])
+    d.locator('.many-mode', has_text='Watch it build').click()
+    expect(d.locator('.comic-title')).to_have_text('Why early turns vanish')
+    expect(d.locator('.reps-kind')).to_contain_text('Step 1 of 3')
+    expect(d.locator('.dia-node')).to_have_count(1)
+    expect(d.locator('.watch-says')).to_have_text('An agent only sees what fits in its context window.')
+    expect(d.get_by_label('Read aloud')).not_to_be_checked()
+    d.get_by_role('button', name='Next step').click()
+    expect(d.locator('.dia-node')).to_have_count(2)
+    expect(d.locator('.dia-edge')).to_have_count(1)
+    d.get_by_role('button', name='Next step').click()
+    expect(d.locator('.dia-node')).to_have_count(3)
+    expect(d.locator('.dia-part.new .dia-label')).to_have_text('Old turns dropped')
+    d.get_by_text('Where this comes from').click()
+    expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
+    p.set_viewport_size({'width': 390, 'height': 844})
+    p.screenshot(path=f'{OUT}/many-watch.png')
+    p.set_viewport_size({'width': 1280, 'height': 860})
+    d.get_by_role('button', name='Next').click()
+    expect(d.locator('.reps-kind')).to_contain_text('No diagram for this one')
+    d.get_by_role('button', name='Finish').click()
+    expect(d.locator('.reps-score')).to_have_text('2 new ideas')
+    print('8. watch it build: a diagram that draws itself a step at a time, words on screen when the voice is off')
     check_errors(errors)
     b.close()

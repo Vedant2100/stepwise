@@ -2031,6 +2031,25 @@ a.feature { text-decoration: none; }
 .comic .many-score { margin: 14px 0 6px; }
 .comic-src { margin: 6px 0 12px; }
 .comic-src summary { cursor: pointer; font-size: 14px; color: var(--mute); min-height: 32px; display: flex; align-items: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dia { display: block; width: 100%; height: auto; margin: 4px 0 8px; color: var(--ink); overflow: visible; }
+.dia-node { fill: var(--raised); stroke: var(--ink); stroke-width: 2; }
+.dia-label { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 12px/1.15 var(--body); color: var(--ink); }
+.dia-edge { stroke: currentColor; stroke-width: 2; }
+.dia-elabel, .dia-alabel { font: 500 11px var(--body); fill: var(--mute); }
+.dia-axis { stroke: var(--mute); stroke-width: 1.5; }
+.dia-line { fill: none; stroke-width: 4; stroke-linecap: round; }
+.dia-llabel { font: 700 12px var(--body); }
+.dia-cross { fill: none; stroke: var(--brick); stroke-width: 3; }
+.dia-part.new .dia-edge, .dia-part.new .dia-line { stroke-dasharray: 1; animation: dia-draw .9s ease-out; }
+.dia-part.new .dia-node, .dia-part.new foreignObject, .dia-cross.new, .dia-part.new text { animation: dia-pop .4s ease-out; }
+.dia-part.new .dia-node { stroke: var(--gold); }
+.watch-says { margin: 4px 0 8px; font-size: 17px; line-height: 1.45; font-weight: 500; }
+.watch-controls { gap: 16px; margin: 4px 0 8px; }
+.watch-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; color: var(--mute); cursor: pointer; }
+@keyframes dia-draw { from { stroke-dashoffset: 1; } }
+@keyframes dia-pop { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dia-part.new .dia-edge, .dia-part.new .dia-line, .dia-part.new .dia-node, .dia-part.new foreignObject, .dia-cross.new, .dia-part.new text { animation: none; } }
 @keyframes comic-in { from { opacity: 0; transform: scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .comic-panel { animation: none; } }
 @media (max-width: 520px) { .comic-panel, .comic-panel.flip { grid-template-columns: 60px 1fr; padding: 8px; gap: 8px; } .comic-panel.flip { grid-template-columns: 1fr 60px; } .comic-fig svg { width: 56px; } .comic-bubble { font-size: 15px; } }

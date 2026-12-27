@@ -10,7 +10,7 @@ import { parseJSON } from '../src/lib/llm.js'
 import { system } from '../src/lib/prompts.js'
 import { distill, mapLimit, postClaims, sections } from '../src/lib/distill.js'
 import { normalizeIngest, placeIdeas } from '../src/lib/ingestion.js'
-import { comicPrompt, knownFrom, mergePrompt, normalizeComic, normalizeMerge, pooledClaims, teachable } from '../src/lib/many.js'
+import { comicPrompt, knownFrom, mergePrompt, normalizeComic, normalizeMerge, normalizeWatch, pooledClaims, teachable, watchPrompt } from '../src/lib/many.js'
 
 const { URL: API = 'https://trystepwise.vercel.app', CODE = '', ONLY = '' } = process.env
 // A batch file: one URL per line (# starts a comment), then, optionally, a
@@ -174,6 +174,9 @@ if (CODE || KEY) {
       let comic = null
       try { comic = normalizeComic(await ask(system(), comicPrompt(posts, ideas, merged.tensions), { variant: 0, long: true }), posts, ideas, merged.tensions) } catch (e) { comic = { error: e.message } }
       out.push({ comic })
+      let watch = null
+      try { watch = normalizeWatch(await ask(system(), watchPrompt(posts, ideas, merged.threads), { variant: 0, long: true }), ideas) } catch (e) { watch = { error: e.message } }
+      out.push({ watch })
       out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, tensions: merged.tensions.map((t) => `${t.on} [P${[...new Set(t.sources.map((x) => x.post))].join(' vs P')}]`), ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
     } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
   }
@@ -191,6 +194,15 @@ for (const r of out) {
       for (const p of s.panels) log(`     ${who(p.who)} (${p.face}, ${p.prop}): ${p.says}`)
       log(`     GUESS: ${s.guess.ask} [${s.guess.options.join(' / ')}] -> ${s.guess.answer}`)
       log(`     LAST ${who(s.last.who)} (${s.last.face}, ${s.last.prop}): ${s.last.says}`)
+    }
+    continue
+  }
+  if (r.watch) {
+    if (r.watch.error) { log(`\n## WATCH ERROR: ${r.watch.error}`); continue }
+    log(`\n## WATCH: ${r.watch.scenes.length} scenes, missing ${r.watch.missing.join(',') || 'none'}`)
+    for (const sc of r.watch.scenes) {
+      log(`  ${sc.kind.toUpperCase()} "${sc.title}" ideas ${sc.ideas.join(',')}${sc.kind === 'trend' ? ` x="${sc.x}" y="${sc.y}" lines ${sc.lines.map((l) => `${l.id}:${l.label}(${l.shape})`).join(', ')}` : ` nodes ${sc.nodes.map((n) => `${n.id}:${n.label}@${n.row},${n.col}`).join(', ')} edges ${sc.edges.map((e) => `${e.from}->${e.to}${e.label ? `(${e.label})` : ''}`).join(', ')}`}`)
+      sc.steps.forEach((st, i) => log(`     ${i + 1}. [${st.show.join(',')}] ${st.says}${st.idea ? ` (${st.idea})` : ''}`))
     }
     continue
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable, normalizeComic, comicPrompt, shortName } from './many.js'
+import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -125,7 +125,7 @@ describe('recall check', () => {
     expect(suggestMode([{ mode: 'problem' }, { mode: 'bets' }])).toBe('guess')
     expect(suggestMode([], 0.25)).toBe('worked')
     expect(suggestMode([{ mode: 'worked' }], 0)).toBe('comic')
-    expect(suggestMode([{ mode: 'worked' }, { mode: 'comic' }], 0)).toBe('cards')
+    expect(suggestMode([{ mode: 'worked' }, { mode: 'comic' }], 0)).toBe('watch')
     expect(familiarity([true, false, false, false])).toBe(0.25)
     expect(familiarity([])).toBe(1)
   })
@@ -156,5 +156,41 @@ describe('comic strips', () => {
     expect(out.missing).toEqual(['k1'])
     expect(normalizeComic({}, posts, ideas)).toEqual({ cast: ['Is search all', 'The bitter'], strips: [], missing: ['k0', 'k1'] })
     expect(shortName('Letta')).toBe('Letta')
+  })
+})
+
+describe('watch it build', () => {
+  const ideas = [{ id: 'k0', thread: 0, claim: 'Hand-built memory stalls.', sources: [{ post: 0, quote: 'It stalls.' }] }, { id: 'k1', thread: null, claim: 'Search is enough.', sources: [{ post: 1, quote: 'Search.' }] }]
+  it('sends each idea with its group and lines', () => {
+    const p = watchPrompt([{ title: 'A' }, { title: 'B' }], ideas, [{ name: 'Scaling' }])
+    expect(p).toContain('T0. Scaling')
+    expect(p).toContain('[k0] T0 Hand-built memory stalls.')
+    expect(p).toContain('[k1] Search is enough.')
+  })
+
+  it('keeps scenes with real parts and steps, and lists ideas left without one', () => {
+    const out = normalizeWatch({ scenes: [
+      { title: 'Lines', kind: 'trend', x: 'compute', y: 'how well it remembers', ideas: ['k0', 'k9'], lines: [{ id: 'h', label: 'Hand-built', shape: 'plateau' }, { id: 'g', label: 'General', shape: 'late' }, { id: 'b', label: 'Bad', shape: 'zigzag' }],
+        steps: [{ says: 'First.', show: ['h'] }, { says: 'Then.', show: ['g', 'cross', 'nope'], idea: 'k0' }] },
+      { title: 'Boxes', kind: 'flow', nodes: [{ id: 'a', label: 'Store', row: 0, col: 0 }, { id: 'b', label: 'Same cell', row: 0, col: 0 }, { id: 'c', label: 'Search', row: 1, col: 0 }], edges: [{ id: 'e', from: 'a', to: 'c' }, { id: 'x', from: 'a', to: 'b' }], steps: [{ says: 'One.', show: ['a'] }, { says: 'Two.', show: ['c', 'e'] }] },
+      { title: 'One step', kind: 'flow', nodes: [{ id: 'a', label: 'x', row: 0, col: 0 }, { id: 'b', label: 'y', row: 0, col: 1 }], steps: [{ says: 'only' }] },
+      { title: 'No kind', steps: [{ says: 'a' }, { says: 'b' }] },
+    ] }, ideas)
+    expect(out.scenes.map((s) => s.title)).toEqual(['Lines', 'Boxes'])
+    expect(out.scenes[0].lines.map((l) => l.id)).toEqual(['h', 'g'])
+    expect(out.scenes[0].steps[1]).toEqual({ says: 'Then.', show: ['g', 'cross'], idea: 'k0' })
+    expect(out.scenes[0].ideas).toEqual(['k0'])
+    expect(out.scenes[1].nodes.map((n) => n.id)).toEqual(['a', 'c'])
+    expect(out.scenes[1].edges.map((e) => e.id)).toEqual(['e'])
+    expect(out.missing).toEqual(['k1'])
+  })
+
+  it('draws shapes without numbers, and finds where two lines cross', () => {
+    expect(shapeAt('rise', 0)).toBeLessThan(shapeAt('rise', 1))
+    expect(shapeAt('peak', 0.5)).toBeGreaterThan(shapeAt('peak', 0))
+    const c = crossing('plateau', 'late')
+    expect(c.t).toBeGreaterThan(0.5)
+    expect(c.t).toBeLessThan(0.9)
+    expect(crossing('rise', 'rise')).toBe(null)
   })
 })
