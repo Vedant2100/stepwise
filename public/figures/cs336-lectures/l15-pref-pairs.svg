@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>A ranking of four responses yields six winner-loser pairs; Likert scores yield five because the tie gives no pair</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="320" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Every annotation format becomes (winner, loser) pairs for the Bradley–Terry loss</text>
+<text x="170.0" y="56.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">ranking A &gt; B &gt; C &gt; D</text>
+<line x1="186.1" y1="107.9" x2="252.3" y2="156.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="170.0" y1="116.0" x2="170.0" y2="222.0" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="153.9" y1="107.9" x2="87.7" y2="156.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="253.9" y1="181.9" x2="187.7" y2="230.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="250.0" y1="170.0" x2="92.0" y2="170.0" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="153.9" y1="232.1" x2="87.7" y2="183.1" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<circle cx="170.0" cy="96.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="170.0" y="101.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">A</text>
+<circle cx="270.0" cy="170.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="270.0" y="175.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">B</text>
+<circle cx="170.0" cy="244.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="170.0" y="249.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">C</text>
+<circle cx="70.0" cy="170.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="70.0" y="175.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">D</text>
+<text x="170.0" y="290.0" font-size="12" fill="#5b6b66" text-anchor="middle">K = 4 responses → K(K − 1)/2 = 6 pairs</text>
+<text x="170.0" y="308.0" font-size="12" fill="#5b6b66" text-anchor="middle">arrow points from winner to loser</text>
+<line x1="345.0" y1="50.0" x2="345.0" y2="310.0" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="520.0" y="56.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Likert scores {A: 5, B: 3, C: 3, D: 1}</text>
+<text x="380.0" y="100.0" font-size="12" fill="#5b6b66" text-anchor="start">score 5</text>
+<text x="380.0" y="174.0" font-size="12" fill="#5b6b66" text-anchor="start">score 3</text>
+<text x="380.0" y="248.0" font-size="12" fill="#5b6b66" text-anchor="start">score 1</text>
+<line x1="507.4" y1="111.5" x2="473.9" y2="152.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="532.6" y1="111.5" x2="566.1" y2="152.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="520.0" y1="116.0" x2="520.0" y2="222.0" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="472.6" y1="185.5" x2="506.1" y2="226.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="567.4" y1="185.5" x2="533.9" y2="226.9" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ar-green)"/>
+<line x1="480.0" y1="170.0" x2="558.0" y2="170.0" stroke="#c2571a" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="520.0" y="160.0" font-size="12" fill="#c2571a" text-anchor="middle">tie</text>
+<circle cx="520.0" cy="96.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="520.0" y="101.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">A</text>
+<circle cx="460.0" cy="170.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="460.0" y="175.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">B</text>
+<circle cx="580.0" cy="170.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="580.0" y="175.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">C</text>
+<circle cx="520.0" cy="244.0" r="18" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5"/>
+<text x="520.0" y="249.0" font-size="14" fill="#1a2522" text-anchor="middle" font-weight="600">D</text>
+<text x="520.0" y="290.0" font-size="12" fill="#5b6b66" text-anchor="middle">5 pairs: the B–C tie gives no pair</text>
+</svg>

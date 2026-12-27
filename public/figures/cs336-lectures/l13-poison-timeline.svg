@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 322" width="700" height="322" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Timeline of five Wikipedia edits and three dumps: an edit lands in a dump only if it is live at the dump moment</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="322" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="13" fill="#1a2522" text-anchor="start">An edit is live from t until it is reverted at t + life; a dump at d captures it when t ≤ d &lt; t + life</text>
+<text x="20.0" y="312.0" font-size="12" fill="#1a2522" text-anchor="start"></text>
+<line x1="93.3" y1="36.0" x2="93.3" y2="250.0" stroke="#5a4fcf" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="93.3" y="264.0" font-size="12" fill="#5a4fcf" text-anchor="middle">dump at 100</text>
+<line x1="260.0" y1="36.0" x2="260.0" y2="250.0" stroke="#5a4fcf" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="260.0" y="264.0" font-size="12" fill="#5a4fcf" text-anchor="middle">dump at 200</text>
+<line x1="426.7" y1="36.0" x2="426.7" y2="250.0" stroke="#5a4fcf" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="426.7" y="264.0" font-size="12" fill="#5a4fcf" text-anchor="middle">dump at 300</text>
+<text x="488.0" y="46.0" font-size="12" fill="#5b6b66" text-anchor="start">edit window → dumps</text>
+<rect x="76.7" y="56.0" width="16.7" height="16.0" rx="3" fill="#8fa39c" stroke="#8fa39c" stroke-width="1.2"/>
+<text x="46.0" y="69.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">P</text>
+<text x="488.0" y="69.0" font-size="13" fill="#5b6b66" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">90 to 100: [ ]</text>
+<text x="600.0" y="69.0" font-size="12" fill="#5b6b66" text-anchor="start">reverted at 100</text>
+<rect x="93.3" y="94.0" width="5.0" height="16.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="46.0" y="107.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">Q</text>
+<text x="488.0" y="107.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">100 to 103: [100]</text>
+<rect x="160.0" y="132.0" width="116.7" height="16.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="46.0" y="145.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">R</text>
+<text x="488.0" y="145.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">140 to 210: [200]</text>
+<rect x="418.3" y="170.0" width="6.7" height="16.0" rx="3" fill="#8fa39c" stroke="#8fa39c" stroke-width="1.2"/>
+<text x="46.0" y="183.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">S</text>
+<text x="488.0" y="183.0" font-size="13" fill="#5b6b66" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">295 to 299: [ ]</text>
+<text x="600.0" y="183.0" font-size="12" fill="#5b6b66" text-anchor="start">reverted at 299</text>
+<rect x="258.3" y="208.0" width="170.0" height="16.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="46.0" y="221.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">T</text>
+<text x="488.0" y="221.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">199 to 301: [200, 300]</text>
+<line x1="60.0" y1="276.0" x2="460.0" y2="276.0" stroke="#5b6b66" stroke-width="1"/>
+<line x1="60.0" y1="276.0" x2="60.0" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="60.0" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">80</text>
+<line x1="126.7" y1="276.0" x2="126.7" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="126.7" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">120</text>
+<line x1="193.3" y1="276.0" x2="193.3" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="193.3" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">160</text>
+<line x1="260.0" y1="276.0" x2="260.0" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="260.0" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">200</text>
+<line x1="326.7" y1="276.0" x2="326.7" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="326.7" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">240</text>
+<line x1="393.3" y1="276.0" x2="393.3" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="393.3" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">280</text>
+<line x1="460.0" y1="276.0" x2="460.0" y2="280.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="460.0" y="294.0" font-size="12" fill="#5b6b66" text-anchor="middle">320</text>
+<text x="260.0" y="312.0" font-size="13" fill="#1a2522" text-anchor="middle">time (minutes)</text>
+</svg>

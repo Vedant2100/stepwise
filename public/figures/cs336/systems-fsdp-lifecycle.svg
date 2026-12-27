@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>FSDP lifecycle of one layer on two ranks: gather full weights only while computing, reduce-scatter gradients back to shards</title>
+<rect width="640" height="270" fill="#ffffff"/>
+<text x="16" y="94" font-size="13" fill="#5b6b66">rank 0</text><text x="16" y="164" font-size="13" fill="#5b6b66">rank 1</text>
+<text x="117.0" y="26" text-anchor="middle" font-size="12" font-weight="600">1. at rest</text><text x="117.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">own half</text>
+<rect x="80" y="72" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="80" y="72" width="36" height="16" fill="#1d5446"/>
+<rect x="80" y="142" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="116" y="142" width="36" height="16" fill="#7fa99b"/>
+<text x="211.0" y="26" text-anchor="middle" font-size="12" font-weight="600">2. all-gather</text><text x="211.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">then forward</text>
+<line x1="164" y1="54" x2="164" y2="196" stroke="#eef3f1"/>
+<rect x="174" y="72" width="36" height="16" fill="#1d5446"/><rect x="210" y="72" width="36" height="16" fill="#7fa99b"/>
+<rect x="174" y="142" width="36" height="16" fill="#1d5446"/><rect x="210" y="142" width="36" height="16" fill="#7fa99b"/>
+<text x="305.0" y="26" text-anchor="middle" font-size="12" font-weight="600">3. reshard</text><text x="305.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">free full W</text>
+<line x1="258" y1="54" x2="258" y2="196" stroke="#eef3f1"/>
+<rect x="268" y="72" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="268" y="72" width="36" height="16" fill="#1d5446"/>
+<rect x="268" y="142" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="304" y="142" width="36" height="16" fill="#7fa99b"/>
+<text x="399.0" y="26" text-anchor="middle" font-size="12" font-weight="600">4. all-gather</text><text x="399.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">then backward</text>
+<line x1="352" y1="54" x2="352" y2="196" stroke="#eef3f1"/>
+<rect x="362" y="72" width="36" height="16" fill="#1d5446"/><rect x="398" y="72" width="36" height="16" fill="#7fa99b"/>
+<rect x="362" y="94" width="72" height="12" fill="#f0a81c" opacity="0.55"/>
+<rect x="362" y="142" width="36" height="16" fill="#1d5446"/><rect x="398" y="142" width="36" height="16" fill="#7fa99b"/>
+<rect x="362" y="164" width="72" height="12" fill="#f0a81c" opacity="0.55"/>
+<text x="493.0" y="26" text-anchor="middle" font-size="12" font-weight="600">5. reduce-scatter</text><text x="493.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">sum, keep half</text>
+<line x1="446" y1="54" x2="446" y2="196" stroke="#eef3f1"/>
+<rect x="456" y="72" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="456" y="72" width="36" height="16" fill="#1d5446"/>
+<rect x="456" y="94" width="72" height="12" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/><rect x="456" y="94" width="36" height="12" fill="#c2571a"/>
+<rect x="456" y="142" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="492" y="142" width="36" height="16" fill="#7fa99b"/>
+<rect x="456" y="164" width="72" height="12" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/><rect x="492" y="164" width="36" height="12" fill="#c2571a"/>
+<text x="587.0" y="26" text-anchor="middle" font-size="12" font-weight="600">6. step</text><text x="587.0" y="42" text-anchor="middle" font-size="11" fill="#5b6b66">own shard only</text>
+<line x1="540" y1="54" x2="540" y2="196" stroke="#eef3f1"/>
+<rect x="550" y="72" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="550" y="72" width="36" height="16" fill="#1d5446"/>
+<rect x="550" y="94" width="72" height="12" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/><rect x="550" y="94" width="36" height="12" fill="#c2571a"/>
+<rect x="550" y="142" width="72" height="16" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/>
+<rect x="586" y="142" width="36" height="16" fill="#7fa99b"/>
+<rect x="550" y="164" width="72" height="12" fill="none" stroke="#c9d3cf" stroke-dasharray="3 2"/><rect x="586" y="164" width="36" height="12" fill="#c2571a"/>
+<rect x="548" y="70" width="40" height="20" fill="none" stroke="#5a4fcf" stroke-width="2"/>
+<rect x="584" y="140" width="40" height="20" fill="none" stroke="#5a4fcf" stroke-width="2"/>
+<g font-size="12">
+<rect x="16" y="214" width="14" height="10" fill="#1d5446"/><rect x="30" y="214" width="14" height="10" fill="#7fa99b"/><text x="50" y="223" fill="#5b6b66">weight halves owned by rank 0 / rank 1</text>
+<rect x="320" y="214" width="28" height="10" fill="#f0a81c" opacity="0.55"/><text x="354" y="223" fill="#5b6b66">full local gradient</text>
+<rect x="480" y="214" width="28" height="10" fill="#c2571a"/><text x="514" y="223" fill="#5b6b66">reduced grad shard</text>
+</g>
+<text x="16" y="252" font-size="13" fill="#5b6b66">Full weights exist only in steps 2 and 4; at rest each rank keeps one shard of everything.</text>
+</svg>

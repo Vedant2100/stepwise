@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 304" width="700" height="304" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Decision chain for an openly licensed corpus: shadow library, synthetic, missing item license, non-open license, else keep</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="304" fill="#ffffff"/>
+<text x="20.0" y="26.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">decide(rec): checks run in this order, and the first one that fires names the reason</text>
+<rect x="20.0" y="70.0" width="70.0" height="44.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="55.0" y="97.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">record</text>
+<line x1="84.0" y1="92.0" x2="107.0" y2="92.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="110.0" y="66.0" width="104.0" height="52.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="162.0" y="88.0" font-size="12" fill="#1a2522" text-anchor="middle">source in</text>
+<text x="162.0" y="105.0" font-size="12" fill="#1a2522" text-anchor="middle">SHADOW?</text>
+<line x1="162.0" y1="118.0" x2="162.0" y2="152.0" stroke="#c2571a" stroke-width="1.5" marker-end="url(#ar-orange)"/>
+<text x="168.0" y="140.0" font-size="12" fill="#c2571a" text-anchor="start">yes</text>
+<rect x="106.0" y="156.0" width="112.0" height="26.0" rx="13" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="162.0" y="174.0" font-size="12" fill="#c2571a" text-anchor="middle">shadow-library</text>
+<line x1="214.0" y1="92.0" x2="237.0" y2="92.0" stroke="#1d5446" stroke-width="1.5" marker-end="url(#ar-green)"/>
+<text x="226.0" y="84.0" font-size="12" fill="#1d5446" text-anchor="middle">no</text>
+<rect x="240.0" y="66.0" width="104.0" height="52.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="292.0" y="88.0" font-size="12" fill="#1a2522" text-anchor="middle">synthetic</text>
+<text x="292.0" y="105.0" font-size="12" fill="#1a2522" text-anchor="middle">is true?</text>
+<line x1="292.0" y1="118.0" x2="292.0" y2="152.0" stroke="#c2571a" stroke-width="1.5" marker-end="url(#ar-orange)"/>
+<text x="298.0" y="140.0" font-size="12" fill="#c2571a" text-anchor="start">yes</text>
+<rect x="236.0" y="156.0" width="112.0" height="26.0" rx="13" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="292.0" y="174.0" font-size="12" fill="#c2571a" text-anchor="middle">synthetic</text>
+<line x1="344.0" y1="92.0" x2="367.0" y2="92.0" stroke="#1d5446" stroke-width="1.5" marker-end="url(#ar-green)"/>
+<text x="356.0" y="84.0" font-size="12" fill="#1d5446" text-anchor="middle">no</text>
+<rect x="370.0" y="66.0" width="104.0" height="52.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="422.0" y="88.0" font-size="12" fill="#1a2522" text-anchor="middle">item license</text>
+<text x="422.0" y="105.0" font-size="12" fill="#1a2522" text-anchor="middle">missing?</text>
+<line x1="422.0" y1="118.0" x2="422.0" y2="152.0" stroke="#c2571a" stroke-width="1.5" marker-end="url(#ar-orange)"/>
+<text x="428.0" y="140.0" font-size="12" fill="#c2571a" text-anchor="start">yes</text>
+<rect x="366.0" y="156.0" width="112.0" height="26.0" rx="13" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="422.0" y="174.0" font-size="12" fill="#c2571a" text-anchor="middle">no-item-license</text>
+<line x1="474.0" y1="92.0" x2="497.0" y2="92.0" stroke="#1d5446" stroke-width="1.5" marker-end="url(#ar-green)"/>
+<text x="486.0" y="84.0" font-size="12" fill="#1d5446" text-anchor="middle">no</text>
+<rect x="500.0" y="66.0" width="104.0" height="52.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="552.0" y="88.0" font-size="12" fill="#1a2522" text-anchor="middle">license not</text>
+<text x="552.0" y="105.0" font-size="12" fill="#1a2522" text-anchor="middle">in OPEN?</text>
+<line x1="552.0" y1="118.0" x2="552.0" y2="152.0" stroke="#c2571a" stroke-width="1.5" marker-end="url(#ar-orange)"/>
+<text x="558.0" y="140.0" font-size="12" fill="#c2571a" text-anchor="start">yes</text>
+<rect x="496.0" y="156.0" width="112.0" height="26.0" rx="13" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="552.0" y="174.0" font-size="12" fill="#c2571a" text-anchor="middle">not-open</text>
+<line x1="604.0" y1="92.0" x2="627.0" y2="92.0" stroke="#1d5446" stroke-width="1.5" marker-end="url(#ar-green)"/>
+<text x="616.0" y="84.0" font-size="12" fill="#1d5446" text-anchor="middle">no</text>
+<rect x="630.0" y="70.0" width="66.0" height="44.0" rx="6" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="663.0" y="97.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">keep: ok</text>
+<text x="20.0" y="222.0" font-size="12" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Worked example: {"source": "dolma", "license": None, "collection_license": "odc-by"}</text>
+<text x="20.0" y="242.0" font-size="12" fill="#5b6b66" text-anchor="start">passes the first two checks and stops at the third: no-item-license.</text>
+<text x="20.0" y="268.0" font-size="12" fill="#1a2522" text-anchor="start">collection_license is never read: a license on a collection says nothing about the documents in it.</text>
+<text x="20.0" y="288.0" font-size="12" fill="#1a2522" text-anchor="start">No check here catches license laundering (a copyrighted work reposted under CC-BY).</text>
+</svg>

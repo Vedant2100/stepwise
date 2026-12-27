@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 280" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Prefill pushes all prompt tokens through the weights in one pass; decode rereads all weights for every new token</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="660" height="280" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">Prefill: whole prompt, one pass</text>
+<rect x="30" y="40" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="56.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 1</text>
+<line x1="88" y1="52" x2="128" y2="52" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="30" y="70" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="86.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 2</text>
+<line x1="88" y1="82" x2="128" y2="82" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="30" y="100" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="116.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 3</text>
+<line x1="88" y1="112" x2="128" y2="112" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="30" y="130" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="146.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 4</text>
+<line x1="88" y1="142" x2="128" y2="142" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="30" y="160" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="176.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 5</text>
+<line x1="88" y1="172" x2="128" y2="172" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="30" y="190" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="58" y="206.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 6</text>
+<line x1="88" y1="202" x2="128" y2="202" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="132" y="40" width="120" height="174" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="192" y="131.68" font-size="13" fill="#1a2522" text-anchor="middle"></text>
+<text x="192" y="115" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">weights W</text>
+<text x="192" y="133" font-size="12" fill="#1a2522" text-anchor="middle">read once</text>
+<text x="192" y="150" font-size="12" fill="#1a2522" text-anchor="middle">for 6 tokens</text>
+<text x="30" y="240" font-size="12" fill="#1a2522" text-anchor="start">FLOPs per weight byte grow with</text>
+<text x="30" y="256" font-size="12" fill="#1d5446" text-anchor="start" font-weight="bold">prompt length: compute-bound.</text>
+<line x1="300" y1="36" x2="300" y2="270" stroke="#c9d3cf" stroke-width="1"/>
+<text x="330" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">Decode: one token per pass</text>
+<rect x="330" y="52" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="358" y="68.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 7</text>
+<line x1="388" y1="64" x2="420" y2="64" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="424" y="44" width="120" height="40" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="484" y="68.32" font-size="12" fill="#1a2522" text-anchor="middle">read all of W</text>
+<line x1="546" y1="64" x2="578" y2="64" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="582" y="52" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="610" y="68.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 8</text>
+<text x="316" y="69" font-size="12" fill="#5b6b66" text-anchor="end">1</text>
+<rect x="330" y="112" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="358" y="128.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 8</text>
+<line x1="388" y1="124" x2="420" y2="124" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="424" y="104" width="120" height="40" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="484" y="128.32" font-size="12" fill="#1a2522" text-anchor="middle">read all of W</text>
+<line x1="546" y1="124" x2="578" y2="124" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="582" y="112" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="610" y="128.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 9</text>
+<text x="316" y="129" font-size="12" fill="#5b6b66" text-anchor="end">2</text>
+<rect x="330" y="172" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="358" y="188.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 9</text>
+<line x1="388" y1="184" x2="420" y2="184" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="424" y="164" width="120" height="40" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="484" y="188.32" font-size="12" fill="#1a2522" text-anchor="middle">read all of W</text>
+<line x1="546" y1="184" x2="578" y2="184" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="582" y="172" width="56" height="24" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1" />
+<text x="610" y="188.32" font-size="12" fill="#1a2522" text-anchor="middle">tok 10</text>
+<text x="316" y="189" font-size="12" fill="#5b6b66" text-anchor="end">3</text>
+<text x="330" y="240" font-size="12" fill="#1a2522" text-anchor="start">2 FLOPs per 2-byte bf16 weight ≈ 1 FLOP per byte.</text>
+<text x="330" y="256" font-size="12" fill="#c2571a" text-anchor="start" font-weight="bold">Weight reads set the pace: memory-bound.</text>
+</svg>

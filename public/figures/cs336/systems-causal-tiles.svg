@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 312" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Causal attention tiles with T = 6 and tile size 4: boundary masks, causal masks, and a key tile that can be skipped</title>
+<rect width="640" height="312" fill="#ffffff"/>
+<text x="200" y="22" text-anchor="middle" font-size="13" font-weight="600">key index k</text>
+<text x="22" y="166" font-size="13" font-weight="600" transform="rotate(-90 22 166)" text-anchor="middle">query index q</text>
+<text x="109.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">0</text>
+<text x="135.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">1</text>
+<text x="161.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">2</text>
+<text x="187.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">3</text>
+<text x="213.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">4</text>
+<text x="239.0" y="54" text-anchor="middle" font-size="11" fill="#5b6b66">5</text>
+<text x="265.0" y="54" text-anchor="middle" font-size="11" fill="#c2571a">6</text>
+<text x="291.0" y="54" text-anchor="middle" font-size="11" fill="#c2571a">7</text>
+<text x="88" y="79.0" text-anchor="end" font-size="11" fill="#5b6b66">0</text>
+<rect x="96" y="62" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="62" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="148" y="62" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="174" y="62" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="200" y="62" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="226" y="62" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="252" y="62" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="62" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="105.0" text-anchor="end" font-size="11" fill="#5b6b66">1</text>
+<rect x="96" y="88" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="88" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="148" y="88" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="174" y="88" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="200" y="88" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="226" y="88" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="252" y="88" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="88" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="131.0" text-anchor="end" font-size="11" fill="#5b6b66">2</text>
+<rect x="96" y="114" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="114" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="148" y="114" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="174" y="114" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="200" y="114" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="226" y="114" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="252" y="114" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="114" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="157.0" text-anchor="end" font-size="11" fill="#5b6b66">3</text>
+<rect x="96" y="140" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="140" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="148" y="140" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="174" y="140" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="200" y="140" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="226" y="140" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="252" y="140" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="140" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="183.0" text-anchor="end" font-size="11" fill="#5b6b66">4</text>
+<rect x="96" y="166" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="166" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="148" y="166" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="174" y="166" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="200" y="166" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="226" y="166" width="26" height="26" fill="#e9ecea" stroke="#ffffff"/>
+<rect x="252" y="166" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="166" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="209.0" text-anchor="end" font-size="11" fill="#5b6b66">5</text>
+<rect x="96" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="122" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="148" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="174" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="200" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="226" y="192" width="26" height="26" fill="#7fa99b" stroke="#ffffff"/>
+<rect x="252" y="192" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="192" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="235.0" text-anchor="end" font-size="11" fill="#c2571a">6</text>
+<rect x="96" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="122" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="148" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="174" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="200" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="226" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="252" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="218" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<text x="88" y="261.0" text-anchor="end" font-size="11" fill="#c2571a">7</text>
+<rect x="96" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="122" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="148" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="174" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="200" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="226" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="252" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="278" y="244" width="26" height="26" fill="#fbe6d9" stroke="#ffffff"/>
+<rect x="200" y="62" width="104" height="104" fill="none" stroke="#5a4fcf" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="252" y="110" text-anchor="middle" font-size="12" fill="#5a4fcf" font-weight="600">skip:</text><text x="252" y="126" text-anchor="middle" font-size="12" fill="#5a4fcf">all k &gt; q</text>
+<line x1="96" y1="62" x2="96" y2="270" stroke="#1a2522" stroke-width="2"/>
+<line x1="96" y1="62" x2="304" y2="62" stroke="#1a2522" stroke-width="2"/>
+<line x1="200" y1="62" x2="200" y2="270" stroke="#1a2522" stroke-width="2"/>
+<line x1="96" y1="166" x2="304" y2="166" stroke="#1a2522" stroke-width="2"/>
+<line x1="304" y1="62" x2="304" y2="270" stroke="#1a2522" stroke-width="2"/>
+<line x1="96" y1="270" x2="304" y2="270" stroke="#1a2522" stroke-width="2"/>
+<text x="148" y="288" text-anchor="middle" font-size="12" fill="#5b6b66">key tile 0</text><text x="252" y="288" text-anchor="middle" font-size="12" fill="#5b6b66">key tile 1</text>
+<rect x="340" y="58" width="16" height="16" fill="#7fa99b"/><text x="364" y="71" font-size="13">valid score: q &lt; T, k &lt; T, k ≤ q</text>
+<rect x="340" y="84" width="16" height="16" fill="#e9ecea"/><text x="364" y="97" font-size="13">causal mask: k > q (future key)</text>
+<rect x="340" y="110" width="16" height="16" fill="#fbe6d9"/><text x="364" y="123" font-size="13">boundary mask: q ≥ T or k ≥ T</text>
+<text x="340" y="150" font-size="13" fill="#1a2522">T = 6, query tile = key tile = 4</text>
+<text x="340" y="169" font-size="13" fill="#1a2522">grid = (ceil(6/4), ceil(6/4)) = (2, 2) tiles</text>
+<text x="340" y="188" font-size="13" fill="#5b6b66">a full rectangular loop visits 4 tiles</text>
+<text x="340" y="215" font-size="13" fill="#5a4fcf">tile (q 0–3, k 4–7) has no valid score:</text>
+<text x="340" y="234" font-size="13" fill="#5a4fcf">its smallest k exceeds its largest q, so</text>
+<text x="340" y="253" font-size="13" fill="#5a4fcf">a causal kernel visits only 3 tiles</text>
+<text x="340" y="280" font-size="13" fill="#5b6b66">edge tiles still compute padded slots;</text>
+<text x="340" y="299" font-size="13" fill="#5b6b66">masks set them to −∞ before softmax</text>
+</svg>

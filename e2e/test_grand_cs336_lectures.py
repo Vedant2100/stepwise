@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     open_goals(p)
     side = p.get_by_role('complementary', name='Objectives')
     shelf = side.locator('.side-grand', has_text='CS336 Lectures')
-    expect(shelf.locator('small')).to_have_text('18 climbs · 0/129')
+    expect(shelf.locator('small')).to_have_text('18 climbs · 0/143')
     expect(side.locator('.goal.in-grand')).to_have_count(5)
     expect(side.locator('.goal.in-grand').first.locator('span').first).to_have_text('Overview and tokenization')
     side.get_by_role('button', name='Show all 18 climbs').click()

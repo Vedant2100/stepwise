@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>einsum "batch seq1 hidden, batch seq2 hidden -&gt; batch seq1 seq2": hidden is summed away, batch is kept, seq1 and seq2 pair up</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="640" height="270" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">Names in the inputs but not the output are summed over</text>
+<text x="30" y="60" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">x</text>
+<rect x="30" y="70" width="120" height="24" rx="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2" />
+<text x="90" y="87" font-size="13" fill="#1a2522" text-anchor="middle">batch</text>
+<rect x="30" y="100" width="120" height="24" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="2" />
+<text x="90" y="117" font-size="13" fill="#1a2522" text-anchor="middle">seq1</text>
+<rect x="30" y="130" width="120" height="24" rx="4" fill="#ffffff" stroke="#f0a81c" stroke-width="2" />
+<text x="90" y="147" font-size="13" fill="#1a2522" text-anchor="middle">hidden</text>
+<text x="190" y="60" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">y</text>
+<rect x="190" y="70" width="120" height="24" rx="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2" />
+<text x="250" y="87" font-size="13" fill="#1a2522" text-anchor="middle">batch</text>
+<rect x="190" y="100" width="120" height="24" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="2" />
+<text x="250" y="117" font-size="13" fill="#1a2522" text-anchor="middle">seq2</text>
+<rect x="190" y="130" width="120" height="24" rx="4" fill="#ffffff" stroke="#f0a81c" stroke-width="2" />
+<text x="250" y="147" font-size="13" fill="#1a2522" text-anchor="middle">hidden</text>
+<text x="165" y="120" font-size="18" fill="#1a2522" text-anchor="middle">,</text>
+<line x1="325" y1="115" x2="395" y2="115" stroke="#1a2522" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="410" y="60" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">output</text>
+<rect x="410" y="70" width="120" height="24" rx="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2" />
+<text x="470" y="87" font-size="13" fill="#1a2522" text-anchor="middle">batch</text>
+<rect x="410" y="100" width="120" height="24" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="2" />
+<text x="470" y="117" font-size="13" fill="#1a2522" text-anchor="middle">seq1</text>
+<rect x="410" y="130" width="120" height="24" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="2" />
+<text x="470" y="147" font-size="13" fill="#1a2522" text-anchor="middle">seq2</text>
+<rect x="30" y="190" width="590" height="64" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="42" y="212" font-size="12" fill="#1a2522" text-anchor="start">hidden is in x and y but not the output: out[b, i, j] = Σ over h of x[b, i, h] · y[b, j, h].</text>
+<text x="42" y="230" font-size="12" fill="#1a2522" text-anchor="start">batch is everywhere: matched and kept. seq1 and seq2 each come from one input: all pairs (i, j).</text>
+<text x="42" y="247" font-size="12" fill="#1a2522" text-anchor="start">The output shape is read off the right-hand side: (batch, seq1, seq2).</text>
+</svg>

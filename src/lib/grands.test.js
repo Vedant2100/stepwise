@@ -15,7 +15,7 @@ describe('CS336 grand climb', () => {
     expect(validTracks(tracks)).toBe(true)
     expect(tracks.map((t) => t.title.split(' — ')[0])).toEqual(['CS336 1', 'CS336 2', 'CS336 3', 'CS336 4', 'CS336 5', 'CS336 6'])
     expect(tracks.map((t) => t.grand)).toEqual([1, 2, 3, 4, 5, 6].map((order) => ({ id: 'cs336', title: 'CS336', order })))
-    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(115)
+    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(123)
     expect(new Set(tracks.map((t) => t.id)).size).toBe(6)
     for (const t of tracks) {
       expect(t.log).toEqual([])
@@ -57,7 +57,7 @@ describe('CS336 lectures grand climb', () => {
     expect(validTracks(tracks)).toBe(true)
     expect(tracks.map((t) => t.title.split(' — ')[0])).toEqual(Array.from({ length: 18 }, (_, i) => `CS336 Lecture ${i + 1}`))
     expect(tracks.map((t) => t.grand)).toEqual(tracks.map((_, i) => ({ id: 'cs336-lectures', title: 'CS336 Lectures', order: i + 1 })))
-    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(129)
+    expect(tracks.reduce((n, t) => n + t.concepts.length, 0)).toBe(143)
     expect(tracks.map((t) => seriesOf(t).name)[0]).toBe('Overview and tokenization')
     for (const t of tracks) expect(t.concepts.every((c) => c.pL === BKT.init && c.attempts === 0 && c.review === null)).toBe(true)
   })

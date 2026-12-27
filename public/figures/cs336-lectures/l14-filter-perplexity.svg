@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" width="700" height="310" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>A bigram model trained on target math text scores raw documents; documents below the perplexity threshold are kept</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="310" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Filtering = fit a cheap model to a little target data, then score the whole raw pool</text>
+<rect x="20.0" y="44.0" width="150.0" height="64.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="95.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">target T (small)</text>
+<text x="95.0" y="90.0" font-size="12" fill="#5b6b66" text-anchor="middle">3 math sentences</text>
+<line x1="172.0" y1="76.0" x2="204.0" y2="76.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="206.0" y="44.0" width="170.0" height="64.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="291.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">bigram LM of T</text>
+<text x="291.0" y="90.0" font-size="12" fill="#5b6b66" text-anchor="middle">add-one smoothing, V = 16</text>
+<line x1="378.0" y1="76.0" x2="410.0" y2="76.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="412.0" y="44.0" width="268.0" height="64.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="546.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">perplexity of every raw doc</text>
+<text x="546.0" y="90.0" font-size="12" fill="#5b6b66" text-anchor="middle">keep if perplexity &lt; threshold</text>
+<line x1="240.0" y1="136.0" x2="240.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="240.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">0</text>
+<line x1="340.0" y1="136.0" x2="340.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="340.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">5</text>
+<line x1="440.0" y1="136.0" x2="440.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="440.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">10</text>
+<line x1="540.0" y1="136.0" x2="540.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="540.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">15</text>
+<line x1="640.0" y1="136.0" x2="640.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="640.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">20</text>
+<text x="230.0" y="163.0" font-size="13" fill="#1a2522" text-anchor="end">let q be a prime number</text>
+<rect x="240.0" y="146.0" width="166.9" height="24.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="412.9" y="163.0" font-size="12" fill="#1a2522" text-anchor="start">8.34</text>
+<text x="690.0" y="163.0" font-size="12" fill="#1d5446" text-anchor="end" font-weight="600">kept</text>
+<text x="230.0" y="201.0" font-size="13" fill="#1a2522" text-anchor="end">then p divides the product</text>
+<rect x="240.0" y="184.0" width="220.3" height="24.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="466.3" y="201.0" font-size="12" fill="#1a2522" text-anchor="start">11.01</text>
+<text x="690.0" y="201.0" font-size="12" fill="#1d5446" text-anchor="end" font-weight="600">kept</text>
+<text x="230.0" y="239.0" font-size="13" fill="#1a2522" text-anchor="end">add flour then stir the sauce</text>
+<rect x="240.0" y="222.0" width="333.7" height="24.0" rx="2" fill="#8fa39c" stroke="#8fa39c" stroke-width="1.2"/>
+<text x="579.7" y="239.0" font-size="12" fill="#5b6b66" text-anchor="start">16.68</text>
+<text x="690.0" y="239.0" font-size="12" fill="#5b6b66" text-anchor="end" font-weight="600">dropped</text>
+<line x1="520.0" y1="136.0" x2="520.0" y2="264.0" stroke="#c2571a" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="520.0" y="132.0" font-size="12" fill="#c2571a" text-anchor="middle">threshold 14</text>
+<line x1="240.0" y1="262.0" x2="640.0" y2="262.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="440.0" y="298.0" font-size="13" fill="#1a2522" text-anchor="middle">perplexity under the target model (lower = more like T)</text>
+</svg>

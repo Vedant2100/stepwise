@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 338" width="660" height="338" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>A four-token response: KL-shaped rewards with the score on the last token, values, TD errors and advantages accumulated backwards</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="660" height="338" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Per-token rewards for PPO, then advantages computed backwards (γ = λ = 1)</text>
+<rect x="238.0" y="42.0" width="84.0" height="30.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="280.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">token 1</text>
+<rect x="338.0" y="42.0" width="84.0" height="30.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="380.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">token 2</text>
+<rect x="438.0" y="42.0" width="84.0" height="30.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="480.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">token 3</text>
+<rect x="538.0" y="42.0" width="84.0" height="30.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="580.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">token 4</text>
+<text x="214.0" y="105.0" font-size="13" fill="#1a2522" text-anchor="end">log π − log π_ref</text>
+<text x="280.0" y="105.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.5</text>
+<text x="380.0" y="105.0" font-size="13" fill="#1a2522" text-anchor="middle">−0.5</text>
+<text x="480.0" y="105.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.2</text>
+<text x="580.0" y="105.0" font-size="13" fill="#1a2522" text-anchor="middle">−0.2</text>
+<line x1="20.0" y1="119.0" x2="640.0" y2="119.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="214.0" y="143.0" font-size="13" fill="#1a2522" text-anchor="end">reward r_t</text>
+<text x="280.0" y="143.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">−0.05</text>
+<text x="380.0" y="143.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">+0.05</text>
+<text x="480.0" y="143.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">−0.02</text>
+<text x="580.0" y="143.0" font-size="13" fill="#c2571a" text-anchor="middle" font-weight="600">+2.02</text>
+<line x1="20.0" y1="157.0" x2="640.0" y2="157.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="214.0" y="181.0" font-size="13" fill="#1a2522" text-anchor="end">value V_t</text>
+<text x="280.0" y="181.0" font-size="13" fill="#1a2522" text-anchor="middle">1.5</text>
+<text x="380.0" y="181.0" font-size="13" fill="#1a2522" text-anchor="middle">1.7</text>
+<text x="480.0" y="181.0" font-size="13" fill="#1a2522" text-anchor="middle">1.8</text>
+<text x="580.0" y="181.0" font-size="13" fill="#1a2522" text-anchor="middle">1.9</text>
+<line x1="20.0" y1="195.0" x2="640.0" y2="195.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="214.0" y="219.0" font-size="13" fill="#1a2522" text-anchor="end">δ_t = r_t + V_(t+1) − V_t</text>
+<text x="280.0" y="219.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.15</text>
+<text x="380.0" y="219.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.15</text>
+<text x="480.0" y="219.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.08</text>
+<text x="580.0" y="219.0" font-size="13" fill="#1a2522" text-anchor="middle">+0.12</text>
+<line x1="20.0" y1="233.0" x2="640.0" y2="233.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="214.0" y="257.0" font-size="13" fill="#1a2522" text-anchor="end">A_t = δ_t + A_(t+1)</text>
+<text x="280.0" y="257.0" font-size="13" fill="#1d5446" text-anchor="middle" font-weight="600">0.50</text>
+<text x="380.0" y="257.0" font-size="13" fill="#1d5446" text-anchor="middle" font-weight="600">0.35</text>
+<text x="480.0" y="257.0" font-size="13" fill="#1d5446" text-anchor="middle" font-weight="600">0.20</text>
+<text x="580.0" y="257.0" font-size="13" fill="#1d5446" text-anchor="middle" font-weight="600">0.12</text>
+<text x="580.0" y="158.0" font-size="11" fill="#c2571a" text-anchor="middle">−0.1·(−0.2) + 2</text>
+<path d="M562.0,268 Q530.0,286 498.0,268" fill="none" stroke="#1d5446" stroke-width="1.4"/>
+<polygon points="498.0,268.0 506.9,268.4 503.0,275.4" fill="#1d5446" stroke="none" stroke-width="1"/>
+<path d="M462.0,268 Q430.0,286 398.0,268" fill="none" stroke="#1d5446" stroke-width="1.4"/>
+<polygon points="398.0,268.0 406.9,268.4 403.0,275.4" fill="#1d5446" stroke="none" stroke-width="1"/>
+<path d="M362.0,268 Q330.0,286 298.0,268" fill="none" stroke="#1d5446" stroke-width="1.4"/>
+<polygon points="298.0,268.0 306.9,268.4 303.0,275.4" fill="#1d5446" stroke="none" stroke-width="1"/>
+<text x="20.0" y="308.0" font-size="12" fill="#5b6b66" text-anchor="start">β = 0.1 and score = 2. Every token pays −β times its log-ratio; only the last token also receives the score.</text>
+<text x="20.0" y="326.0" font-size="12" fill="#5b6b66" text-anchor="start">With γ = λ = 1 the advantage is reward-to-go minus value: A_1 = (−0.05 + 0.05 − 0.02 + 2.02) − 1.5 = 0.50.</text>
+</svg>

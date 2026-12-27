@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Keep probability as a function of classifier score: the smooth Pareto rule versus a hard threshold at 0.9</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="640" height="310" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">GPT-3's keep rule: keep if pareto(9) &gt; 1 − score, so P(keep) = (2 − s)^(−9)</text>
+<line x1="80.0" y1="264.0" x2="600.0" y2="264.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="268.0" font-size="12" fill="#5b6b66" text-anchor="end">0</text>
+<line x1="80.0" y1="209.0" x2="600.0" y2="209.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="213.0" font-size="12" fill="#5b6b66" text-anchor="end">0.25</text>
+<line x1="80.0" y1="154.0" x2="600.0" y2="154.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="158.0" font-size="12" fill="#5b6b66" text-anchor="end">0.5</text>
+<line x1="80.0" y1="99.0" x2="600.0" y2="99.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="103.0" font-size="12" fill="#5b6b66" text-anchor="end">0.75</text>
+<line x1="80.0" y1="44.0" x2="600.0" y2="44.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="48.0" font-size="12" fill="#5b6b66" text-anchor="end">1</text>
+<line x1="80.0" y1="264.0" x2="80.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="80.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0</text>
+<line x1="184.0" y1="264.0" x2="184.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="184.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.2</text>
+<line x1="288.0" y1="264.0" x2="288.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="288.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.4</text>
+<line x1="392.0" y1="264.0" x2="392.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="392.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.6</text>
+<line x1="496.0" y1="264.0" x2="496.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="496.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.8</text>
+<line x1="600.0" y1="264.0" x2="600.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="600.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">1</text>
+<line x1="80.0" y1="264.0" x2="600.0" y2="264.0" stroke="#5b6b66" stroke-width="1.2"/>
+<line x1="80.0" y1="44.0" x2="80.0" y2="264.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="340.0" y="298.0" font-size="13" fill="#1a2522" text-anchor="middle">classifier score s</text>
+<text x="0" y="0" font-size="13" fill="#1a2522" text-anchor="middle" transform="translate(36.0,154.0) rotate(-90)">P(keep)</text>
+<polyline points="80.0,264.0 548.0,264.0 548.0,44.0 600.0,44.0" fill="none" stroke="#f0a81c" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="80.0,263.6 82.6,263.6 85.2,263.6 87.8,263.5 90.4,263.5 93.0,263.5 95.6,263.5 98.2,263.5 100.8,263.5 103.4,263.5 106.0,263.5 108.6,263.4 111.2,263.4 113.8,263.4 116.4,263.4 119.0,263.4 121.6,263.4 124.2,263.4 126.8,263.3 129.4,263.3 132.0,263.3 134.6,263.3 137.2,263.3 139.8,263.3 142.4,263.3 145.0,263.2 147.6,263.2 150.2,263.2 152.8,263.2 155.4,263.2 158.0,263.1 160.6,263.1 163.2,263.1 165.8,263.1 168.4,263.0 171.0,263.0 173.6,263.0 176.2,263.0 178.8,262.9 181.4,262.9 184.0,262.9 186.6,262.9 189.2,262.8 191.8,262.8 194.4,262.8 197.0,262.7 199.6,262.7 202.2,262.7 204.8,262.6 207.4,262.6 210.0,262.6 212.6,262.5 215.2,262.5 217.8,262.5 220.4,262.4 223.0,262.4 225.6,262.3 228.2,262.3 230.8,262.2 233.4,262.2 236.0,262.1 238.6,262.1 241.2,262.0 243.8,262.0 246.4,261.9 249.0,261.9 251.6,261.8 254.2,261.8 256.8,261.7 259.4,261.6 262.0,261.6 264.6,261.5 267.2,261.4 269.8,261.4 272.4,261.3 275.0,261.2 277.6,261.1 280.2,261.1 282.8,261.0 285.4,260.9 288.0,260.8 290.6,260.7 293.2,260.6 295.8,260.5 298.4,260.4 301.0,260.3 303.6,260.2 306.2,260.1 308.8,260.0 311.4,259.9 314.0,259.7 316.6,259.6 319.2,259.5 321.8,259.4 324.4,259.2 327.0,259.1 329.6,258.9 332.2,258.8 334.8,258.6 337.4,258.4 340.0,258.3 342.6,258.1 345.2,257.9 347.8,257.7 350.4,257.5 353.0,257.3 355.6,257.1 358.2,256.9 360.8,256.7 363.4,256.5 366.0,256.2 368.6,256.0 371.2,255.7 373.8,255.5 376.4,255.2 379.0,254.9 381.6,254.6 384.2,254.3 386.8,254.0 389.4,253.7 392.0,253.4 394.6,253.0 397.2,252.6 399.8,252.3 402.4,251.9 405.0,251.5 407.6,251.1 410.2,250.6 412.8,250.2 415.4,249.7 418.0,249.2 420.6,248.7 423.2,248.2 425.8,247.7 428.4,247.1 431.0,246.5 433.6,245.9 436.2,245.3 438.8,244.6 441.4,244.0 444.0,243.3 446.6,242.5 449.2,241.8 451.8,241.0 454.4,240.1 457.0,239.3 459.6,238.4 462.2,237.5 464.8,236.5 467.4,235.5 470.0,234.5 472.6,233.4 475.2,232.3 477.8,231.1 480.4,229.9 483.0,228.6 485.6,227.3 488.2,225.9 490.8,224.4 493.4,222.9 496.0,221.4 498.6,219.7 501.2,218.0 503.8,216.3 506.4,214.4 509.0,212.5 511.6,210.5 514.2,208.3 516.8,206.2 519.4,203.9 522.0,201.5 524.6,199.0 527.2,196.3 529.8,193.6 532.4,190.8 535.0,187.8 537.6,184.7 540.2,181.4 542.8,178.0 545.4,174.4 548.0,170.7 550.6,166.8 553.2,162.7 555.8,158.4 558.4,153.9 561.0,149.3 563.6,144.3 566.2,139.2 568.8,133.8 571.4,128.1 574.0,122.2 576.6,116.0 579.2,109.4 581.8,102.6 584.4,95.4 587.0,87.8 589.6,79.9 592.2,71.6 594.8,62.8 597.4,53.7 600.0,44.0" fill="none" stroke="#1d5446" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="340.0" cy="258.3" r="4.5" fill="#c2571a" stroke="none" stroke-width="1"/>
+<text x="334.0" y="244.3" font-size="12" fill="#c2571a" text-anchor="end">s = 0.5: 1.5^(−9) ≈ 0.026</text>
+<line x1="110.0" y1="62.0" x2="140.0" y2="62.0" stroke="#1d5446" stroke-width="2.5"/>
+<text x="146.0" y="66.0" font-size="12" fill="#1a2522" text-anchor="start">stochastic: (2 − s)^(−9), never exactly 0</text>
+<line x1="110.0" y1="82.0" x2="140.0" y2="82.0" stroke="#f0a81c" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="146.0" y="86.0" font-size="12" fill="#1a2522" text-anchor="start">hard threshold at s = 0.9</text>
+</svg>
