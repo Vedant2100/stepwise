@@ -89,7 +89,6 @@ export default function App() {
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
   const pending = useRef(null)
-  const retry = useRef(null)
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
@@ -285,19 +284,9 @@ export default function App() {
     dataRef.current = next
     setData(next)
   }
-  function needCode(again) {
-    retry.current = again
-    setFeed((f) => {
-      const last = f[f.length - 1]
-      return last?.kind === 'access' ? [...f.slice(0, -1), { ...last, done: false, wrong: true }] : [...f, item('access')]
-    })
-  }
-  function unlock(id, code) {
-    localStorage.setItem(ACCESS_KEY, code)
-    patch(id, { done: true })
-    const again = retry.current
-    retry.current = null
-    again?.()
+  // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error that links there.
+  function needCode() {
+    setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access')]))
   }
   const openExercise = () => [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done)
 
@@ -969,7 +958,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
