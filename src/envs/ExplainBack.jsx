@@ -35,7 +35,6 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
   return (
     <div className="panes two">
       <section className="pane">
-        <p className="label">Question</p>
         <Md>{exercise.question}</Md>
         <p className="label">{result ? `${result.points.filter((x) => x.met).length} of ${exercise.rubric.length} points covered` : `${exercise.rubric.length === 1 ? '1 point' : `${exercise.rubric.length} points`} to cover, shown after you submit`}</p>
         <ul className="points">

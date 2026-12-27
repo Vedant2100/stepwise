@@ -48,7 +48,6 @@ export default function StepWorkspace({ exercise, track, onDone }) {
   return (
     <div className="panes two">
       <section className="pane">
-        <p className="label">Problem</p>
         <Brief>{exercise.problem}</Brief>
         <p className="label">Your derivation, {i} of {exercise.steps.length} steps</p>
         <ol className="steps">
