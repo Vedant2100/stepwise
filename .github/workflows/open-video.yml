@@ -1,0 +1,28 @@
+name: Open video model test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [video/opengen]
+
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make room for the model files
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h / | tail -1; free -g | head -2; nproc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install diffusers transformers accelerate sentencepiece imageio imageio-ffmpeg
+      - run: python3 scripts/open_video.py
+        env:
+          HF_HUB_ENABLE_HF_TRANSFER: '0'
+      - name: Print the clip
+        if: always()
+        run: |
+          test -f clip.mp4 && base64 -w0 clip.mp4 | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
