@@ -62,7 +62,7 @@ const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short
 // What the Home box can take in, shown one at a time as its placeholder.
 const HOME_HINTS = {
   phone: ['Name a goal', 'Paste a blog post link', 'Paste a GitHub repo of exercises', 'Tap + to add a PDF or notes'],
-  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF, slides or your notes'],
+  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF or your notes'],
 }
 
 export default function App() {
