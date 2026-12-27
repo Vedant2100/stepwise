@@ -23,24 +23,10 @@ jobs:
         env:
           CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
           LIST: ${{ inputs.list || 'ingest-urls.txt' }}
-      - name: Speed up the long wait and make an MP4
+      - name: Print the recording and its marks
         run: |
-          python3 - <<'PY'
-          import json, subprocess
-          m = {x['name']: x['t'] for x in json.load(open('walkthrough/marks.json'))}
-          a, b = m['read_start'] + 2, m['read_end'] - 1
-          speed = max(1.0, (b - a) / 8)
-          f = (f"[0:v]trim=0:{a},setpts=PTS-STARTPTS[v0];"
-               f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{speed}[v1];"
-               f"[0:v]trim={b},setpts=PTS-STARTPTS[v2];[v0][v1][v2]concat=n=3:v=1:a=0[v]")
-          subprocess.run(['ffmpeg', '-y', '-i', 'walkthrough/walkthrough.webm', '-filter_complex', f, '-map', '[v]', '-r', '30',
-                          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-preset', 'slow', '-movflags', '+faststart', 'walkthrough/walkthrough.mp4'], check=True)
-          print('speed', speed, 'wait', b - a)
-          PY
-          ls -la walkthrough
-      - name: Print the video
-        run: |
-          base64 -w0 walkthrough/walkthrough.mp4 | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
+          echo "MARKS $(cat walkthrough/marks.json)"
+          base64 -w0 walkthrough/walkthrough.webm | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
