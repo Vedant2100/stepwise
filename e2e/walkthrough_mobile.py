@@ -20,10 +20,21 @@ pause = lambda p, s=1.2: p.wait_for_timeout(int(s * 1000))
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--no-proxy-server'])
-    phone = pw.devices['iPhone 13']
-    ctx = b.new_context(**{**phone, 'record_video_dir': str(OUT), 'record_video_size': {'width': 780, 'height': 1688}})
+    phone = {**pw.devices['iPhone 13'], 'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 3}
+    ctx = b.new_context(**phone)
     ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.access', " + json.dumps(CODE) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
     p = ctx.new_page()
+    # Record at the phone's full resolution: Chrome's screencast at 3x, each
+    # frame saved with its time, joined into a video afterwards.
+    frames = []
+    cdp = ctx.new_cdp_session(p)
+    def on_frame(e):
+        n = len(frames)
+        (OUT / f'frame{n:05d}.jpg').write_bytes(__import__('base64').b64decode(e['data']))
+        frames.append(e['metadata']['timestamp'])
+        cdp.send('Page.screencastFrameAck', {'sessionId': e['sessionId']})
+    cdp.on('Page.screencastFrame', on_frame)
+    cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 88, 'maxWidth': 1170, 'maxHeight': 2532, 'everyNthFrame': 1})
     t0 = time.time()
     p.goto(BASE + '/'); pause(p, 2.5)
     p.screenshot(path=str(OUT / 'home.png'))
@@ -67,8 +78,15 @@ with sync_playwright() as pw:
         p.mouse.wheel(0, 350); pause(p, 1.8)
     pause(p, 2)
     mark('end')
-    video = p.video
+    cdp.send('Page.stopScreencast')
     ctx.close()
-    os.replace(video.path(), OUT / 'walkthrough.webm')
+    # A concat list: each frame shown until the next one arrived.
+    lines = []
+    for i, ts in enumerate(frames):
+        dur = (frames[i + 1] - ts) if i + 1 < len(frames) else 1.0
+        lines += [f"file 'frame{i:05d}.jpg'", f'duration {max(0.001, dur):.3f}']
+    lines.append(f"file 'frame{len(frames) - 1:05d}.jpg'")
+    (OUT / 'frames.txt').write_text('\n'.join(lines))
     (OUT / 'marks.json').write_text(json.dumps(marks))
+    print('frames', len(frames))
     print('marks', marks)

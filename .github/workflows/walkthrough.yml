@@ -23,12 +23,18 @@ jobs:
         env:
           CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
           LIST: ${{ inputs.list || 'ingest-urls.txt' }}
-      - name: Print the recording and its marks
+      - name: Join the frames into an MP4
+        run: |
+          sudo apt-get install -y ffmpeg > /dev/null
+          cd walkthrough
+          ffmpeg -v error -y -f concat -safe 0 -i frames.txt -vf "scale=1170:2532:force_original_aspect_ratio=decrease,pad=1170:2532:(ow-iw)/2:(oh-ih)/2:color=white,fps=30" -c:v libx264 -pix_fmt yuv420p -crf 30 -preset slow -movflags +faststart walkthrough.mp4
+          ls -la walkthrough.mp4
+      - name: Print the video and its marks
         run: |
           echo "MARKS $(cat walkthrough/marks.json)"
-          base64 -w0 walkthrough/walkthrough.webm | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
+          base64 -w0 walkthrough/walkthrough.mp4 | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: walkthrough
-          path: walkthrough/
+          path: walkthrough/walkthrough.mp4
