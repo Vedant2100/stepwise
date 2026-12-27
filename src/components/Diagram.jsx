@@ -2,10 +2,10 @@ import { crossing, shapeAt } from '../lib/many.js'
 
 // A scene of "Watch it build": boxes and arrows, or trend lines, with only the
 // parts shown so far. Parts that appear at this step are marked new, and draw in.
-const COLS = [56, 160, 264]
-const W = 92
-const H = 44
-const ROW = 92
+const COLS = [54, 160, 266]
+const W = 100
+const H = 54
+const ROW = 98
 const LINE_COLORS = ['#2e9a7c', '#e09a12', '#4d8fd6']
 
 // Where the segment from a box's centre toward (tx, ty) leaves the box.
@@ -18,10 +18,10 @@ function edgePoint(cx, cy, tx, ty) {
 
 function Flow({ scene, shown, fresh }) {
   const rows = Math.max(...scene.nodes.map((n) => n.row)) + 1
-  const at = Object.fromEntries(scene.nodes.map((n) => [n.id, [COLS[n.col], 34 + n.row * ROW]]))
+  const at = Object.fromEntries(scene.nodes.map((n) => [n.id, [COLS[n.col], 36 + n.row * ROW]]))
   const cls = (id) => `dia-part${fresh.has(id) ? ' new' : ''}`
   return (
-    <svg className="dia" viewBox={`0 0 320 ${rows * ROW - 14}`} role="img" aria-label={`${scene.title}: ${scene.nodes.filter((n) => shown.has(n.id)).map((n) => n.label).join(', ')}`}>
+    <svg className="dia" viewBox={`0 0 320 ${rows * ROW - 8}`} role="img" aria-label={`${scene.title}: ${scene.nodes.filter((n) => shown.has(n.id)).map((n) => n.label).join(', ')}`}>
       <defs><marker id="dia-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" /></marker></defs>
       {scene.edges.filter((e) => shown.has(e.id) && shown.has(e.from) && shown.has(e.to)).map((e) => {
         const [ax, ay] = at[e.from]
@@ -31,7 +31,12 @@ function Flow({ scene, shown, fresh }) {
         return (
           <g key={e.id} className={cls(e.id)}>
             <line x1={x1} y1={y1} x2={x2} y2={y2} className="dia-edge" pathLength="1" markerEnd="url(#dia-arrow)" />
-            {e.label && <text x={(x1 + x2) / 2 + (ay === by ? 0 : 6)} y={(y1 + y2) / 2 - (ay === by ? 6 : 0)} textAnchor={ay === by ? 'middle' : 'start'} className="dia-elabel">{e.label}</text>}
+            {e.label && (() => {
+              const mx = (x1 + x2) / 2
+              const flat = ay === by
+              const right = !flat && mx > 220
+              return <text x={flat ? mx : right ? mx - 6 : mx + 6} y={(y1 + y2) / 2 - (flat ? 6 : 0)} textAnchor={flat ? 'middle' : right ? 'end' : 'start'} className="dia-elabel">{e.label}</text>
+            })()}
           </g>
         )
       })}

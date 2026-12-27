@@ -291,7 +291,7 @@ IDEAS, with their group and the lines they rest on:
 ${ideas.map((x) => `[${x.id}]${x.thread !== null && x.thread !== undefined ? ` T${x.thread}` : ''} ${x.claim}\n${x.sources.map((s) => `   P${s.post}: "${s.quote}"`).join('\n')}`).join('\n')}
 Explain each group (or each idea without one) as a diagram that draws itself while a narrator speaks. Make one scene per group, covering every idea in it.
 A scene is either "flow" (boxes joined by arrows: how one thing leads to another, or what a system is made of) or "trend" (lines over an axis: how something changes as something else grows). Use "trend" only when the lines say how a thing changes; it shows shapes, never numbers.
-flow: "nodes" (2 to 6: "id", "label" of at most 4 words, "row" 0 to 3, "col" 0 to 2, one node per cell) and "edges" ("id", "from", "to", optional "label" of at most 3 words).
+flow: "nodes" (2 to 6: "id", "label" of at most 3 short words (about 20 letters, it sits in a small box), "row" 0 to 3, "col" 0 to 2, one node per cell) and "edges" ("id", "from", "to", optional "label" of at most 3 words).
 trend: "x" and "y" (axis names of at most 5 words) and "lines" (1 to 3: "id", "label" of at most 3 words, "shape": one of ${SHAPES.join(', ')}). The id "cross" marks where two lines cross.
 "steps": 2 to 6, each {"says": what the narrator says, at most 22 words, spoken plainly; "show": the ids that appear at this step; "idea": the idea id it explains, if any}. Start from the problem, end on the point. Say only what the ideas and their lines support.
 Return JSON only: {"scenes":[{"title":"","ideas":["k0"],"kind":"flow","nodes":[{"id":"a","label":"","row":0,"col":0}],"edges":[{"id":"e1","from":"a","to":"b","label":""}],"steps":[{"says":"","show":["a"],"idea":"k0"}]}]}`
