@@ -5,6 +5,7 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
+import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
@@ -25,8 +26,9 @@ import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
-import { REPO_RE, URL_RE, packExercise, readLink, readRepo } from './lib/ingest.js'
-import { MAX_LINKS, findUrls, isReadingList, pickArticles, readList } from './lib/readinglist.js'
+import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
+import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
+import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
@@ -37,6 +39,7 @@ import useAccount from './lib/useAccount.js'
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
 const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
+const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
@@ -47,6 +50,7 @@ const Earth = later(() => import('./components/Earth.jsx'))
 const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
+const POST_MAX = 150_000
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
@@ -63,6 +67,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null)
+  const [many, setMany] = useState(null)
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -128,7 +133,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (openWs || ingesting || repsFor || watching || authOpen || summit || (earthOpen && !['e', '/', '?'].includes(e.key.toLowerCase()))) return
+      if (openWs || ingesting || many || repsFor || watching || authOpen || summit || (earthOpen && !['e', '/', '?'].includes(e.key.toLowerCase()))) return
       const k = e.key
       const act = {
         '\\': () => setBarHidden((h) => !h),
@@ -204,6 +209,38 @@ export default function App() {
 
   const push = (...items) => setFeed((f) => [...f, ...items])
   const say = (text, extra) => push(item('t', { text, ...extra }))
+
+  // A recall check on posts taken in together is due: say so once on load.
+  const nudged = useRef(false)
+  useEffect(() => {
+    if (nudged.current) return
+    nudged.current = true
+    const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
+    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A post sent from the learner's own browser by the Send to Stepwise button.
+  const wantsCapture = useRef(location.hash === CAPTURE_HASH)
+  useEffect(() => {
+    if (!wantsCapture.current) return
+    if (location.hash === CAPTURE_HASH) history.replaceState(null, '', location.pathname + location.search)
+    setBusy('Waiting for the page')
+    return awaitCapture(async (cap) => {
+      wantsCapture.current = false
+      setBusy('Reading the page')
+      try {
+        const page = await readCaptured(cap)
+        setBusy('')
+        startIngest([{ title: page.title, url: cap.url, text: page.text.slice(0, POST_MAX) }])
+      } catch (e) {
+        setBusy('')
+        if (e.status === 401) return needCode(false)
+        say(e.message, { err: true })
+      }
+    }, {
+      onTimeout: () => { setBusy(''); say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true }) },
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
   const goalsNow = () => dataRef.current.tracks.filter(isGoal)
 
@@ -513,17 +550,31 @@ export default function App() {
     return list
   }
 
-  async function readPages(urls, again) {
-    setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} link${urls.length > 1 ? 's' : ''}`)
-    const { articles } = pickArticles(urls)
+  async function readPages(urls, again, notes = '') {
+    const { articles, skipped } = pickArticles(urls)
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
-    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, SOURCE_MAX) }))))
+    const extra = articles.length - tried.length
+    setBusy(`Reading ${tried.length} link${tried.length > 1 ? 's' : ''}`)
+    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, POST_MAX), partial: Boolean(pg.partial) }))))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
-    const failed = tried.filter((_, k) => got[k].status === 'rejected')
-    if (!pages.length) return say(`${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: true })
-    if (failed.length || urls.length > tried.length) say(`Taking in ${pages.length} post${pages.length > 1 ? 's' : ''}.${failed.length ? ` Couldn’t open: ${failed.join(', ')}.` : ''}${urls.length > tried.length ? ` Skipped ${urls.length - tried.length} that aren’t articles or are past the first ${MAX_LINKS}.` : ''}`)
+    if (notes) pages.push({ title: 'Your notes', url: '', text: notes.slice(0, POST_MAX), partial: false })
+    const part = pages.filter((pg) => pg.partial).map((pg) => pg.url)
+    const why = (code) => tried.filter((_, k) => got[k].status === 'rejected' && (got[k].reason?.code ?? '') === code)
+    const send = [...why('x_article'), ...why('x_long')]
+    const short = why('x_short')
+    const failed = why('')
+    const said = [
+      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and use Send to Stepwise (in Settings): ${send.join(', ')}`,
+      short.length && `${short.length === 1 ? 'One X post is' : `${short.length} X posts are`} short and link to no article, so there was nothing to distill: ${short.join(', ')}`,
+      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and use Send to Stepwise: ${part.join(', ')}`,
+      failed.length && `Couldn’t open: ${failed.join(', ')}`,
+      (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
+    ].filter(Boolean)
+    if (!pages.length) return say(said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
+    if (said.length) say(`Taking in ${postsLabel(pages)}.\n\n${said.join('.\n\n')}.`)
+    if (pages.length > 1) return setMany({ pages })
     return startIngest(pages)
   }
 
@@ -596,6 +647,9 @@ export default function App() {
     }
     const urls = src ? [] : findUrls(text)
     const rest = urls.reduce((t, u) => t.replace(u, ''), text).replace(/\s+/g, ' ').trim()
+    // Links sent with notes of your own: the notes are one more source.
+    const notes = urls.length >= 2 ? notesFrom(urls.reduce((t, u) => t.replace(u, ''), text)) : ''
+    if (notes) return readPages(urls, again, notes)
     if (urls.length >= 2 && (isReadingList(text) || rest.split(' ').length < 3)) return readPages(urls, again)
     if (urls.length >= 2) {
       const list = await readingList(urls, again)
@@ -613,13 +667,15 @@ export default function App() {
         page = await readLink(link[0])
       } catch (e) {
         setBusy('')
-        return e.status === 401 ? needCode(again) : say(e.message, { err: true })
+        return e.status === 401 ? needCode(again) : say(e.message, { err: !e.code })
       }
       setBusy('')
+      if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
+      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
-      return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, SOURCE_MAX) }])
+      return startIngest([{ title: page.title, url: link[0], text: page.text.slice(0, POST_MAX) }])
     }
     if (!src && text.length > PASTE_AS_SOURCE) {
       let read
@@ -720,6 +776,7 @@ export default function App() {
   }
   function openReading(item) {
     setSideOpen(false)
+    if (isMany(item)) return setMany({ saved: item })
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
     setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, saved: item.reading }], at: 0 })
   }
@@ -987,6 +1044,17 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
+      {many && (
+        <MultiIngest
+          pages={many.pages}
+          saved={many.saved}
+          tracks={data.tracks}
+          onSave={(item) => changeTracks((ts) => [item, ...ts])}
+          onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
+          onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
+          onClose={() => setMany(null)}
+        />
+      )}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
@@ -996,7 +1064,7 @@ export default function App() {
         <Earth
           tracks={data.tracks}
           dark={dark}
-          covered={Boolean(openWs || ingesting || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
+          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
           composer={cloneElement(composer, { palette: false })}
           onClose={() => setEarthOpen(false)}

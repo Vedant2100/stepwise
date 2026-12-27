@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { bookmarklet } from '../lib/capture.js'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { usePhone } from '../lib/usePhone.js'
@@ -147,7 +148,19 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           )}
         </section>
 
-        {/* Running Stepwise locally and connecting an agent are both set up from a computer. */}
+        {/* The bookmarks-bar button, running Stepwise locally and connecting an agent are set up from a computer. */}
+        <section>
+          <h2>Send pages to Stepwise</h2>
+          {phone ? (
+            <p className="small">On a computer, this section has a button for your bookmarks bar that sends any post here, including X articles. On your phone, copy the post’s text and paste it into Stepwise.</p>
+          ) : (
+            <>
+              <p className="small">Drag this button to your bookmarks bar. On any post, including X articles and threads or newsletters you’re signed in to, click it to take that post in.</p>
+              <div className="row"><a className="btn ghost sm" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true">Send to Stepwise</a></div>
+            </>
+          )}
+        </section>
+
         {!phone && (
           <section>
             <h2>AI agents</h2>

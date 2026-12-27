@@ -10,7 +10,7 @@ async function post(body) {
     body: JSON.stringify(body),
   }).catch(() => { throw Object.assign(new Error('You seem to be offline. Check your connection and try again.'), { status: 0 }) })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Couldn’t read that.'), { status: res.status })
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Couldn’t read that.'), { status: res.status, code: data.code })
   return data
 }
 
@@ -76,6 +76,8 @@ export function droppedLinks(data) {
   if (urls.length) return urls.map((u) => u.trim())
   return [...new Set(data.getData('text/plain').match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])]
 }
+
+export const readCaptured = ({ html, url, title }) => post({ html, url, title })
 
 export async function readLink(url) {
   const page = await post({ url })

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { dueChecks } from '../lib/many.js'
 import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 
@@ -93,7 +94,9 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             <div key={r.id} className="side-read">
               <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
                 <span>{r.title}</span>
-                <small className="side-read-meta"><span>{r.reading.ideas.length} ideas</span><span>{STATUS[r.reading.status] ?? 'Read'}</span></small>
+                {r.reading.many
+                  ? <small className="side-read-meta"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
+                  : <small className="side-read-meta"><span>{r.reading.ideas.length} ideas</span><span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
               </button>
               <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">×</button>
             </div>

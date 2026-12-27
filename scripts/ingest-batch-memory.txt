@@ -1,0 +1,17 @@
+# A second audit batch: a PDF, a project page, blogs, X posts and notes typed
+# beside them. Lines after "--- notes" are sent as the learner's own notes.
+https://arxiv.org/pdf/2608.07169
+https://memorytransfer.github.io/?utm_source=chatgpt.com
+https://hatchery.build/blog/the-bitter-lesson-for-agent-memory
+https://vedant2100.github.io/stalestream-analysis/
+https://x.com/marvindanig/status/2136301194175783039
+https://www.letta.com/blog/is-search-all-you-need/
+https://x.com/Letta_AI/status/2128933257479930298
+--- notes
+My notes on agent memory.
+
+Hatchery's post: keep the raw event logs and let ever stronger models search them when a task needs something. Spend the engineering on making retrieval cheap, not on deciding early what deserves to be kept, since compressing first loses things you can't know you'll need. Agents given SQL and full-text search over their history match or beat dedicated memory systems, and they search better as models get stronger.
+
+Letta's post reads almost as a direct reply: offline consolidation (dreaming) beat raw search on FrontierMemory at lower cost, consolidated memory shapes behavior without the agent having to go looking, and search fails when the agent doesn't think to search. But a weak model can consolidate badly and do worse than search alone.
+
+Open question for me: should we train memory access policies, or memory management policies?

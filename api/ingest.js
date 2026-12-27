@@ -4,11 +4,13 @@ import { safely } from '../server/http.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { buildPack, parseGitHub, untar } from '../server/pack.js'
+import { readable } from '../server/readable.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const FETCH_TTL = 60 * 60 * 24
-const cache = getCache({ namespace: 'stepwise-ingest-v1' })
+const cache = getCache({ namespace: 'stepwise-ingest-v2' })
+const MAX_CAPTURE = 4_000_000
 
 const FETCH_ERRORS = {
   url_not_accessible: 'That page couldn’t be opened. It may need a login or block automated access.',
@@ -59,6 +61,20 @@ export function htmlToText(html, base = 'https://example.com/') {
   return { title, text }
 }
 
+// Readability first (works across site layouts); the older tag-stripping
+// reader stays as a fallback for pages Readability can't parse.
+const MAX_READABLE = 5_000_000
+export function readPage(html, base) {
+  if (html.length > MAX_READABLE) return htmlToText(html, base)
+  try {
+    const r = readable(html, base)
+    if (r.text.length >= 500) return { title: r.title, text: r.text, ...(r.partial && { partial: true }) }
+  } catch {
+    // fall through
+  }
+  return htmlToText(html, base)
+}
+
 const blocked = (ip) => {
   const v4 = ip.replace(/^::ffff:/i, '')
   if (isIP(v4) === 4) {
@@ -87,6 +103,42 @@ async function fetchPublic(link, headers, ms) {
   return { res, link }
 }
 
+// X serves no post to servers, but its public embed (oEmbed) gives a post's
+// text and links. A post that links to an article is read as that article; an
+// X article or a long post needs the learner's browser (Send to Stepwise).
+export const X_STATUS = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/\d+/i
+const X_HOST = /(^|\.)(x|twitter)\.com$/i
+export const X_MESSAGES = {
+  x_article: 'That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
+  x_long: 'X shows only the start of long posts to servers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
+  x_short: 'That X post is short and links to no article, so there’s nothing to distill. Paste a longer text, or send a thread with the Send to Stepwise button (it’s in Settings).',
+}
+const xError = (code) => Object.assign(new Error(X_MESSAGES[code]), { status: 422, code })
+
+export function parseOembed(html = '') {
+  const body = html.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ''
+  const links = [...new Set([...body.matchAll(/href=["'](https:\/\/t\.co\/\w+)["']/gi)].map((m) => m[1]))]
+  const text = decode(body.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim()
+  return { text, links, cut: /…\s*(pic\.twitter\.com\/\w+|https:\/\/t\.co\/\w+)?\s*$/.test(text) }
+}
+
+async function readXPost(link) {
+  const res = await fetch(`https://publish.twitter.com/oembed?omit_script=1&dnt=1&url=${encodeURIComponent(link.match(X_STATUS)[0])}`, { signal: AbortSignal.timeout(8000) }).catch(() => null)
+  if (!res?.ok) throw xError('x_long')
+  const embed = await res.json().catch(() => ({}))
+  const post = parseOembed(embed.html)
+  let article = false
+  for (const short of post.links.slice(0, 4)) {
+    const hop = await fetch(short, { redirect: 'manual', signal: AbortSignal.timeout(6000) }).catch(() => null)
+    const to = hop?.headers.get('location')
+    if (!to) continue
+    const url = new URL(to, short)
+    if (!X_HOST.test(url.hostname)) return { link: url.href, post: post.text, author: embed.author_name ?? '' }
+    if (url.pathname.startsWith('/i/article/')) article = true
+  }
+  throw xError(article ? 'x_article' : post.cut ? 'x_long' : 'x_short')
+}
+
 export async function handleIngest(body, accessCode, env = process.env, store = cache) {
   if (env.STEPWISE_ACCESS_CODE && accessCode !== env.STEPWISE_ACCESS_CODE) return { status: 401, data: { error: 'Wrong or missing access code.' } }
   try {
@@ -105,6 +157,15 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (commit) await store.set(keyOf(commit), pack, { ttl: FETCH_TTL, name: 'stepwise exercise pack' }).catch(() => {})
       return { status: 200, data: pack }
     }
+    if (typeof body?.html === 'string') {
+      // A page captured in the learner's own browser (the Send to Stepwise
+      // button), for sites that need a sign-in or block servers, such as X.
+      if (body.html.length > MAX_CAPTURE) return { status: 413, data: { error: 'That page is too big to send. Select the article text and paste it instead.' } }
+      const base = typeof body.url === 'string' && /^https?:\/\//.test(body.url) && body.url.length <= 2000 ? body.url : 'https://example.com/'
+      const read = readPage(body.html, base)
+      if (read.text.length < 200) return { status: 422, data: { error: 'Couldn’t find the article on that page. Open the post itself, wait for it to load, and send it again.' } }
+      return { status: 200, data: { title: read.title || (typeof body.title === 'string' ? body.title.slice(0, 300) : '') || base, text: read.text } }
+    }
     if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
@@ -113,6 +174,8 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       const key = createHash('sha256').update(link).digest('hex')
       const hit = await store.get(key).catch(() => null)
       if (hit) return { status: 200, data: hit }
+      const via = X_STATUS.test(link) ? await readXPost(link) : null
+      if (via) link = via.link
       let page = null
       try {
         const got = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' }, 10000)
@@ -122,8 +185,8 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
         const buf = res.ok && +(res.headers.get('content-length') ?? 0) <= MAX_BODY ? Buffer.from(await res.arrayBuffer()) : null
         if (buf && buf.length <= MAX_BODY && type.includes('pdf')) page = { title: link, pdf: buf.toString('base64') }
         else if (buf && buf.length <= MAX_BODY && (type.includes('html') || type.includes('text/plain'))) {
-          const read = type.includes('html') ? htmlToText(buf.toString('utf8'), link) : { title: link, text: buf.toString('utf8') }
-          if (read.text.length >= 500) page = { title: read.title || link, text: read.text }
+          const read = type.includes('html') ? readPage(buf.toString('utf8'), link) : { title: link, text: buf.toString('utf8') }
+          if (read.text.length >= 500) page = { title: read.title || link, text: read.text, ...(read.partial && { partial: true }) }
         }
       } catch (e) {
         if (e.status === 400) throw e
@@ -140,6 +203,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
         const doc = result.content
         page = doc.source.type === 'text' ? { title: doc.title || link, text: doc.source.data } : { title: doc.title || link, pdf: doc.source.data }
       }
+      if (via) page = { ...page, via: { url: url.href, post: via.post, author: via.author } }
       await store.set(key, page, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
       return { status: 200, data: page }
     }
@@ -160,7 +224,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {
-    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message } }
+    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }) } }
   }
 }
 
