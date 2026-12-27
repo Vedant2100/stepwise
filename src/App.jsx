@@ -170,7 +170,7 @@ export default function App() {
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else { closeSheets(); setAdding(false) } }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
   const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
@@ -874,7 +874,7 @@ export default function App() {
   function newObjective() {
     setSideOpen(false)
     mark()
-    setAdding('home')
+    setAdding('new')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
@@ -888,6 +888,7 @@ export default function App() {
             : progressOpen ? '/progress'
               : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
+              : adding === 'new' ? '/new'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname)
@@ -918,7 +919,7 @@ export default function App() {
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
-    setAdding(top === 'new' || top === 'home' ? 'home' : false)
+    setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -1123,7 +1124,7 @@ export default function App() {
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
-        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
+        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen ? 'Goals' : hero && adding ? 'New goal' : 'Home'}
         onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
       <Sidebar
@@ -1145,7 +1146,7 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              <h1 className="sr-only">{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
             {notice.some((x) => x.err) && (
               <div className="home"><div className="feed notice" aria-live="polite">
