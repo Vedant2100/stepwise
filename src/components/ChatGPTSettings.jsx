@@ -9,7 +9,7 @@ function RunLocally() {
   return (
     <section>
       <h2>Use your ChatGPT plan</h2>
-      <p className="why">Run Stepwise on your computer, then sign in with ChatGPT in its Settings. Needs Node.js 22 or later.</p>
+      <p className="why">Run Stepwise locally with this command, then sign in with ChatGPT in its Settings. Needs Node.js 22 or later.</p>
       <div className="setting install"><code>{INSTALL}</code><button className="btn ghost sm" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</button></div>
     </section>
   )

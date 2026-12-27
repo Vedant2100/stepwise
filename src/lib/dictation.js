@@ -106,7 +106,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
       if (data.type === 'progress') onStatus(`Getting speech recognition ready (one-time download, ${Math.round((data.loaded / data.total) * 100)}%)`)
       else if (data.type === 'ready') onStatus(stopped ? 'Writing down your answer…' : 'Listening')
       else if (data.type === 'text') { pending--; text = join(text, data.text); onText(text); settled() }
-      else if (data.type === 'error') { pending = Math.max(0, pending - 1); onError('Speech recognition couldn’t start on this device. Type your answer instead.'); settled() }
+      else if (data.type === 'error') { pending = Math.max(0, pending - 1); onError('Voice input couldn’t start. Type your answer instead.'); settled() }
     }
     w.postMessage({ type: 'load' })
     onStatus('Listening')

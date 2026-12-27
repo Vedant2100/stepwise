@@ -180,8 +180,8 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       let renderer
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true })
-      } catch (e) {
-        setGlError(`This browser couldn’t start WebGL, which the map needs (${e.message}). In Brave, turn on hardware acceleration and allow WebGL in Shields, or use your steps and progress without the map.`)
+      } catch {
+        setGlError('The map can’t open in this browser. Your steps and progress are still in Goals.')
         cantDrawMap()
         return
       }
@@ -450,7 +450,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           ) : (
             <section className="earth-card" role="status">
               <h2>Charting your world</h2>
-              <p>Placing your ideas by meaning. The first time, this downloads a small language model, about 23 MB, that then runs on your device.</p>
+              <p>Placing your ideas…</p>
               <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Downloading the map’s language model"><i style={{ width: `${pct}%` }} /></div>
             </section>
           )}
