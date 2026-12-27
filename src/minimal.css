@@ -496,6 +496,17 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card .row { flex-wrap: wrap; gap: 4px 16px; }
   .now-card .row > .btn:not(.ghost) { flex: 1 0 100%; height: 48px; border-radius: 12px; font-size: 17px; font-weight: 600; }
   .now-card .row > .btn.ghost { border: 0; background: none; box-shadow: none; padding: 6px 0; color: var(--pine-2); font-weight: 500; }
+  /* The next step on a phone: the step name, Start, and Quick reps as a real second button. No box, no type label. */
+  .now-card:not(.compact) { border: 0; background: none; box-shadow: none; padding: 4px 0 0; }
+  .now-card .row > .btn.ghost.reps-btn { flex: 1 0 100%; height: 48px; border-radius: 12px; justify-content: center; padding: 0;
+    background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-size: 17px; font-weight: 600; }
+  .now-card .row { gap: 10px 16px; }
+  .now-card .now-climb { display: grid; gap: 8px; margin-top: 22px; max-width: none; }
+  .now-line { display: flex; gap: 3px; height: 6px; }
+  .now-line i { flex: 1; border-radius: 3px; background: var(--line); }
+  .now-line i.done { background: var(--accent); }
+  .now-line i.here { background: var(--gold); }
+  .now-card .now-climb p { margin: 0; font-size: 13px; color: var(--mute); }
 
   .main:has(.now-card) .composer:not(.centered) { display: none; }
 }
@@ -738,3 +749,20 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* The header of reading and reps sheets: plain text actions, like an iOS nav bar, not boxed buttons. */
 .reps-head .btn.ghost.sm { border: 0; box-shadow: none; background: none; padding: 0 4px; color: var(--pine-2); font-weight: 500; }
 .reps-head .btn.ghost.sm:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+/* Share sits right after the goal title instead of at the far edge. */
+@media (min-width: 761px) { .main-head { justify-content: flex-start; align-items: center; } }
+.now-card:not(.compact) h2 { margin-bottom: 18px; }
+
+/* World on a phone is mostly picture: ideas are dots until you tap one, region names stay, and the idea card
+   shows the name, the summary and what to do, without the level label or how to reach the next one. */
+@media (max-width: 760px) {
+  .earth-label.idea:not(.on) { font-size: 0; line-height: 0; width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid var(--surface);
+    background: var(--pine-2); box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+  .earth-label.idea.is-fog:not(.on) { background: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+  .earth-label.idea:not(.on)::after { content: ''; position: absolute; inset: -14px; }
+  .earth-label.idea.on { max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
+  .earth-idea .earth-card-head .now-label, .earth-idea > .earth-meta, .earth-idea > .earth-links { display: none; }
+  .earth-idea .earth-card-head { position: absolute; top: 12px; right: 12px; margin: 0; }
+  .earth-idea h2 { padding-right: 28px; }
+  .earth-head > .earth-meta { display: none; }
+}
