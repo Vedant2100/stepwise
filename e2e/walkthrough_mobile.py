@@ -26,12 +26,20 @@ with sync_playwright() as pw:
     p = ctx.new_page()
     t0 = time.time()
     p.goto(BASE + '/'); pause(p, 2.5)
+    p.screenshot(path=str(OUT / 'home.png'))
     box = p.get_by_label('Message')
     box.click(); pause(p, 0.6)
     box.fill('\n'.join(urls)); pause(p, 2.5)
     box.press('Enter'); mark('read_start')
     d = p.locator('.many')
-    d.wait_for(timeout=120_000)
+    try:
+        d.wait_for(timeout=300_000)
+    except Exception:
+        import base64
+        p.screenshot(path=str(OUT / 'stuck.png'))
+        print('STUCK', base64.b64encode((OUT / 'stuck.png').read_bytes()).decode())
+        print('TEXT', p.locator('body').inner_text()[:3000])
+        raise
     # Reading every post in full and merging them takes a few minutes.
     first = d.locator('.reps-option, .many-mode').first
     first.wait_for(timeout=600_000); mark('read_end'); pause(p, 2)
