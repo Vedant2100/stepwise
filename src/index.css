@@ -2023,7 +2023,7 @@ a.feature { text-decoration: none; }
 .comic-panel.flip { grid-template-columns: 1fr 76px; }
 .comic-panel.flip .comic-fig { order: 2; }
 .comic-fig { margin: 0; display: grid; justify-items: center; gap: 2px; color: var(--ink); }
-.comic-fig svg { width: 72px; height: auto; display: block; }
+.comic-fig svg { width: 76px; height: auto; display: block; }
 .comic-fig figcaption { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); text-align: center; max-width: 76px; overflow-wrap: anywhere; }
 .comic-bubble { position: relative; margin: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 16px; background: var(--surface); font-size: 16px; line-height: 1.35; font-weight: 500; }
 .comic-guess { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
@@ -2034,7 +2034,7 @@ a.feature { text-decoration: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .dia { display: block; width: 100%; height: auto; margin: 4px 0 8px; color: var(--ink); overflow: visible; }
 .dia-node { fill: var(--raised); stroke: var(--ink); stroke-width: 2; }
-.dia-label { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 12px/1.15 var(--body); color: var(--ink); }
+.dia-label { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 11.5px/1.12 var(--body); color: var(--ink); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
 .dia-edge { stroke: currentColor; stroke-width: 2; }
 .dia-elabel, .dia-alabel { font: 500 11px var(--body); fill: var(--mute); }
 .dia-axis { stroke: var(--mute); stroke-width: 1.5; }
@@ -2046,13 +2046,13 @@ a.feature { text-decoration: none; }
 .dia-part.new .dia-node { stroke: var(--gold); }
 .watch-says { margin: 4px 0 8px; font-size: 17px; line-height: 1.45; font-weight: 500; }
 .watch-controls { gap: 16px; margin: 4px 0 8px; }
-.watch-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; color: var(--mute); cursor: pointer; }
+.watch-toggle { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; color: var(--mute); cursor: pointer; }
 @keyframes dia-draw { from { stroke-dashoffset: 1; } }
 @keyframes dia-pop { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dia-part.new .dia-edge, .dia-part.new .dia-line, .dia-part.new .dia-node, .dia-part.new foreignObject, .dia-cross.new, .dia-part.new text { animation: none; } }
 @keyframes comic-in { from { opacity: 0; transform: scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .comic-panel { animation: none; } }
-@media (max-width: 520px) { .comic-panel, .comic-panel.flip { grid-template-columns: 60px 1fr; padding: 8px; gap: 8px; } .comic-panel.flip { grid-template-columns: 1fr 60px; } .comic-fig svg { width: 56px; } .comic-bubble { font-size: 15px; } }
+@media (max-width: 520px) { .comic-panel, .comic-panel.flip { grid-template-columns: 66px 1fr; padding: 8px; gap: 8px; } .comic-panel.flip { grid-template-columns: 1fr 66px; } .comic-fig svg { width: 62px; } .comic-bubble { font-size: 15px; } }
 .many-bets { grid-template-columns: 1fr 1fr; }
 .many-stats { width: 100%; margin: 16px 0 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .many-stats th, .many-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
