@@ -43,6 +43,8 @@ with sync_playwright() as pw:
     sent = []
     def ingest(route):
         body = json.loads(route.request.post_data); sent.append(body)
+        if body.get('url', '').startswith('https://x.com'):
+            return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button."})
         route.fulfill(json={"title": "Memory agents", "text": POST})
     ctx.route('**/api/ingest', ingest)
     p = ctx.new_page()
@@ -67,9 +69,8 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Stop').click()
 
     p.get_by_label('Message').fill('https://x.com/someone/status/123'); p.get_by_label('Message').press('Enter')
-    expect(p.get_by_text('X only shows posts and articles to signed-in browsers')).to_be_visible()
-    assert not any(s.get('url', '').startswith('https://x.com') for s in sent)
-    print('4. an X link explains how to send it, instead of fetching a sign-in page')
+    expect(p.get_by_text('X shows only to signed-in browsers')).to_be_visible()
+    print('4. an X article the server can’t read explains how to send it from the browser')
 
     p.goto(BASE + '/settings')
     link = p.get_by_role('link', name='Send to Stepwise')

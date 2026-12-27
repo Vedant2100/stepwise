@@ -1,0 +1,121 @@
+{
+  "calls": 0,
+  "out": [
+    {
+      "url": "https://x.com/saxenauts/status/2136113600066400714",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://thinkingmachines.ai/blog/taming-reward-seeking/",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://x.com/ConceptHQ/status/2131450862342173006",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://entire.com/blog/introducing-dreaming-self-improving-agent-memory-for-any-coding-agent",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://parthshr370.github.io/blogs/dreams-are-messages-from-the-deep/",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://www.neatrl.com/agentic-rl",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://resolution.org/post/agent-foundations-agenda",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://www.paradigm.xyz/writing/swarm-scaling-laws",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://x.com/omarsar0/status/2133937010389700647",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://x.com/ThisIsOthmane/status/2125358585374814288",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://x.com/SoloGen/status/2125995986464182492",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://noeri.ai/blog/self-improvement-unlocks-continual-learning/",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://x.com/Letta_AI/status/2133302534852993458",
+      "x": {
+        "direct": {
+          "error": "fetch failed"
+        },
+        "syndication": {
+          "error": "fetch failed"
+        },
+        "oembed": {
+          "error": "fetch failed"
+        }
+      }
+    },
+    {
+      "url": "https://hatchery.build/blog/generating-retrieval-algorithms-at-test-time",
+      "error": "fetch failed"
+    }
+  ]
+}

@@ -67,4 +67,27 @@ describe('readable', () => {
     expect(cleanTitle('Why X | My Blog')).toBe('Why X | My Blog')
     expect(cleanTitle('A long enough post title | My Blog')).toBe('A long enough post title')
   })
+
+  it('reads what real posts trip on: script-drawn math, side notes, chart rows, footnotes, heading anchors, stray tags, cut-off pages', () => {
+    const html = `<html><body><article><h1>Swarms</h1>${para('Intro')}
+      <p>Scaling uses one exponent, <span class="katex-math inline" aria-label="\\lambda = 0.5"></span>, for all runs.</p>
+      <p>We ran CheatBench ourselves,<label class="sidenote-number"></label><span class="sidenote">With our own harness.</span> and HoneyBench.</p>
+      <div class="row"><span>Inkling Small</span><span>78.8% misbehavior</span><span>, 160 episodes</span></div>
+      <h2><a href="#results">#</a>Results</h2>${para('Results')}
+      <p>&lt;a id="results-table"&gt;&lt;/a&gt;</p>
+      <p>Not <em>un</em>likely, <a href="/x">see here</a>.</p>
+      <ol><li><p>See Fallenstein (2015).</p></li><li><p>See here.</p></li></ol>
+      <ul><li>an input prompt,</li><li>an action f</li></ul><p>…</p></article></body></html>`
+    const { text, partial } = readable(html, 'https://blog.example/p')
+    expect(text).toContain('one exponent, $\\lambda = 0.5$, for all runs.')
+    expect(text).toContain('ourselves, (With our own harness.) and HoneyBench.')
+    expect(text).toContain('Inkling Small 78.8% misbehavior, 160 episodes')
+    expect(text).toContain('## Results\n')
+    expect(text).not.toContain('results-table')
+    expect(text).toContain('Not unlikely, see here.')
+    expect(text).toContain('1. See Fallenstein (2015).\n\n2. See here.')
+    expect(text.endsWith('• an action f')).toBe(true)
+    expect(partial).toBe(true)
+    expect(readable(`<article>${para('Whole')}</article>`).partial).toBe(false)
+  })
 })

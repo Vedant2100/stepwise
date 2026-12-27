@@ -61,6 +61,37 @@ describe('ingest', () => {
     expect(fetch.mock.calls[0][0]).toBe('https://blog.example/post')
   })
 
+  it('reads an X post that links to an article as that article, through X\'s embed', async () => {
+    const html = `<html><head><title>Swarms</title></head><body><article><h1>Swarms</h1><p>${'Swarms scale context. '.repeat(60)}</p></article></body></html>`
+    const embed = '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">Our new post on swarms <a href="https://t.co/abc">https://t.co/abc</a></p>&mdash; Letta (@Letta_AI) <a href="https://twitter.com/Letta_AI/status/1">Dec 16</a></blockquote>'
+    const fetch = vi.fn(async (u) => {
+      if (u.startsWith('https://publish.twitter.com/oembed')) return Response.json({ html: embed, author_name: 'Letta' })
+      if (u === 'https://t.co/abc') return new Response('', { status: 301, headers: { location: 'https://letta.com/blog/swarms' } })
+      return new Response(html, { headers: { 'content-type': 'text/html' } })
+    })
+    vi.stubGlobal('fetch', fetch)
+    const r = await handleIngest({ url: 'https://x.com/Letta_AI/status/1?s=09' }, 'c', env, createStore({}))
+    expect(r.status).toBe(200)
+    expect(r.data.title).toBe('Swarms')
+    expect(r.data.via).toEqual({ url: 'https://x.com/Letta_AI/status/1?s=09', post: 'Our new post on swarms https://t.co/abc', author: 'Letta' })
+    expect(decodeURIComponent(fetch.mock.calls[0][0])).toMatch(/url=https:\/\/x.com\/Letta_AI\/status\/1$/)
+    expect(fetch.mock.calls.at(-1)[0]).toBe('https://letta.com/blog/swarms')
+  })
+
+  it('says how to send an X article, a long post or a short post instead', async () => {
+    const { X_MESSAGES } = await import('./ingest.js')
+    const cases = [
+      ['<p>The long read <a href="https://t.co/a">https://t.co/a</a></p>', 'https://x.com/i/article/9', 'x_article'],
+      ['<p>Exciting results from our team. Ephyra uses… <a href="https://t.co/v">pic.twitter.com/v</a></p>', 'https://x.com/o/status/2/video/1', 'x_long'],
+      ['<p>gm</p>', null, 'x_short'],
+    ]
+    for (const [p, to, code] of cases) {
+      vi.stubGlobal('fetch', vi.fn(async (u) => (u.includes('oembed') ? Response.json({ html: p }) : new Response('', { status: 301, headers: { location: to } }))))
+      const r = await handleIngest({ url: 'https://x.com/o/status/2' }, 'c', env, createStore({}))
+      expect([r.status, r.data.code, r.data.error]).toEqual([422, code, X_MESSAGES[code]])
+    }
+  })
+
   it('keeps the post\'s figures and captions, drops icons and pixels', async () => {
     const { htmlToText } = await import('./ingest.js')
     const html = '<article><p>Intro.</p><figure><img src="/img/diagram.png" alt="The [model] diagram"><figcaption>Figure 1. The model.</figcaption></figure><img src="https://t.co/pixel.gif" width="1"><img src="/logo.svg"><img data-src="https://cdn.x/plot.jpg" src="data:image/gif;base64,AA"></article>'

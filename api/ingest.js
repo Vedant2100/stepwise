@@ -68,7 +68,7 @@ export function readPage(html, base) {
   if (html.length > MAX_READABLE) return htmlToText(html, base)
   try {
     const r = readable(html, base)
-    if (r.text.length >= 500) return { title: r.title, text: r.text }
+    if (r.text.length >= 500) return { title: r.title, text: r.text, ...(r.partial && { partial: true }) }
   } catch {
     // fall through
   }
@@ -101,6 +101,42 @@ async function fetchPublic(link, headers, ms) {
     link = new URL(res.headers.get('location'), link).href
   }
   return { res, link }
+}
+
+// X serves no post to servers, but its public embed (oEmbed) gives a post's
+// text and links. A post that links to an article is read as that article; an
+// X article or a long post needs the learner's browser (Send to Stepwise).
+export const X_STATUS = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/\d+/i
+const X_HOST = /(^|\.)(x|twitter)\.com$/i
+export const X_MESSAGES = {
+  x_article: 'That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
+  x_long: 'X shows only the start of long posts to servers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
+  x_short: 'That X post is short and links to no article, so there’s nothing to distill. Paste a longer text, or send a thread with the Send to Stepwise button (it’s in Settings).',
+}
+const xError = (code) => Object.assign(new Error(X_MESSAGES[code]), { status: 422, code })
+
+export function parseOembed(html = '') {
+  const body = html.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ''
+  const links = [...new Set([...body.matchAll(/href=["'](https:\/\/t\.co\/\w+)["']/gi)].map((m) => m[1]))]
+  const text = decode(body.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim()
+  return { text, links, cut: /…\s*(pic\.twitter\.com\/\w+|https:\/\/t\.co\/\w+)?\s*$/.test(text) }
+}
+
+async function readXPost(link) {
+  const res = await fetch(`https://publish.twitter.com/oembed?omit_script=1&dnt=1&url=${encodeURIComponent(link.match(X_STATUS)[0])}`, { signal: AbortSignal.timeout(8000) }).catch(() => null)
+  if (!res?.ok) throw xError('x_long')
+  const embed = await res.json().catch(() => ({}))
+  const post = parseOembed(embed.html)
+  let article = false
+  for (const short of post.links.slice(0, 4)) {
+    const hop = await fetch(short, { redirect: 'manual', signal: AbortSignal.timeout(6000) }).catch(() => null)
+    const to = hop?.headers.get('location')
+    if (!to) continue
+    const url = new URL(to, short)
+    if (!X_HOST.test(url.hostname)) return { link: url.href, post: post.text, author: embed.author_name ?? '' }
+    if (url.pathname.startsWith('/i/article/')) article = true
+  }
+  throw xError(article ? 'x_article' : post.cut ? 'x_long' : 'x_short')
 }
 
 export async function handleIngest(body, accessCode, env = process.env, store = cache) {
@@ -138,6 +174,8 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       const key = createHash('sha256').update(link).digest('hex')
       const hit = await store.get(key).catch(() => null)
       if (hit) return { status: 200, data: hit }
+      const via = X_STATUS.test(link) ? await readXPost(link) : null
+      if (via) link = via.link
       let page = null
       try {
         const got = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,application/pdf;q=0.9,*/*;q=0.5' }, 10000)
@@ -148,7 +186,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
         if (buf && buf.length <= MAX_BODY && type.includes('pdf')) page = { title: link, pdf: buf.toString('base64') }
         else if (buf && buf.length <= MAX_BODY && (type.includes('html') || type.includes('text/plain'))) {
           const read = type.includes('html') ? readPage(buf.toString('utf8'), link) : { title: link, text: buf.toString('utf8') }
-          if (read.text.length >= 500) page = { title: read.title || link, text: read.text }
+          if (read.text.length >= 500) page = { title: read.title || link, text: read.text, ...(read.partial && { partial: true }) }
         }
       } catch (e) {
         if (e.status === 400) throw e
@@ -165,6 +203,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
         const doc = result.content
         page = doc.source.type === 'text' ? { title: doc.title || link, text: doc.source.data } : { title: doc.title || link, pdf: doc.source.data }
       }
+      if (via) page = { ...page, via: { url: url.href, post: via.post, author: via.author } }
       await store.set(key, page, { ttl: FETCH_TTL, name: 'stepwise fetched page' }).catch(() => {})
       return { status: 200, data: page }
     }
@@ -185,7 +224,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {
-    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message } }
+    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }) } }
   }
 }
 

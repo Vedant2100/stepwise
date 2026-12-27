@@ -252,10 +252,10 @@ https://jobs.ashbyhq.com/somewhere/123/application`
     expect(isReadingList(Array.from({ length: 6 }, (_, i) => `https://blog.example.com/post-${i}`).join('\n'))).toBe(true)
   })
 
-  it('drops duplicates (ignoring tracking and anchors) and links that are not articles', () => {
+  it('drops duplicates (ignoring tracking and anchors) and links that are not articles, keeping X posts', () => {
     const { articles, skipped } = pickArticles(findUrls(exportFile))
-    expect(articles).toEqual(['https://example.com/post?utm_source=chatgpt.com', 'https://blog.example.org/2026/11/01/idea.html'])
-    expect(skipped).toBe(4)
+    expect(articles).toEqual(['https://example.com/post?utm_source=chatgpt.com', 'https://x.com/someone/status/1', 'https://blog.example.org/2026/11/01/idea.html'])
+    expect(skipped).toBe(3)
   })
 })
 
@@ -763,5 +763,14 @@ describe('duplicate goals', () => {
     const g = (id, objective, attempts = 0, createdAt = 1) => ({ id, objective, createdAt, log: [], concepts: [{ attempts }] })
     const kept = dropDuplicateGoals([g('a', 'Gradient descent, from scratch', 0, 2), g('b', 'gradient descent,  from scratch', 3), g('c', 'Gradient descent, from scratch', 0, 1), g('d', 'Other')])
     expect(kept.map((t) => t.id)).toEqual(['b', 'd'])
+  })
+})
+
+describe('notes sent with links', () => {
+  it('keeps 60 words or more as notes, with pasted entities decoded, and ignores a short ask', async () => {
+    const { notesFrom } = await import('./readinglist.js')
+    const long = `Central Argument &amp; Takeaways: keep raw logs, don&#39;t compress. ${'Search the history at inference time. '.repeat(12)}`
+    expect(notesFrom(long)).toMatch(/^Central Argument & Takeaways: keep raw logs, don't compress\./)
+    expect(notesFrom('take these in please')).toBe('')
   })
 })

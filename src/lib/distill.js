@@ -125,6 +125,26 @@ export function claimsFromIdeas(out) {
   ]
 }
 
+// Runs fn over items, at most `limit` at a time, keeping order.
+export async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length)
+  let next = 0
+  const run = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i], i).then((value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason })) } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run))
+  return out
+}
+
+// Claims from every section of one post, for reading many posts at once.
+export async function postClaims({ title, text }, ask, { system, size = 14_000, limit = 4, again = false } = {}) {
+  const parts = sections(text, size)
+  const got = await mapLimit(parts, limit, (s, k) => ask(system, claimsPrompt(title, s, k, parts.length), { variant: 0, model: 'haiku', ...(again && { fresh: true }) }).then((raw) => normalizeClaims(raw, s, k)))
+  const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
+  if (stopped) throw stopped.reason
+  const claims = got.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  if (!claims.length) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('No clear claims in that post.')
+  return claims
+}
+
 export async function distill({ title, text }, ask, { system, again = false, variant = 0, onStep } = {}) {
   if (text.length <= ONE_CALL_MAX) {
     onStep?.({ phase: 'ideas', done: 0, total: 1 })

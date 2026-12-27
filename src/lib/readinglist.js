@@ -2,13 +2,22 @@ import { ask } from './llm.js'
 import { readLink } from './ingest.js'
 import { digestPrompt, mapPrompt, system } from './prompts.js'
 
-export const MAX_LINKS = 10
+export const MAX_LINKS = 15
 const PAGE_CHARS = 12_000
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ')
 
 export const findUrls = (text) => [...new Set(text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])].map((u) => u.replace(/[.,;:]+$/, ''))
 
+// X posts are read through X's embed (see api/ingest.js), so they count.
+const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/\d+/i
 const NOT_ARTICLES = /(colab\.research\.google\.com|(\/\/|\.)x\.com\b|twitter\.com|\/\/t\.co\/|youtube\.com|youtu\.be|linkedin\.com|ashbyhq\.com|greenhouse\.io|lever\.co|google\.com\/about\/careers|vscode\.dev|docs\.craft\.do|drawboard\.com|\/login\b)/i
+
+// Notes typed or pasted beside a list of links (60 words or more), with the
+// HTML entities some apps leave in pasted text turned back into characters.
+export function notesFrom(text) {
+  const t = text.replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim()
+  return (t.match(/\S+/g) ?? []).length >= 60 ? t : ''
+}
 
 export function isReadingList(text) {
   const urls = findUrls(text).length
@@ -25,7 +34,7 @@ export function pickArticles(urls) {
     const key = url.href.replace(/\/$/, '')
     return !seen.has(key) && seen.add(key)
   })
-  const articles = unique.filter((u) => !NOT_ARTICLES.test(u))
+  const articles = unique.filter((u) => X_POST.test(u) || !NOT_ARTICLES.test(u))
   return { articles, skipped: unique.length - articles.length }
 }
 
