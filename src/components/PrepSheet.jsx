@@ -20,8 +20,8 @@ export default function PrepSheet({ summary, onAdd, onClose }) {
           {summary.gaps.length > 0 && <li>{plural(summary.gaps.length, 'skill gap')}: {listed(summary.gaps)}</li>}
           {summary.stage && <li>{summary.stage[0].toUpperCase()}{summary.stage.slice(1)} round: {plural(summary.questions, 'question')}</li>}
         </ul>
-        <button className="btn" autoFocus onClick={onAdd}>Add</button>
-        <button className="btn ghost" onClick={onClose}>Not now</button>
+        <button className="btn wide" autoFocus onClick={onAdd}>Add</button>
+        <button className="btn ghost wide" onClick={onClose}>Not now</button>
       </div>
     </div>
   )
