@@ -15,7 +15,7 @@ const FEATURES = [
 ]
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false, palette = false }) {
   const [text, setText] = useState('')
   const [mode, setMode] = useState(null)
   const feature = FEATURES.find((f) => f.cmd === mode)
@@ -29,11 +29,29 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
   const phone = usePhone()
   const [addMenu, setAddMenu] = useState(false)
+  // On a computer, away from Home, the box is a command menu: hidden until ⌘K, / or Quick add in the bar opens it.
+  const [open, setOpen] = useState(false)
+  const showing = !palette || open || Boolean(error || note || reading || source || mode)
+  const close = () => { setOpen(false); box.current?.blur() }
+  useEffect(() => {
+    if (!palette) return
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(true); setTimeout(() => box.current?.focus()) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [palette])
+  useEffect(() => {
+    const onOpen = () => { setOpen(true); setTimeout(() => box.current?.focus()) }
+    window.addEventListener('stepwise:palette', onOpen)
+    return () => window.removeEventListener('stepwise:palette', onOpen)
+  }, [])
   useEffect(() => {
     const open = (e) => {
       const m = String(e.detail ?? '').match(/^\/([a-z]+) $/)
       if (m && FEATURES.some((f) => f.cmd === m[1])) { setMode(m[1]); setText('') } else setText(e.detail ?? '')
       setPick(0)
+      setOpen(true)
       setTimeout(() => box.current?.focus())
     }
     window.addEventListener('stepwise:compose', open)
@@ -42,7 +60,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const menu = matchCommands(text, hasTracks)
   const choose = (c) => {
     setPick(0)
-    if (!c.args) { setText(''); onSend(`/${c.name}`); return }
+    if (!c.args) { setText(''); onSend(`/${c.name}`); if (palette) close(); return }
     setText(`/${c.name} `)
     box.current?.focus()
   }
@@ -54,6 +72,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
     setText('')
     if (box.current) box.current.style.height = ''
     if (mode) { setMode(null); onSend(`/${mode}${t ? ` ${t}` : ''}`) } else onSend(t)
+    if (palette) close()
   }
 
   function joined(parts) {
@@ -91,7 +110,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   }
 
   return (
-    <form className={`composer${centered ? ' centered' : ''}`} onSubmit={submit} onDrop={dropped} onDragOver={(e) => e.preventDefault()}>
+    <>
+    {palette && showing && <div className="palette-scrim" onClick={close} aria-hidden="true" />}
+    <form className={`composer${centered ? ' centered' : ''}${palette ? ' palette' : ''}${palette && !showing ? ' closed' : ''}`} onSubmit={submit} onDrop={dropped} onDragOver={(e) => e.preventDefault()}>
       {reading && (
         <div className="pkg reading-file" role="status">
           <span>Reading <b>{reading.name}</b>{reading.where && <> {reading.where}</>}</span>
@@ -153,6 +174,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
             }
             if (e.key === 'Enter' && !e.shiftKey) submit(e)
             if (e.key === 'Escape' && mode) { setMode(null); return }
+            if (e.key === 'Escape' && palette) { close(); return }
             if (e.key === 'Escape' && onCancel) onCancel()
           }}
           aria-autocomplete="list"
@@ -175,6 +197,8 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
         </div>
       )}
+      {palette && <p className="palette-hint" aria-hidden="true">Enter to add · / for commands · Esc to close</p>}
     </form>
+    </>
   )
 }

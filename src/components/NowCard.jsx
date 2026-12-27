@@ -2,18 +2,20 @@ import { isMastered } from '../lib/learner.js'
 import { ENVIRONMENTS } from '../lib/planner.js'
 import { EnvIcon } from './Icons.jsx'
 import Staircase from './Staircase.jsx'
+import { usePhone } from '../lib/usePhone.js'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onSkip, onPick, onReps }) {
+export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onSkip, onPick, onReps, compact = false, here = null }) {
   const shown = open ?? (pick && { env: pick.env, concept: pick.step.concept, mode: pick.step.mode, track: pick.track })
   const goal = shown?.track ?? track
   const current = shown?.concept.id
   const mastered = goal ? goal.concepts.filter(isMastered).length : 0
   const Icon = shown && EnvIcon[shown.env]
+  const phone = usePhone()
   return (
     <>
-      <section className="now-card" aria-label="Next step">
+      <section className={`now-card${compact ? ' compact' : ''}`} aria-label="Next step">
         <div className="now-main">
           {shown ? (
             <>
@@ -25,7 +27,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
                 {goal && goal !== track && <span className="now-goal">{goal.title}</span>}
               </p>
               <div className="row">
-                {open
+                {compact ? null : open
                   ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
                   : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
                 {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
@@ -43,7 +45,15 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         </div>
         {goal && (
           <div className="now-climb">
-            <Staircase concepts={goal.concepts} here={current} onPick={(c) => onPick(goal, c)} />
+            {phone ? (
+              <Staircase concepts={goal.concepts} here={here ?? current} onPick={(c) => onPick(goal, c)} />
+            ) : (
+              <div className="now-line" role="img" aria-label="Progress up the climb">
+                {goal.concepts.map((c) => (
+                  <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={c.name} onClick={() => onPick(goal, c)} />
+                ))}
+              </div>
+            )}
             <p>{mastered} of {goal.concepts.length} mastered</p>
           </div>
         )}

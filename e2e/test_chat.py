@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. ") * 6
@@ -57,8 +57,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     page.goto(BASE + '/')
-    msg = page.get_by_label('Message')
-    send = lambda t: (msg.fill(t), msg.press('Enter'))
+    send = lambda t: (message(page).fill(t), message(page).press('Enter'))
     ws = lambda: page.locator('.ws.open')
     expect(page.get_by_role('heading', name='What do you want to learn?')).to_be_visible()
 
@@ -139,7 +138,7 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    page.get_by_role('button', name='Goals', exact=True).click(); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_goals(page); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
     page.keyboard.press('Escape')
     print('6. progress card + dark mode')

@@ -1,6 +1,6 @@
 import json, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
 # Several posts at once: read in full, merged, checked against what you know,
 # taught one of four ways, then a recall check a day later compares the ways.
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest)
     p.goto(BASE + '/')
     close_world(p)
-    p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
+    message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
     expect(d.locator('.reps-kind')).to_contain_text('Before you start: 1 of 2')
     expect(d.locator('.ingest-ask')).to_have_text('Context window')
@@ -134,7 +134,7 @@ with sync_playwright() as pw:
             d.locator('.reps-option', has_text=opt).click()
             d.get_by_role('button', name='Next term' if k == 0 else 'Choose how to take them in').click()
 
-    p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
+    message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
     background(['I don’t know this', 'I don’t know this'])
     expect(d.locator('.many-mode.suggested')).to_contain_text('Worked example')
@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Done').click()
     print('5. a new topic: guided worked examples are suggested; you watch one solved, then finish the next yourself')
 
-    p.get_by_label('Message').fill(' '.join(POSTS)); p.get_by_label('Message').press('Enter')
+    message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
     background(['what the model sees at once', 'numbers for text'])
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')

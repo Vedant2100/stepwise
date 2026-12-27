@@ -1,6 +1,6 @@
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
 now = int(time.time()*1000)
 def con(i, n, pL, pre=None, review=None): return {"id": i, "name": n, "type": "recall", "summary": "s", "prereqs": pre or [], "pL": pL, "attempts": 2 if pL > .1 else 0, "misses": 0, "review": review}
 cs = [con("a","Greetings",0.97, review={"due": now-1000, "interval": 1, "ease": 2.5, "reps": 1}), con("b","Ordering",0.9,["a"]), con("c","Paying",0.1,["b"]), con("d","Numbers",0.1)]
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     me.wait_for_timeout(1000); me.screenshot(path=f'{OUT}/m1-welcome.png')
     print('1. a due review is the next step on the focus screen')
 
-    me.get_by_role('button', name='Goals', exact=True).click(); me.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); me.locator('.pg-step', has_text='Ordering').click(); 
+    open_goals(me); me.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); me.locator('.pg-step', has_text='Ordering').click(); 
     expect(me.locator('.ws.open')).to_have_count(1)
     me.get_by_label('Your answer').fill('a'); me.get_by_label('Your answer').press('Enter')
     me.get_by_role('button', name='Record it').click()
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     them.get_by_role('button', name='Start this climb').click()
     expect(them.locator('.ws.open')).to_have_count(1)
     them.get_by_role('button', name='Back', exact=True).click()
-    them.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(them)
     expect(them.locator('.goal')).to_have_text('Order food in Spanish0/4')
     print('4. visitor opened the link, started a fresh copy at the bottom (notes not included)')
     them.reload(); expect(them.locator('.goal')).to_have_count(1)

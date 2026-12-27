@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors, route_reply
+from _env import BASE, LAUNCH, check_errors, route_reply, message
 
 PLAN = {"title": "Binary search interview", "concepts": [{"id": "sorted", "name": "Sorted-input precondition", "type": "interview", "summary": "Why sorted input.", "prereqs": []}]}
 IV = {"role": "Software engineer interviewer", "questions": [{"ask": "Why does binary search need sorted input?", "seconds": 30, "strong": ["halving relies on order"], "followup": ""}]}
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     p = ctx.new_page()
     p.add_init_script(BRAVE); p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    p.get_by_label('Message').fill('Binary search interview'); p.get_by_label('Message').press('Enter')
+    message(p).fill('Binary search interview'); message(p).press('Enter')
     ws = p.locator('.ws.open')
     expect(ws.get_by_role('button', name='Start answering')).to_be_visible()
     ws.get_by_role('button', name='Start answering').click()

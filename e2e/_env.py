@@ -49,3 +49,16 @@ FAKE_EMBED = """window.__stepwiseEmbedWorker = () => {
     }, 0),
   }
 }"""
+
+
+def open_goals(p):
+    """Opens the Goals panel from the bar."""
+    p.get_by_role('button', name='Goals', exact=True).click()
+
+
+def message(p):
+    """The message box. Away from Home on a computer it is a command menu that opens with Ctrl+K."""
+    box = p.get_by_label('Message')
+    if (p.viewport_size or {}).get('width', 1280) > 760 and not box.first.is_visible():
+        p.keyboard.press('Control+k')
+    return box

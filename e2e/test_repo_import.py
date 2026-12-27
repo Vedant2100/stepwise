@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, PYO, check_errors, route_reply
+from _env import BASE, LAUNCH, PYO, check_errors, route_reply, message
 
 SHA = 'c' * 40
 PROBLEM = '"""\nExercise 01: Add and divide\n\nDifficulty: Easy\n\nImplement add(a, b) and safe_div(a, b).\n"""\n\ndef add(a, b):\n    pass\n\ndef safe_div(a, b):\n    pass\n'
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     p.route('**/api/ingest', ingest); p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
     expect(p.get_by_text('Imported 2 exercises from Drills.', exact=True)).to_be_visible()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     assert sent[0]['module'] == 'solution.py' and sent[0]['code'].startswith('import torch') and 'test_shape()' in sent[0]['tests'][0]['code'], sent
     ws().get_by_role('button', name='Record 100/100').click()
     print('2. a PyTorch exercise runs its own tests on the server, shows its errors, and signs in to Google inside the page when the local version uses Colab')
-    p.get_by_label('Message').fill('https://github.com/acme/drills'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
     expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
     assert len(t) == 1 and t[0]['pack']['ref'] == SHA and 'seeded' not in t[0] and len(json.dumps(t[0])) < 3000, t

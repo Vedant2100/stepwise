@@ -93,12 +93,12 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     return (
       <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)}
         onMouseEnter={(e) => showTip(e, label)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, label)} onBlur={() => setTip(null)}>
-        <Icon />
+        <Icon /><span className="tab-label" aria-hidden="true">{label}</span>
       </button>
     )
   }
   return (
-    <div ref={root} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
       <header className="ws-head">
         <button className="btn ghost sm" onClick={onClose}>Back</button>
         <details className="step-menu" ref={stepMenu}
@@ -131,13 +131,19 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             })}
           </ol>
         </details>
-        {onFocus && <button className="btn ghost sm focus-btn" onClick={onFocus} title={inline ? 'Use the whole screen' : 'Back into the page'}>{inline ? 'Full screen' : 'In page'}</button>}
         <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
           Next
         </button>
         <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
           Ask
         </button>
+        {onFocus && (
+          <button className="btn ghost sm focus-btn" onClick={onFocus} aria-label={inline ? 'Full screen' : 'Back into the page'} title={inline ? 'Use the whole screen' : 'Back into the page'}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {inline ? <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /> : <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />}
+            </svg>
+          </button>
+        )}
       </header>
       <div className="ws-main">
         <nav className="ws-rail env-tabs" aria-label="Practice this concept as">

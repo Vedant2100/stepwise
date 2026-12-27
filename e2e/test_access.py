@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors
+from _env import BASE, LAUNCH, check_errors, message
 
 calls = []
 def llm(route):
@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     p.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', headers={'content-type': 'text/css'}))
     p.route('**/api/llm', llm)
     p.goto(BASE + '/')
-    p.get_by_label('Message').fill('hi'); p.get_by_label('Message').press('Enter')
+    message(p).fill('hi'); message(p).press('Enter')
     code = p.locator('.msg').get_by_label('Access code')
     expect(code).to_be_visible()
     code.fill('nope'); code.press('Enter')

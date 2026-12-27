@@ -1,7 +1,7 @@
 import base64, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
 PLAN = {"title": "From your material", "concepts": [{"id": "a", "name": "Idea A", "type": "recall", "summary": "s", "prereqs": [], "quote": "unique sentence"}]}
 DRILL = {"cards": [{"front": "Q?", "back": "a"}]}
@@ -46,8 +46,7 @@ with sync_playwright() as pw:
     p = b.new_page(viewport={'width': 1200, 'height': 850})
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    msg = p.get_by_label('Message')
-    msg.fill('https://en.wikipedia.org/wiki/Softmax_function'); msg.press('Enter')
+    message(p).fill('https://en.wikipedia.org/wiki/Softmax_function'); message(p).press('Enter')
     expect(p.get_by_role('dialog', name='Take in: Softmax - Wikipedia')).to_be_visible()
     p.get_by_role('button', name='Stop').click()
     print('1. a link on its own is fetched and opens the ingest pass')
@@ -69,7 +68,7 @@ with sync_playwright() as pw:
     assert ingested[-1]['image']['mediaType'] == 'image/jpeg'
     print('3. an image is shrunk to JPEG and turned into notes by the model')
 
-    msg.fill('Learn the key ideas from https://example.com/article please'); msg.press('Enter')
+    message(p).fill('Learn the key ideas from https://example.com/article please'); message(p).press('Enter')
     expect(p.locator('.ws.open')).to_have_count(1)
     print('4. a link with a request plans straight from the fetched page')
     b.close()

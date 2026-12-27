@@ -3,7 +3,7 @@ to it, at desktop and phone widths, for a design review. Not a test: run it by
 hand (python3 e2e/shots_ingest.py) or with the Screenshots workflow."""
 import json, re, sys
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, route_reply
+from _env import BASE, LAUNCH, OUT, route_reply, message
 
 POSTS = {
     'https://blog.example/forget': ('Why agents forget', 'Agents forget when their context window fills up. Old turns are dropped first, so early instructions vanish.'),
@@ -66,7 +66,7 @@ def shots(b, name, width, height):
     p.goto(BASE + '/'); p.wait_for_timeout(600)
     snap('00-home')
     # One post: the existing flow, as the reference for the new screens.
-    p.get_by_label('Message').fill('https://blog.example/attention'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://blog.example/attention'); message(p).press('Enter')
     p.wait_for_timeout(1500); snap('01-one-post')
     close = p.locator('.ingest').get_by_role('button', name='Close')
     if close.count(): close.first.click()
@@ -74,9 +74,9 @@ def shots(b, name, width, height):
     p.wait_for_timeout(400)
     snap('02-chat-after-one-post')
     # An X article, then links with notes.
-    p.get_by_label('Message').fill('https://x.com/someone/status/123'); p.get_by_label('Message').press('Enter')
+    message(p).fill('https://x.com/someone/status/123'); message(p).press('Enter')
     p.wait_for_timeout(800); snap('03-chat-x-article')
-    p.get_by_label('Message').fill(' '.join(POSTS) + ' https://x.com/someone/status/9\n\n' + NOTES); p.get_by_label('Message').press('Enter')
+    message(p).fill(' '.join(POSTS) + ' https://x.com/someone/status/9\n\n' + NOTES); message(p).press('Enter')
     d = p.locator('.many')
     expect(d.locator('.ingest-ask')).to_have_text('Context window'); snap('04-many-background')
     d.locator('.reps-option', has_text='I don’t know this').click(); p.wait_for_timeout(200); snap('05-many-primer')

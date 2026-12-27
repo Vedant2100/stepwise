@@ -1,6 +1,6 @@
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors
+from _env import BASE, LAUNCH, OUT, check_errors, open_goals
 now = int(time.time()*1000)
 title = f"Bake sourdough {now % 100000}"
 def con(i, n, pre=None): return {"id": i, "name": n, "type": "recall", "summary": "s", "prereqs": pre or [], "pL": 0.1, "attempts": 0, "misses": 0, "review": None}
@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     print('2. published from the share dialog')
 
     them = page(b, size={'width': 390, 'height': 844}); them.goto(BASE + '/')
-    them.get_by_role('button', name='Climbs').click()
+    open_goals(them); them.get_by_role('button', name='Browse climbs').click()
     expect(them).to_have_url(BASE + '/climbs')
     sheet = them.get_by_role('dialog', name='Climbs')
     expect(sheet.locator('.climbs-list').first.locator('li')).to_have_count(7)

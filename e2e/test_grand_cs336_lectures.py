@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
 
 calls = []
 def llm(route):
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    p.get_by_role('button', name='Climbs', exact=True).click()
+    open_goals(p); p.get_by_role('button', name='Browse climbs').click()
     p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='CS336 lectures').click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.step-menu .title b')).to_have_text('Why build from scratch', timeout=120000)
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     print('1. the CS336 lectures card starts lecture 1 from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    p.get_by_role('button', name='Goals', exact=True).click()
+    open_goals(p)
     side = p.get_by_role('complementary', name='Objectives')
     shelf = side.locator('.side-grand', has_text='CS336 Lectures')
     expect(shelf.locator('small')).to_have_text('18 climbs · 0/129')
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     print('2. the bar shows the current lecture and the next few on one CS336 Lectures shelf, and all 18 on request')
 
     p.reload()
-    p.get_by_role('button', name='Climbs', exact=True).click()
+    open_goals(p); p.get_by_role('button', name='Browse climbs').click()
     climbs = p.get_by_role('dialog', name='Climbs')
     expect(climbs.locator('.climbs-list button', has_text='CS336 lectures')).to_contain_text('Continue')
     expect(climbs.locator('.climbs-list button', has_text='Stanford CS336')).to_contain_text('Start')

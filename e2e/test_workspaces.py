@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, message
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. Temperature sharpens or flattens the softmax. ") * 5
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(f'{e} {e.stack}'))
     page.on('console', lambda m: m.type == 'error' and 'Content Security Policy' not in m.text and errors.append(m.text))
     page.goto(BASE + '/')
-    msg = page.get_by_label('Message'); send = lambda t: (msg.fill(t), msg.press('Enter'))
+    send = lambda t: (message(page).fill(t), message(page).press('Enter'))
     send(SOURCE); expect(page.get_by_text('treat that as source material')).to_be_visible(); send('Understand attention')
     ws = lambda: page.locator('.ws.open')
     shot = lambda n: page.screenshot(path=f'{OUT}/ws-{n}.png')

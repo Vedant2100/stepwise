@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
@@ -16,6 +16,7 @@ import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar, { KeysSheet } from './components/TopBar.jsx'
+import { usePhone } from './lib/usePhone.js'
 import Workspace from './components/Workspace.jsx'
 import { buildMap, loadBooks, mapText, saveBook } from './lib/book.js'
 import { PENDING_KEY, copyClimb, fetchClimb, sendStat } from './lib/share.js'
@@ -84,6 +85,11 @@ export default function App() {
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
+  const phone = usePhone()
+  const [viewStep, setViewStep] = useState(null)
+  // Steps folded away with Back; on a wider screen any other open step shows in the goal page.
+  const [folded, setFolded] = useState(() => new Set())
+  const shownRef = useRef([])
   const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
@@ -726,7 +732,7 @@ export default function App() {
     mark()
     const open = openExercise()
     const step = { concept, mode: isMastered(concept) ? 'review' : 'learn' }
-    if (open && openWs === open.id) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
+    if (open && (openWs === open.id || shownRef.current.includes(open.id))) return run('Thinking', () => start(track, step, undefined, { id: open.id, why: 'skipped' }))
     if (open) { retire(open.id); patch(open.id, { done: 'skipped' }) }
     await run('Thinking', () => start(track, step))
   }
@@ -943,17 +949,40 @@ export default function App() {
   // any other goal's step still opens over the page.
   const liveWs = feed.filter((x) => x.kind === 'exercise' && (!x.done || x.id === closing) && data.tracks.find((t) => t.id === x.trackId)?.concepts.some((c) => c.id === x.conceptId))
   const inPageWs = hero || earthOpen ? [] : liveWs.filter((x) => x.trackId === activeId)
-  const pageOpen = inPageWs.some((x) => x.id === openWs)
+  // On a wider screen the goal page is one scroll: the progress card pinned on top,
+  // finished steps, the open step already open in the page, then the steps still to come.
+  // On a phone a step takes the screen when you open it.
+  const shownInPage = inPageWs.filter((x) => openWs === x.id || (!phone && !wsFull && !x.done && !folded.has(x.id)))
+  const pageOpen = shownInPage.length > 0
+  shownRef.current = shownInPage.map((x) => x.id)
+
+  // The card's flag follows the step on screen: the last one whose top has passed a line under the card, near the middle of the screen.
+  useEffect(() => {
+    if (phone || !pageOpen) { setViewStep(null); return }
+    const follow = () => {
+      const line = Math.max((document.querySelector('.now-card.compact')?.getBoundingClientRect().bottom ?? 0) + 40, innerHeight * 0.45)
+      let at = null
+      for (const el of document.querySelectorAll('.wrap.now [data-step]')) {
+        if (el.getBoundingClientRect().top <= line) at = el.dataset.step
+        else { at ??= el.dataset.step; break }
+      }
+      setViewStep(at)
+    }
+    follow()
+    window.addEventListener('scroll', follow, { passive: true, capture: true })
+    window.addEventListener('resize', follow)
+    return () => { window.removeEventListener('scroll', follow, { capture: true }); window.removeEventListener('resize', follow) }
+  }, [phone, pageOpen, shownInPage.map((x) => x.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const wsFor = (x, inPage) => (
     <Workspace
       key={x.id}
-      inline={inPage && openWs === x.id && !wsFull}
-      onFocus={() => setWsFull((f) => !f)}
+      inline={inPage && shownInPage.includes(x) && !wsFull}
+      onFocus={() => { setOpenWs(x.id); setWsFull((f) => !f) }}
       it={x}
       track={data.tracks.find((t) => t.id === x.trackId)}
-      open={openWs === x.id}
+      open={openWs === x.id || (inPage && shownInPage.includes(x))}
       busy={Boolean(busy)}
-      onClose={() => setOpenWs(null)}
+      onClose={() => { setFolded((f) => new Set(f).add(x.id)); setOpenWs(null) }}
       onSwitch={switchEnv}
       onPickStep={(c) => practice(data.tracks.find((t) => t.id === x.trackId), c)}
       onAsked={(q, ans) => setFeed((f) => [...f, item('me', { text: q, asked: true }), item('t', { text: ans, asked: true })])}
@@ -978,6 +1007,7 @@ export default function App() {
 
   const composer = (
     <Composer
+      palette={!phone && !hero && !earthOpen}
       busy={Boolean(busy)}
       source={source}
       setSource={setSource}
@@ -1036,7 +1066,7 @@ export default function App() {
           dark={dark}
           covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
-          composer={composer}
+          composer={cloneElement(composer, { palette: false })}
           onClose={() => setEarthOpen(false)}
           onCheck={(trackId, conceptId, headStart) => {
             const track = data.tracks.find((t) => t.id === trackId)
@@ -1064,13 +1094,13 @@ export default function App() {
         onNew={() => { closeSheets(); newObjective() }}
         onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
         goalsOpen={sideOpen}
-        onClimbs={() => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) }}
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
         current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
+        onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
       <Sidebar
         tracks={goals}
@@ -1085,6 +1115,7 @@ export default function App() {
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
         day={today(goals, Date.now())}
         onSteps={() => { setSideOpen(false); setProgressOpen(true) }}
+        onClimbs={() => { closeSheets(); setClimbsOpen(true) }}
       />
       <div className="main">
         {hero ? (
@@ -1128,6 +1159,22 @@ export default function App() {
                   )}
                 </div>
               )}
+              {goals.length > 0 && (phone ? !busy && !pageOpen : !busy || pageOpen) && (
+                <NowCard
+                  open={openStep}
+                  pick={pick}
+                  track={active}
+                  compact={pageOpen && !phone}
+                  here={pageOpen && !phone ? viewStep : null}
+                  nextReview={nextReviewAt(goals.flatMap((t) => t.concepts))}
+                  busy={Boolean(busy)}
+                  onResume={() => { setFolded((f) => { const n = new Set(f); n.delete(openStep.id); return n }); setOpenWs(openStep.id) }}
+                  onStart={() => next(pick.track.id)}
+                  onSkip={() => next()}
+                  onPick={practice}
+                  onReps={(t) => setRepsFor(t.id)}
+                />
+              )}
               {earlier.length > 0 && (
                 <details className="earlier" onToggle={(e) => setEarlierOpen(e.currentTarget.open)}>
                   <summary>Earlier this session</summary>
@@ -1136,24 +1183,35 @@ export default function App() {
               )}
               {done.length > 0 && (
                 <ol className="ws-done" aria-label="Done this session">
-                  {done.map((x) => <li key={x.id}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
+                  {done.map((x) => <li key={x.id} data-step={x.conceptId}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
                 </ol>
               )}
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
-              {goals.length > 0 && !busy && !pageOpen && (
-                <NowCard
-                  open={openStep}
-                  pick={pick}
-                  track={active}
-                  nextReview={nextReviewAt(goals.flatMap((t) => t.concepts))}
-                  busy={Boolean(busy)}
-                  onResume={() => setOpenWs(openStep.id)}
-                  onStart={() => next(pick.track.id)}
-                  onSkip={() => next()}
-                  onPick={practice}
-                  onReps={(t) => setRepsFor(t.id)}
-                />
-              )}
+              {!phone && active && !busy && (() => {
+                // The goal page reads as a course outline: every step, in order, under the card.
+                const here = new Set(shownInPage.map((x) => x.conceptId))
+                const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)
+                const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
+                return rows.length > 0 && (
+                  <section className="ws-ahead" aria-label="Steps in this climb">
+                    <p className="ws-ahead-label">{pageOpen ? 'The rest of the climb' : 'All steps'}</p>
+                    <ol>
+                      {rows.map((c) => {
+                        const m = isMastered(c)
+                        const verb = m ? 'Review' : 'Start'
+                        return (
+                          <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
+                            <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
+                            <span className="grow">{c.name}</span>
+                            <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
+                            <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </section>
+                )
+              })()}
             </div>
             {composer}
           </>

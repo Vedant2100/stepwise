@@ -8,7 +8,7 @@ const SHELF = 5 // climbs shown on a long shelf
 const LONG_SHELF = 8
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps, onClimbs }) {
   const [allGoals, setAllGoals] = useState(false)
   const panel = useRef(null)
   useEffect(() => {
@@ -66,7 +66,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       )}
       {tracks.length > 0 && (
         <div>
-          <p className="side-label">Goals</p>
           <div className="goals">
             {shown.map((x) => {
               if (!x.items) return goal(x.track, x.track.title, false)
@@ -85,10 +84,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
               )
             })}
           </div>
-          <div className="side-links">
-            {list.length > SHOWN && <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>}
-            {onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
-          </div>
+          {list.length > SHOWN && <button className="link side-link" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>}
         </div>
       )}
       {readings.length > 0 && (
@@ -113,6 +109,10 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <p>Your goals appear here</p>
         </div>
       )}
+      <div className="side-links">
+        {tracks.length > 0 && onSteps && <button className="link side-link" onClick={onSteps}>Steps and progress</button>}
+        {onClimbs && <button className="link side-link" onClick={onClimbs}>Browse climbs</button>}
+      </div>
       <div className="side-foot">
         {account.username ? (
           <button className="who" onClick={onAccount} title={SYNC_LABEL[account.status]}>

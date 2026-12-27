@@ -1,6 +1,6 @@
 import json, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply, open_goals
 
 def chapter(name, topic): return f"{name}\n\n" + "\n\n".join(f"Paragraph {i} about {topic}. " + "More words on the same idea. " * 8 for i in range(60))
 BOOK = "\n\n".join([chapter('Chapter 1: Tokenizers', 'byte pair encoding merges'), chapter('Chapter 2: Attention', 'softmax attention heads'), chapter('Chapter 3: Optimizers', 'adam momentum warmup')] * 3)
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     assert len(json.dumps(t)) < 60_000 and 'book' in t, len(json.dumps(t))
     print('3. what syncs is the map, not the book:', len(json.dumps(t)), 'bytes')
     p.goto(BASE + '/goal/' + t['id']); calls.clear()
-    p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Attention heads').click()
+    open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click(); p.locator('.pg-step', has_text='Attention heads').click()
     expect(p.locator('.ws.open')).to_have_count(1)
     p.wait_for_timeout(500)
     assert any("the sections about this concept" in c["prompt"] for c in calls), [c["prompt"][:120] for c in calls]
