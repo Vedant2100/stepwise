@@ -11,6 +11,7 @@ POSTS = {
 }
 CHECK = lambda k: {"setup": "An agent keeps notes between sessions.", "ask": f"Check {k}?", "options": [f"right {k}", f"wrong {k}"], "answer": 0}
 prompts = []
+watch_ok = [False]
 def llm(route):
     p = json.loads(route.request.post_data)['prompt']; prompts.append(p)
     if route_reply(p): return route.fulfill(json={'text': json.dumps(route_reply(p))})
@@ -51,7 +52,10 @@ def llm(route):
              "guess": {"ask": "What keeps the early instructions?", "options": ["A bigger prompt", "Notes it can edit"], "answer": 1},
              "last": {"who": 1, "says": "Let it write notes it can edit, and nothing is lost.", "prop": "book", "face": "glad"}},
             {"idea": "k9", "title": "Not an idea", "panels": [], "guess": None, "last": None}]}
+    elif 'diagram that draws itself while a narrator speaks' in p and not watch_ok[0]:
+        out = {"scenes": []}
     elif 'diagram that draws itself while a narrator speaks' in p:
+        assert 'Context window: The text a model can see at once.' in p, 'assumed terms are explained in the narration'
         out = {"scenes": [
             {"title": "Why early turns vanish", "kind": "flow", "ideas": ["k0"], "nodes": [
                 {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "Old turns dropped", "row": 1, "col": 2}],
@@ -88,6 +92,9 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     close_world(p)
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
+    d = p.locator('.many')
+    expect(d.get_by_text('Couldn’t draw diagrams from these posts. Try another way.')).to_be_visible()
+    d.get_by_role('button', name='Pick another way').click()
     d = p.locator('.many')
     expect(d.locator('.reps-kind')).to_contain_text('Before you start: 1 of 2')
     expect(d.locator('.ingest-ask')).to_have_text('Context window')
@@ -153,6 +160,9 @@ with sync_playwright() as pw:
 
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
+    expect(d.get_by_text('Couldn’t draw diagrams from these posts. Try another way.')).to_be_visible()
+    d.get_by_role('button', name='Pick another way').click()
+    d = p.locator('.many')
     background(['I don’t know this', 'I don’t know this'])
     expect(d.locator('.many-mode.suggested')).to_contain_text('Worked example')
     expect(d.get_by_text('This topic looks new to you')).to_be_visible()
@@ -172,6 +182,9 @@ with sync_playwright() as pw:
 
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
+    expect(d.get_by_text('Couldn’t draw diagrams from these posts. Try another way.')).to_be_visible()
+    d.get_by_role('button', name='Pick another way').click()
+    d = p.locator('.many')
     background(['what the model sees at once', 'numbers for text'])
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
     d.locator('.many-mode', has_text='Problem first').click()
@@ -186,6 +199,9 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Done').click()
 
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
+    d = p.locator('.many')
+    expect(d.get_by_text('Couldn’t draw diagrams from these posts. Try another way.')).to_be_visible()
+    d.get_by_role('button', name='Pick another way').click()
     d = p.locator('.many')
     background(['what the model sees at once', 'numbers for text'])
     d.locator('.many-mode', has_text='Comic strips').click()
@@ -213,19 +229,21 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Done').click()
 
     p.evaluate("localStorage.setItem('stepwise.watch.voice', 'off')")
+    watch_ok[0] = True
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
-    background(['what the model sees at once', 'numbers for text'])
-    d.locator('.many-mode', has_text='Watch it build').click()
     expect(d.locator('.comic-title')).to_have_text('Why early turns vanish')
+    expect(d.locator('.reps-option')).to_have_count(0)
     expect(d.locator('.reps-kind')).to_contain_text('Step 1 of 3')
     expect(d.locator('.dia-node')).to_have_count(1)
     expect(d.locator('.watch-says')).to_have_text('An agent only sees what fits in its context window.')
-    expect(d.get_by_label('Read aloud')).not_to_be_checked()
-    d.get_by_role('button', name='Next step').click()
+    expect(d.get_by_label('Voice')).not_to_be_checked()
+    d.get_by_role('button', name='Play from the start').click()
+    expect(d.locator('.reps-kind')).to_contain_text('Step 2 of 3', timeout=8000)
     expect(d.locator('.dia-node')).to_have_count(2)
     expect(d.locator('.dia-edge')).to_have_count(1)
-    d.get_by_role('button', name='Next step').click()
+    d.get_by_role('button', name='Pause').click()
+    d.get_by_role('button', name='Next', exact=True).click()
     expect(d.locator('.dia-node')).to_have_count(3)
     expect(d.locator('.dia-part.new .dia-label')).to_have_text('Old turns dropped')
     d.get_by_text('Where this comes from').click()
@@ -233,10 +251,16 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width': 390, 'height': 844})
     p.screenshot(path=f'{OUT}/many-watch.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
-    d.get_by_role('button', name='Next').click()
-    expect(d.locator('.reps-kind')).to_contain_text('No diagram for this one')
+    d.get_by_role('button', name='Back').click()
+    expect(d.locator('.reps-kind')).to_contain_text('Step 2 of 3')
+    d.get_by_role('button', name='Next', exact=True).click()
+    d.get_by_role('button', name='Next', exact=True).click()
+    expect(d.locator('.comic-title')).to_have_text('One more idea')
+    expect(d.locator('.ingest-ask')).to_have_text('Editable memory works best.')
     d.get_by_role('button', name='Finish').click()
     expect(d.locator('.reps-score')).to_have_text('2 new ideas')
-    print('8. watch it build: a diagram that draws itself a step at a time, words on screen when the voice is off')
+    expect(d.locator('.many-scenes figure')).to_have_count(1)
+    expect(d.locator('.many-scenes .dia-node')).to_have_count(3)
+    print('8. straight to a diagram: no questions first, it plays on its own, terms explained in the narration, and the summary is the finished diagrams')
     check_errors(errors)
     b.close()

@@ -81,8 +81,8 @@ function Trend({ scene, shown, fresh }) {
   )
 }
 
-export default function Diagram({ scene, step }) {
+export default function Diagram({ scene, step, still = false }) {
   const shown = new Set(scene.steps.slice(0, step + 1).flatMap((s) => s.show))
-  const fresh = new Set(scene.steps[step].show)
+  const fresh = new Set(still ? [] : scene.steps[step].show)
   return scene.kind === 'flow' ? <Flow scene={scene} shown={shown} fresh={fresh} /> : <Trend scene={scene} shown={shown} fresh={fresh} />
 }

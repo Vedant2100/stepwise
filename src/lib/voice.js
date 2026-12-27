@@ -92,6 +92,8 @@ export function unlockAudio() {
 
 const settle = (p, ms) => Promise.race([p.catch(() => {}), new Promise((done) => setTimeout(done, ms))])
 
+// Speaks the text; resolves to the seconds of speech still to play once the
+// last sentence is queued, or to nothing when it was stopped or held back.
 export async function speakAloud(text) {
   stopVoice()
   const mine = turn
@@ -122,4 +124,5 @@ export async function speakAloud(text) {
     at += buffer.duration
     playing.push(source)
   }
+  return Math.max(0, at - c.currentTime)
 }
