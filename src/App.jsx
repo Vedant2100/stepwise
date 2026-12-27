@@ -9,6 +9,7 @@ import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
+import { PlayFill } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -64,11 +65,6 @@ const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 // What the Home box can take in, shown one at a time as its placeholder.
-const HOME_HINTS = {
-  phone: ['Name a goal', 'Paste a blog post link', 'Paste a GitHub repo of exercises', 'Tap + to add a PDF or notes'],
-  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF or your notes'],
-}
-
 export default function App() {
   const [data, setData] = useState(load)
   const [feed, setFeed] = useState([])
@@ -1040,7 +1036,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
-      placeholder={hero ? HOME_HINTS[phone ? 'phone' : 'computer'] : undefined}
+      placeholder={hero ? 'Name a goal' : undefined}
       cancelButton={false}
       features={hero}
       hasTracks={goals.length > 0}
@@ -1228,7 +1224,7 @@ export default function App() {
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow">{c.name}</span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
+                            <button className={`btn ghost sm${m ? '' : ' play-sm'}`} onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}>{m ? verb : <PlayFill size={14} />}</button>
                           </li>
                         )
                       })}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { STARTERS, STARTER_LABELS } from '../lib/starters.js'
 import { listClimbs } from '../lib/share.js'
+import { PlayFill } from './Icons.jsx'
 
 const norm = (s = '') => s.toLowerCase()
 
@@ -40,7 +41,7 @@ export default function ClimbsSheet({ started = {}, mine = {}, busy, onFeatured,
                 <li key={s}>
                   <button onClick={go(started[s], () => onFeatured(s))} disabled={busy}>
                     <b>{STARTER_LABELS[s] ?? s}</b>
-                    <em>{started[s] ? 'Continue' : 'Start'}</em>
+                    <em className="play"><PlayFill size={14} /><span className="sr-only">{started[s] ? 'Continue' : 'Start'}</span></em>
                   </button>
                 </li>
               ))}
@@ -58,7 +59,7 @@ export default function ClimbsSheet({ started = {}, mine = {}, busy, onFeatured,
                   <button onClick={go(mine[c.id], () => onLearner(c.id))} disabled={busy}>
                     <b>{c.title}</b>
                     <span>{c.steps} steps, {c.started} started, {c.finished} finished</span>
-                    <em>{mine[c.id] ? 'Continue' : 'Start'}</em>
+                    <em className="play"><PlayFill size={14} /><span className="sr-only">{mine[c.id] ? 'Continue' : 'Start'}</span></em>
                   </button>
                 </li>
               ))}

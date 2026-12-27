@@ -786,3 +786,31 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .climbs-list button { align-items: center; }
 /* Goals sheet: Sign in to sync is a quiet text action like the links above it. */
 .side button.btn.sync-signin { border: 0; background: none; box-shadow: none; padding: 6px 10px; color: var(--pine-2); }
+
+/* + next to the box: a short menu of what else you can bring in (GitHub, posts, notes, a file). */
+.add-wrap { position: relative; display: flex; align-self: center; }
+@media (max-width: 760px) { .cbar .add-wrap { align-self: flex-end; } }
+@media (min-width: 761px) {
+  .composer.centered .cbar .add-wrap { order: 3; }
+  .add-menu { display: grid; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 220px;
+    background: var(--surface); border-radius: 12px; box-shadow: 0 12px 36px rgb(0 0 0 / .14), 0 0 0 .5px var(--edge); overflow: hidden; padding: 4px 0; }
+  .add-menu > button { all: unset; box-sizing: border-box; min-height: 38px; padding: 9px 16px; font: 400 14.5px/1.3 var(--body); color: var(--ink); cursor: pointer; }
+  .add-menu > button:hover, .add-menu > button:focus-visible { background: var(--hover); }
+  .add-menu > button[aria-pressed='true'] { color: var(--pine-2); font-weight: 600; }
+}
+.mode-chip .file-name { font-weight: 500; }
+
+/* Start is a play triangle, everywhere. */
+.play-tri { display: block; margin-left: 2px; }
+.btn.play { width: 48px; height: 48px; min-width: 0 !important; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.btn.ghost.sm.play-sm { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.climb-start.play { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.card-go.play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.climbs-list em.play { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 760px) {
+  .now-card .row { align-items: center; }
+  .now-card .row > .btn.play:not(.ghost) { flex: none; width: 52px; height: 52px; border-radius: 50%; }
+  .now-card .row > .btn.ghost.reps-btn { flex: 1 1 0; min-width: 0; }
+  .now-card .row > .btn.ghost:not(.reps-btn) { flex: 1 0 100%; }
+  .climb-card .card-go.play { width: auto; height: auto; border-radius: 0; color: var(--mute); }
+}
