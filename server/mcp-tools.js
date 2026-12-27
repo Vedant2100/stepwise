@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { passagesFor, sections } from '../src/lib/book.js'
 import { today } from '../src/lib/daily.js'
 import { normalizeIngest } from '../src/lib/ingestion.js'
+import { buildPrep, describePrep, encodeHandoff, normalizeHandoff } from '../src/lib/handoff.js'
 import { seededPlan } from '../src/lib/interviews.js'
 import { BKT, isMastered, recordAttempt } from '../src/lib/learner.js'
 import { mergePlan } from '../src/lib/plan.js'
@@ -169,6 +170,50 @@ export function registerExtendedTools(server, ctx) {
         warnings,
         ...(verification ? { verification } : {}),
         instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON.',
+        importJson,
+      })
+    },
+  )
+
+  server.registerTool(
+    'build_role_prep',
+    {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
+      title: 'Build Stepwise Role Prep',
+      description: 'Turn one role someone is applying for (from an application tracker or placement portal) into two Stepwise climbs: one that closes the skill gaps, required skills first, and one that practices the interview round, graded against the role and the candidate\'s verified facts. No model call. Returns import JSON and a #prep= fragment that opens the same package in local Stepwise (npx getstepwise). Format: docs/handoff.md.',
+      inputSchema: {
+        role: z.object({
+          title: z.string().min(1),
+          company: z.string().optional(),
+          summary: z.string().optional().describe('Role summary or posting text.'),
+          brief: z.string().optional().describe('Short note about the company.'),
+        }),
+        skills: z.array(z.object({
+          name: z.string().min(1),
+          required: z.boolean().optional().describe('Required (default) or preferred.'),
+          evidenced: z.boolean().optional().describe('True when the candidate\'s record already shows it.'),
+        })).max(40).optional(),
+        facts: z.array(z.string()).max(60).optional().describe('The candidate\'s verified facts; interview grading treats only these as claims about the candidate.'),
+        interview: z.object({ stage: z.enum(['recruiter', 'behavioral', 'technical']) }).optional(),
+        source: z.string().optional().describe('Name of the sending app, shown to the learner.'),
+        local_only: z.boolean().optional().describe('Default true: the hosted site refuses the #prep= link.'),
+        output_path: z.string().optional().describe('Optional local file path to save the Stepwise import JSON (stdio only).'),
+      },
+    },
+    async ({ role, skills = [], facts = [], interview, source = '', local_only = true, output_path }) => {
+      const got = normalizeHandoff({ v: 1, role, skills, facts, interview, source, localOnly: local_only })
+      if (!got.ok) return jsonResult({ ok: false, error: got.error }, true)
+      const tracks = buildPrep(got.handoff)
+      if (!validTracks(tracks)) return jsonResult({ ok: false, error: 'Constructed climbs failed Stepwise validTracks check.' }, true)
+      const importJson = { tracks }
+      const saved = writeJsonFile(output_path, importJson)
+      return jsonResult({
+        ok: true,
+        summary: describePrep(got.handoff, tracks),
+        fragment: encodeHandoff(got.handoff),
+        ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
+        warnings: saved.warning ? [saved.warning] : [],
+        instructions: 'Open local Stepwise with the fragment appended (for example http://127.0.0.1:5199/ + fragment), run `npx getstepwise prep role.json`, or import this JSON via Settings -> Your data -> Import JSON.',
         importJson,
       })
     },

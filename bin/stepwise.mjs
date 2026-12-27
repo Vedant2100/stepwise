@@ -41,6 +41,18 @@ const { handlePush, sendReminders } = await import('../server/push.js')
 const { generateVAPIDKeys } = await import('web-push')
 const HARNESS = readFileSync(join(ROOT, 'src/lib/harness.py'), 'utf8')
 
+// `stepwise prep role.json` (or `-` for stdin): open a role package from
+// another app in the local app. See docs/handoff.md.
+let openPath = ''
+if (args[0] === 'prep') {
+  const { encodeHandoff, normalizeHandoff } = await import('../src/lib/handoff.js')
+  let raw
+  try { raw = JSON.parse(args[1] === '-' || !args[1] ? readFileSync(0, 'utf8') : readFileSync(args[1], 'utf8')) } catch (e) { console.error(`Couldn't read the role package: ${e.message}`); process.exit(1) }
+  const got = normalizeHandoff(raw)
+  if (!got.ok) { console.error(got.error); process.exit(1) }
+  openPath = `/${encodeHandoff(got.handoff)}`
+}
+
 const store = sharedStore()
 const VAPID_FILE = join(dirname(process.env.STEPWISE_STORE_FILE), 'vapid.json')
 if (!existsSync(VAPID_FILE)) {
@@ -137,9 +149,10 @@ function start(port) {
   })
   server.listen(port, '127.0.0.1', () => {
     console.log(`Stepwise is running at ${origin}\nSign in with ChatGPT under Settings to use your own plan. Ctrl+C stops it.`)
+    if (openPath) console.log(`Opening the role package. If no window opens, go to ${origin}${openPath}`)
     if (!args.includes('--no-open')) {
       const open = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open'
-      spawn(open, [origin], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+      spawn(open, [origin + openPath], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
     }
   })
 }

@@ -253,6 +253,21 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(interview.summary).toMatchObject({ format: 'recruiter', hasContext: true })
     expect(interview.importJson.tracks[0].concepts.some((c) => c.id === 'field')).toBe(true)
 
+    const prep = parseToolJson(await client.callTool({
+      name: 'build_role_prep',
+      arguments: {
+        role: { title: 'Controls Engineer', company: 'Northwind Systems' },
+        skills: [{ name: 'PLC programming', evidenced: true }, { name: 'Ladder logic' }, { name: 'SCADA', required: false }],
+        facts: ['Wired 12 conveyor stations.'],
+        interview: { stage: 'behavioral' },
+        source: 'Placement portal',
+      },
+    }))
+    expect(prep.ok).toBe(true)
+    expect(prep.summary).toMatchObject({ gaps: 2, stage: 'behavioral' })
+    expect(prep.fragment.startsWith('#prep=')).toBe(true)
+    expect(parseData(JSON.stringify(prep.importJson)).tracks.map((t) => t.concepts[0].name)).toEqual(['Ladder logic', 'A time you took ownership'])
+
     const reps = parseToolJson(await client.callTool({
       name: 'build_quick_reps',
       arguments: {

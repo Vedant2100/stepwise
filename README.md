@@ -99,6 +99,8 @@ Needs Node.js 22 or later. It serves Stepwise at http://127.0.0.1:5199 and opens
 
 Everything stays on your computer: progress in the browser, and accounts, published climbs and cached answers in `~/.config/stepwise/`. Ready-made climbs are looked up on the site by a SHA-256 key only. The one exception is PyTorch exercises: their code and tests run on the site's Vercel Sandbox, as on the website, and on Google Colab through the Colab CLI if the site can't run them. Review reminders work too: the local server makes its own notification keys and sends the daily reminder while it is running. Without a ChatGPT sign-in, an `ANTHROPIC_API_KEY` in `.env` is used instead.
 
+`npx getstepwise prep role.json` opens a role handed over by an application tracker or placement portal: Stepwise makes a climb for the skill gaps and one for the interview round. The package stays on your computer. See [docs/handoff.md](docs/handoff.md).
+
 ## MCP server (for AI agents)
 
 [Connect your agent](https://trystepwise.vercel.app/mcp) for the hosted URL, CLI commands and downloadable client configurations. Use the hosted server for account sync.
@@ -127,7 +129,7 @@ When running `npx getstepwise` locally, `/api/mcp` is also served at `http://127
 
 - **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
 - **Exercise & import tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise` (with optional PyTorch sandbox check), `build_stepwise_import`, `import_github_exercises`, and `import_local_exercises` (local repos & adapter/test inventory).
-- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), and `build_quick_reps` (10-second drills attached as `seededReps`).
+- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), `build_role_prep` (a role from an application tracker becomes a gap climb and an interview climb; see [docs/handoff.md](docs/handoff.md)), and `build_quick_reps` (10-second drills attached as `seededReps`).
 - **Account, sharing & study loops:** `whoami`, `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (auto-syncs to the OAuth Stepwise account via `mergePlan`, or local JSON on stdio), `patch_exercise` (changes only the fields you name on one step, verified before saving), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
 - **Resources & prompts:** `stepwise://environments`, `stepwise://environments/{env}`, `stepwise://track-format`, `convert_exercise`, and `convert_exercise_set`.
 
