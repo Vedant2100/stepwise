@@ -3,6 +3,8 @@ import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 
 const SHOWN = 4
+const SHELF = 5 // climbs shown on a long shelf
+const LONG_SHELF = 8
 const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, will retry', error: 'Couldn’t sync, retrying' }
 
 export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps }) {
@@ -18,8 +20,16 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
   const list = shelves(tracks)
   const [openShelf, setOpenShelf] = useState(() => new Set())
+  const [fullShelf, setFullShelf] = useState(() => new Set())
   const holds = (x, id) => (x.items ? x.items.some((i) => i.track.id === id) : x.track.id === id)
   const shown = allGoals || list.length <= SHOWN ? list : [...list.slice(0, SHOWN), ...list.slice(SHOWN).filter((x) => holds(x, activeId))]
+  // A long grand climb shows the climb you're on and the next few, not all of them.
+  const shelfItems = (x) => {
+    if (fullShelf.has(x.key) || x.items.length <= LONG_SHELF) return x.items
+    const at = Math.max(0, x.items.findIndex((i) => i.track.id === activeId))
+    const from = Math.min(at, x.items.length - SHELF)
+    return x.items.slice(from, from + SHELF)
+  }
   const goal = (t, name, inShelf) => {
     const done = t.concepts.filter(isMastered).length
     const twin = !inShelf && tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
@@ -68,7 +78,8 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                     <span>{x.title}</span>
                     <small>{x.items.length} climbs · {done}/{all}</small>
                   </button>
-                  {open && x.items.map((i) => goal(i.track, i.name, true))}
+                  {open && shelfItems(x).map((i) => goal(i.track, i.name, true))}
+                  {open && x.items.length > LONG_SHELF && <button className="link side-link shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer' : `Show all ${x.items.length} climbs`}</button>}
                 </Fragment>
               )
             })}

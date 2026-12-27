@@ -20,7 +20,6 @@ function AccessForm({ onSubmit }) {
   )
 }
 
-const PLAN_OPEN = 10
 
 function PlanCard({ track }) {
   return (
@@ -104,12 +103,12 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
               {it.diff.removed.map((n) => <li key={`-${n}`} className="del">Removed {n}</li>)}
             </ul>
           )}
-          {track.concepts.length > PLAN_OPEN ? (
-            <details className="plan-fold">
-              <summary>Show all {track.concepts.length} steps</summary>
-              <PlanCard track={track} />
-            </details>
-          ) : <PlanCard track={track} />}
+          {/* The next-step card already charts every step, so the list stays folded,
+              unless a step quotes words that aren't in the source. */}
+          <details className="plan-fold" open={track.concepts.some((c) => c.grounded === false) || undefined}>
+            <summary>Show the steps</summary>
+            <PlanCard track={track} />
+          </details>
         </Teacher>
       )
 

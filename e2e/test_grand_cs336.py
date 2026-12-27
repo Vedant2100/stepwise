@@ -19,15 +19,16 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    card = p.locator('article.climb-card', has_text='Stanford CS336')
-    expect(card).to_contain_text('A grand climb of six climbs, 115 steps')
-    expect(p.locator('article.climb-card', has_text='LLM and RL training exercises')).to_have_count(0)
-    card.get_by_role('button', name='Start').click()
+    expect(p.locator('article.climb-card', has_text='CS336')).to_have_count(0)
+    p.get_by_role('button', name='Climbs', exact=True).click()
+    card = p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')
+    expect(card).to_contain_text('Start')
+    card.click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.step-menu .title b')).to_have_text('UTF-8 round trip', timeout=120000)
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox')
     assert not calls, f'model calls: {calls}'
-    print('1. Stanford CS336 is featured in place of LLM and RL training exercises; Start opens its first step from its own exercise, with no model call')
+    print('1. Stanford CS336 is on the Climbs page, not the home page; Start opens its first step from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
     p.get_by_role('button', name='Goals', exact=True).click(); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
@@ -61,8 +62,8 @@ with sync_playwright() as pw:
     print('3. the bar lists them on one CS336 shelf, open on the current climb, that folds away')
 
     p.reload()
-    p.get_by_role('button', name='New goal', exact=True).click()
-    expect(p.locator('article.climb-card', has_text='Stanford CS336').get_by_role('button', name='Continue')).to_be_visible()
+    p.get_by_role('button', name='Climbs', exact=True).click()
+    expect(p.get_by_role('dialog', name='Climbs').locator('.climbs-list button', has_text='Stanford CS336')).to_contain_text('Continue')
     assert not calls, f'model calls: {calls}'
     print('4. once started, the featured card continues it instead of adding it twice')
     b.close()
