@@ -118,7 +118,26 @@ export function marksIn(para, ideas, highlights) {
   return out
 }
 
+// Finds an excerpt in a paragraph even when spacing, curly quotes or case
+// differ from the copy the model returned. Returns [start, end) in `para`.
 export function findExcerpt(para, excerpt) {
-  const i = para.indexOf(excerpt.replace(/\s+/g, ' ').trim())
-  return i < 0 ? null : [i, i + excerpt.replace(/\s+/g, ' ').trim().length]
+  const want = excerpt.replace(/\s+/g, ' ').trim()
+  const i = para.indexOf(want)
+  if (i >= 0) return [i, i + want.length]
+  const squash = (s) => {
+    const chars = []
+    const at = []
+    for (let k = 0; k < s.length; k++) {
+      const ch = s[k].toLowerCase().replace(/[‘’]/, "'").replace(/[“”]/, '"')
+      if (/\s/.test(ch)) continue
+      chars.push(ch)
+      at.push(k)
+    }
+    return { text: chars.join(''), at }
+  }
+  const p = squash(para)
+  const e = squash(want).text
+  if (e.length < 12) return null
+  const j = p.text.indexOf(e)
+  return j < 0 ? null : [p.at[j], p.at[j + e.length - 1] + 1]
 }

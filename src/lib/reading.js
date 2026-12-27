@@ -1,20 +1,47 @@
 import { addPost, ingestedTrack } from './ingestion.js'
 
-export const READING_TEXT_MAX = 20000
+export const READING_TEXT_MAX = 40000
+export const READING_CLAIMS_MAX = 60
 export const isReading = (t) => t?.kind === 'reading'
 export const isGoal = (t) => !isReading(t)
 
-export function readingItem({ title, url, text, ideas, flow = [], highlights = [], glosses = {} }, now = Date.now()) {
+const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+// A saved post keeps the whole text when it is short. A long one keeps the
+// paragraphs its ideas, highlights and claims come from (with the heading
+// above each), in order, so the reading view still places every idea and the
+// learner's storage doesn't fill up with posts they will never reread.
+export function keptText(text, quotes, max = READING_TEXT_MAX) {
+  if (text.length <= max) return text
+  const paras = text.split(/\n\s*\n/)
+  const heads = quotes.map((q) => squash(q).split(' ').slice(0, 8).join(' ')).filter((h) => h.length > 12)
+  const keep = new Set()
+  let heading = -1
+  paras.forEach((p, i) => {
+    if (p.startsWith('## ')) heading = i
+    const sp = squash(p)
+    if (heads.some((h) => sp.includes(h))) { keep.add(i); if (heading >= 0) keep.add(heading) }
+  })
+  let out = ''
+  for (const i of [...keep].sort((a, b) => a - b)) {
+    if (out.length + paras[i].length + 2 > max) break
+    out += `${out ? '\n\n' : ''}${paras[i]}`
+  }
+  return out || text.slice(0, max)
+}
+
+export function readingItem({ title, url, text, ideas, flow = [], highlights = [], glosses = {}, claims = [] }, now = Date.now()) {
+  const kept = claims.slice(0, READING_CLAIMS_MAX)
   return {
     id: crypto.randomUUID(),
     kind: 'reading',
     objective: url || title,
     title,
-    source: text.slice(0, READING_TEXT_MAX),
+    source: keptText(text, [...ideas.map((x) => x.excerpt), ...highlights, ...kept.map((c) => c.quote)]),
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: url || '', ideas: ideas.map(({ src, ...x }) => x), flow, highlights, glosses, status: 'read', goalId: null }, // eslint-disable-line no-unused-vars
+    reading: { url: url || '', ideas: ideas.map(({ src, ...x }) => x), flow, highlights, glosses, claims: kept, status: 'read', goalId: null }, // eslint-disable-line no-unused-vars
   }
 }
 

@@ -1,0 +1,91 @@
+import json, re
+from urllib.parse import unquote
+from playwright.sync_api import sync_playwright, expect
+from _env import BASE, LAUNCH, OUT, check_errors, route_reply
+
+# A long post (well past what one model call takes): it is read in full, section
+# by section, and its ideas can come from anywhere in it, including the end.
+def sentence(k, i):
+    return f"Part {k} point {i} says memory agents should keep what they will need again."
+PARTS = 10
+POST = '\n\n'.join(
+    f"## Part {k}\n\n" + '\n\n'.join(' '.join(sentence(k, p * 10 + i) for i in range(10)) for p in range(6))
+    for k in range(PARTS))
+assert len(POST) > 30000
+
+def q(k):
+    return {"setup": "A memory agent stores notes between sessions.", "ask": f"What does part {k} argue?", "options": [f"right {k}", f"wrong {k}"], "answer": 0}
+
+prompts = []
+def llm(route):
+    p = json.loads(route.request.post_data)['prompt']; prompts.append(p)
+    if route_reply(p): return route.fulfill(json={'text': json.dumps(route_reply(p))})
+    m = re.search(r'SECTION (\d+) OF (\d+)', p)
+    if m:
+        parts = [int(x) for x in re.findall(r'## Part (\d+)', p)]
+        out = {"claims": [{"claim": f"Claim from part {part}", "quote": sentence(part, 0), "kind": "mechanism", "weight": 3, "scope": ""} for part in parts]
+                         + [{"claim": "Invented", "quote": "A sentence that is nowhere in the post at all.", "kind": "result", "weight": 3, "scope": ""}]}
+        return route.fulfill(json={'text': json.dumps(out)})
+    assert 'has been read in full' in p, p[:200]
+    ids = re.findall(r'\[(c\d+\.\d+)\] \(mechanism, weight 3\) Claim from part (\d+)', p)
+    pick = [ids[0], ids[len(ids) // 2], ids[-1]]
+    out = {"title": "Memory agents, end to end", "ideas": [
+        {"name": f"Part {part} idea", "from": cid, "predict": q(part), "takeaway": f"Part {part} in a line.", "gloss": "", "recall": q(part)} for cid, part in pick],
+        "flow": [{"from": 0, "to": 1, "label": "leads to"}], "highlights": [ids[1][0]]}
+    route.fulfill(json={'text': json.dumps(out)})
+
+errors = []
+with sync_playwright() as pw:
+    b = pw.chromium.launch(**LAUNCH)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
+    ctx.route('**/api/llm', llm)
+    sent = []
+    def ingest(route):
+        body = json.loads(route.request.post_data); sent.append(body)
+        route.fulfill(json={"title": "Memory agents", "text": POST})
+    ctx.route('**/api/ingest', ingest)
+    p = ctx.new_page()
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.goto(BASE + '/')
+    p.get_by_label('Message').fill('https://blog.example/memory'); p.get_by_label('Message').press('Enter')
+    d = p.locator('.ingest')
+    expect(d.locator('.reps-progress li')).to_have_count(3)
+    sections = [x for x in prompts if 'SECTION ' in x]
+    assert len(sections) >= 3, len(sections)
+    assert all(len(x) < 60000 for x in prompts), [len(x) for x in prompts]
+    print(f'1. a {len(POST):,}-character post is read in all {len(sections)} sections, each request under the size limit')
+    expect(d.locator('.skim-dot')).to_have_count(3)
+    expect(d.locator('.skim-text .key', has_text=sentence(PARTS - 1, 0))).to_have_count(1)
+    p.screenshot(path=f'{OUT}/ingest-long.png')
+    print('2. an idea from the last part of the post is placed and highlighted, invented quotes are dropped')
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    r = data['tracks'][0]['reading']
+    assert len(r['claims']) == PARTS, len(r['claims'])
+    assert sentence(PARTS - 1, 0) in data['tracks'][0]['source']
+    print('3. the saved post keeps its claims and the paragraphs its ideas come from')
+    p.get_by_role('button', name='Stop').click()
+
+    p.get_by_label('Message').fill('https://x.com/someone/status/123'); p.get_by_label('Message').press('Enter')
+    expect(p.get_by_text('X only shows posts and articles to signed-in browsers')).to_be_visible()
+    assert not any(s.get('url', '').startswith('https://x.com') for s in sent)
+    print('4. an X link explains how to send it, instead of fetching a sign-in page')
+
+    p.goto(BASE + '/settings')
+    link = p.get_by_role('link', name='Send to Stepwise')
+    expect(link).to_be_visible()
+    code = unquote(link.get_attribute('href')[len('javascript:'):])
+    p.goto(BASE + '/?article')
+    p.evaluate("document.body.insertAdjacentHTML('beforeend', '<article><h1>An X article</h1><p>' + 'Agents need memory they can edit. '.repeat(40) + '</p></article>')")
+    with ctx.expect_page() as popup_info:
+        p.evaluate(code)
+    popup = popup_info.value
+    popup.on('pageerror', lambda e: errors.append(str(e)))
+    expect(popup.locator('.ingest')).to_be_visible(timeout=15000)
+    cap = next(s for s in sent if 'html' in s)
+    assert 'Agents need memory they can edit.' in cap['html'], 'the page text is sent'
+    assert '<script' not in cap['html'].lower(), 'scripts are stripped'
+    assert cap['url'].startswith(BASE), cap['url']
+    print('5. Send to Stepwise hands the page you are looking at, scripts stripped, to a Stepwise window that takes it in')
+    check_errors(errors)
+    b.close()

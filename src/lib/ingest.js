@@ -77,6 +77,8 @@ export function droppedLinks(data) {
   return [...new Set(data.getData('text/plain').match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])]
 }
 
+export const readCaptured = ({ html, url, title }) => post({ html, url, title })
+
 export async function readLink(url) {
   const page = await post({ url })
   if (page.pdf) return { title: page.title, text: await pdfText(Uint8Array.from(atob(page.pdf), (c) => c.charCodeAt(0))) }

@@ -66,6 +66,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@mozilla/readability": "^0.6.0",
     "@uiw/codemirror-theme-dracula": "^4.25.14",
     "@uiw/codemirror-theme-github": "^4.25.14",
     "@uiw/codemirror-theme-tokyo-night": "^4.25.14",
@@ -73,6 +74,7 @@
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.11.3",
     "@vercel/sandbox": "^5.3.1",
+    "linkedom": "^0.18.15",
     "remark-gfm": "^4.0.1",
     "three": "^0.187.0",
     "web-push": "^4.0.0",
@@ -114,6 +116,9 @@
     "katex": "$katex",
     "tar": "^8.1.0",
     "zod": "$zod",
-    "plist": "^5.0.1"
+    "plist": "^5.0.1",
+    "linkedom": {
+      "htmlparser2": "^12.0.0"
+    }
   }
 }
