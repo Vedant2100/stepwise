@@ -63,6 +63,7 @@ with sync_playwright() as pw:
     p.get_by_role('dialog', name='Controls Engineer at Northwind Systems').get_by_role('button', name='Not now').click()
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     p.goto(BASE + '/' + link(PKG))
+    expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_be_visible()
     p.keyboard.press('Escape')
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
