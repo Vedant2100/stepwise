@@ -6,6 +6,7 @@ describe('splitBrief', () => {
   it('puts the task first and folds context and worked example under background', () => {
     expect(splitBrief(md)).toEqual({
       main: 'Implement `f(x)`.\nKeep order.',
+      figure: null,
       check: 'Empty text.',
       source: '[A1 handout](https://example.com/a1.pdf) · `run_x`',
       background: [{ label: 'Context', text: 'Bytes, not characters.' }, { label: 'Worked example', text: '"é" is two bytes.' }],
@@ -15,6 +16,12 @@ describe('splitBrief', () => {
     const b = splitBrief('**Context.** Compare two tokenizers.\n\n**Worked example.** 120 bytes in 30 tokens.')
     expect(b.main).toBe('Compare two tokenizers.')
     expect(b.background).toEqual([{ label: 'Worked example', text: '120 bytes in 30 tokens.' }])
+  })
+  it('keeps a figure in view under the task instead of folding it', () => {
+    const b = splitBrief('**Context.** A bowl.\n\n**Figure.** ![Steps down a bowl](/figures/gd/bowl.svg)\n\n**Your task.** Pick a step size.')
+    expect(b.main).toBe('Pick a step size.')
+    expect(b.figure).toBe('![Steps down a bowl](/figures/gd/bowl.svg)')
+    expect(b.background).toEqual([{ label: 'Context', text: 'A bowl.' }])
   })
   it('leaves an unlabelled brief alone', () => {
     expect(splitBrief('Write a function that adds two numbers.')).toBeNull()

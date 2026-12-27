@@ -369,8 +369,8 @@ export const ENV_SPECS = {
             },
           },
         },
-        compute: { type: 'string', description: 'Body of a JS function(p) returning { labels: string[], values: number[] } (1-24 finite bars, Math/plain JS only).' },
-        chart: { type: 'string', description: 'Short phrase describing what the bars show.' },
+        compute: { type: 'string', description: 'Body of a JS function(p) returning { labels: string[], values: number[] } (1-24 finite bars), or a line chart { kind: "line", labels: x[], series: [{ name, values }], logy?: true } (up to 4 series of 200 points). Math/plain JS only.' },
+        chart: { type: 'string', description: 'Short phrase describing what the chart shows.' },
         questions: {
           type: 'array',
           minItems: 1,

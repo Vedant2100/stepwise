@@ -2027,3 +2027,10 @@ a.feature { text-decoration: none; }
 .many-thread .why { margin: 0 0 4px; text-align: left; }
 .many-thread .ingest-notes { margin-bottom: 0; }
 .many-src { display: block; margin-top: 2px; font-size: 13px; color: var(--mute); }
+
+/* Figures in step text: drawn for a white page, so they sit on a light card in both themes. */
+.md-fig { display: block; margin: 12px 0; }
+.md-fig img { display: block; max-width: 100%; height: auto; margin: 0 auto; padding: 10px; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md, 10px); }
+.md-cap { display: block; margin-top: 6px; font-size: 13px; color: var(--mute); text-align: center; }
+.brief-figure { margin-top: 4px; }
+.brief-figure p { margin: 0; }

@@ -1,7 +1,7 @@
 // Seeded steps write their brief as labelled paragraphs: **Context.**,
 // **Worked example.**, **Your task.**, **Think about / verify.** and
 // **Official source:**. Split them so the task can lead and the rest can
-// fold away. Returns null for a brief without labels, which renders as is.
+// fold away; a **Figure.** paragraph stays in view under the task. Returns null for a brief without labels, which renders as is.
 const LABEL = /^\*\*([^*\n]{2,40}?)[.:]\*\*\s*/
 
 export function splitBrief(md) {
@@ -20,9 +20,10 @@ export function splitBrief(md) {
   const task = take(/^your task$/i)
   const check = take(/^think about|^verify|^check/i)
   const source = take(/^(official )?sources?$/i)
+  const figure = take(/^(figure|picture|diagram)$/i)
   const main = task ?? (parts.length ? parts.shift().text : '')
   if (!main) return null
-  return { main, check, source, background: parts.filter((p) => p.text) }
+  return { main, figure, check, source, background: parts.filter((p) => p.text) }
 }
 
 // Answers and cards often end with a "**Official source:** [label](url)"

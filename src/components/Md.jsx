@@ -4,7 +4,17 @@ import gfm from 'remark-gfm'
 
 let math = null
 const MATH = /\$[^$\n]+\$|\$\$|\\\(|\\\[/
-const unwrap = { p: ({ children }) => children }
+// A picture in step text is a figure: the image on a light card (figures are
+// drawn for a white page) with its alt text as the caption. Spans keep it valid
+// inside the paragraph Markdown wraps it in.
+const img = ({ src, alt }) => (
+  <span className="md-fig" role="figure" aria-label={alt || undefined}>
+    <img src={src} alt={alt || ''} loading="lazy" />
+    {alt && <span className="md-cap">{alt}</span>}
+  </span>
+)
+const figures = { img }
+const unwrap = { p: ({ children }) => children, img }
 
 // Model text arrives as Markdown (bold, links, code, TeX). Render it everywhere
 // so no literal ** or [label](url) reaches the screen. `inline` drops the outer
@@ -21,7 +31,7 @@ export default function Md({ children, inline = false }) {
       .catch(() => ({ remark: [], rehype: [] }))).then(setPlugins)
   }, [needs, plugins])
   const md = (
-    <Markdown remarkPlugins={[gfm, ...(plugins?.remark ?? [])]} rehypePlugins={plugins?.rehype} components={inline ? unwrap : undefined}>
+    <Markdown remarkPlugins={[gfm, ...(plugins?.remark ?? [])]} rehypePlugins={plugins?.rehype} components={inline ? unwrap : figures}>
       {children}
     </Markdown>
   )
