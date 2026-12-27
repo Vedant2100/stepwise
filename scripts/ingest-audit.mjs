@@ -10,7 +10,7 @@ import { parseJSON } from '../src/lib/llm.js'
 import { system } from '../src/lib/prompts.js'
 import { distill, mapLimit, postClaims, sections } from '../src/lib/distill.js'
 import { normalizeIngest, placeIdeas } from '../src/lib/ingestion.js'
-import { knownFrom, mergePrompt, normalizeMerge, pooledClaims } from '../src/lib/many.js'
+import { comicPrompt, knownFrom, mergePrompt, normalizeComic, normalizeMerge, pooledClaims, teachable } from '../src/lib/many.js'
 
 const { URL: API = 'https://trystepwise.vercel.app', CODE = '', ONLY = '' } = process.env
 // A batch file: one URL per line (# starts a comment), then, optionally, a
@@ -169,6 +169,11 @@ if (CODE || KEY) {
       const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
       const claims = pooledClaims(per)
       const merged = normalizeMerge(await ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true }), claims, pages.length)
+      const posts = pages.map((p) => ({ title: p.title, url: p.url }))
+      const ideas = teachable(merged.ideas)
+      let comic = null
+      try { comic = normalizeComic(await ask(system(), comicPrompt(posts, ideas, merged.tensions), { variant: 0, long: true }), posts, ideas, merged.tensions) } catch (e) { comic = { error: e.message } }
+      out.push({ comic })
       out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, tensions: merged.tensions.map((t) => `${t.on} [P${[...new Set(t.sources.map((x) => x.post))].join(' vs P')}]`), ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
     } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
   }
@@ -177,6 +182,18 @@ if (CODE || KEY) {
 writeFileSync('ingest-audit.json', JSON.stringify({ calls, out }, null, 2))
 for (const r of out) {
   if (r.many) { log(`\n## MANY: ${r.many.posts} posts, ${r.many.claims} claims (${r.many.perPost.join(',')}), ${Math.round(r.many.ms / 1000)}s, theme "${r.many.theme}"`); r.many.threads.forEach((t, i) => log(`  THREAD ${i} ${t.name}: ${t.link}`)); r.many.aside.forEach((a) => log(`  ASIDE P${a.post}: ${a.why}`)); r.many.tensions.forEach((t) => log(`  TENSION ${t}`)); log(`  POSTS: ${pages.map((p, i) => `P${i} ${p.title}`).join(' | ')}`); r.many.ideas.forEach((x, i) => log(`  ${i}. [${x.status}] T${x.thread} P${x.posts.join('+P')} (${x.words}w): ${x.claim}\n       CHECK: ${x.check.setup} ${x.check.ask} [${x.check.options.join(' / ')}] -> ${x.check.answer}`)); log(`  assumes: ${r.many.assumes.join('; ')}`); continue }
+  if (r.comic) {
+    if (r.comic.error) { log(`\n## COMIC ERROR: ${r.comic.error}`); continue }
+    log(`\n## COMIC: ${r.comic.strips.length} strips, missing ${r.comic.missing.join(',') || 'none'}, cast ${r.comic.cast.join(' | ')}`)
+    const who = (w) => (w === 'you' ? 'You' : r.comic.cast[w])
+    for (const s of r.comic.strips) {
+      log(`  [${s.idea}] ${s.title}`)
+      for (const p of s.panels) log(`     ${who(p.who)} (${p.face}, ${p.prop}): ${p.says}`)
+      log(`     GUESS: ${s.guess.ask} [${s.guess.options.join(' / ')}] -> ${s.guess.answer}`)
+      log(`     LAST ${who(s.last.who)} (${s.last.face}, ${s.last.prop}): ${s.last.says}`)
+    }
+    continue
+  }
   if (r.manyError) { log(`\n## MANY ERROR: ${r.manyError}`); continue }
   log(`\n## ${r.url}`)
   if (r.error) log(`  ERROR ${r.error}`)
