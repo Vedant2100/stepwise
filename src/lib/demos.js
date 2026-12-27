@@ -20,8 +20,8 @@ const exercises = {
       { name: 'lr', label: 'Learning rate η', min: 0.05, max: 1.1, step: 0.05, value: 0.1 },
       { name: 'x0', label: 'Start x₀', min: 1, max: 5, step: 0.5, value: 4 },
     ],
-    compute: 'let x = p.x0; const labels = [], values = [];\nfor (let t = 0; t <= 12; t++) { labels.push(String(t)); values.push(Math.min(x * x, 1e4)); x = x - p.lr * 2 * x }\nreturn { labels, values }',
-    chart: 'the loss x² after each step',
+    compute: 'const run = (lr) => { let x = p.x0; const v = []; for (let t = 0; t <= 12; t++) { v.push(Math.max(Math.min(x * x, 1e4), 1e-6)); x = x - lr * 2 * x } return v }\nconst labels = Array.from({ length: 13 }, (_, t) => String(t))\nreturn { kind: \'line\', logy: true, labels, series: [{ name: \'η = \' + Math.round(p.lr * 100) / 100, values: run(p.lr) }, { name: \'η = 0.1\', values: run(0.1) }] }',
+    chart: 'the loss x² after each step on a log scale, for your learning rate and for η = 0.1',
     questions: [
       { ask: 'Raise η from 0.1 to 0.45. How does the speed change?', answer: 'Much faster. Each step multiplies x by (1 − 2η): 0.8 at η = 0.1, but 0.1 at η = 0.45.' },
       { ask: 'Set η to exactly 0.5. Predict first, then look.', answer: 'It lands on the minimum in one step: 1 − 2·0.5 = 0, so x jumps straight to 0.' },
@@ -30,7 +30,7 @@ const exercises = {
     ],
   },
   'gd-derive': {
-    problem: 'A line $\\hat y = wx + b$ is fit with mean squared error\n$$L(w, b) = \\frac{1}{n}\\sum_{i=1}^{n} (w x_i + b - y_i)^2$$\nDerive $\\dfrac{\\partial L}{\\partial w}$ and $\\dfrac{\\partial L}{\\partial b}$.',
+    problem: 'A line $\\hat y = wx + b$ is fit with mean squared error\n$$L(w, b) = \\frac{1}{n}\\sum_{i=1}^{n} (w x_i + b - y_i)^2$$\nDerive $\\dfrac{\\partial L}{\\partial w}$ and $\\dfrac{\\partial L}{\\partial b}$.\n\n![Each residual rᵢ is the vertical gap between a point and the line](/figures/gd/gd-residuals.svg)',
     reference: [
       'Name the residual $r_i = w x_i + b - y_i$, so $L = \\frac{1}{n}\\sum r_i^2$',
       'Chain rule: $\\frac{\\partial}{\\partial w} r_i^2 = 2 r_i \\frac{\\partial r_i}{\\partial w}$, and the same for $b$',
@@ -83,7 +83,7 @@ const exercises = {
       { code: 'x = 3.0\nfor _ in range(3):\n    x = x - 0.5 * (2 * x)\nprint(x)', ask: 'What does this print?' },
     ],
     debug: {
-      brief: '`fit(xs, ys)` should fit $y = wx$ by gradient descent on mean squared error and return `w`. On `xs = [1, 2, 3]`, `ys = [2, 4, 6]` it should end close to 2. Instead it blows up. Fix the one wrong line.',
+      brief: '`fit(xs, ys)` should fit $y = wx$ by gradient descent on mean squared error and return `w`. On `xs = [1, 2, 3]`, `ys = [2, 4, 6]` it should end close to 2. Instead it blows up. Fix the one wrong line.\n\n![The gradient points uphill, so the update has to step the other way](/figures/gd/gd-downhill.svg)',
       buggy: 'def fit(xs, ys, lr=0.05, steps=200):\n    w = 0.0\n    n = len(xs)\n    for _ in range(steps):\n        grad = 2 / n * sum((w * x - y) * x for x, y in zip(xs, ys))\n        w = w + lr * grad\n    return w\n',
       reference: 'def fit(xs, ys, lr=0.05, steps=200):\n    w = 0.0\n    n = len(xs)\n    for _ in range(steps):\n        grad = 2 / n * sum((w * x - y) * x for x, y in zip(xs, ys))\n        w = w - lr * grad\n    return w\n',
       tests: [
@@ -104,7 +104,7 @@ const exercises = {
       'Update the weights against the gradient',
       'Check the validation loss',
     ],
-    why: 'Each needs the one before it: predictions need data, the loss needs predictions, gradients need the loss, and the update needs gradients. Validation comes after the weights change.',
+    why: 'Each needs the one before it: predictions need data, the loss needs predictions, gradients need the loss, and the update needs gradients. Validation comes after the weights change.\n\n![One training step as a loop, with validation checked after updates](/figures/gd/gd-loop.svg)',
   },
   'gd-interview': {
     role: 'ML engineer interviewer',
