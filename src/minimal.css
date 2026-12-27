@@ -815,3 +815,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .climb-card .card-go.play { width: auto; height: auto; border-radius: 0; color: var(--mute); }
 }
 @media (max-width: 760px) { .climb-card .card-go.play::after { content: none; } }
+/* Phone step header: a long step name shortens with an ellipsis instead of running under Back and Next. */
+@media (max-width: 760px) {
+  .ws-head > :not(.btn) { justify-self: stretch; }
+  .ws-head .step-menu > summary { justify-content: center; min-width: 0; max-width: 100%; overflow: hidden; }
+  .ws-head .step-menu .title { min-width: 0; overflow: hidden; }
+}
