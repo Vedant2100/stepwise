@@ -1,20 +1,7 @@
 import { useEffect, useState } from 'react'
 import { chatgptModels, chatgptSetModels, chatgptSignIn, chatgptSignOut, chatgptStatus } from '../lib/chatgpt.js'
 
-const INSTALL = 'npx getstepwise'
-
-function RunLocally() {
-  const [copied, setCopied] = useState(false)
-  const copy = () => navigator.clipboard.writeText(INSTALL).then(() => setCopied(true), () => {})
-  return (
-    <section>
-      <h2>Use your ChatGPT plan</h2>
-      <p className="why">Run Stepwise locally with this command, then sign in with ChatGPT in its Settings. Needs Node.js 22 or later.</p>
-      <div className="setting install"><code>{INSTALL}</code><button className="btn ghost sm" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</button></div>
-    </section>
-  )
-}
-
+// Only Stepwise running locally can sign in with ChatGPT, so the hosted site shows nothing here.
 export default function ChatGPTSettings() {
   const [s, setS] = useState(null)
   const [models, setModels] = useState([])
@@ -22,7 +9,7 @@ export default function ChatGPTSettings() {
 
   useEffect(() => { chatgptStatus().then(setS) }, [])
   useEffect(() => { if (s?.signedIn) chatgptModels().then(setModels, (e) => setError(e.message)) }, [s?.signedIn])
-  if (!s) return <RunLocally />
+  if (!s) return null
 
   const act = (fn) => fn().then((next) => next && setS(next), (e) => setError(e.message))
   const pick = (tier) => (e) => act(() => chatgptSetModels({ quick: s.models?.quick ?? models[0]?.slug, strong: s.models?.strong ?? models[0]?.slug, [tier]: e.target.value }))
