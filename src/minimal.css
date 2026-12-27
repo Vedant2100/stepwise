@@ -642,3 +642,21 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .stairs svg { color: var(--accent); }
   .stairs span { color: var(--ink-2); }
 }
+
+/* Computer screens: the same floating bar, stood upright along the left edge. */
+@media (min-width: 761px) {
+  .topbar-glass { top: 50%; left: 14px; transform: translateY(-50%); flex-direction: column; padding: 6px 5px; animation-name: bar-in-side; }
+  @keyframes bar-in-side { from { opacity: 0; transform: translate(-10px, -50%); } }
+  .topbar-glass .bar-sep { width: 20px; height: 1px; margin: 4px 0; }
+  .topbar-glass .bar-hide svg { transform: rotate(-90deg); }
+  .bar-btn[data-tip]:hover::after, .bar-btn[data-tip]:focus-visible::after { top: 50%; left: calc(100% + 12px); transform: translateY(-50%); }
+  .app.bar-app > .main, .app.bar-app.bar-hidden > .main { padding-top: 28px; }
+  .app.bar-app:not(.bar-hidden) > .main { padding-left: 64px; box-sizing: border-box; }
+  .bar-handle { top: 50%; left: 0; transform: translateY(-50%); width: 18px; height: 52px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-left: 0; border-radius: 0 12px 12px 0; }
+  .bar-handle:hover { width: 22px; height: 52px; }
+  .bar-handle svg { width: 14px; height: 14px; }
+  .bar-handle:hover::after { top: 50% !important; left: calc(100% + 8px); transform: translateY(-50%); }
+  .app.bar-app .side { top: 50%; left: 72px; transform: translate(-8px, -50%); }
+  .app.bar-app .side.open { transform: translate(0, -50%); }
+  .now-card.compact { top: 12px; }
+}
