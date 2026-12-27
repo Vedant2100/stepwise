@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Mamba block: project up, a causal convolution and a selective state-space scan on one branch, a SiLU gate on the other, project back down</title>
+<defs><marker id="ah-mamba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="340" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">MambaBlock (test size: d_model 64, expand 2, d_inner 128, d_conv 4, d_state 8)</text>
+<rect x="30" y="56" width="200" height="34" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="130.0" y="78.0" font-size="13" text-anchor="middle" fill="#1a2522">x  (B, T, 64)</text>
+<line x1="130" y1="90" x2="130" y2="106" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="30" y="108" width="200" height="40" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="130.0" y="133.0" font-size="13" text-anchor="middle" fill="#1a2522">in_proj  64 → 2 × 128</text>
+<path d="M90,148 L90,170" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<path d="M170,148 L170,170" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="30" y="172" width="110" height="36" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="85.0" y="195.0" font-size="12" text-anchor="middle" fill="#1a2522">causal conv1d</text>
+<text x="85" y="222" font-size="12" text-anchor="middle" fill="#5b6b66">kernel 4</text>
+<rect x="150" y="172" width="80" height="36" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="190.0" y="195.0" font-size="13" text-anchor="middle" fill="#1a2522">z</text>
+<line x1="85" y1="228" x2="85" y2="240" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="30" y="242" width="110" height="36" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="85.0" y="265.0" font-size="12" text-anchor="middle" fill="#1a2522">SiLU</text>
+<line x1="85" y1="278" x2="85" y2="290" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="20" y="292" width="130" height="36" rx="6" fill="#e6e3fa" stroke="#5a4fcf"/>
+<text x="85.0" y="315.0" font-size="13" text-anchor="middle" fill="#1a2522">SelectiveSSM</text>
+<line x1="190" y1="208" x2="190" y2="242" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="150" y="242" width="80" height="36" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="190.0" y="265.0" font-size="12" text-anchor="middle" fill="#1a2522">SiLU</text>
+<circle cx="250" cy="310" r="11" fill="#ffffff" stroke="#1a2522"/>
+<text x="250" y="315" font-size="15" text-anchor="middle" fill="#1a2522">×</text>
+<path d="M150,310 L239,310" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<path d="M190,278 L190,296 L242,302" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<line x1="261" y1="310" x2="282" y2="310" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-mamba)"/>
+<rect x="284" y="292" width="110" height="36" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="339.0" y="315.0" font-size="12" text-anchor="middle" fill="#1a2522">out_proj 128 → 64</text>
+<text x="330" y="70" font-size="13" text-anchor="start" fill="#1a2522" font-weight="600">Inside SelectiveSSM, per channel, per step t:</text>
+<text x="330" y="98" font-size="13" text-anchor="start" fill="#1a2522">Δₜ, Bₜ, Cₜ = functions of the input xₜ</text>
+<text x="330" y="124" font-size="13" text-anchor="start" fill="#1a2522">hₜ = exp(Δₜ·A)·hₜ₋₁ + Δₜ·Bₜ·xₜ</text>
+<text x="330" y="150" font-size="13" text-anchor="start" fill="#1a2522">yₜ = Cₜ · hₜ   (+ D·xₜ skip)</text>
+<text x="330" y="180" font-size="12" text-anchor="start" fill="#5b6b66">h has d_state = 8 numbers per channel.</text>
+<text x="330" y="198" font-size="12" text-anchor="start" fill="#5b6b66">Because Δ, B, C depend on the token, the</text>
+<text x="330" y="216" font-size="12" text-anchor="start" fill="#5b6b66">scan can keep or forget it: "selective".</text>
+<text x="330" y="244" font-size="12" text-anchor="start" fill="#1a2522">Cost grows linearly with T; no T×T matrix.</text>
+</svg>

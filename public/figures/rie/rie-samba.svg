@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 350" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>SAMBA: Mamba layers alternate with sliding-window attention layers; each attention position sees only the last w tokens</title>
+<defs><marker id="ah-samba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="350" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">SAMBA: a layer-wise hybrid (test size: depth 4, window 8, 32 tokens)</text>
+<rect x="30" y="290" width="220" height="30" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="140.0" y="310.0" font-size="12" text-anchor="middle" fill="#1a2522">token embeddings</text>
+<rect x="30" y="238" width="220" height="44" rx="6" fill="#e6e3fa" stroke="#5a4fcf"/>
+<text x="140.0" y="257.0" font-size="13" text-anchor="middle" fill="#1a2522">layer 1: Mamba + SwiGLU</text>
+<text x="140.0" y="274.0" font-size="12" text-anchor="middle" fill="#5b6b66">recurrent: whole past, compressed</text>
+<line x1="140" y1="282" x2="140" y2="290" stroke="#5b6b66" stroke-width="1.4"/>
+<rect x="30" y="180" width="220" height="44" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="140.0" y="199.0" font-size="13" text-anchor="middle" fill="#1a2522">layer 2: SWA + SwiGLU</text>
+<text x="140.0" y="216.0" font-size="12" text-anchor="middle" fill="#5b6b66">exact attention, last w tokens</text>
+<line x1="140" y1="224" x2="140" y2="232" stroke="#5b6b66" stroke-width="1.4"/>
+<rect x="30" y="122" width="220" height="44" rx="6" fill="#e6e3fa" stroke="#5a4fcf"/>
+<text x="140.0" y="141.0" font-size="13" text-anchor="middle" fill="#1a2522">layer 3: Mamba + SwiGLU</text>
+<text x="140.0" y="158.0" font-size="12" text-anchor="middle" fill="#5b6b66">recurrent: whole past, compressed</text>
+<line x1="140" y1="166" x2="140" y2="174" stroke="#5b6b66" stroke-width="1.4"/>
+<rect x="30" y="64" width="220" height="44" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="140.0" y="83.0" font-size="13" text-anchor="middle" fill="#1a2522">layer 4: SWA + SwiGLU</text>
+<text x="140.0" y="100.0" font-size="12" text-anchor="middle" fill="#5b6b66">exact attention, last w tokens</text>
+<line x1="140" y1="108" x2="140" y2="116" stroke="#5b6b66" stroke-width="1.4"/>
+<line x1="140" y1="64" x2="140" y2="50" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-samba)"/>
+<text x="150" y="52" font-size="12" text-anchor="start" fill="#5b6b66">LM head</text>
+<text x="464" y="62" font-size="13" text-anchor="middle" fill="#1a2522" font-weight="600">Sliding-window mask, drawn with T = 8, w = 3</text>
+<rect x="360" y="84" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="412" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="438" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="464" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="490" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="516" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="84" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="110" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="110" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="412" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="438" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="464" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="490" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="516" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="110" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="136" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="136" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="412" y="136" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="438" y="136" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="464" y="136" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="490" y="136" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="516" y="136" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="136" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="162" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="386" y="162" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="412" y="162" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="438" y="162" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="464" y="162" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="490" y="162" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="516" y="162" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="162" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="188" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="386" y="188" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="412" y="188" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="438" y="188" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="464" y="188" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="490" y="188" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="516" y="188" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="188" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="214" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="386" y="214" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="412" y="214" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="438" y="214" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="464" y="214" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="490" y="214" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="516" y="214" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="542" y="214" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="240" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="386" y="240" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="412" y="240" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="438" y="240" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="464" y="240" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="490" y="240" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="516" y="240" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="542" y="240" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="360" y="266" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="386" y="266" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="412" y="266" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="438" y="266" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="464" y="266" width="26" height="26" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="490" y="266" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="516" y="266" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="542" y="266" width="26" height="26" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<text x="352" y="102" font-size="12" text-anchor="end" fill="#5b6b66">t=1</text>
+<text x="352" y="284" font-size="12" text-anchor="end" fill="#5b6b66">t=8</text>
+<text x="464" y="314" font-size="12" text-anchor="middle" fill="#1a2522">query t attends to keys t−w+1 … t</text>
+<text x="464" y="332" font-size="12" text-anchor="middle" fill="#5b6b66">the Mamba layers carry information from further back</text>
+</svg>

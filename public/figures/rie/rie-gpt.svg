@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>GPT: token and position embeddings, causal transformer blocks, an LM head; each position sees only itself and earlier tokens</title>
+<defs><marker id="ah-gpt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="320" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">Decoder-only LM: every position predicts the next token</text>
+<rect x="30" y="52" width="220" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="140.0" y="79.0" font-size="13" text-anchor="middle" fill="#1a2522">token ids (B, T)</text>
+<line x1="140" y1="96" x2="140" y2="116" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-gpt)"/>
+<rect x="30" y="118" width="220" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="140.0" y="137.0" font-size="13" text-anchor="middle" fill="#1a2522">TokenEmbedding</text>
+<text x="140.0" y="154.0" font-size="12" text-anchor="middle" fill="#5b6b66">token + position → (B, T, C)</text>
+<line x1="140" y1="162" x2="140" y2="182" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-gpt)"/>
+<rect x="30" y="184" width="220" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="140.0" y="203.0" font-size="13" text-anchor="middle" fill="#1a2522">TransformerBlock × depth</text>
+<text x="140.0" y="220.0" font-size="12" text-anchor="middle" fill="#5b6b66">causal attention + MLP</text>
+<line x1="140" y1="228" x2="140" y2="248" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-gpt)"/>
+<rect x="30" y="250" width="220" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="140.0" y="269.0" font-size="13" text-anchor="middle" fill="#1a2522">LM head</text>
+<text x="140.0" y="286.0" font-size="12" text-anchor="middle" fill="#5b6b66">logits (B, T, vocab)</text>
+<text x="422" y="62" font-size="13" text-anchor="middle" fill="#1a2522" font-weight="600">Causal mask (T = 4)</text>
+<text x="422" y="80" font-size="12" text-anchor="middle" fill="#5b6b66">keys (attended to)</text>
+<text x="342" y="115" font-size="13" text-anchor="end" fill="#1a2522">the</text>
+<text x="368.0" y="254" font-size="12" text-anchor="middle" fill="#5b6b66">the</text>
+<rect x="350" y="92" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="92" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="422" y="92" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="458" y="92" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<text x="342" y="151" font-size="13" text-anchor="end" fill="#1a2522">cat</text>
+<text x="404.0" y="254" font-size="12" text-anchor="middle" fill="#5b6b66">cat</text>
+<rect x="350" y="128" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="128" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="422" y="128" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<rect x="458" y="128" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<text x="342" y="187" font-size="13" text-anchor="end" fill="#1a2522">sat</text>
+<text x="440.0" y="254" font-size="12" text-anchor="middle" fill="#5b6b66">sat</text>
+<rect x="350" y="164" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="164" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="422" y="164" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="458" y="164" width="36" height="36" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<text x="342" y="223" font-size="13" text-anchor="end" fill="#1a2522">on</text>
+<text x="476.0" y="254" font-size="12" text-anchor="middle" fill="#5b6b66">on</text>
+<rect x="350" y="200" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="386" y="200" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="422" y="200" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<rect x="458" y="200" width="36" height="36" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<text x="306" y="169" font-size="12" text-anchor="end" fill="#5b6b66">queries</text>
+<rect x="508" y="100" width="14" height="14" rx="0" fill="#1d5446" stroke="#c9d3cf" />
+<text x="528" y="112" font-size="12" text-anchor="start" fill="#1a2522">may attend</text>
+<rect x="508" y="126" width="14" height="14" rx="0" fill="#ffffff" stroke="#c9d3cf" />
+<text x="528" y="138" font-size="12" text-anchor="start" fill="#1a2522">masked:</text>
+<text x="528" y="154" font-size="12" text-anchor="start" fill="#1a2522">score set to −∞</text>
+<text x="528" y="170" font-size="12" text-anchor="start" fill="#1a2522">before softmax</text>
+<text x="300" y="300" font-size="13" text-anchor="start" fill="#5b6b66">Row "sat" mixes the, cat and sat; it predicts "on".</text>
+</svg>

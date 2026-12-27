@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Binary search: each check at the middle of the range [l, r] discards half of the candidates that remain</title>
+<defs><marker id="ah-bs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="330" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">The binary search pattern, on an example (find 11)</text>
+<text x="41.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">0</text>
+<text x="75.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">1</text>
+<text x="109.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">2</text>
+<text x="143.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">3</text>
+<text x="177.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">4</text>
+<text x="211.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">5</text>
+<text x="245.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">6</text>
+<text x="279.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">7</text>
+<text x="313.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">8</text>
+<text x="347.0" y="56" font-size="12" text-anchor="middle" fill="#5b6b66">9</text>
+<rect x="24" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="39.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">1</text>
+<rect x="58" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="73.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">3</text>
+<rect x="92" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="107.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">4</text>
+<rect x="126" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="141.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">6</text>
+<rect x="160" y="66" width="30" height="30" rx="4" fill="#f0a81c" stroke="#1a2522" />
+<text x="175.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">8</text>
+<rect x="194" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="209.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">9</text>
+<rect x="228" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="243.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">11</text>
+<rect x="262" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="277.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">14</text>
+<rect x="296" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="311.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">15</text>
+<rect x="330" y="66" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="345.0" y="86" font-size="13" text-anchor="middle" fill="#1a2522">20</text>
+<text x="374" y="79" font-size="12" text-anchor="start" fill="#1a2522">l = 0, r = 9, m = 4</text>
+<text x="374" y="95" font-size="12" text-anchor="start" fill="#5b6b66">8 &lt; 11, so l = m + 1</text>
+<rect x="24" y="122" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="39.0" y="142" font-size="13" text-anchor="middle" fill="#9aa7a3">1</text>
+<rect x="58" y="122" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="73.0" y="142" font-size="13" text-anchor="middle" fill="#9aa7a3">3</text>
+<rect x="92" y="122" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="107.0" y="142" font-size="13" text-anchor="middle" fill="#9aa7a3">4</text>
+<rect x="126" y="122" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="141.0" y="142" font-size="13" text-anchor="middle" fill="#9aa7a3">6</text>
+<rect x="160" y="122" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="175.0" y="142" font-size="13" text-anchor="middle" fill="#9aa7a3">8</text>
+<rect x="194" y="122" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="209.0" y="142" font-size="13" text-anchor="middle" fill="#1a2522">9</text>
+<rect x="228" y="122" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="243.0" y="142" font-size="13" text-anchor="middle" fill="#1a2522">11</text>
+<rect x="262" y="122" width="30" height="30" rx="4" fill="#f0a81c" stroke="#1a2522" />
+<text x="277.0" y="142" font-size="13" text-anchor="middle" fill="#1a2522">14</text>
+<rect x="296" y="122" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="311.0" y="142" font-size="13" text-anchor="middle" fill="#1a2522">15</text>
+<rect x="330" y="122" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="345.0" y="142" font-size="13" text-anchor="middle" fill="#1a2522">20</text>
+<text x="374" y="135" font-size="12" text-anchor="start" fill="#1a2522">l = 5, r = 9, m = 7</text>
+<text x="374" y="151" font-size="12" text-anchor="start" fill="#5b6b66">14 &gt; 11, so r = m − 1</text>
+<rect x="24" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="39.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">1</text>
+<rect x="58" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="73.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">3</text>
+<rect x="92" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="107.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">4</text>
+<rect x="126" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="141.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">6</text>
+<rect x="160" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="175.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">8</text>
+<rect x="194" y="178" width="30" height="30" rx="4" fill="#f0a81c" stroke="#1a2522" />
+<text x="209.0" y="198" font-size="13" text-anchor="middle" fill="#1a2522">9</text>
+<rect x="228" y="178" width="30" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="243.0" y="198" font-size="13" text-anchor="middle" fill="#1a2522">11</text>
+<rect x="262" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="277.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">14</text>
+<rect x="296" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="311.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">15</text>
+<rect x="330" y="178" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="345.0" y="198" font-size="13" text-anchor="middle" fill="#9aa7a3">20</text>
+<text x="374" y="191" font-size="12" text-anchor="start" fill="#1a2522">l = 5, r = 6, m = 5</text>
+<text x="374" y="207" font-size="12" text-anchor="start" fill="#5b6b66">9 &lt; 11, so l = m + 1</text>
+<rect x="24" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="39.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">1</text>
+<rect x="58" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="73.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">3</text>
+<rect x="92" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="107.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">4</text>
+<rect x="126" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="141.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">6</text>
+<rect x="160" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="175.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">8</text>
+<rect x="194" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="209.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">9</text>
+<rect x="228" y="234" width="30" height="30" rx="4" fill="#f0a81c" stroke="#1a2522" />
+<text x="243.0" y="254" font-size="13" text-anchor="middle" fill="#1a2522">11</text>
+<rect x="262" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="277.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">14</text>
+<rect x="296" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="311.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">15</text>
+<rect x="330" y="234" width="30" height="30" rx="4" fill="#ffffff" stroke="#c9d3cf" />
+<text x="345.0" y="254" font-size="13" text-anchor="middle" fill="#9aa7a3">20</text>
+<text x="374" y="247" font-size="12" text-anchor="start" fill="#1a2522">l = 6, r = 6, m = 6</text>
+<text x="374" y="263" font-size="12" text-anchor="start" fill="#5b6b66">11 found at index 6</text>
+<text x="20" y="300" font-size="12" text-anchor="start" fill="#5b6b66">Four checks for 10 items; about log₂ n checks in general. The same halving works on any</text>
+<text x="20" y="318" font-size="12" text-anchor="start" fill="#5b6b66">range a yes/no test splits in two: an index, an eating speed, a timestamp, a partition point.</text>
+</svg>

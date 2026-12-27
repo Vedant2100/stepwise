@@ -732,7 +732,7 @@ export function validateExercise(env, raw) {
     const questions = Array.isArray(raw.questions)
       ? raw.questions.map((q) => (q && typeof q === 'object' ? { ask: trimStr(q.ask, 2000), answer: trimStr(q.answer, 2000) } : null)).filter(Boolean)
       : []
-    if (!compute.trim()) errors.push('sim.compute must be a non-empty JavaScript function body returning { labels, values }.')
+    if (!compute.trim()) errors.push('sim.compute must be a non-empty JavaScript function body returning { labels, values } bars or a { kind: "line", labels, series } line chart.')
     if (!params.length || params.some((q) => !/^[A-Za-z_]\w*$/.test(q.name) || ![q.min, q.max, q.step, q.value].every(Number.isFinite) || !(q.min < q.max) || !(q.step > 0))) {
       errors.push('sim.params must have 1-4 valid slider params with identifier name, finite min < max, step > 0, and finite value.')
     }

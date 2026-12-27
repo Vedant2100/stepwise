@@ -123,6 +123,46 @@ export function docMarkdown(doc) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+// A repository's own pictures, for a brief: Markdown and HTML images in a
+// README, a docstring or a write-up that point at an image file in the
+// repository itself, as raw.githubusercontent.com URLs pinned to the commit
+// the pack was read at. Links to other hosts, files the commit lacks and
+// anything but png, jpg, gif, svg or webp are left out (an <img> runs no
+// script, even in an SVG).
+const IMAGE_FILE = /\.(png|jpe?g|gif|svg|webp)$/i
+const IMAGE_REF = /!\[([^\]\n]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"\n]*")?\s*\)|<img\b[^>]*>/gi
+const attr = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find((v) => v !== undefined) ?? ''
+
+export function repoImages(text, dir, paths, source, max = 4) {
+  if (!text || !/^[0-9a-f]{40}$/.test(source?.ref ?? '')) return []
+  const name = `${source.owner}/${source.repo}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const own = new RegExp(`^https://(?:github\\.com/${name}/(?:blob|raw)/[^/]+|raw\\.githubusercontent\\.com/${name}/[^/]+)/`, 'i')
+  const out = []
+  for (const m of text.matchAll(IMAGE_REF)) {
+    const [alt, src] = m[2] !== undefined ? [m[1], m[2]] : [attr(m[0], 'alt'), attr(m[0], 'src')]
+    let rel = src.replace(/[?#].*$/, '')
+    if (/^[a-z][\w+.-]*:|^\/\//i.test(rel)) {
+      if (!own.test(rel)) continue
+      rel = `/${rel.replace(own, '')}`
+    }
+    let at
+    try { at = decodeURIComponent(rel) } catch { continue }
+    const parts = []
+    for (const seg of (at.startsWith('/') ? at : `${dir}/${at}`).split('/')) {
+      if (seg === '..') parts.pop()
+      else if (seg && seg !== '.') parts.push(seg)
+    }
+    const path = parts.join('/')
+    if (!IMAGE_FILE.test(path) || !paths.has(path)) continue
+    const url = `https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.ref}/${parts.map(encodeURIComponent).join('/')}`
+    if (!out.some((x) => x.url === url)) out.push({ alt: alt.replace(/[[\]\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200), url })
+    if (out.length >= max) break
+  }
+  return out
+}
+
+const withImages = (brief, images) => [brief, ...images.map((x) => `![${x.alt}](${x.url})`)].filter(Boolean).join('\n\n')
+
 function describedElsewhere(files, title) {
   const needle = `"title": ${JSON.stringify(title)}`
   for (const f of files) {
@@ -154,6 +194,9 @@ function describedElsewhere(files, title) {
 
 export function buildPack(files, source) {
   const scoped = files.filter((f) => !source.path || f.path === source.path || f.path.startsWith(`${source.path}/`))
+  const paths = new Set(files.map((f) => f.path))
+  const readmeIn = (dir) => (dir ? files.find((f) => f.path.toLowerCase() === `${dir.toLowerCase()}/readme.md`)?.text ?? '' : '')
+  const imagesIn = (dir, ...texts) => repoImages(texts.filter(Boolean).join('\n\n'), dir, paths, source)
   const dirs = new Map()
   for (const f of scoped) {
     const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''
@@ -175,7 +218,7 @@ export function buildPack(files, source) {
       title: (doc.split('\n')[0].replace(/^exercise\s*\d+\s*[:.-]\s*/i, '').replace(/\s*\((?:easy|medium|hard)\b[^)]*\)\s*$/i, '').trim() || pretty(parts.at(-1))).slice(0, 120),
       section: parts.length > 1 ? pretty(parts.at(-2)) : '',
       difficulty: doc.match(/^\s*difficulty:\s*(.+)$/im)?.[1].trim() ?? '',
-      brief: docMarkdown(doc),
+      brief: withImages(docMarkdown(doc), imagesIn(dir, doc, readmeIn(dir))),
       runtime: needs.length ? 'server' : 'browser',
       needs,
       files: { problem: { path: problem.path, text: problem.text }, solution: { path: solution.path, text: solution.text }, tests: { path: tests.path, text: tests.text } },
@@ -195,7 +238,7 @@ export function buildPack(files, source) {
       title: (head.Project || pretty(parts.at(-1).replace(/\.py$/, ''))).slice(0, 120),
       section: parts.length > 1 ? pretty(parts.at(-2)) : '',
       difficulty: '',
-      brief: describedElsewhere(files, head.Project) || ['Paper', 'Goal'].filter((k) => head[k]).map((k) => `${k}: ${esc(head[k])}`).join('\n\n'),
+      brief: withImages(describedElsewhere(files, head.Project) || ['Paper', 'Goal'].filter((k) => head[k]).map((k) => `${k}: ${esc(head[k])}`).join('\n\n'), imagesIn(parts.slice(0, -1).join('/'), readmeIn(parts.slice(0, -1).join('/')))),
       runtime: needs.length ? 'server' : 'browser',
       needs,
       files: { problem: { path: f.path, text: `${f.text.slice(0, cut.index).trimEnd()}\n` }, solution: null, tests: { path: f.path, text: testText } },
@@ -213,7 +256,7 @@ export function buildPack(files, source) {
         title: p.problem,
         section: p.pattern,
         difficulty: p.difficulty,
-        brief: '',
+        brief: withImages('', imagesIn('articles', byPath.get(`articles/${slug}.md`))),
         link: `https://leetcode.com/problems/${slug}/`,
         hints: [...(byPath.get(`hints/${slug}.md`) ?? '').matchAll(/<summary>Hint \d+<\/summary>\s*<p>([\s\S]*?)<\/p>/g)].map((m) => m[1].replace(/<code>(.*?)<\/code>/g, '`$1`').replace(/<[^>]+>/g, '').trim()),
         runtime: 'browser',

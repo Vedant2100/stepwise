@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Sparse MoE layer: a router scores the experts per token, only the top-k experts run, their outputs are mixed by the gate weights</title>
+<defs><marker id="ah-moe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="320" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">SparseMoE for one token (test size: 4 experts, top_k = 2)</text>
+<rect x="20" y="136" width="70" height="40" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="55.0" y="161.0" font-size="13" text-anchor="middle" fill="#1a2522">token x</text>
+<line x1="90" y1="156" x2="118" y2="156" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-moe)"/>
+<rect x="120" y="120" width="120" height="72" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="180.0" y="153.0" font-size="13" text-anchor="middle" fill="#1a2522">TopKRouter</text>
+<text x="180.0" y="170.0" font-size="12" text-anchor="middle" fill="#5b6b66">softmax over 4</text>
+<rect x="330" y="60" width="120" height="40" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="390.0" y="85.0" font-size="13" text-anchor="middle" fill="#1a2522">ExpertMLP 1</text>
+<text x="300" y="85" font-size="12" text-anchor="middle" fill="#1a2522">0.45</text>
+<path d="M240,156 L280,80" fill="none" stroke="#5b6b66" stroke-width="1.6"/>
+<line x1="320" y1="80" x2="330" y2="80" stroke="#5b6b66" stroke-width="1.2"/>
+<path d="M450,80 L500,156" fill="none" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ah-moe)"/>
+<rect x="330" y="122" width="120" height="40" rx="6" fill="#ffffff" stroke="#c9d3cf"/>
+<text x="390.0" y="147.0" font-size="13" text-anchor="middle" fill="#1a2522">ExpertMLP 2</text>
+<text x="300" y="147" font-size="12" text-anchor="middle" fill="#5b6b66">0.10</text>
+<path d="M240,156 L280,142" fill="none" stroke="#c9d3cf" stroke-width="1.6" stroke-dasharray="4 4"/>
+<line x1="320" y1="142" x2="330" y2="142" stroke="#c9d3cf" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="330" y="184" width="120" height="40" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="390.0" y="209.0" font-size="13" text-anchor="middle" fill="#1a2522">ExpertMLP 3</text>
+<text x="300" y="209" font-size="12" text-anchor="middle" fill="#1a2522">0.35</text>
+<path d="M240,156 L280,204" fill="none" stroke="#5b6b66" stroke-width="1.6"/>
+<line x1="320" y1="204" x2="330" y2="204" stroke="#5b6b66" stroke-width="1.2"/>
+<path d="M450,204 L500,156" fill="none" stroke="#1d5446" stroke-width="1.6" marker-end="url(#ah-moe)"/>
+<rect x="330" y="246" width="120" height="40" rx="6" fill="#ffffff" stroke="#c9d3cf"/>
+<text x="390.0" y="271.0" font-size="13" text-anchor="middle" fill="#1a2522">ExpertMLP 4</text>
+<text x="300" y="271" font-size="12" text-anchor="middle" fill="#5b6b66">0.10</text>
+<path d="M240,156 L280,266" fill="none" stroke="#c9d3cf" stroke-width="1.6" stroke-dasharray="4 4"/>
+<line x1="320" y1="266" x2="330" y2="266" stroke="#c9d3cf" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="300" y="310" font-size="12" text-anchor="middle" fill="#5b6b66">router probabilities (example values)</text>
+<circle cx="512" cy="156" r="12" fill="#ffffff" stroke="#1a2522"/>
+<text x="512" y="161" font-size="14" text-anchor="middle" fill="#1a2522">Σ</text>
+<line x1="524" y1="156" x2="550" y2="156" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-moe)"/>
+<text x="556" y="152" font-size="12" text-anchor="start" fill="#1a2522">g₁·E₁(x)</text>
+<text x="556" y="168" font-size="12" text-anchor="start" fill="#1a2522">+ g₃·E₃(x)</text>
+<text x="20" y="230" font-size="12" text-anchor="start" fill="#5b6b66">Experts 2 and 4 do no</text>
+<text x="20" y="246" font-size="12" text-anchor="start" fill="#5b6b66">work for this token.</text>
+<text x="470" y="230" font-size="12" text-anchor="start" fill="#1a2522" font-weight="600">Load-balancing loss</text>
+<text x="470" y="248" font-size="13" text-anchor="start" fill="#1a2522">α · N · Σᵢ fᵢ · Pᵢ</text>
+<text x="470" y="266" font-size="12" text-anchor="start" fill="#5b6b66">fᵢ: share of tokens sent to i</text>
+<text x="470" y="282" font-size="12" text-anchor="start" fill="#5b6b66">Pᵢ: mean router prob. of i</text>
+</svg>

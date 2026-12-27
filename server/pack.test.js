@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { buildPack, parseGitHub, testsFrom, untar } from './pack.js'
+import { buildPack, parseGitHub, repoImages, testsFrom, untar } from './pack.js'
 
 function tar(entries) {
   const blocks = []
@@ -63,6 +63,23 @@ describe('exercise packs', () => {
     expect(pack.exercises[0].files.tests.text).toBe(tests)
     expect(pack.exercises[0].module).toBe('solution.py')
     expect(buildPack(files, { url: '', owner: 'a', repo: 'b', ref: SHA, path: 'ex/02_torch' }).exercises).toHaveLength(1)
+  })
+
+  it('keeps a repository\'s own images in the brief, pinned to the commit', () => {
+    const files = [
+      { path: 'ex/01_attn/README.md', text: '# Attention\n\n![Score matrix](img/scores.png)\n<img src="../../docs/flow.svg" alt="Data flow" width="400">\n![elsewhere](https://cdn.example/x.png)\n![missing](img/none.png)\n![notes](notes.txt)\n' },
+      { path: 'ex/01_attn/img/scores.png', text: '' },
+      { path: 'docs/flow.svg', text: '<svg/>' },
+      { path: 'ex/01_attn/problem.py', text: problem },
+      { path: 'ex/01_attn/solution.py', text: solution },
+      { path: 'ex/01_attn/test_solution.py', text: tests },
+    ]
+    const source = { url: 'https://github.com/a/b', owner: 'a', repo: 'b', ref: SHA, path: '' }
+    const [x] = buildPack(files, source).exercises
+    expect(x.brief).toBe(`Return a + b.\n\n![Score matrix](https://raw.githubusercontent.com/a/b/${SHA}/ex/01_attn/img/scores.png)\n\n![Data flow](https://raw.githubusercontent.com/a/b/${SHA}/docs/flow.svg)`)
+    expect(buildPack(files, { ...source, ref: 'main' }).exercises[0].brief).toBe('Return a + b.')
+    const paths = new Set(['logo.gif'])
+    expect(repoImages('![l](https://github.com/a/b/blob/main/logo.gif?raw=true) ![o](https://github.com/other/b/blob/main/logo.gif)', '', paths, source)).toEqual([{ alt: 'l', url: `https://raw.githubusercontent.com/a/b/${SHA}/logo.gif` }])
   })
 
   it('splits a single-file assignment into its scaffold and its tests', () => {

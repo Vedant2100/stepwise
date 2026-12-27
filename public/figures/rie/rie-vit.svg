@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>ViT: an image becomes patch tokens plus a [CLS] token; the transformer output at [CLS] is classified</title>
+<defs><marker id="ah-vit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="330" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">ViT at the test size: 8×8 image, 4×4 patches, embed_dim 32, 4 classes</text>
+<rect x="30" y="60" width="40" height="40" rx="0" fill="#fff6e0" stroke="#1a2522" />
+<rect x="70" y="60" width="40" height="40" rx="0" fill="#eef3f1" stroke="#1a2522" />
+<rect x="30" y="100" width="40" height="40" rx="0" fill="#e6e3fa" stroke="#1a2522" />
+<rect x="70" y="100" width="40" height="40" rx="0" fill="#fbe3d4" stroke="#1a2522" />
+<text x="70" y="160" font-size="13" text-anchor="middle" fill="#1a2522">image</text>
+<text x="70" y="176" font-size="12" text-anchor="middle" fill="#5b6b66">(B, 3, 8, 8)</text>
+<line x1="118" y1="100" x2="158" y2="100" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<rect x="164" y="64" width="96" height="14" rx="0" fill="#fff6e0" stroke="#1a2522" />
+<rect x="164" y="82" width="96" height="14" rx="0" fill="#eef3f1" stroke="#1a2522" />
+<rect x="164" y="100" width="96" height="14" rx="0" fill="#e6e3fa" stroke="#1a2522" />
+<rect x="164" y="118" width="96" height="14" rx="0" fill="#fbe3d4" stroke="#1a2522" />
+<text x="212" y="160" font-size="13" text-anchor="middle" fill="#1a2522">4 patches of 4×4×3</text>
+<text x="212" y="176" font-size="12" text-anchor="middle" fill="#5b6b66">= 48 values each</text>
+<line x1="266" y1="100" x2="306" y2="100" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<rect x="312" y="76" width="150" height="48" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="387.0" y="97.0" font-size="13" text-anchor="middle" fill="#1a2522">PatchEmbedding</text>
+<text x="387.0" y="114.0" font-size="12" text-anchor="middle" fill="#5b6b66">linear 48 → 32</text>
+<line x1="462" y1="100" x2="502" y2="100" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<text x="570" y="96" font-size="13" text-anchor="middle" fill="#1a2522">4 patch tokens</text>
+<text x="570" y="114" font-size="12" text-anchor="middle" fill="#5b6b66">(B, 4, 32)</text>
+<path d="M570,124 L570,190 L65,190 L65,200" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<rect x="30" y="204" width="70" height="30" rx="4" fill="#f0a81c" stroke="#1a2522" />
+<text x="65" y="224" font-size="13" text-anchor="middle" fill="#1a2522">[CLS]</text>
+<rect x="106" y="204" width="40" height="30" rx="4" fill="#fff6e0" stroke="#1a2522" />
+<text x="126" y="224" font-size="13" text-anchor="middle" fill="#1a2522">p1</text>
+<rect x="152" y="204" width="40" height="30" rx="4" fill="#eef3f1" stroke="#1a2522" />
+<text x="172" y="224" font-size="13" text-anchor="middle" fill="#1a2522">p2</text>
+<rect x="198" y="204" width="40" height="30" rx="4" fill="#e6e3fa" stroke="#1a2522" />
+<text x="218" y="224" font-size="13" text-anchor="middle" fill="#1a2522">p3</text>
+<rect x="244" y="204" width="40" height="30" rx="4" fill="#fbe3d4" stroke="#1a2522" />
+<text x="264" y="224" font-size="13" text-anchor="middle" fill="#1a2522">p4</text>
+<text x="30" y="254" font-size="12" text-anchor="start" fill="#5b6b66">+ position embedding, 5 positions</text>
+<text x="30" y="270" font-size="12" text-anchor="start" fill="#5b6b66">(B, 5, 32)</text>
+<line x1="294" y1="219" x2="326" y2="219" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<rect x="332" y="195" width="156" height="48" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="410.0" y="216.0" font-size="13" text-anchor="middle" fill="#1a2522">TransformerBlock × 2</text>
+<text x="410.0" y="233.0" font-size="12" text-anchor="middle" fill="#5b6b66">attention + MLP, residuals</text>
+<line x1="488" y1="219" x2="514" y2="219" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-vit)"/>
+<rect x="520" y="195" width="110" height="48" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="575.0" y="216.0" font-size="13" text-anchor="middle" fill="#1a2522">head</text>
+<text x="575.0" y="233.0" font-size="12" text-anchor="middle" fill="#5b6b66">[CLS] → 4 logits</text>
+<text x="575" y="264" font-size="12" text-anchor="middle" fill="#5b6b66">(B, 4)</text>
+<text x="20" y="310" font-size="13" text-anchor="start" fill="#5b6b66">Only the [CLS] position feeds the classifier; it gathers the image through attention.</text>
+</svg>
