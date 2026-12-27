@@ -671,6 +671,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
     box-shadow: 0 10px 30px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .35); }
   :root[data-theme='dark'] .topbar-glass { box-shadow: 0 10px 30px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .06); }
   .topbar-glass .bar-btn { height: 50px; border-radius: 25px; }
+  .topbar-glass .bar-btn svg { display: block; }
   .topbar-glass .bar-btn.bar-new { display: flex; order: 3; }
   .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
   .topbar-glass .bar-btn[data-current] { background: color-mix(in srgb, var(--ink) 7%, transparent); }
