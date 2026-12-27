@@ -44,13 +44,13 @@ function lines(svg, el, r, series, logy) {
   let lo = Math.min(...ys), hi = Math.max(...ys)
   if (!logy) lo = Math.min(lo, 0)
   if (hi - lo < 1e-12) { hi += 1; lo -= logy ? 1 : 0 }
-  const L = 84, R = 584, T = 14, B = 222
+  const L = 84, R = 566, T = 14, B = 222
   const X = (i) => L + (n === 1 ? 0 : (i / (n - 1)) * (R - L)), Y = (v) => B - (((logy ? Math.log10(v) : v) - lo) / (hi - lo)) * (B - T)
   el('line', { x1: L, x2: R, y1: B, y2: B, stroke: line }); el('line', { x1: L, x2: L, y1: T, y2: B, stroke: line })
   for (const t of [lo, (lo + hi) / 2, hi]) {
     const v = logy ? 10 ** t : t, y = B - ((t - lo) / (hi - lo)) * (B - T)
     el('line', { x1: L, x2: R, y1: y, y2: y, stroke: line, 'stroke-dasharray': '3 4', opacity: 0.6 })
-    el('text', { x: L - 8, y: y + 5, 'text-anchor': 'end', 'font-size': 15, fill: ink }).textContent = fmt(v)
+    el('text', { x: L - 8, y: y + 5, 'text-anchor': 'end', 'font-size': 15, fill: ink }).textContent = fmt(+v.toPrecision(3))
   }
   const labels = r.labels || []
   const every = Math.max(1, Math.ceil(n / 6))
