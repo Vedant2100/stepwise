@@ -41,7 +41,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
     <nav className="topbar-glass" aria-label="Stepwise">
       {b('Home', onHome, <><Mark size={22} /><HomeIcon /></>, { className: 'bar-btn bar-brand' }, 'H')}
       <span className="bar-sep" aria-hidden="true" />
-      {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N')}
+      {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N', 'New')}
       {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
       {onQuick && !phone && b('Quick add', onQuick, <SearchIcon />, {}, MAC ? '⌘K' : 'Ctrl K')}

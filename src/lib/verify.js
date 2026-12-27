@@ -6,7 +6,7 @@ export async function verifyReadCode(x, { runCode, runTests } = browser) {
     const r = await runCode(s.code)
     if (!r.error && r.stdout.trim()) snippets.push({ ...s, output: r.stdout })
   }
-  if (snippets.length < 2) throw new Error('Too few of the generated snippets ran cleanly. Try again.')
+  if (snippets.length < 2) throw new Error('This step didn’t come out right. Try again.')
   let debug = null
   const d = x.debug
   if (d && typeof d.buggy === 'string' && typeof d.reference === 'string' && Array.isArray(d.tests) && d.tests.length) {
@@ -20,8 +20,8 @@ export async function verifyReadCode(x, { runCode, runTests } = browser) {
 
 export async function verifyTrace(x, { runCode } = browser) {
   const r = await runCode(x.code)
-  if (r.error) throw new Error('The generated algorithm did not run. Try again.')
-  if (r.trace.length < 2) throw new Error('The generated algorithm recorded too few steps. Try again.')
+  if (r.error) throw new Error('This step didn’t come out right. Try again.')
+  if (r.trace.length < 2) throw new Error('This step didn’t come out right. Try again.')
   return { ...x, steps: r.trace.slice(0, 30), output: r.stdout }
 }
 

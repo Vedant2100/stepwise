@@ -154,10 +154,10 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           )}
         </div>
         {voice && model.status === 'loading' && (
-          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}. It downloads once, then stays on this device.</p>
+          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}.</p>
         )}
         {voice && model.blocked && model.status === 'ready' && (
-          <p className="why iv-voice" role="status">Your browser held back the sound until you click. <button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
+          <p className="why iv-voice" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
         )}
         {voice && model.status === 'error' && (
           <p className="bad iv-voice" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speak(asked, true) }}>Try again</button></p>

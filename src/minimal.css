@@ -661,3 +661,18 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact { top: 12px; }
 }
 @media (min-width: 761px) { .bar-btn[aria-expanded="true"]::after { display: none; } }
+
+/* Phone: the tab bar is a frosted glass bar floating above the page, with five tabs. */
+@media (max-width: 760px) {
+  :root { --tabbar: calc(78px + env(safe-area-inset-bottom)); }
+  .topbar-glass { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; height: 60px; padding: 0 6px;
+    border-radius: 30px; border: 0.5px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    background: color-mix(in srgb, var(--surface) 55%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 10px 30px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .35); }
+  :root[data-theme='dark'] .topbar-glass { box-shadow: 0 10px 30px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .06); }
+  .topbar-glass .bar-btn { height: 50px; border-radius: 25px; }
+  .topbar-glass .bar-btn svg { display: block; }
+  .topbar-glass .bar-btn.bar-new { display: flex; order: 3; }
+  .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
+  .topbar-glass .bar-btn[data-current] { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+}

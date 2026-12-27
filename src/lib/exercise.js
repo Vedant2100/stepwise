@@ -14,7 +14,7 @@ export const VARIANTS = 3
 
 async function attempt(env, concept, track, mode, fresh) {
   const exercise = await ask(system(track), exercisePrompt(env, concept, track, mode), { variant: concept.attempts % VARIANTS, fresh })
-  if (!VALID[env](exercise)) throw new Error('The generated exercise was incomplete. Try again.')
+  if (!VALID[env](exercise)) throw new Error('This step didn’t come out right. Try again.')
   if (env === 'absorb' && track.source) {
     const text = norm(sourceFor(track, concept))
     const chunks = exercise.chunks.filter((c) => text.includes(norm(c.excerpt)))
