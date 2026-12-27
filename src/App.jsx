@@ -29,7 +29,7 @@ import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
 import { buildPrep, decodeHandoff, describePrep, isHandoffHash } from './lib/handoff.js'
-import { chatgptStatus } from './lib/chatgpt.js'
+import PrepSheet from './components/PrepSheet.jsx'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
@@ -245,26 +245,40 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A role package another app handed over (#prep=...). The fragment never
   // reaches a server; packages marked local only open only in the local app.
+  const [prep, setPrep] = useState(null)
   const wantsHandoff = useRef(isHandoffHash(location.hash) ? location.hash : null)
-  useEffect(() => {
-    const hash = wantsHandoff.current
-    if (!hash) return
-    wantsHandoff.current = null
+  function openHandoff(hash) {
     history.replaceState(null, '', location.pathname + location.search)
     const got = decodeHandoff(hash)
     if (!got.ok) return say(got.error, { err: true })
-    chatgptStatus().then((local) => {
-      if (got.handoff.localOnly && !local) return say('This role package is meant for Stepwise on your own computer, so it wasn’t added here. Run `npx getstepwise` and open the link again there.', { err: true })
+    fetch('/api/chatgpt').then(
+      (r) => (r.ok ? r.json().then((d) => d?.local === true, () => false) : false),
+      () => null,
+    ).then((local) => {
+      if (local === null) return say('Stepwise couldn’t check where it is running, so the role wasn’t opened. Reload the page to try again.', { err: true })
+      if (got.handoff.localOnly && !local) return say('This role only opens in Stepwise on your own computer, so it wasn’t added here.', { err: true })
       const tracks = buildPrep(got.handoff)
-      push(item('handoff', { tracks, summary: describePrep(got.handoff, tracks) }))
+      setPrep({ tracks, local, summary: describePrep(got.handoff, tracks) })
     })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  function addPrep(tracks) {
+  }
+  const openHandoffRef = useRef(openHandoff)
+  openHandoffRef.current = openHandoff
+  useEffect(() => {
+    if (wantsHandoff.current) openHandoffRef.current(wantsHandoff.current)
+    wantsHandoff.current = null
+    const onHash = () => { if (isHandoffHash(location.hash)) openHandoffRef.current(location.hash) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  function addPrep() {
+    const { tracks } = prep
+    setPrep(null)
     changeTracks((ts) => [...tracks, ...ts])
     setActiveId(tracks[0].id)
     setAdding(false)
     push(item('plan', { trackId: tracks[0].id }))
   }
+  const closePrep = useCallback(() => setPrep(null), [])
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
   const goalsNow = () => dataRef.current.tracks.filter(isGoal)
 
@@ -963,7 +977,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
@@ -1062,6 +1076,7 @@ export default function App() {
           onClose={closeSettings}
         />
       )}
+      {prep && <PrepSheet summary={prep.summary} local={prep.local} onAdd={addPrep} onClose={closePrep} />}
       {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
