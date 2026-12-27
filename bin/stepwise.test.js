@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { decodeHandoff } from '../src/lib/handoff.js'
 
 const PORT = 5300 + Math.floor(Math.random() * 500)
 let proc
@@ -78,4 +79,30 @@ describe('stepwise CLI', () => {
   })
 })
 
-
+describe('stepwise prep', () => {
+  const run = (argv) => new Promise((resolve) => {
+    const env = { ...process.env, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'sw-prep-')), ANTHROPIC_API_KEY: '', KV_REST_API_URL: '', UPSTASH_REDIS_REST_URL: '' }
+    const p = spawn('node', ['bin/stepwise.mjs', ...argv], { env, stdio: 'pipe' })
+    let out = ''
+    let err = ''
+    p.stdout.on('data', (d) => { out += d; if (out.includes('role package')) p.kill() })
+    p.stderr.on('data', (d) => { err += d })
+    p.on('exit', (code) => resolve({ code, out, err }))
+  })
+  it('opens a role package from a file in the local app', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'sw-role-')), 'role.json')
+    writeFileSync(file, JSON.stringify({ v: 1, role: { title: 'Test Engineer' }, skills: [{ name: 'Python' }] }))
+    const port = 5900 + Math.floor(Math.random() * 90)
+    const { out } = await run(['prep', file, '--port', String(port), '--no-open'])
+    const link = out.match(/go to (http:\/\/127\.0\.0\.1:\d+)\/(#prep=[A-Za-z0-9_-]+)/)
+    expect(link?.[1]).toBe(`http://127.0.0.1:${port}`)
+    expect(decodeHandoff(link[2]).handoff.role.title).toBe('Test Engineer')
+  }, 60_000)
+  it('refuses a file that is not a role package', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'sw-role-')), 'role.json')
+    writeFileSync(file, JSON.stringify({ v: 1, role: {} }))
+    const { code, err } = await run(['prep', file, '--no-open'])
+    expect(code).toBe(1)
+    expect(err).toContain('no role title')
+  }, 60_000)
+})

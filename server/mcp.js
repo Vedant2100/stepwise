@@ -33,6 +33,7 @@ export const MCP_TOOLS = [
   'import_local_exercises',
   'build_reading_item',
   'build_interview_climb',
+  'build_role_prep',
   'build_quick_reps',
   'list_public_climbs',
   'get_shared_climb',

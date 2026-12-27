@@ -27,6 +27,8 @@ import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/plann
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
+import { buildPrep, decodeHandoff, describePrep, isHandoffHash } from './lib/handoff.js'
+import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
 import { today } from './lib/daily.js'
@@ -235,6 +237,28 @@ export default function App() {
       onTimeout: () => { setBusy(''); say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true }) },
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A role package another app handed over (#prep=...). The fragment never
+  // reaches a server; packages marked local only open only in the local app.
+  const wantsHandoff = useRef(isHandoffHash(location.hash) ? location.hash : null)
+  useEffect(() => {
+    const hash = wantsHandoff.current
+    if (!hash) return
+    wantsHandoff.current = null
+    history.replaceState(null, '', location.pathname + location.search)
+    const got = decodeHandoff(hash)
+    if (!got.ok) return say(got.error, { err: true })
+    chatgptStatus().then((local) => {
+      if (got.handoff.localOnly && !local) return say('This role package is meant for Stepwise on your own computer, so it wasn’t added here. Run `npx getstepwise` and open the link again there.', { err: true })
+      const tracks = buildPrep(got.handoff)
+      push(item('handoff', { tracks, summary: describePrep(got.handoff, tracks) }))
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  function addPrep(tracks) {
+    changeTracks((ts) => [...tracks, ...ts])
+    setActiveId(tracks[0].id)
+    setAdding(false)
+    push(item('plan', { trackId: tracks[0].id }))
+  }
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
   const goalsNow = () => dataRef.current.tracks.filter(isGoal)
 
@@ -933,7 +957,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
