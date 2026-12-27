@@ -4,22 +4,10 @@ import Progress from './Progress.jsx'
 import { EnvIcon, Mark } from './Icons.jsx'
 import { SUGGESTIONS } from '../lib/router.js'
 import ReadingMap from './ReadingMap.jsx'
-import { ACCESS_KEY } from '../lib/llm.js'
 import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 const TYPE_LABEL = { concept: 'Concept', procedure: 'Procedure', skill: 'Skill', recall: 'Recall', intuition: 'Intuition', reading: 'Code reading', ordering: 'Ordering', data: 'Data', algorithm: 'Algorithm', interview: 'Interview', absorb: 'Reading' }
 
 export const Avatar = () => <span className="avatar"><Mark size={30} /></span>
-
-function AccessForm({ onSubmit }) {
-  const [code, setCode] = useState('')
-  return (
-    <form className="row access" onSubmit={(e) => { e.preventDefault(); if (code.trim()) onSubmit(code.trim()) }}>
-      <input className="secret" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Access code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" />
-      <button className="btn sm" disabled={!code.trim()}>Continue</button>
-    </form>
-  )
-}
-
 
 function PlanCard({ track }) {
   return (
@@ -144,12 +132,9 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
 
     case 'access':
       return (
-        it.done ? null : (
-          <Teacher err={it.wrong}>
-            <p>{it.wrong ? 'That code didn’t work. Try again.' : 'Enter your access code to continue.'}</p>
-            <AccessForm onSubmit={(code) => actions.unlock(it.id, code)} />
-          </Teacher>
-        )
+        <Teacher err>
+          <p>Access code required.</p>
+        </Teacher>
       )
 
     case 'confirmDelete':

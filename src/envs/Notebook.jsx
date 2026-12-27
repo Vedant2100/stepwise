@@ -68,7 +68,6 @@ export default function NotebookWorkspace({ exercise, onDone }) {
     <div className="panes two" style={{ gridTemplateColumns: 'minmax(260px, 0.8fr) minmax(0, 1.6fr)' }}>
       <section className="pane">
         <Brief>{exercise.intro}</Brief>
-        <p className="label">Tasks</p>
         <ol className="steps">
           {tasks.map((t, i) => (
             <li key={i}>

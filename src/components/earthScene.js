@@ -109,8 +109,10 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping
   const water = new Water(new THREE.PlaneGeometry(6000, 6000), {
     textureWidth: 512, textureHeight: 512, waterNormals: waves, sunDirection: sunDir.clone(),
-    sunColor: dark ? 0xffc08a : 0xffffff, waterColor: dark ? 0x061826 : 0x0b3a4f, distortionScale: 3.2, fog: true,
+    sunColor: dark ? 0xffc08a : 0xffffff, waterColor: dark ? 0x061826 : 0x0b3a4f, distortionScale: 1.4, fog: true,
   })
+  // Larger, softer ripples: the default fine normal tiling shimmers into grain when seen from above on a phone.
+  water.material.uniforms.size.value = 0.3
   water.rotation.x = -Math.PI / 2
   water.position.y = terrain.sea
   scene.add(water)

@@ -9,15 +9,7 @@ import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
-function Choice({ label, value, options, onChange }) {
-  return (
-    <div className="choice" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>
-      ))}
-    </div>
-  )
-}
+const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
   const phone = usePhone()
@@ -116,76 +108,83 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         <section>
           <h2>Account</h2>
-          {account.username ? (
-            <>
-              <p>Signed in as <b>{account.username}</b>. <span className="why">{SYNC_LABEL[account.status] ?? ''}</span></p>
-              {account.email && <p className="why">Recovery email: {account.email}</p>}
-              <div className="row">
-                <button className="btn ghost sm" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
-                <button className="btn ghost sm" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password</button>
-                <button className="btn ghost sm" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email</button>
-                <button className="btn ghost sm danger" onClick={() => setAcct(acct === 'delete' ? '' : 'delete')} aria-expanded={acct === 'delete'}>Delete account</button>
-              </div>
-              {acct && (
-                <form className="acct-form" onSubmit={accountAction}>
-                  {acct === 'delete' && <p className="bad">This erases your account and everything synced to it. It can’t be undone.</p>}
-                  <input type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
-                  {acct === 'password' && <input type="password" name="next" placeholder="New password, 8 characters or more" aria-label="New password" autoComplete="new-password" minLength={8} required />}
-                  {acct === 'email' && <input type="email" name="email" defaultValue={account.email ?? ''} placeholder="you@example.com (leave blank to remove)" aria-label="Recovery email" autoComplete="email" />}
-                  <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>
-                    {acct === 'delete' ? 'Delete my account' : acct === 'email' ? 'Save email' : 'Change password'}
-                  </button>
-                </form>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="row">
-                <button className="btn sm" onClick={() => onSignIn('login')}>Sign in</button>
-                <button className="btn ghost sm" onClick={() => onSignIn('register')}>Create account</button>
-              </div>
-            </>
+          <div className="list">
+            {account.username ? (
+              <>
+                <div className="li"><span>Signed in as <b>{account.username}</b></span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
+                <button className="li go" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password<Chevron /></button>
+                <button className="li go" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email<small>{account.email ?? 'None'}</small><Chevron /></button>
+                <button className="li accent" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
+                <button className="li danger" onClick={() => setAcct(acct === 'delete' ? '' : 'delete')} aria-expanded={acct === 'delete'}>Delete account</button>
+              </>
+            ) : (
+              <>
+                <button className="li accent" onClick={() => onSignIn('login')}>Sign in</button>
+                <button className="li accent" onClick={() => onSignIn('register')}>Create account</button>
+              </>
+            )}
+          </div>
+          {account.username && acct && (
+            <form className="acct-form" onSubmit={accountAction}>
+              {acct === 'delete' && <p className="bad">This erases your account and everything synced to it. It can’t be undone.</p>}
+              <input type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
+              {acct === 'password' && <input type="password" name="next" placeholder="New password, 8 characters or more" aria-label="New password" autoComplete="new-password" minLength={8} required />}
+              {acct === 'email' && <input type="email" name="email" defaultValue={account.email ?? ''} placeholder="you@example.com (leave blank to remove)" aria-label="Recovery email" autoComplete="email" />}
+              <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>
+                {acct === 'delete' ? 'Delete my account' : acct === 'email' ? 'Save email' : 'Change password'}
+              </button>
+            </form>
           )}
         </section>
 
-        {/* The bookmarks-bar button, running Stepwise locally and connecting an agent are set up from a computer. */}
+        <section>
+          <h2>Appearance</h2>
+          <div className="list">
+            <div role="radiogroup" aria-label="Theme" className="li-group">
+              {[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(([v, text]) => (
+                <button key={v} role="radio" aria-checked={theme === v} className="li" onClick={() => setTheme(v)}>
+                  {text}{theme === v && <svg className="check" width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><path d="M1.5 7 6 11.5 14.5 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {(canRemind || canWebRemind) && (
+          <section>
+            <h2>Reminders</h2>
+            <div className="list">
+              {canRemind && (
+                <div className="li">
+                  <span>Daily reminder</span>
+                  {remind && <input type="time" value={remind} onChange={(e) => e.target.value && changeReminder(e.target.value)} aria-label="Reminder time" />}
+                  <input type="checkbox" role="switch" className="switch" checked={Boolean(remind)} onChange={(e) => changeReminder(e.target.checked ? '19:00' : '')} aria-label="Remind me every day" />
+                </div>
+              )}
+              {canWebRemind && (account.username
+                ? <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
+                : <button className="li go" onClick={() => onSignIn('login')}>Morning note when reviews are due<small>Sign in</small><Chevron /></button>)}
+            </div>
+          </section>
+        )}
+
         {!phone && (
           <section>
             <h2>Send pages to Stepwise</h2>
-            <p className="small">Drag this button to your bookmarks bar, then click it on any post to add it.</p>
-            <div className="row"><a className="btn ghost sm" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true">Send to Stepwise</a></div>
+            <div className="list">
+              <div className="li">
+                <span>Drag to your bookmarks bar</span>
+                <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar">Send to Stepwise</a>
+              </div>
+            </div>
           </section>
         )}
 
         {!phone && (
           <section>
             <h2>AI agents</h2>
-            <a className="agent-link" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP</a>
-          </section>
-        )}
-
-        <section>
-          <h2>Appearance</h2>
-          <div className="setting"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]} /></div>
-        </section>
-
-        {canRemind && (
-          <section>
-            <h2>Daily reminder</h2>
-            <div className="setting">
-              <label className="check"><input type="checkbox" checked={Boolean(remind)} onChange={(e) => changeReminder(e.target.checked ? '19:00' : '')} /> Remind me every day</label>
-              {remind && <input type="time" value={remind} onChange={(e) => e.target.value && changeReminder(e.target.value)} aria-label="Reminder time" style={{ width: 'auto' }} />}
-            </div>
-          </section>
-        )}
-
-        {canWebRemind && (
-          <section>
-            <h2>Reminders</h2>
-            <div className="setting">
-              {account.username
-                ? <label className="check"><input type="checkbox" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} /> Notify me in the morning when reviews are due</label>
-                : <p className="small">Sign in to get a note in the morning when reviews are due.</p>}
+            <div className="list">
+              <a className="li go" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP<Chevron /></a>
             </div>
           </section>
         )}
@@ -194,20 +193,23 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         <section>
           <h2>Access code</h2>
-          <form className="row" onSubmit={saveCode}>
-            <input ref={codeRef} className="secret" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false) }} placeholder="Access code" aria-label="Access code" style={{ flex: 1 }} />
-            <button className="btn sm">{saved ? 'Saved' : 'Save'}</button>
+          <form className="list" onSubmit={saveCode}>
+            <div className="li">
+              <input ref={codeRef} className="secret bare" placeholder="Enter code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false) }} />
+              <button className="link-btn" disabled={saved}>{saved ? 'Saved' : 'Save'}</button>
+            </div>
           </form>
         </section>
 
         <section>
           <h2>Your data</h2>
-          <div className="row">
-            <button className="btn ghost sm" onClick={() => download(data)} disabled={!data.tracks.length}>Export</button>
-            <button className="btn ghost sm" onClick={() => fileRef.current.click()}>Import</button>
-            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
+          <div className="list">
+            <button className="li go" onClick={() => download(data)} disabled={!data.tracks.length}>Export<Chevron /></button>
+            <button className="li go" onClick={() => fileRef.current.click()}>Import<Chevron /></button>
           </div>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
         </section>
+
         <InfoLinks />
         {message && <p role="status">{message}</p>}
       </div>

@@ -81,7 +81,6 @@ export default function WorkItOut({ exercise, track, onDone }) {
   return (
     <div className="panes two work">
       <section className="pane">
-        <p className="label">Problem</p>
         <Brief>{exercise.problem}</Brief>
         {accepted.length || graded ? (<p className="label">Your solution</p>) : null}
         {accepted.length || graded ? (

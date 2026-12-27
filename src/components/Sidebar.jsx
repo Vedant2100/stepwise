@@ -120,7 +120,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             <span><b>{account.username}</b><small>{SYNC_LABEL[account.status]}</small></span>
           </button>
         ) : (
-          <button className="btn ghost xs" onClick={onAccount}>Sign in to sync</button>
+          <button className="btn ghost xs sync-signin" onClick={onAccount}>Sign in to sync</button>
         )}
       </div>
     </aside>

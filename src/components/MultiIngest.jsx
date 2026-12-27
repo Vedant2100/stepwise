@@ -163,7 +163,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
           </div></div>
         )}
         {phase === 'background' && <Background terms={draft.assumes} onDone={(answers) => { setKnew(answers); setPhase('pick') }} />}
-        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} known={familiarity(knew)} terms={draft?.assumes.length ?? 0} suggested={suggestMode(sessions, familiarity(knew))} onPick={begin} />}
+        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} suggested={suggestMode(sessions, familiarity(knew))} onPick={begin} />}
         {phase === 'run' && many.mode === 'problem' && <Problems many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
@@ -212,17 +212,15 @@ export function Background({ terms, onDone }) {
   )
 }
 
-export function Pick({ posts, stats, known, terms, suggested, onPick }) {
-  const fit = !terms ? 'These posts don’t assume much background.' : known < 0.5 ? 'This topic looks new to you, so guided ways are suggested: people new to a topic learn more from guidance than from working it out.' : 'You know the background, so ways that make you work it out are suggested: they teach more once you have the basics.'
+// The ways to take posts in, as a plain list: the name, and Suggested on the one that fits what you know.
+export function Pick({ posts, stats, suggested, onPick }) {
   return (
     <div className="reps-stage"><div className="reps-card many-pick">
-      <p className="reps-kind">{postsLabel(posts)}, read in full</p>
       <h2>How do you want to take these in?</h2>
-      <p className="why">{fit} A day and a week later, Stepwise checks what you kept, so you can see which way works for you.</p>
       <div className="reps-options">
         {MODE_KEYS.map((m) => (
-          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)}>
-            <span><b>{MODES[m].name}</b>{m === suggested && <small className="many-tag">Suggested</small>}<br /><small>{MODES[m].line}</small></span>
+          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)} title={MODES[m].line}>
+            <span><b>{MODES[m].name}</b></span>{m === suggested && <small className="many-tag">Suggested</small>}
           </button>
         ))}
       </div>
@@ -315,7 +313,7 @@ export function Bets({ many, posts, byId, setWork, onDone }) {
       {pick && (
         <div className="reps-why">
           <p><b>{b.true ? 'True.' : 'False.'}</b> {b.why} {right ? `+${betScore(b, pick.saidTrue, pick.sure)}` : `${betScore(b, pick.saidTrue, pick.sure)}`}</p>
-          {!right && pick.sure && <p className="why">You were sure, so this one comes back first in your recall check.</p>}
+          {!right && pick.sure && <p className="why">This one comes back first.</p>}
           {byId.get(b.idea) && <Quote idea={byId.get(b.idea)} posts={posts} />}
           <button className="btn" autoFocus onClick={() => (k + 1 < bets.length ? setK(k + 1) : onDone())}>{k + 1 < bets.length ? 'Next bet' : 'Finish'}</button>
         </div>

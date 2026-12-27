@@ -72,7 +72,7 @@ with sync_playwright() as pw:
 
     p = page(b, local=False)
     p.goto(BASE + '/' + link(PKG))
-    expect(p.get_by_text('This role only opens in Stepwise on your own computer')).to_be_visible()
+    expect(p.get_by_text('This role can’t be opened here.')).to_be_visible()
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
     print('3. the hosted site refuses a local-only package and keeps nothing')
