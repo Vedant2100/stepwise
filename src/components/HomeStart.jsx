@@ -70,9 +70,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
                 <div className="card-copy">
                   <h3>{card.title ?? STARTER_LABELS[s]}</h3>
                   <p>{card.about}</p>
-                  {started[s] || card.go === 'Start'
-                    ? <button className="card-go play" onClick={() => go(s)} disabled={busy} title={s}><PlayFill size={16} /><span className="sr-only">{started[s] ? 'Continue' : 'Start'}</span></button>
-                    : <button className="card-go" onClick={() => go(s)} disabled={busy} title={s}>{card.go}</button>}
+                  <button className="card-go play" onClick={() => go(s)} disabled={busy} title={s}><PlayFill size={16} /><span className="sr-only">{started[s] ? 'Continue' : card.go}</span></button>
                 </div>
               </article>
             )

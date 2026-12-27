@@ -54,7 +54,12 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const slot = useMemo(() => ({ record, setReady }), [])
 
   const root = useRef(null)
-  useEffect(() => { if (inline && open) root.current?.scrollIntoView({ block: 'start' }) }, [inline, open, it.id])
+  // Scroll once the layout settles: opening a step shrinks the next-step card above it, which would otherwise slide the step's header under the pinned card.
+  useEffect(() => {
+    if (!(inline && open)) return
+    let f = requestAnimationFrame(() => { f = requestAnimationFrame(() => root.current?.scrollIntoView({ block: 'start' })) })
+    return () => cancelAnimationFrame(f)
+  }, [inline, open, it.id])
 
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
