@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     p.route('**/api/ingest', lambda r: r.fulfill(json=PACK)); p.route('**/api/llm', llm); p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
-    p.get_by_role('button', name='Add', exact=True).click()
+    p.get_by_role('button', name='Import', exact=True).click()
     p.get_by_role('menuitem', name='Import from GitHub').click()
     expect(p.locator('.mode-chip')).to_contain_text('Import from GitHub')
     expect(message(p)).to_have_attribute('placeholder', 'Paste a GitHub repository link')

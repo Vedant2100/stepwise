@@ -161,9 +161,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
       )}
       <div className="cbar">
         <span className="add-wrap" ref={addRef}>
-        <button type="button" className="btn ghost att" onClick={() => (features ? setAddMenu((o) => !o) : file.current.click())} aria-expanded={features ? addMenu : undefined} aria-haspopup={features ? 'menu' : undefined} title={features ? 'Add' : 'Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)'} aria-label={features ? 'Add' : 'Attach notes'}>+</button>
+        <button type="button" className="btn ghost att" onClick={() => (features ? setAddMenu((o) => !o) : file.current.click())} aria-expanded={features ? addMenu : undefined} aria-haspopup={features ? 'menu' : undefined} title={features ? 'Import' : 'Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)'} aria-label={features ? 'Import' : 'Attach notes'}>+</button>
         {features && addMenu && (
-          <div className="add-menu" role="menu" aria-label="Add">
+          <div className="add-menu" role="menu" aria-label="Import">
             {FEATURES.map((f) => (
               <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}</button>
             ))}
