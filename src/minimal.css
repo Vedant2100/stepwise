@@ -672,7 +672,54 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   :root[data-theme='dark'] .topbar-glass { box-shadow: 0 10px 30px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .06); }
   .topbar-glass .bar-btn { height: 50px; border-radius: 25px; }
   .topbar-glass .bar-btn svg { display: block; }
+  .topbar-glass .bar-brand > svg { display: none; }
   .topbar-glass .bar-btn.bar-new { display: flex; order: 3; }
   .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
   .topbar-glass .bar-btn[data-current] { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+}
+
+/* Settings is a grouped list, like the iOS Settings app: a grey label over each group,
+   rows of plain text separated by hairlines, a chevron where a row leads somewhere, switches for on and off. */
+.settings-card { background: var(--bg); gap: 0; }
+.settings-card section, .auth-card.settings-card section { border: 0; padding: 0; margin: 0 0 22px; background: none; border-radius: 0; gap: 0; }
+.settings-card section h2, .auth-card.settings-card section h2 { font: 400 13px/1.3 var(--body); color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px 16px; }
+.settings-card .list { display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; overflow: hidden; margin: 0; }
+.settings-card .li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; box-sizing: border-box; width: 100%;
+  border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15.5px/1.3 var(--body); text-align: left; text-decoration: none; cursor: default; }
+.settings-card .li + .li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+.settings-card :is(button, a).li { cursor: pointer; }
+.settings-card :is(button, a).li:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.settings-card :is(button, a).li:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.settings-card .li:disabled { color: var(--mute); cursor: default; }
+.settings-card .li > span { flex: 1; min-width: 0; }
+.settings-card .li small { margin-left: auto; color: var(--mute); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+.settings-card .li .chev { flex: none; color: var(--mute); opacity: .7; }
+.settings-card .li.go:not(:has(small)) .chev { margin-left: auto; }
+.settings-card .li.accent { color: var(--pine-2); }
+.settings-card .li.danger { color: var(--bad, #c62d1f); }
+.settings-card .li .choice { margin-left: auto; }
+.settings-card .li input[type="time"] { width: auto; border: 0; border-radius: 6px; padding: 4px 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); font: inherit; color: inherit; }
+.settings-card .li .secret.bare { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; height: 44px; font: inherit; color: var(--ink); outline: none; }
+.settings-card .link-btn { border: 0; background: none; padding: 0; font: 600 15px/1 var(--body); color: var(--pine-2); cursor: pointer; }
+.settings-card .link-btn:disabled { color: var(--mute); cursor: default; }
+.settings-card .drag-chip { margin-left: auto; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--pine-2) 12%, transparent); color: var(--pine-2); font: 600 13px/1 var(--body); text-decoration: none; cursor: grab; }
+.settings-card .foot { margin: 6px 16px 0; font-size: 13px; color: var(--mute); }
+.settings-card .acct-form { margin-top: 10px; }
+.switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0 0 0 auto; border-radius: 16px; cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background .2s; }
+.switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / .2); transition: transform .2s cubic-bezier(.3,.7,.4,1); }
+.switch:checked { background: var(--pine-2); }
+.switch:checked::before { transform: translateX(20px); }
+.switch:focus-visible { outline: 2px solid var(--pine-2); outline-offset: 2px; }
+.settings-card .info-links { margin-top: 4px; }
+
+/* World on a phone: the tab bar floats at the bottom, so the idea card, the message box and the street card sit above it,
+   and the heading starts at the top edge (there is no top bar). */
+@media (max-width: 760px) {
+  .earth-head { top: calc(10px + env(safe-area-inset-top)); }
+  .earth-idea, .earth-dock, .earth-street { bottom: calc(var(--tabbar) + 6px); }
+  .earth-idea { max-height: calc(100dvh - var(--tabbar) - 150px); }
+  .earth-learn { max-height: calc(100dvh - var(--tabbar) - 40px); }
+  .earth-status { padding-bottom: var(--tabbar); }
 }
