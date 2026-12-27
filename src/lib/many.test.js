@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable } from './many.js'
+import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable, normalizeComic, comicPrompt, shortName } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -124,8 +124,37 @@ describe('recall check', () => {
     expect(suggestMode([])).toBe('problem')
     expect(suggestMode([{ mode: 'problem' }, { mode: 'bets' }])).toBe('guess')
     expect(suggestMode([], 0.25)).toBe('worked')
-    expect(suggestMode([{ mode: 'worked' }], 0)).toBe('cards')
+    expect(suggestMode([{ mode: 'worked' }], 0)).toBe('comic')
+    expect(suggestMode([{ mode: 'worked' }, { mode: 'comic' }], 0)).toBe('cards')
     expect(familiarity([true, false, false, false])).toBe(0.25)
     expect(familiarity([])).toBe(1)
+  })
+})
+
+describe('comic strips', () => {
+  const posts = [{ title: 'Is search all you need? | Letta' }, { title: 'The bitter lesson for agent memory' }]
+  const ideas = [{ id: 'k0', claim: 'Plain search does as well as memory tools.', sources: [{ post: 0, quote: 'Search is enough.' }] }, { id: 'k1', claim: 'Memory should scale with compute.', sources: [{ post: 1, quote: 'Scale wins.' }] }]
+  const tensions = [{ on: 'P0 says search, P1 says rework.', sources: [{ post: 0, quote: 'a' }, { post: 1, quote: 'b' }] }]
+  const strip = (idea, extra = {}) => ({ idea, title: 'T', panels: [{ who: 'you', says: 'Why?', prop: 'question', face: 'puzzled' }, { who: 0, says: 'Because.', prop: 'laser', face: 'angry' }], guess: { ask: 'Which?', options: ['a', 'b'], answer: 1 }, last: { who: 1, says: 'This.', prop: 'chart', face: 'glad' }, ...extra })
+
+  it('sends each idea with the lines it rests on, and the disagreements', () => {
+    const p = comicPrompt(posts, ideas, tensions)
+    expect(p).toContain('[k0] Plain search does as well as memory tools.')
+    expect(p).toContain('P0: "Search is enough."')
+    expect(p).toContain('[t0] P0 says search, P1 says rework.')
+  })
+
+  it('keeps strips with real panels and a valid guess, and lists the ideas left without one', () => {
+    const out = normalizeComic({ cast: [{ post: 0, name: 'Letta' }], strips: [
+      strip('k0'), strip('k0'), strip('t0'), strip('k7'),
+      strip('k1', { guess: { ask: 'x', options: ['a', 'b', 'c', 'd'], answer: 0 } }),
+      strip('k1', { panels: [{ who: 5, says: 'no one' }] }),
+    ] }, posts, ideas, tensions)
+    expect(out.strips.map((s) => s.idea)).toEqual(['k0', 't0'])
+    expect(out.strips[0].panels[1]).toEqual({ who: 0, says: 'Because.', prop: 'none', face: 'calm' })
+    expect(out.cast).toEqual(['Letta', 'The bitter'])
+    expect(out.missing).toEqual(['k1'])
+    expect(normalizeComic({}, posts, ideas)).toEqual({ cast: ['Is search all', 'The bitter'], strips: [], missing: ['k0', 'k1'] })
+    expect(shortName('Letta')).toBe('Letta')
   })
 })

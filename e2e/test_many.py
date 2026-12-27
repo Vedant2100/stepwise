@@ -42,6 +42,15 @@ def llm(route):
                 {"text": "Save the guide in editable memory.", "idea": "k1", "options": ["Save the guide in editable memory.", "Restart the agent every hour."], "answer": 0}]}]}
     elif 'Write 2 or 3 concrete problems' in p:
         out = {"problems": [{"setup": "Your support agent loses the user's name after 50 turns.", "ask": "What would you change?", "points": [{"idea": "k0", "point": "The context fills, so early turns drop."}, {"idea": "k1", "point": "Let it write editable notes."}]}]}
+    elif 'comic strip a learner takes in' in p:
+        assert 'Rereading is slower' not in p, 'known ideas are skipped'
+        out = {"cast": [{"post": 0, "name": "Forgetful"}, {"post": 1, "name": "Notebook"}], "strips": [
+            {"idea": "k0", "title": "Why the agent forgot", "panels": [
+                {"who": "you", "says": "My agent forgot what I told it at the start.", "prop": "question", "face": "puzzled"},
+                {"who": 0, "says": "Its context window filled up, so the oldest turns dropped.", "prop": "warning", "face": "worried"}],
+             "guess": {"ask": "What keeps the early instructions?", "options": ["A bigger prompt", "Notes it can edit"], "answer": 1},
+             "last": {"who": 1, "says": "Let it write notes it can edit, and nothing is lost.", "prop": "book", "face": "glad"}},
+            {"idea": "k9", "title": "Not an idea", "panels": [], "guess": None, "last": None}]}
     elif 'A GOOD ANSWER MAKES THESE POINTS' in p:
         out = {"points": [{"hit": True, "note": "You saw the context limit."}, {"hit": False, "note": "No notes the agent can edit."}]}
     else:
@@ -82,7 +91,7 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Choose how to take them in').click()
     print('0. before choosing: a quick check on the terms the posts assume, with a primer for the one you didn’t know')
     expect(d.get_by_role('heading', name='How do you want to take these in?')).to_be_visible()
-    expect(d.locator('.many-mode')).to_have_count(5)
+    expect(d.locator('.many-mode')).to_have_count(6)
     expect(d.locator('.many-mode.suggested')).to_contain_text('Problem first')
     expect(d.get_by_text('You know the background')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-pick.png')
@@ -165,5 +174,33 @@ with sync_playwright() as pw:
     expect(d.locator('.many-points li.miss .many-quote')).to_have_count(1)
     p.screenshot(path=f'{OUT}/many-problem.png')
     print('6. problem first: you try before seeing anything, then see the points you missed with their quotes')
+    d.get_by_role('button', name='Finish').click()
+    d.get_by_role('button', name='Done').click()
+
+    message(p).fill(' '.join(POSTS)); message(p).press('Enter')
+    d = p.locator('.many')
+    background(['what the model sees at once', 'numbers for text'])
+    d.locator('.many-mode', has_text='Comic strips').click()
+    expect(d.locator('.comic-title')).to_have_text('Why the agent forgot')
+    expect(d.locator('.comic-panel')).to_have_count(2)
+    expect(d.locator('.comic-fig figcaption')).to_have_text(['You', 'Forgetful'])
+    expect(d.locator('.comic-bubble').nth(1)).to_have_text('Its context window filled up, so the oldest turns dropped.')
+    expect(d.get_by_text('Let it write notes it can edit')).to_have_count(0)
+    d.locator('.reps-option', has_text='A bigger prompt').click()
+    expect(d.locator('.comic-panel')).to_have_count(3)
+    expect(d.locator('.comic-fig figcaption').nth(2)).to_have_text('Notebook')
+    expect(d.locator('.many-score')).to_have_text('Not quite: Notes it can edit.')
+    expect(d.locator('.reps-card.wrong')).to_be_visible()
+    d.get_by_text('Where this comes from').click()
+    expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
+    p.set_viewport_size({'width': 390, 'height': 844})
+    p.screenshot(path=f'{OUT}/many-comic.png')
+    p.set_viewport_size({'width': 1280, 'height': 860})
+    d.get_by_role('button', name='Next').click()
+    expect(d.locator('.reps-kind')).to_contain_text('No comic for this one')
+    expect(d.locator('.ingest-ask')).to_have_text('Editable memory works best.')
+    d.get_by_role('button', name='Finish').click()
+    expect(d.locator('.reps-score')).to_have_text('2 new ideas')
+    print('7. comic strips: the posts as characters, a guess before the last panel, sources one tap away, and an idea with no strip still shown')
     check_errors(errors)
     b.close()

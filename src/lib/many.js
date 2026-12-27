@@ -20,6 +20,11 @@ import { fitClaims } from './distill.js'
 //   working it out (expertise reversal; Tetzlaff et al. 2025, d = 0.51).
 // - cards: just the new ideas with their quotes, the plain baseline the other
 //   ways are compared against.
+// - comic: each idea as a short comic strip with the posts as characters,
+//   and a guess before the last panel shows. Words beside matching pictures
+//   are recalled better than words alone (dual coding; Aleixo & Sumner 2016),
+//   comics are read faster at the same understanding (Rasamimanana et al.
+//   2025), and the guess adds the prequestion effect above.
 // Before choosing, a background check asks about the terms the posts assume
 // but never explain, and teaches the ones the learner doesn't know. How many
 // they knew decides which ways are suggested: guided ones for a new topic,
@@ -30,11 +35,12 @@ export const MODES = {
   bets: { name: 'Confidence bets', line: 'Bet true or false on each idea. Some are quietly overstated.' },
   guess: { name: 'Guess the conclusion', line: 'See what each post sets out to answer, and guess its answer in a line.' },
   worked: { name: 'Worked example', line: 'Follow a solved problem from the posts step by step, then finish the next one yourself.' },
+  comic: { name: 'Comic strips', line: 'Each idea as a short comic with the posts as characters. Guess the last panel before it shows.' },
   cards: { name: 'Just the new ideas', line: 'Each new idea in a sentence, with the line it comes from.' },
 }
 export const MODE_KEYS = Object.keys(MODES)
-export const GUIDED = ['worked', 'cards']
-export const ACTIVE = ['problem', 'bets', 'guess']
+export const GUIDED = ['worked', 'comic', 'cards']
+export const ACTIVE = ['problem', 'bets', 'guess', 'comic']
 export const DAY = 24 * 60 * 60 * 1000
 export const CHECK_AFTER = [DAY, 7 * DAY]
 const MAX_IDEAS = 12
@@ -222,6 +228,50 @@ export function normalizeWorked(raw, ideas) {
     }))
     .filter((e) => e.ask && e.steps.length >= 2)
     .slice(0, 2)
+}
+
+// Comic strips. The posts are the characters, each drawn from a fixed cast so
+// no image model is needed; "you" is the learner. Every line must rest on the
+// idea and its quotes.
+export const PROPS = ['search', 'book', 'chart', 'gear', 'moon', 'bulb', 'question', 'warning', 'none']
+export const FACES = ['calm', 'glad', 'puzzled', 'worried']
+export const comicPrompt = (posts, ideas, tensions = []) => `POSTS: ${posts.map((p, i) => `P${i}. ${p.title}`).join('; ')}
+IDEAS, with the lines they rest on:
+${ideas.map((x) => `[${x.id}] ${x.claim}\n${x.sources.map((s) => `   P${s.post}: "${s.quote}"`).join('\n')}`).join('\n')}
+${tensions.length ? `WHERE THE POSTS DISAGREE:\n${tensions.map((t, i) => `[t${i}] ${t.on}\n${t.sources.map((s) => `   P${s.post}: "${s.quote}"`).join('\n')}`).join('\n')}` : ''}
+Turn each idea and each disagreement into a comic strip a learner takes in within ten seconds. The characters are the posts: give each post that speaks a short "name" (at most 14 characters: its author, product or site, like "Letta"). "you" is the learner, who asks or gets it wrong first.
+For each strip: "idea" (its id), "title" (at most 7 words), "panels": 2 or 3 panels before the guess, and "guess": {"ask" (at most 14 words), "options" (2 or 3 answers of at most 6 words), "answer" (index)}, and "last": the panel that answers the guess.
+A panel is {"who": a post number or "you", "says": at most 20 words, "prop": one of ${PROPS.join(', ')}, "face": one of ${FACES.join(', ')}}. Use the prop that pictures what the line says.
+In a disagreement the two posts argue; otherwise a post shows "you" the problem and its answer. Say only what the idea and its lines support: no new facts, numbers or names. Write the way people talk, without jargon the idea doesn't use.
+Return JSON only: {"cast":[{"post":0,"name":""}],"strips":[{"idea":"k0","title":"","panels":[{"who":0,"says":"","prop":"none","face":"calm"}],"guess":{"ask":"","options":["",""],"answer":0},"last":{"who":0,"says":"","prop":"none","face":"glad"}}]}`
+
+// A short name for a post that the model didn't name: its title up to the
+// first break, cut at a word.
+export function shortName(title = '') {
+  const head = title.split(/[:|\u2013\u2014-]/)[0].trim() || title
+  if (head.length <= 14) return head
+  const cut = head.slice(0, 14)
+  return cut.slice(0, cut.lastIndexOf(' ') > 3 ? cut.lastIndexOf(' ') : 14).trim()
+}
+
+function panel(p, posts) {
+  const who = p?.who === 'you' ? 'you' : Number.isInteger(p?.who) && p.who >= 0 && p.who < posts.length ? p.who : null
+  const says = str(p?.says, 200)
+  if (who === null || !says) return null
+  return { who, says, prop: PROPS.includes(p.prop) ? p.prop : 'none', face: FACES.includes(p.face) ? p.face : 'calm' }
+}
+
+export function normalizeComic(raw, posts, ideas, tensions = []) {
+  const ids = new Set([...ideas.map((x) => x.id), ...tensions.map((_, i) => `t${i}`)])
+  const named = new Map((Array.isArray(raw?.cast) ? raw.cast : []).filter((c) => Number.isInteger(c?.post) && str(c.name)).map((c) => [c.post, str(c.name, 14)]))
+  const cast = posts.map((p, i) => named.get(i) || shortName(p.title))
+  const seen = new Set()
+  const strips = (Array.isArray(raw?.strips) ? raw.strips : [])
+    .filter((s) => ids.has(s?.idea))
+    .map((s) => ({ idea: s.idea, title: str(s.title, 80), panels: (Array.isArray(s.panels) ? s.panels : []).map((p) => panel(p, posts)).filter(Boolean).slice(0, 3), guess: okQ(s.guess) && s.guess.options.length <= 3 ? { ask: str(s.guess.ask, 200), options: s.guess.options.map((o) => str(o, 60)), answer: s.guess.answer } : null, last: panel(s.last, posts) }))
+    .filter((s) => s.panels.length >= 1 && s.guess && s.last && !seen.has(s.idea) && seen.add(s.idea))
+  const missing = ideas.map((x) => x.id).filter((id) => !seen.has(id))
+  return { cast, strips, missing }
 }
 
 // The recall check: every taught idea is asked again a day and a week later,

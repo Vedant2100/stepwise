@@ -5,9 +5,10 @@ import { mapLimit, postClaims } from '../lib/distill.js'
 import {
   MODES, MODE_KEYS, betScore, byThread, namePosts, postsLabel, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
-  familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt,
+  familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt, comicPrompt, normalizeComic,
 } from '../lib/many.js'
 import Md from './Md.jsx'
+import ComicFigure from './ComicFigure.jsx'
 
 const BETS = [['true', true, true, 'True, sure'], ['true?', true, false, 'True, I think'], ['false?', false, false, 'False, I think'], ['false', false, true, 'False, sure']]
 
@@ -133,6 +134,10 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         setNote('Working through examples from the posts')
         work = { examples: normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas), picks: [] }
         if (!work.examples.length) throw new Error('Couldn’t write worked examples from these posts. Try another way.')
+      } else if (mode === 'comic') {
+        setNote('Drawing a comic strip for each idea')
+        work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, draft.tensions), { variant: 0, long: true }), posts, ideas, draft.tensions), picks: [] }
+        if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts. Try another way.')
       }
       finish(draft, mode, work, knew)
     } catch (e) {
@@ -168,6 +173,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'worked' && <Worked many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
+        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
         {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={() => setPhase('done')} />}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
@@ -405,6 +411,66 @@ export function Worked({ many, posts, byId, setWork, onDone }) {
       {!waiting && (last
         ? <div className="reps-why"><p><b>Result.</b> {ex.result}</p><button className="btn" autoFocus onClick={() => (k + 1 < examples.length ? (setK(k + 1), setShown(1)) : onDone())}>{k + 1 < examples.length ? 'Next example' : 'Finish'}</button></div>
         : <div className="row"><button className="btn" autoFocus onClick={() => setShown(shown + 1)}>Next step</button></div>)}
+    </div></div>
+  )
+}
+
+function Panel({ p, cast, i }) {
+  return (
+    <div className={`comic-panel${i % 2 ? ' flip' : ''}`}>
+      <ComicFigure who={p.who} name={p.who === 'you' ? 'You' : cast[p.who]} face={p.face} prop={p.prop} />
+      <p className="comic-bubble">{p.says}</p>
+    </div>
+  )
+}
+
+// Each idea as a comic strip, with a guess before the last panel shows. Ideas
+// the model drew no strip for come after, as plain cards, and say so.
+export function Comic({ many, posts, byId, setWork, onDone }) {
+  const { strips, cast, missing = [], picks = [] } = many.work
+  const total = strips.length + missing.length
+  const [k, setK] = useState(Math.min(picks.length, total - 1))
+  const next = () => (k + 1 < total ? setK(k + 1) : onDone())
+  const label = k + 1 < total ? 'Next' : 'Finish'
+  if (k >= strips.length) {
+    const x = byId.get(missing[k - strips.length])
+    return (
+      <div className="reps-stage"><div className="reps-card">
+        <p className="reps-kind"><span>{k + 1} of {total}</span><span>No comic for this one</span></p>
+        <p className="ingest-ask">{x.claim}</p>
+        <Quote idea={x} posts={posts} />
+        <div className="row"><button className="btn" autoFocus onClick={next}>{label}</button></div>
+      </div></div>
+    )
+  }
+  const s = strips[k]
+  const tension = /^t\d+$/.test(s.idea) ? many.tensions[+s.idea.slice(1)] : null
+  const idea = tension ? { sources: tension.sources } : byId.get(s.idea)
+  const thread = tension ? 'Where they disagree' : many.threads[idea?.thread]?.name
+  const picked = picks[k]
+  function pick(n) {
+    if (picked !== undefined) return
+    const p = [...picks]; p[k] = n
+    setWork({ picks: p })
+  }
+  return (
+    <div className="reps-stage"><div className={`reps-card comic${picked === undefined ? '' : picked === s.guess.answer ? ' right' : ' wrong'}`}>
+      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span></p>
+      <h2 className="comic-title">{s.title}</h2>
+      <div className="comic-strip">{s.panels.map((p, i) => <Panel key={i} p={p} cast={cast} i={i} />)}</div>
+      {picked === undefined ? (
+        <div className="comic-guess">
+          <p className="ingest-ask">{s.guess.ask}</p>
+          <Options q={s.guess} picked={picked} onPick={pick} />
+        </div>
+      ) : (
+        <>
+          <div className="comic-strip"><Panel p={s.last} cast={cast} i={s.panels.length} /></div>
+          <p className="many-score">{picked === s.guess.answer ? 'You called it.' : `Not quite: ${s.guess.options[s.guess.answer]}.`}</p>
+          {idea && <details className="comic-src"><summary>Where this comes from</summary><Quote idea={idea} posts={posts} /></details>}
+          <div className="row"><button className="btn" autoFocus onClick={next}>{label}</button></div>
+        </>
+      )}
     </div></div>
   )
 }

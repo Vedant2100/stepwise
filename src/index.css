@@ -2016,6 +2016,24 @@ a.feature { text-decoration: none; }
 .many-quote cite { font-style: normal; font-size: 13px; color: var(--mute); }
 .many-quote cite a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .many-quote cite a:hover { color: var(--ink-2); }
+.comic-title { margin: 4px 0 12px; font: 600 20px/1.3 var(--display); }
+.comic-strip { display: grid; gap: 10px; }
+.comic-strip + .comic-strip { margin-top: 10px; }
+.comic-panel { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--surface); animation: comic-in .28s ease-out; }
+.comic-panel.flip { grid-template-columns: 1fr 76px; }
+.comic-panel.flip .comic-fig { order: 2; }
+.comic-fig { margin: 0; display: grid; justify-items: center; gap: 2px; color: var(--ink); }
+.comic-fig svg { width: 72px; height: auto; display: block; }
+.comic-fig figcaption { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); text-align: center; max-width: 76px; overflow-wrap: anywhere; }
+.comic-bubble { position: relative; margin: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 16px; background: var(--surface); font-size: 16px; line-height: 1.35; font-weight: 500; }
+.comic-guess { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.comic-guess .ingest-ask { margin-top: 0; }
+.comic .many-score { margin: 14px 0 6px; }
+.comic-src { margin: 6px 0 12px; }
+.comic-src summary { cursor: pointer; font-size: 14px; color: var(--mute); min-height: 32px; display: flex; align-items: center; }
+@keyframes comic-in { from { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .comic-panel { animation: none; } }
+@media (max-width: 520px) { .comic-panel, .comic-panel.flip { grid-template-columns: 60px 1fr; padding: 8px; gap: 8px; } .comic-panel.flip { grid-template-columns: 1fr 60px; } .comic-fig svg { width: 56px; } .comic-bubble { font-size: 15px; } }
 .many-bets { grid-template-columns: 1fr 1fr; }
 .many-stats { width: 100%; margin: 16px 0 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .many-stats th, .many-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
