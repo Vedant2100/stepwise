@@ -185,7 +185,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <div className="setting">
               {account.username
                 ? <label className="check"><input type="checkbox" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} /> Notify me in the morning when reviews are due</label>
-                : <span>Sign in to get a note in the morning when reviews are due.</span>}
+                : <p className="small">Sign in to get a note in the morning when reviews are due.</p>}
             </div>
           </section>
         )}
@@ -203,8 +203,8 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         <section>
           <h2>Your data</h2>
           <div className="row">
-            <button className="btn ghost sm" onClick={() => download(data)} disabled={!data.tracks.length}>Export JSON</button>
-            <button className="btn ghost sm" onClick={() => fileRef.current.click()}>Import JSON</button>
+            <button className="btn ghost sm" onClick={() => download(data)} disabled={!data.tracks.length}>Export</button>
+            <button className="btn ghost sm" onClick={() => fileRef.current.click()}>Import</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0])} />
           </div>
         </section>
