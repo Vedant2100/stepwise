@@ -284,7 +284,7 @@ export default function App() {
     dataRef.current = next
     setData(next)
   }
-  // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error that links there.
+  // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error.
   function needCode() {
     setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access')]))
   }

@@ -49,7 +49,7 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
       setThread((t) => [...t, { q: text, a }])
       onAsked?.(text, a)
     } catch (e) {
-      setError(e.status === 401 ? 'Asking needs an access code. Add it in Settings.' : e.message)
+      setError(e.status === 401 ? 'Access code required.' : e.message)
       setQ(text)
     }
     setBusy(false)

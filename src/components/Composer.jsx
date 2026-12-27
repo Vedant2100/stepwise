@@ -97,7 +97,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
       setSource((had) => joined([...(had?.parts ?? (had ? [had] : [])), { name: doc.title, text: doc.text }]))
       if (doc.text.length > BOOK_MAX) setNote(`${doc.title} is past the 300-page limit, so Stepwise uses its first ${Math.round((BOOK_MAX / doc.text.length) * 100)}%. Attach the part you care about to use that instead.`)
     } catch (e) {
-      setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
+      setError(e.status === 401 ? 'Access code required.' : e.message || `Couldn’t read ${f.name}.`)
     }
     setReading(null)
   }

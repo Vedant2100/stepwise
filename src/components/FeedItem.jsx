@@ -133,7 +133,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
     case 'access':
       return (
         <Teacher err>
-          <p>This needs an access code. <button className="linkish" onClick={() => actions.openSettings('access')}>Add it in Settings</button></p>
+          <p>Access code required.</p>
         </Teacher>
       )
 
