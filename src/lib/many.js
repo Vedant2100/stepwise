@@ -248,7 +248,8 @@ ${tensions.length ? `WHERE THE POSTS DISAGREE:\n${tensions.map((t, i) => `[t${i}
 Turn each idea and each disagreement into a comic strip a learner takes in within ten seconds. The characters are the posts: give each post that speaks a short "name" (at most 14 characters: its author, product or site, like "Letta"). "you" is the learner, who asks or gets it wrong first.
 For each strip: "idea" (its id), "title" (at most 7 words), "panels": 2 or 3 panels before the guess, and "guess": {"ask" (at most 14 words), "options" (2 or 3 answers of at most 6 words), "answer" (index)}, and "last": the panel that answers the guess.
 A panel is {"who": a post number or "you", "says": at most 20 words, "prop": one of ${PROPS.join(', ')}, "face": one of ${FACES.join(', ')}}. Use the prop that pictures what the line says.
-In a disagreement the two posts argue; otherwise a post shows "you" the problem and its answer. Say only what the idea and its lines support: no new facts, numbers or names. Write the way people talk, without jargon the idea doesn't use.
+In a disagreement the two posts argue; otherwise a post shows "you" the problem. The panels before the guess set up the question and must not say its answer, or a learner can read it off: the answer comes only in "last", which says it in plain words. Say only what the idea and its lines support: no new facts, numbers or names. Write the way people talk: no acronyms or jargon a newcomer wouldn't know, and at most one number in a strip.
+A post's name is what a reader would recognise it by (its site, product or author, as in the title); never an abbreviation the title doesn't use.
 Return JSON only: {"cast":[{"post":0,"name":""}],"strips":[{"idea":"k0","title":"","panels":[{"who":0,"says":"","prop":"none","face":"calm"}],"guess":{"ask":"","options":["",""],"answer":0},"last":{"who":0,"says":"","prop":"none","face":"glad"}}]}`
 
 // A short name for a post that the model didn't name: its title up to the
