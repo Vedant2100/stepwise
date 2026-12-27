@@ -1894,7 +1894,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .oauth-consent li + li { margin-top: 6px; }
 .oauth-consent > .btn { align-self: stretch; }
 .oauth-consent > .btn + .btn { margin-top: 10px; }
-.prep-card .prep-local { margin: -12px 0 20px; color: var(--mute); font-size: 14px; }
 @media (max-width: 460px) {
   .ready-head .ready-title span { display: none; }
   .ready-head .ready-title { text-transform: capitalize; }

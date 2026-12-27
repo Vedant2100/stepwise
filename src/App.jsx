@@ -258,7 +258,7 @@ export default function App() {
       if (local === null) return say('Stepwise couldn’t check where it is running, so the role wasn’t opened. Reload the page to try again.', { err: true })
       if (got.handoff.localOnly && !local) return say('This role only opens in Stepwise on your own computer, so it wasn’t added here.', { err: true })
       const tracks = buildPrep(got.handoff)
-      setPrep({ tracks, local, summary: describePrep(got.handoff, tracks) })
+      setPrep({ tracks, summary: describePrep(got.handoff, tracks) })
     })
   }
   const openHandoffRef = useRef(openHandoff)
@@ -1076,7 +1076,7 @@ export default function App() {
           onClose={closeSettings}
         />
       )}
-      {prep && <PrepSheet summary={prep.summary} local={prep.local} onAdd={addPrep} onClose={closePrep} />}
+      {prep && <PrepSheet summary={prep.summary} onAdd={addPrep} onClose={closePrep} />}
       {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
