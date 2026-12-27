@@ -257,16 +257,18 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
       name: 'build_role_prep',
       arguments: {
         role: { title: 'Controls Engineer', company: 'Northwind Systems' },
-        skills: [{ name: 'PLC programming', evidenced: true }, { name: 'Ladder logic' }, { name: 'SCADA', required: false }],
+        skills: [{ name: 'PLC programming', required: true, evidenced: true }, { name: 'Ladder logic', required: true, evidenced: false }, { name: 'SCADA', required: false, evidenced: false }],
         facts: ['Wired 12 conveyor stations.'],
         interview: { stage: 'behavioral' },
         source: 'Placement portal',
       },
     }))
     expect(prep.ok).toBe(true)
-    expect(prep.summary).toMatchObject({ gaps: 2, stage: 'behavioral' })
+    expect(prep.summary).toMatchObject({ gaps: ['Ladder logic', 'SCADA'], stage: 'behavioral' })
     expect(prep.fragment.startsWith('#prep=')).toBe(true)
     expect(parseData(JSON.stringify(prep.importJson)).tracks.map((t) => t.concepts[0].name)).toEqual(['Ladder logic', 'A time you took ownership'])
+    const refused = parseToolJson(await client.callTool({ name: 'build_role_prep', arguments: { role: { title: 'Dev' }, interview: { stage: 'technical' } } }))
+    expect(refused).toMatchObject({ ok: false, error: 'A technical round needs at least one required skill to ask about.' })
 
     const reps = parseToolJson(await client.callTool({
       name: 'build_quick_reps',

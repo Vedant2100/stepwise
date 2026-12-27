@@ -137,34 +137,12 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
         </Teacher>
       )
 
-    case 'handoff':
-      return <Teacher><ConfirmPrep summary={it.summary} onYes={() => actions.addPrep(it.tracks)} /></Teacher>
-
     case 'confirmDelete':
       return <Teacher><ConfirmDelete track={track} onYes={() => actions.remove(it.trackId)} /></Teacher>
 
     default:
       return null
   }
-}
-
-function ConfirmPrep({ summary, onYes }) {
-  const [done, setDone] = useState(null)
-  const parts = [
-    summary.gaps ? `${summary.gaps} skill gap${summary.gaps === 1 ? '' : 's'} to close, required ones first` : null,
-    summary.stage ? `a ${summary.stage} interview round with ${summary.questions} question${summary.questions === 1 ? '' : 's'}` : null,
-  ].filter(Boolean)
-  return (
-    <div>
-      <p>{summary.source ? `${summary.source} sent` : 'You opened'} prep for <b>{summary.role}</b>: {parts.join(' and ')}.</p>
-      {done === null ? (
-        <div className="row">
-          <button className="btn sm" onClick={() => { setDone(true); onYes() }}>Add to Stepwise</button>
-          <button className="btn ghost sm" onClick={() => setDone(false)}>Not now</button>
-        </div>
-      ) : !done && <p>Nothing was added.</p>}
-    </div>
-  )
 }
 
 function ConfirmDelete({ track, onYes }) {

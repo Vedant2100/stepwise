@@ -180,7 +180,7 @@ export function registerExtendedTools(server, ctx) {
     {
       annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Role Prep',
-      description: 'Turn one role someone is applying for (from an application tracker or placement portal) into two Stepwise climbs: one that closes the skill gaps, required skills first, and one that practices the interview round, graded against the role and the candidate\'s verified facts. No model call. Returns import JSON and a #prep= fragment that opens the same package in local Stepwise (npx getstepwise). Format: docs/handoff.md.',
+      description: 'Turn one role someone is applying for (from an application tracker or placement portal) into Stepwise climbs: one that closes the skill gaps, required skills first, and, when an interview stage is given, one that practices that round, graded against the role and the candidate\'s verified facts. Invalid packages are refused with the reason. No model call. Returns import JSON and a #prep= fragment that opens the same package in local Stepwise (npx getstepwise). Format: docs/handoff.md.',
       inputSchema: {
         role: z.object({
           title: z.string().min(1),
@@ -190,17 +190,17 @@ export function registerExtendedTools(server, ctx) {
         }),
         skills: z.array(z.object({
           name: z.string().min(1),
-          required: z.boolean().optional().describe('Required (default) or preferred.'),
-          evidenced: z.boolean().optional().describe('True when the candidate\'s record already shows it.'),
+          required: z.boolean().describe('True for required, false for preferred.'),
+          evidenced: z.boolean().describe('True when the candidate\'s record already shows it.'),
         })).max(40).optional(),
         facts: z.array(z.string()).max(60).optional().describe('The candidate\'s verified facts; interview grading treats only these as claims about the candidate.'),
-        interview: z.object({ stage: z.enum(['recruiter', 'behavioral', 'technical']) }).optional(),
+        interview: z.object({ stage: z.enum(['recruiter', 'behavioral', 'technical']) }).optional().describe('The interview round to practice. Leave out for the skill gaps only.'),
         source: z.string().optional().describe('Name of the sending app, shown to the learner.'),
-        local_only: z.boolean().optional().describe('Default true: the hosted site refuses the #prep= link.'),
+        local_only: z.boolean().optional().describe('True (the default) means only Stepwise on the learner\'s own computer opens the #prep= link.'),
         output_path: z.string().optional().describe('Optional local file path to save the Stepwise import JSON (stdio only).'),
       },
     },
-    async ({ role, skills = [], facts = [], interview, source = '', local_only = true, output_path }) => {
+    async ({ role, skills, facts, interview, source, local_only, output_path }) => {
       const got = normalizeHandoff({ v: 1, role, skills, facts, interview, source, localOnly: local_only })
       if (!got.ok) return jsonResult({ ok: false, error: got.error }, true)
       const tracks = buildPrep(got.handoff)
