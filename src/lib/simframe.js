@@ -8,7 +8,7 @@ body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:${dark 
 label{display:grid;grid-template-columns:9em 1fr 4em;gap:10px;align-items:center;margin:6px 0}
 input{width:100%;accent-color:#f0a81c}output{font-family:ui-monospace,monospace;text-align:right}
 svg{width:100%;height:auto;margin-top:12px}.err{color:#c62d1f;font-family:ui-monospace,monospace;white-space:pre-wrap}
-</style></head><body><div id="sliders"></div><svg id="chart" viewBox="0 0 600 266" role="img"></svg><div id="err" class="err"></div>
+</style></head><body><div id="sliders"></div><svg id="chart" viewBox="0 0 600 296" role="img"></svg><div id="err" class="err"></div>
 <script>
 const C = ${config}
 const f = new Function('p', '"use strict";' + C.compute)
@@ -32,8 +32,8 @@ function bars(svg, el, r, vals) {
   vals.forEach((v, i) => {
     const h = Math.abs(v) * scale
     el('rect', { x: i * w + w * 0.15, width: w * 0.7, y: v >= 0 ? base - h : base, height: Math.max(h, 1), fill: bar, rx: 4 })
-    el('text', { x: i * w + w / 2, y: v >= 0 ? base - h - 4 : base + h + 14, 'text-anchor': 'middle', 'font-size': 11, fill: ink }).textContent = fmt(v)
-    el('text', { x: i * w + w / 2, y: 250, 'text-anchor': 'middle', 'font-size': 11, fill: ink }).textContent = String((r.labels || [])[i] ?? i + 1).slice(0, 10)
+    el('text', { x: i * w + w / 2, y: v >= 0 ? base - h - 4 : base + h + 14, 'text-anchor': 'middle', 'font-size': 15, fill: ink }).textContent = fmt(v)
+    el('text', { x: i * w + w / 2, y: 250, 'text-anchor': 'middle', 'font-size': 15, fill: ink }).textContent = String((r.labels || [])[i] ?? i + 1).slice(0, 10)
   })
 }
 // A line chart: { kind: 'line', labels: [x...], series: [{ name, values }] } or one
@@ -44,25 +44,26 @@ function lines(svg, el, r, series, logy) {
   let lo = Math.min(...ys), hi = Math.max(...ys)
   if (!logy) lo = Math.min(lo, 0)
   if (hi - lo < 1e-12) { hi += 1; lo -= logy ? 1 : 0 }
-  const L = 56, R = 590, T = 14, B = 222
+  const L = 84, R = 584, T = 14, B = 222
   const X = (i) => L + (n === 1 ? 0 : (i / (n - 1)) * (R - L)), Y = (v) => B - (((logy ? Math.log10(v) : v) - lo) / (hi - lo)) * (B - T)
   el('line', { x1: L, x2: R, y1: B, y2: B, stroke: line }); el('line', { x1: L, x2: L, y1: T, y2: B, stroke: line })
   for (const t of [lo, (lo + hi) / 2, hi]) {
     const v = logy ? 10 ** t : t, y = B - ((t - lo) / (hi - lo)) * (B - T)
     el('line', { x1: L, x2: R, y1: y, y2: y, stroke: line, 'stroke-dasharray': '3 4', opacity: 0.6 })
-    el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: ink }).textContent = fmt(v)
+    el('text', { x: L - 8, y: y + 5, 'text-anchor': 'end', 'font-size': 15, fill: ink }).textContent = fmt(v)
   }
   const labels = r.labels || []
-  const every = Math.max(1, Math.ceil(n / 8))
-  for (let i = 0; i < n; i += every) el('text', { x: X(i), y: 240, 'text-anchor': 'middle', 'font-size': 11, fill: ink }).textContent = String(labels[i] ?? i).slice(0, 10)
+  const every = Math.max(1, Math.ceil(n / 6))
+  for (let i = 0; i < n; i += every) el('text', { x: X(i), y: 244, 'text-anchor': 'middle', 'font-size': 15, fill: ink }).textContent = String(labels[i] ?? i).slice(0, 10)
   const colors = [bar, C.dark ? '#7fc8b3' : '#c2571a', C.dark ? '#b49cf0' : '#5a4fcf', C.dark ? '#e4ece8' : '#1a2522']
   series.forEach((s, k) => {
     const pts = s.values.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')
     el('polyline', { points: pts, fill: 'none', stroke: colors[k % 4], 'stroke-width': 2.5, 'stroke-linejoin': 'round' })
-    if (s.values.length <= 40) s.values.forEach((v, i) => el('circle', { cx: X(i), cy: Y(v), r: 3, fill: colors[k % 4] }))
+    if (s.values.length <= 16) s.values.forEach((v, i) => el('circle', { cx: X(i), cy: Y(v), r: 3.5, fill: colors[k % 4] }))
     if (s.name) {
-      el('rect', { x: L + 10 + k * 140, y: 254, width: 12, height: 4, fill: colors[k % 4], rx: 2 })
-      el('text', { x: L + 28 + k * 140, y: 259, 'font-size': 11, fill: ink }).textContent = String(s.name).slice(0, 18)
+      const lx = L + (k % 2) * 260, ly = 266 + Math.floor(k / 2) * 22
+      el('rect', { x: lx, y: ly - 6, width: 14, height: 4, fill: colors[k % 4], rx: 2 })
+      el('text', { x: lx + 20, y: ly, 'font-size': 15, fill: ink }).textContent = String(s.name).slice(0, 18)
     }
   })
 }

@@ -20,7 +20,7 @@ const exercises = {
       { name: 'lr', label: 'Learning rate η', min: 0.05, max: 1.1, step: 0.05, value: 0.1 },
       { name: 'x0', label: 'Start x₀', min: 1, max: 5, step: 0.5, value: 4 },
     ],
-    compute: 'const run = (lr) => { let x = p.x0; const v = []; for (let t = 0; t <= 12; t++) { v.push(Math.max(Math.min(x * x, 1e4), 1e-6)); x = x - lr * 2 * x } return v }\nconst labels = Array.from({ length: 13 }, (_, t) => String(t))\nreturn { kind: \'line\', logy: true, labels, series: [{ name: \'η = \' + Math.round(p.lr * 100) / 100, values: run(p.lr) }, { name: \'η = 0.1\', values: run(0.1) }] }',
+    compute: 'const run = (lr) => { let x = p.x0; const v = []; for (let t = 0; t <= 12; t++) { v.push(Math.max(Math.min(x * x, 1e4), 1e-6)); x = x - lr * 2 * x } return v }\nconst labels = Array.from({ length: 13 }, (_, t) => String(t))\nreturn { kind: \'line\', logy: true, labels, series: [{ name: \'η = \' + Math.round(p.lr * 100) / 100, values: run(p.lr) }].concat(Math.abs(p.lr - 0.1) > 1e-9 ? [{ name: \'η = 0.1\', values: run(0.1) }] : []) }',
     chart: 'the loss x² after each step on a log scale, for your learning rate and for η = 0.1',
     questions: [
       { ask: 'Raise η from 0.1 to 0.45. How does the speed change?', answer: 'Much faster. Each step multiplies x by (1 − 2η): 0.8 at η = 0.1, but 0.1 at η = 0.45.' },

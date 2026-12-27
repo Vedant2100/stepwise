@@ -2045,3 +2045,9 @@ a.feature { text-decoration: none; }
 .md-cap { display: block; margin-top: 6px; font-size: 13px; color: var(--mute); text-align: center; }
 .brief-figure { margin-top: 4px; }
 .brief-figure p { margin: 0; }
+.md-fig-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.md-fig-open:focus-visible img { outline: 2px solid var(--accent, #1d5446); outline-offset: 2px; }
+.fig-big { max-width: min(1100px, 96vw); max-height: 94vh; padding: 16px; border: 0; border-radius: var(--r-md, 10px); background: #fff; cursor: zoom-out; }
+.fig-big::backdrop { background: rgba(10, 20, 18, .6); }
+.fig-big img { display: block; max-width: 100%; max-height: calc(94vh - 80px); width: auto; height: auto; margin: 0 auto; }
+.fig-big p { margin: 10px 0 0; color: #5b6b66; font-size: 14px; text-align: center; }

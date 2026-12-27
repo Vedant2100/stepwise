@@ -75,6 +75,12 @@ def run(b, kind, width, height):
         p.goto(f'{BASE}/goal/{tid}/step/{step}')
         expect(p.locator('.ws.open')).to_have_count(1, timeout=60000)
         settle(p); snap(name)
+        if name == 'cs336-1-bpe-merge':
+            p.locator('.ws.open .md-fig-open').first.click()
+            expect(p.locator('dialog.fig-big')).to_be_visible()
+            settle(p); snap(name + '-enlarged')
+            p.keyboard.press('Escape')
+            expect(p.locator('dialog.fig-big')).to_have_count(0)
     p.close()
 
 
