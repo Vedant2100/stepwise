@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install diffusers transformers accelerate sentencepiece imageio imageio-ffmpeg
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install diffusers transformers accelerate sentencepiece protobuf tiktoken imageio imageio-ffmpeg
       - run: python3 scripts/open_video.py
         env:
           HF_HUB_ENABLE_HF_TRANSFER: '0'
