@@ -1,0 +1,67 @@
+name: Phone video of the comic and diagram ways
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [video/formats]
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npx vite build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Start Stepwise locally with the real model
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STEPWISE_STORE_FILE: ${{ runner.temp }}/store.json
+        run: |
+          node bin/stepwise.mjs --port 5199 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5199/ > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - run: python3 e2e/walkthrough_formats.py
+        env:
+          BASE: http://127.0.0.1:5199
+      - name: Read each narrated step aloud with the same voice the app uses
+        run: |
+          mkdir -p /tmp/tts && cd /tmp/tts && npm init -y > /dev/null && npm i kokoro-js@1.2.1 > /dev/null
+          cat > say.mjs <<'JS'
+          import { KokoroTTS } from 'kokoro-js'
+          import { readFileSync } from 'node:fs'
+          const says = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+          const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' })
+          for (const [i, s] of says.entries()) { const a = await tts.generate(s.text, { voice: 'af_heart' }); await a.save(`${process.argv[3]}/say${i}.wav`) }
+          JS
+          node say.mjs $GITHUB_WORKSPACE/walkthrough/says.json $GITHUB_WORKSPACE/walkthrough
+      - name: Join the frames and the voice into an MP4
+        run: |
+          sudo apt-get install -y ffmpeg > /dev/null
+          cd walkthrough
+          ffmpeg -v error -y -f concat -safe 0 -i frames.txt -vf "scale=1170:2532:force_original_aspect_ratio=decrease,pad=1170:2532:(ow-iw)/2:(oh-ih)/2:color=white,fps=30" -c:v libx264 -pix_fmt yuv420p -crf 30 -preset slow silent.mp4
+          python3 - <<'PY'
+          import json, subprocess
+          says = json.load(open('says.json'))
+          if not says:
+              subprocess.run(['cp', 'silent.mp4', 'walkthrough.mp4'], check=True); raise SystemExit
+          args = ['ffmpeg', '-v', 'error', '-y', '-i', 'silent.mp4']
+          for i in range(len(says)): args += ['-i', f'say{i}.wav']
+          parts = ''.join(f'[{i + 1}]adelay={int(s["t"] * 1000)}:all=1[a{i}];' for i, s in enumerate(says))
+          mix = ''.join(f'[a{i}]' for i in range(len(says))) + f'amix=inputs={len(says)}:normalize=0[out]'
+          args += ['-filter_complex', parts + mix, '-map', '0:v', '-map', '[out]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'walkthrough.mp4']
+          subprocess.run(args, check=True)
+          PY
+          ls -la walkthrough.mp4
+      - name: Print the video
+        if: always()
+        run: |
+          test -f walkthrough/walkthrough.mp4 || { tail -50 server.log; exit 1; }
+          base64 -w0 walkthrough/walkthrough.mp4 | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'
