@@ -18,6 +18,7 @@
     "!server/*.test.js",
     "src/lib/book.js",
     "src/lib/daily.js",
+    "src/lib/handoff.js",
     "src/lib/interviews.js",
     "src/lib/planner.js",
     "src/lib/plan.js",
