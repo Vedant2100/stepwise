@@ -3,7 +3,7 @@ import { crossing, shapeAt } from '../lib/many.js'
 // A scene of "Watch it build": boxes and arrows, or trend lines, with only the
 // parts shown so far. Parts that appear at this step are marked new, and draw in.
 const COLS = [54, 160, 266]
-const W = 100
+const W = 90
 const H = 54
 const ROW = 98
 const LINE_COLORS = ['#2e9a7c', '#e09a12', '#4d8fd6']
