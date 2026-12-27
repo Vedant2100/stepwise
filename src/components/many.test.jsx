@@ -21,9 +21,8 @@ describe('MultiIngest', () => {
     const stats = { problem: { sessions: 0 }, bets: { sessions: 0 }, guess: { sessions: 0 }, worked: { sessions: 0 }, cards: { sessions: 0 } }
     const fresh = renderToStaticMarkup(<Pick posts={posts} stats={stats} known={0.25} terms={4} suggested="worked" onPick={() => {}} />)
     for (const name of ['Problem first', 'Confidence bets', 'Guess the conclusion', 'Worked example', 'Just the new ideas']) expect(fresh).toContain(name)
-    expect(fresh).toContain('looks new to you')
-    expect(fresh).toMatch(/suggested"><span><b>Worked example/)
-    expect(renderToStaticMarkup(<Pick posts={posts} stats={stats} known={1} terms={2} suggested="problem" onPick={() => {}} />)).toContain('You know the background')
+    expect(fresh).toMatch(/suggested"[^>]*><span><b>Worked example/)
+    expect(renderToStaticMarkup(<Pick posts={posts} stats={stats} known={1} terms={2} suggested="problem" onPick={() => {}} />)).toMatch(/suggested"[^>]*><span><b>Problem first/)
   })
 
   it('asks about assumed terms, with a way to say you don’t know one', () => {

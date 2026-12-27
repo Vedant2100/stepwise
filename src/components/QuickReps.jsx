@@ -38,7 +38,7 @@ export default function QuickReps({ track, onClose, onDone }) {
       setItems(set)
       next.current = makeSet(latest.current).catch(() => null)
     } catch (e) {
-      setError(e.status === 401 ? 'Quick reps need an access code. Add it in Settings.' : e.message)
+      setError(e.status === 401 ? 'Access code required.' : e.message)
     }
   }, [])
 

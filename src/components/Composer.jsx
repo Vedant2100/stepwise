@@ -26,6 +26,14 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
+  // The empty box cycles through what it can take, so people learn they can paste a blog link or a GitHub repo, not only type.
+  const hints = Array.isArray(placeholder) ? placeholder : null
+  const [hintAt, setHintAt] = useState(0)
+  useEffect(() => {
+    if (!hints || text) return
+    const t = setInterval(() => setHintAt((i) => (i + 1) % hints.length), 3200)
+    return () => clearInterval(t)
+  }, [hints?.length, text]) // eslint-disable-line react-hooks/exhaustive-deps
   // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
   const phone = usePhone()
   const [addMenu, setAddMenu] = useState(false)
@@ -89,7 +97,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
       setSource((had) => joined([...(had?.parts ?? (had ? [had] : [])), { name: doc.title, text: doc.text }]))
       if (doc.text.length > BOOK_MAX) setNote(`${doc.title} is past the 300-page limit, so Stepwise uses its first ${Math.round((BOOK_MAX / doc.text.length) * 100)}%. Attach the part you care about to use that instead.`)
     } catch (e) {
-      setError(e.status === 401 ? 'Reading images needs an access code. Add one in Settings.' : e.message || `Couldn’t read ${f.name}.`)
+      setError(e.status === 401 ? 'Access code required.' : e.message || `Couldn’t read ${f.name}.`)
     }
     setReading(null)
   }
@@ -159,7 +167,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
+          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : hints ? hints[hintAt % hints.length] : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')
@@ -197,7 +205,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
         </div>
       )}
-      {palette && <p className="palette-hint" aria-hidden="true">Enter to add · / for commands · Esc to close</p>}
     </form>
     </>
   )

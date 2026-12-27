@@ -59,6 +59,12 @@ const item = (kind, props) => ({ id: ++seq, kind, ...props })
 const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+// What the Home box can take in, shown one at a time as its placeholder.
+const HOME_HINTS = {
+  phone: ['Name a goal', 'Paste a blog post link', 'Paste a GitHub repo of exercises', 'Tap + to add a PDF or notes'],
+  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF or your notes'],
+}
+
 export default function App() {
   const [data, setData] = useState(load)
   const [feed, setFeed] = useState([])
@@ -83,7 +89,6 @@ export default function App() {
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
   const pending = useRef(null)
-  const retry = useRef(null)
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
@@ -279,19 +284,9 @@ export default function App() {
     dataRef.current = next
     setData(next)
   }
-  function needCode(again) {
-    retry.current = again
-    setFeed((f) => {
-      const last = f[f.length - 1]
-      return last?.kind === 'access' ? [...f.slice(0, -1), { ...last, done: false, wrong: true }] : [...f, item('access')]
-    })
-  }
-  function unlock(id, code) {
-    localStorage.setItem(ACCESS_KEY, code)
-    patch(id, { done: true })
-    const again = retry.current
-    retry.current = null
-    again?.()
+  // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error.
+  function needCode() {
+    setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access')]))
   }
   const openExercise = () => [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done)
 
@@ -963,7 +958,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
@@ -1039,7 +1034,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
-      placeholder={hero ? (innerWidth < 600 ? 'Name a goal or paste a link' : 'Name a goal, or paste a link to a blog post') : undefined}
+      placeholder={hero ? HOME_HINTS[phone ? 'phone' : 'computer'] : undefined}
       cancelButton={false}
       features={hero}
       hasTracks={goals.length > 0}
@@ -1218,7 +1213,6 @@ export default function App() {
                 const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
-                    <p className="ws-ahead-label">{pageOpen ? 'The rest of the climb' : 'All steps'}</p>
                     <ol>
                       {rows.map((c) => {
                         const m = isMastered(c)

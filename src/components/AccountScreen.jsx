@@ -73,7 +73,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
         {account.username && reset ? (
           <>
             <h1 id="auth-title">Signed in as {account.username}</h1>
-            <p className="why">Sign out before using a reset link, so this account’s progress isn’t mixed into another one.</p>
+            <p className="why">Sign out first to use this reset link.</p>
             <button className="btn wide" onClick={onClose}>Back</button>
           </>
         ) : account.username ? (
@@ -86,7 +86,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
         ) : (
           <form onSubmit={submit} noValidate>
             <h1 id="auth-title">{title}</h1>
-            {forgot && <p className="why">Enter your username and we’ll email a reset link if you added a recovery email.</p>}
+            {forgot && <p className="why">We’ll email a reset link to your recovery email.</p>}
             {!reset && (
               <label>
                 <span>Username</span>

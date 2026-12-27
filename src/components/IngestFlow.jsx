@@ -267,7 +267,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
                 <p className="reps-kind">Post taken in</p>
                 <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
                 <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b>{x.name}.</b> {x.takeaway}</li>)}</ol>
-                <p className="why">Each idea is now a step in a climb, with reviews scheduled.</p>
+                
                 <div className="row"><button className="btn" onClick={() => onClose('next')} autoFocus>{more ? 'Next post' : 'Done'}</button></div>
               </div>
             </div>

@@ -111,6 +111,9 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
 export default function Earth({ tracks, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen }) {
   const [places, setPlaces] = useState(null)
   const [charting, setCharting] = useState({ progress: 0 })
+  // Most opens find every idea already placed; only show the loading card if placing takes a moment.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 400); return () => clearTimeout(t) }, [])
   const [attempt, setAttempt] = useState(0)
   const [picked, setPicked] = useState(null)
   const [change, setChange] = useState(null)
@@ -181,7 +184,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true })
       } catch {
-        setGlError('The map can’t open in this browser. Your steps and progress are still in Goals.')
+        setGlError('Your steps and progress are still in Goals.')
         cantDrawMap()
         return
       }
@@ -434,6 +437,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
   const choose = (id) => { setChange(null); setPicked(id) }
 
   if (!world) {
+    if (!slow && !charting?.error) return <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" />
     const pct = Math.round((charting?.progress ?? 0) * 100)
     return (
       <div className="earth" role="dialog" aria-modal="true" aria-label="Your world">
@@ -450,7 +454,6 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           ) : (
             <section className="earth-card" role="status">
               <h2>Charting your world</h2>
-              <p>Placing your ideas…</p>
               <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Downloading the map’s language model"><i style={{ width: `${pct}%` }} /></div>
             </section>
           )}
