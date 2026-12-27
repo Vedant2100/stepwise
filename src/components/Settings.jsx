@@ -9,16 +9,6 @@ import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
-function Choice({ label, value, options, onChange }) {
-  return (
-    <div className="choice" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>
-      ))}
-    </div>
-  )
-}
-
 const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
@@ -150,7 +140,13 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         <section>
           <h2>Appearance</h2>
           <div className="list">
-            <div className="li"><span>Theme</span><Choice label="Theme" value={theme} onChange={setTheme} options={[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']]} /></div>
+            <div role="radiogroup" aria-label="Theme" className="li-group">
+              {[['', 'System'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(([v, text]) => (
+                <button key={v} role="radio" aria-checked={theme === v} className="li" onClick={() => setTheme(v)}>
+                  {text}{theme === v && <svg className="check" width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><path d="M1.5 7 6 11.5 14.5 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -159,11 +155,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <h2>Reminders</h2>
             <div className="list">
               {canRemind && (
-                <label className="li">
+                <div className="li">
                   <span>Daily reminder</span>
-                  {remind && <input type="time" value={remind} onChange={(e) => e.target.value && changeReminder(e.target.value)} onClick={(e) => e.stopPropagation()} aria-label="Reminder time" />}
+                  {remind && <input type="time" value={remind} onChange={(e) => e.target.value && changeReminder(e.target.value)} aria-label="Reminder time" />}
                   <input type="checkbox" role="switch" className="switch" checked={Boolean(remind)} onChange={(e) => changeReminder(e.target.checked ? '19:00' : '')} aria-label="Remind me every day" />
-                </label>
+                </div>
               )}
               {canWebRemind && (account.username
                 ? <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
@@ -201,7 +197,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           <form className="list" onSubmit={saveCode}>
             <div className="li">
               <input ref={codeRef} className="secret bare" placeholder="Enter code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false) }} />
-              <button className="link-btn" disabled={saved || !code.trim()}>{saved ? 'Saved' : 'Save'}</button>
+              <button className="link-btn" disabled={saved}>{saved ? 'Saved' : 'Save'}</button>
             </div>
           </form>
         </section>

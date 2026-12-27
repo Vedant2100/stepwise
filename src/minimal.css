@@ -723,3 +723,5 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .earth-learn { max-height: calc(100dvh - var(--tabbar) - 40px); }
   .earth-status { padding-bottom: var(--tabbar); }
 }
+.settings-card .li-group { display: contents; }
+.settings-card .li .check { margin-left: auto; color: var(--pine-2); flex: none; }
