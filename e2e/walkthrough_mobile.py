@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--no-proxy-server'])
     phone = pw.devices['iPhone 13']
     ctx = b.new_context(**{**phone, 'record_video_dir': str(OUT), 'record_video_size': {'width': 780, 'height': 1688}})
-    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', " + json.dumps(CODE) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
+    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.access', " + json.dumps(CODE) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
     p = ctx.new_page()
     t0 = time.time()
     p.goto(BASE + '/'); pause(p, 2.5)
