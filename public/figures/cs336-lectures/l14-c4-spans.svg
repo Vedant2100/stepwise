@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 296" width="700" height="296" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>C4 three-sentence span deduplication: a repeated span is removed from the middle of the second document</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="296" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">C4 deduplication: items are 3-sentence spans, exact match, keep the first copy</text>
+<text x="20.0" y="62.0" font-size="13" fill="#5b6b66" text-anchor="start">doc 1</text>
+<rect x="80.0" y="44.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="109.0" y="64.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">A1</text>
+<rect x="146.0" y="44.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="175.0" y="64.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">A2</text>
+<rect x="212.0" y="44.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="241.0" y="64.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">A3</text>
+<rect x="278.0" y="44.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="307.0" y="64.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">A4</text>
+<text x="370.0" y="64.0" font-size="12" fill="#5b6b66" text-anchor="start">spans (A1,A2,A3) and (A2,A3,A4) recorded</text>
+<text x="20.0" y="140.0" font-size="13" fill="#5b6b66" text-anchor="start">doc 2</text>
+<rect x="80.0" y="122.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="109.0" y="142.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">B1</text>
+<rect x="146.0" y="122.0" width="58.0" height="30.0" rx="4" fill="#fff6e0" stroke="#c2571a" stroke-width="1.2"/>
+<text x="175.0" y="142.0" font-size="13" fill="#c2571a" text-anchor="middle" font-weight="600">A1</text>
+<line x1="154.0" y1="137.0" x2="196.0" y2="137.0" stroke="#c2571a" stroke-width="2"/>
+<rect x="212.0" y="122.0" width="58.0" height="30.0" rx="4" fill="#fff6e0" stroke="#c2571a" stroke-width="1.2"/>
+<text x="241.0" y="142.0" font-size="13" fill="#c2571a" text-anchor="middle" font-weight="600">A2</text>
+<line x1="220.0" y1="137.0" x2="262.0" y2="137.0" stroke="#c2571a" stroke-width="2"/>
+<rect x="278.0" y="122.0" width="58.0" height="30.0" rx="4" fill="#fff6e0" stroke="#c2571a" stroke-width="1.2"/>
+<text x="307.0" y="142.0" font-size="13" fill="#c2571a" text-anchor="middle" font-weight="600">A3</text>
+<line x1="286.0" y1="137.0" x2="328.0" y2="137.0" stroke="#c2571a" stroke-width="2"/>
+<rect x="344.0" y="122.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="373.0" y="142.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">B2</text>
+<path d="M80,172 L80,180 L270,180 L270,172" fill="none" stroke="#1d5446" stroke-width="1.6"/>
+<text x="282.0" y="184.0" font-size="12" fill="#1d5446" text-anchor="start">(B1, A1, A2)  new: record</text>
+<path d="M146,198 L146,206 L336,206 L336,198" fill="none" stroke="#c2571a" stroke-width="1.6"/>
+<text x="348.0" y="210.0" font-size="12" fill="#c2571a" text-anchor="start">(A1, A2, A3)  seen in doc 1: remove all three</text>
+<path d="M212,224 L212,232 L402,232 L402,224" fill="none" stroke="#1d5446" stroke-width="1.6"/>
+<text x="414.0" y="236.0" font-size="12" fill="#1d5446" text-anchor="start">(A2, A3, B2)  new: record</text>
+<text x="20.0" y="268.0" font-size="13" fill="#5b6b66" text-anchor="start">result</text>
+<rect x="80.0" y="250.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="109.0" y="270.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">B1</text>
+<rect x="146.0" y="250.0" width="58.0" height="30.0" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="175.0" y="270.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">B2</text>
+<text x="230.0" y="270.0" font-size="12" fill="#1a2522" text-anchor="start">"B1. B2." : the middle of doc 2 is cut out, which can leave it incoherent</text>
+</svg>

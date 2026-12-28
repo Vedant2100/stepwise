@@ -1,7 +1,7 @@
 // Seeded steps write their brief as labelled paragraphs: **Context.**,
 // **Worked example.**, **Your task.**, **Think about / verify.** and
 // **Official source:**. Split them so the task can lead and the rest can
-// fold away. Returns null for a brief without labels, which renders as is.
+// fold away; a **Figure.** paragraph stays in view under the task. Returns null for a brief without labels, which renders as is.
 const LABEL = /^\*\*([^*\n]{2,40}?)[.:]\*\*\s*/
 
 export function splitBrief(md) {
@@ -20,9 +20,10 @@ export function splitBrief(md) {
   const task = take(/^your task$/i)
   const check = take(/^think about|^verify|^check/i)
   const source = take(/^(official )?sources?$/i)
+  const figure = take(/^(figure|picture|diagram)$/i)
   const main = task ?? (parts.length ? parts.shift().text : '')
   if (!main) return null
-  return { main, check, source, background: parts.filter((p) => p.text) }
+  return { main, figure, check, source, background: parts.filter((p) => p.text) }
 }
 
 // Answers and cards often end with a "**Official source:** [label](url)"
@@ -34,4 +35,27 @@ export function splitSource(md) {
   const m = md.match(SOURCE)
   if (!m || m.index === 0) return { body: md, source: null }
   return { body: md.slice(0, m.index).trim(), source: m[1].trim() }
+}
+
+// Pictures a model may put in step text: only images its SOURCE carries (a
+// post's figures as server/readable.js kept them, a repository's pinned
+// images, a learner's own pasted Markdown). Any other image link is dropped,
+// so a generated step never loads a picture the model made up or one from a
+// host the learner's material never named. Code fields are left alone.
+const IMAGE = /!\[([^\]\n]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"\n]*")?\s*\)/g
+const CODE_FIELDS = new Set(['code', 'starter', 'reference', 'solution', 'setup', 'check', 'compute', 'buggy', 'tests'])
+const EMPTY_FIGURE = /(^|\n)\*\*(?:figure|picture|diagram)[.:]\*\*[ \t]*(?=\n|$)/gi
+
+export const sourceImages = (source) => new Set([...String(source ?? '').matchAll(IMAGE)].map((m) => m[2]))
+export const withoutImages = (md) => String(md ?? '').replace(IMAGE, '').trim()
+
+export function keepSourceImages(value, allowed) {
+  if (typeof value === 'string') {
+    if (!value.includes('![')) return value
+    const kept = value.replace(IMAGE, (all, alt, url) => (allowed.has(url) ? `![${alt.trim()}](${url})` : ''))
+    return kept === value ? value : kept.replace(EMPTY_FIGURE, '$1').replace(/\n{3,}/g, '\n\n').trim()
+  }
+  if (Array.isArray(value)) return value.map((v) => keepSourceImages(v, allowed))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, CODE_FIELDS.has(k) ? v : keepSourceImages(v, allowed)]))
+  return value
 }

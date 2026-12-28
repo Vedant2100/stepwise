@@ -16,6 +16,26 @@ const speak = (text, on) => on && speakAloud(text)
 
 const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
 
+// One mark per question: green once it scored a pass, red below it, darker
+// for the question being asked.
+function Dots({ n, at, scores }) {
+  return (
+    <ol className="iv-dots" aria-hidden="true">
+      {Array.from({ length: n }, (_, k) => <li key={k} className={k < scores.length ? (scores[k] >= PASS ? 'ok' : 'miss') : k === at ? 'cur' : ''} />)}
+    </ol>
+  )
+}
+
+// A score as a bar against the pass mark, for the summary.
+function Meter({ score }) {
+  return (
+    <span className="iv-meter" aria-hidden="true">
+      <i className={score >= PASS ? 'ok' : 'miss'} style={{ width: `${Math.max(2, score)}%` }} />
+      <u style={{ left: `${PASS}%` }} />
+    </span>
+  )
+}
+
 export default function InterviewRoom({ exercise, track, onDone }) {
   const [i, setI] = useState(0)
   const [followup, setFollowup] = useState(false)
@@ -132,7 +152,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           <div className="score">{avg}<small> /100 average</small></div>
           <ul className="steps">
             {history.map((h, k) => (
-              <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}<Md inline>{h.ask}</Md></div></li>
+              <li key={k}><b className={h.score >= PASS ? 'good' : 'bad'}>{h.score}</b><div className="grow">{h.followup && <span className="why">Follow-up: </span>}<Md inline>{h.ask}</Md></div><Meter score={h.score} /></li>
             ))}
           </ul>
           <Record onClick={() => onDone(avg, weak.current.slice(-2).join(' '))}>Record it</Record>
@@ -146,7 +166,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     <div className="panes center">
       <section className="pane interview">
         <div className="iv-top">
-          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
+          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{exercise.questions.length > 1 && <Dots n={exercise.questions.length} at={i} scores={scores} />}{followup && <span className="iv-tag">Follow-up</span>}</span>
           {window.AudioContext && (
             <button className="icon-btn" aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>AdamW step: gradient moments with bias correction give the adaptive update; weight decay acts on the parameter separately</title>
+<defs><marker id="ah-aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ah-ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker></defs>
+<rect width="640" height="320" fill="#ffffff"/>
+<rect x="16" y="128" width="60" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="46.0" y="148" text-anchor="middle" font-size="13" fill="#1a2522">g</text>
+<text x="46.0" y="166" text-anchor="middle" font-size="12" fill="#5b6b66">gradient</text>
+<rect x="110" y="40" width="190" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="205.0" y="60" text-anchor="middle" font-size="13" fill="#1a2522">m ← β1·m + (1−β1)·g</text>
+<text x="205.0" y="78" text-anchor="middle" font-size="12" fill="#5b6b66">first moment (EMA of g)</text>
+<rect x="110" y="216" width="190" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="205.0" y="236" text-anchor="middle" font-size="13" fill="#1a2522">v ← β2·v + (1−β2)·g²</text>
+<text x="205.0" y="254" text-anchor="middle" font-size="12" fill="#5b6b66">second moment (EMA of g²)</text>
+<rect x="330" y="40" width="124" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="392.0" y="60" text-anchor="middle" font-size="13" fill="#1a2522">m′ = m / (1 − β1^t)</text>
+<text x="392.0" y="78" text-anchor="middle" font-size="12" fill="#5b6b66">bias-corrected</text>
+<rect x="330" y="216" width="124" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="392.0" y="236" text-anchor="middle" font-size="13" fill="#1a2522">v′ = v / (1 − β2^t)</text>
+<text x="392.0" y="254" text-anchor="middle" font-size="12" fill="#5b6b66">bias-corrected</text>
+<rect x="486" y="128" width="138" height="44" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="555.0" y="148" text-anchor="middle" font-size="13" fill="#1a2522">u = m′ / (√v′ + ε)</text>
+<text x="555.0" y="166" text-anchor="middle" font-size="12" fill="#5b6b66">adaptive step</text>
+<path d="M76 150 H92 V62 H108" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<path d="M92 150 V238 H108" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<path d="M300 62 H328" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<path d="M300 238 H328" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<path d="M454 62 H555 V126" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<path d="M454 238 H555 V174" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<rect x="330" y="276" width="294" height="36" rx="6" fill="#1d5446"/>
+<text x="477" y="299" text-anchor="middle" font-size="14" fill="#ffffff">p ← p · (1 − lr·λ) − lr · u</text>
+<path d="M600 172 V274" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-aw)"/>
+<rect x="16" y="276" width="76" height="36" rx="6" fill="#efedfb" stroke="#5a4fcf"/><text x="54" y="299" text-anchor="middle">p (old)</text>
+<path d="M92 294 H328" stroke="#5a4fcf" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#ah-ad)"/>
+<text x="104" y="288" font-size="12" fill="#5a4fcf">decoupled decay: scales p directly,</text>
+<text x="104" y="310" font-size="12" fill="#5a4fcf">never enters m or v</text>
+<text x="16" y="26" font-size="12" fill="#5b6b66">t counts from 1. At t = 1 with m = v = 0: m′ = g and v′ = g², so each coordinate moves by about lr.</text>
+</svg>

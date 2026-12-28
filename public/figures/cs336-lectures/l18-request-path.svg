@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 180" width="700" height="180" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Seven stages of an inference request from routing to streaming, with only prefill and decode measured by a kernel benchmark</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="180" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">The path of one inference request through a serving system</text>
+<rect x="14.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="58.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">route to</text>
+<text x="58.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">replica</text>
+<line x1="103.0" y1="75.0" x2="111.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="112.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="156.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">admit to</text>
+<text x="156.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">batch</text>
+<line x1="201.0" y1="75.0" x2="209.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="210.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="254.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">tokenize</text>
+<text x="254.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">prompt</text>
+<line x1="299.0" y1="75.0" x2="307.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="308.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="352.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">prefix-cache</text>
+<text x="352.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">lookup</text>
+<line x1="397.0" y1="75.0" x2="405.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="406.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="450.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">prefill the</text>
+<text x="450.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">uncached part</text>
+<line x1="495.0" y1="75.0" x2="503.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="504.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="548.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">decode</text>
+<text x="548.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">tokens</text>
+<line x1="593.0" y1="75.0" x2="601.0" y2="75.0" stroke="#5b6b66" stroke-width="1.4" marker-end="url(#ar-muted)"/>
+<rect x="602.0" y="46.0" width="88.0" height="58.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="646.0" y="70.0" font-size="12" fill="#1a2522" text-anchor="middle">stream</text>
+<text x="646.0" y="87.0" font-size="12" fill="#1a2522" text-anchor="middle">response</text>
+<path d="M406,112 L406,120 L592,120 L592,112" fill="none" stroke="#c2571a" stroke-width="1.4"/>
+<text x="499.0" y="138.0" font-size="12" fill="#c2571a" text-anchor="middle">what a kernel benchmark on an idle GPU measures</text>
+<text x="20.0" y="166.0" font-size="12" fill="#5b6b66" text-anchor="start">Every other box adds waiting or bookkeeping time that such a benchmark never sees.</text>
+</svg>

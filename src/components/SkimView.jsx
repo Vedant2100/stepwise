@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { marksIn } from '../lib/ingestion.js'
+import { FIGURE_LINE, figuresBeside, marksIn } from '../lib/ingestion.js'
 import IdeaMap from './IdeaMap.jsx'
 import TypeMenu from './TypeMenu.jsx'
 
@@ -170,11 +170,11 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   let shown = 0
   let total = 0
   paras.forEach((raw, idx) => {
-    const img = raw.match(/^!\[([^\]]*)\]\((\S+)\)$/)
+    const img = raw.match(FIGURE_LINE)
     const heading = raw.startsWith('## ')
     const caption = raw.startsWith('_')
     const bullet = raw.startsWith('• ')
-    const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : caption ? raw.slice(1) : raw
+    const text = heading ? raw.slice(3) : bullet ? raw.slice(2) : caption ? raw.replace(/^_|_$/g, '') : raw
     const bare = (t) => t.replace(/https?:\/\/\S+/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
     const early = idx < Math.min(first, 8)
     if (!full && early && !img) {
@@ -250,7 +250,8 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
       )
   }
 
-  const quiet = (b) => !full && !b.heading && !b.spans.length && !b.whole && !b.here.length && !opened.has(b.idx)
+  const beside = figuresBeside(paras, blocks.filter((b) => b.spans.length || b.here.length).map((b) => b.idx))
+  const quiet = (b) => !full && !b.heading && !b.spans.length && !b.whole && !b.here.length && !opened.has(b.idx) && !beside.has(b.idx)
   const items = []
   for (const b of blocks) {
     const last = items.at(-1)

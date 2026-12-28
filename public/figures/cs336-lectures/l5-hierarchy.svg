@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>GPU memory hierarchy from registers inside each SM out to CPU host memory, with H100 sizes</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="660" height="300" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">Closer to the compute is smaller and faster (H100 sizes)</text>
+<rect x="20" y="44" width="200" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="32" y="61" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Registers</text>
+<text x="32" y="77" font-size="11" fill="#5b6b66" text-anchor="start">private to a thread</text>
+<text x="232" y="69" font-size="12" fill="#1a2522" text-anchor="start">256 KB per SM</text>
+<rect x="20" y="92" width="270" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="32" y="109" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Shared memory / L1</text>
+<text x="32" y="125" font-size="11" fill="#5b6b66" text-anchor="start">one SM, shared by a block</text>
+<text x="302" y="117" font-size="12" fill="#1a2522" text-anchor="start">up to 228 KB shared per SM</text>
+<rect x="20" y="140" width="340" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="32" y="157" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">L2 cache</text>
+<text x="32" y="173" font-size="11" fill="#5b6b66" text-anchor="start">on die, all SMs</text>
+<text x="372" y="165" font-size="12" fill="#1a2522" text-anchor="start">50 MB</text>
+<rect x="20" y="188" width="410" height="40" rx="5" fill="#fbe9df" stroke="#c2571a" stroke-width="1.5" />
+<text x="32" y="205" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Global memory (HBM)</text>
+<text x="32" y="221" font-size="11" fill="#5b6b66" text-anchor="start">off-chip DRAM stacks</text>
+<text x="442" y="213" font-size="12" fill="#1a2522" text-anchor="start">80 GB at 3.35 TB/s</text>
+<rect x="20" y="236" width="480" height="40" rx="5" fill="#f4f6f5" stroke="#5b6b66" stroke-width="1.5" />
+<text x="32" y="253" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">CPU host memory</text>
+<text x="32" y="269" font-size="11" fill="#5b6b66" text-anchor="start">over PCIe or NVLink-C2C</text>
+<text x="512" y="261" font-size="12" fill="#1a2522" text-anchor="start">hundreds of GB</text>
+<line x1="640" y1="50" x2="640" y2="268" stroke="#1a2522" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630" y="290" font-size="11" fill="#5b6b66" text-anchor="end">slower, larger, cheaper per byte</text>
+</svg>

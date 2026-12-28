@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>A LLaMA-style block: pre-norm RMSNorm, attention with RoPE and grouped-query heads, a SwiGLU MLP, two residual adds</title>
+<defs><marker id="ah-llama" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="340" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">LlamaBlock (pre-norm, two residual adds)</text>
+<text x="130" y="58" font-size="13" text-anchor="middle" fill="#1a2522">x  (B, T, C)</text>
+<line x1="130" y1="64" x2="130" y2="80" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<rect x="40" y="82" width="180" height="34" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="130.0" y="104.0" font-size="13" text-anchor="middle" fill="#1a2522">RMSNorm</text>
+<line x1="130" y1="116" x2="130" y2="130" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<rect x="40" y="132" width="180" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="130.0" y="151.0" font-size="13" text-anchor="middle" fill="#1a2522">LlamaAttention</text>
+<text x="130.0" y="168.0" font-size="12" text-anchor="middle" fill="#5b6b66">RoPE on q and k, GQA</text>
+<line x1="130" y1="176" x2="130" y2="190" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<circle cx="130" cy="202" r="11" fill="#ffffff" stroke="#1a2522"/>
+<text x="130" y="207" font-size="15" text-anchor="middle" fill="#1a2522">+</text>
+<path d="M130,72 L18,72 L18,202 L117,202" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<line x1="130" y1="213" x2="130" y2="226" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<rect x="40" y="228" width="180" height="34" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="130.0" y="250.0" font-size="13" text-anchor="middle" fill="#1a2522">RMSNorm</text>
+<line x1="130" y1="262" x2="130" y2="274" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<rect x="40" y="276" width="180" height="34" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="130.0" y="298.0" font-size="13" text-anchor="middle" fill="#1a2522">SwiGLU MLP</text>
+<path d="M220,293 L234,293" fill="none" stroke="#5b6b66" stroke-width="1.6"/>
+<circle cx="246" cy="293" r="11" fill="#ffffff" stroke="#1a2522"/>
+<text x="246" y="298" font-size="15" text-anchor="middle" fill="#1a2522">+</text>
+<path d="M141,218 L246,218 L246,280" fill="none" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<line x1="257" y1="293" x2="280" y2="293" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-llama)"/>
+<text x="286" y="298" font-size="13" text-anchor="start" fill="#1a2522">out</text>
+<text x="480" y="58" font-size="13" text-anchor="middle" fill="#1a2522" font-weight="600">Grouped-query attention, test size</text>
+<text x="480" y="76" font-size="12" text-anchor="middle" fill="#5b6b66">num_heads 4, num_kv_heads 2</text>
+<rect x="358" y="96" width="54" height="32" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="385.0" y="117.0" font-size="13" text-anchor="middle" fill="#1a2522">q1</text>
+<rect x="422" y="96" width="54" height="32" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="449.0" y="117.0" font-size="13" text-anchor="middle" fill="#1a2522">q2</text>
+<rect x="486" y="96" width="54" height="32" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="513.0" y="117.0" font-size="13" text-anchor="middle" fill="#1a2522">q3</text>
+<rect x="550" y="96" width="54" height="32" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="577.0" y="117.0" font-size="13" text-anchor="middle" fill="#1a2522">q4</text>
+<rect x="390" y="196" width="92" height="32" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="436.0" y="217.0" font-size="13" text-anchor="middle" fill="#1a2522">k1, v1</text>
+<rect x="518" y="196" width="92" height="32" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="564.0" y="217.0" font-size="13" text-anchor="middle" fill="#1a2522">k2, v2</text>
+<line x1="385" y1="128" x2="436" y2="196" stroke="#5b6b66" stroke-width="1.4"/>
+<line x1="449" y1="128" x2="436" y2="196" stroke="#5b6b66" stroke-width="1.4"/>
+<line x1="513" y1="128" x2="564" y2="196" stroke="#5b6b66" stroke-width="1.4"/>
+<line x1="577" y1="128" x2="564" y2="196" stroke="#5b6b66" stroke-width="1.4"/>
+<text x="480" y="256" font-size="12" text-anchor="middle" fill="#1a2522">each key/value head serves 2 query heads:</text>
+<text x="480" y="274" font-size="12" text-anchor="middle" fill="#1a2522">the KV cache is half the size of 4 full heads</text>
+<text x="480" y="304" font-size="12" text-anchor="middle" fill="#5b6b66">RoPE rotates q and k by position, so</text>
+<text x="480" y="320" font-size="12" text-anchor="middle" fill="#5b6b66">q·k depends on their distance apart</text>
+</svg>

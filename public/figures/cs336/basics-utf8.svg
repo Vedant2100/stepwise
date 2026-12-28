@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>UTF-8 encodes the three characters a, é and € as one, two and three bytes</title>
+<rect width="640" height="260" fill="#ffffff"/>
+<g font-size="13" fill="#5b6b66">
+<text x="16" y="70">character</text>
+<text x="16" y="158">UTF-8 byte</text>
+<text x="16" y="214">bit pattern</text>
+</g>
+<!-- characters -->
+<rect x="150" y="38" width="70" height="56" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="185" y="66" text-anchor="middle" font-size="22">a</text>
+<text x="185" y="86" text-anchor="middle" font-size="12" fill="#5b6b66">U+0061</text>
+<rect x="226" y="38" width="146" height="56" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="299" y="66" text-anchor="middle" font-size="22">é</text>
+<text x="299" y="86" text-anchor="middle" font-size="12" fill="#5b6b66">U+00E9</text>
+<rect x="378" y="38" width="222" height="56" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="489" y="66" text-anchor="middle" font-size="22">€</text>
+<text x="489" y="86" text-anchor="middle" font-size="12" fill="#5b6b66">U+20AC</text>
+<!-- connectors -->
+<g stroke="#c9d3cf" stroke-width="1.5" fill="none">
+<path d="M185 94 V132"/>
+<path d="M299 94 V112 M261 112 H337 M261 112 V132 M337 112 V132"/>
+<path d="M489 94 V112 M413 112 H565 M413 112 V132 M489 112 V132 M565 112 V132"/>
+</g>
+<!-- bytes -->
+<g font-size="16" text-anchor="middle">
+<rect x="150" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="185" y="158">97</text>
+<rect x="226" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="261" y="158">195</text>
+<rect x="302" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="337" y="158">169</text>
+<rect x="378" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="413" y="158">226</text>
+<rect x="454" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="489" y="158">130</text>
+<rect x="530" y="132" width="70" height="40" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="565" y="158">172</text>
+</g>
+<g font-size="12" text-anchor="middle" fill="#5b6b66" font-family="ui-monospace, Menlo, monospace">
+<text x="185" y="214">0xxxxxxx</text>
+<text x="261" y="214">110xxxxx</text><text x="337" y="214">10xxxxxx</text>
+<text x="413" y="214">1110xxxx</text><text x="489" y="214">10xxxxxx</text><text x="565" y="214">10xxxxxx</text>
+</g>
+<text x="16" y="246" font-size="13" fill="#5b6b66">3 characters, 6 bytes. Every string becomes IDs 0–255: no unknown symbols.</text>
+</svg>

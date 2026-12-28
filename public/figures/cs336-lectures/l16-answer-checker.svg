@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 346" width="700" height="346" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Answer checker pipeline extract, normalize, to_number, compare, with one example that must pass and two that must fail</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="346" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">is_correct(response, gold): four stages, and two failure directions to test</text>
+<rect x="20.0" y="44.0" width="190.0" height="72.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="115.0" y="66.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">extract</text>
+<text x="115.0" y="86.0" font-size="11" fill="#5b6b66" text-anchor="middle">last \boxed{...} with</text>
+<text x="115.0" y="102.0" font-size="11" fill="#5b6b66" text-anchor="middle">nested braces, else Answer:</text>
+<line x1="212.0" y1="80.0" x2="226.0" y2="80.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="228.0" y="44.0" width="132.0" height="72.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="294.0" y="66.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">normalize</text>
+<text x="294.0" y="86.0" font-size="11" fill="#5b6b66" text-anchor="middle">strip $, \left, spaces;</text>
+<text x="294.0" y="102.0" font-size="11" fill="#5b6b66" text-anchor="middle">\frac{a}{b} → (a)/(b)</text>
+<line x1="362.0" y1="80.0" x2="376.0" y2="80.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="378.0" y="44.0" width="132.0" height="72.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="444.0" y="66.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">to_number</text>
+<text x="444.0" y="86.0" font-size="11" fill="#5b6b66" text-anchor="middle">Fraction if it parses,</text>
+<text x="444.0" y="102.0" font-size="11" fill="#5b6b66" text-anchor="middle">else None</text>
+<line x1="512.0" y1="80.0" x2="526.0" y2="80.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="528.0" y="44.0" width="150.0" height="72.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="603.0" y="66.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">compare</text>
+<text x="603.0" y="86.0" font-size="11" fill="#5b6b66" text-anchor="middle">numbers if both parse,</text>
+<text x="603.0" y="102.0" font-size="11" fill="#5b6b66" text-anchor="middle">else the strings</text>
+<text x="20.0" y="150.0" font-size="12" fill="#1a2522" text-anchor="start" font-weight="600">gold "1/2": an equivalent form must pass (no false negative)</text>
+<rect x="20.0" y="160.0" width="190.0" height="30.0" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="1.2"/>
+<text x="115.0" y="180.0" font-size="11" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">\boxed{\dfrac{2}{4}}</text>
+<rect x="228.0" y="160.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="1.2"/>
+<text x="294.0" y="180.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">(2)/(4)</text>
+<rect x="378.0" y="160.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="1.2"/>
+<text x="444.0" y="180.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">1/2 and 1/2</text>
+<rect x="528.0" y="160.0" width="150.0" height="30.0" rx="4" fill="#ffffff" stroke="#1d5446" stroke-width="1.2"/>
+<text x="603.0" y="180.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">equal: correct</text>
+<text x="20.0" y="222.0" font-size="12" fill="#1a2522" text-anchor="start" font-weight="600">gold "1/2": a hedge inside the box must fail (no false positive)</text>
+<rect x="20.0" y="232.0" width="190.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="115.0" y="252.0" font-size="11" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">\boxed{1/2 \text{ or } 3/4}</text>
+<rect x="228.0" y="232.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="294.0" y="252.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">1/2\text{or}3/4</text>
+<rect x="378.0" y="232.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="444.0" y="252.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">None</text>
+<rect x="528.0" y="232.0" width="150.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="603.0" y="252.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">strings differ: wrong</text>
+<text x="20.0" y="294.0" font-size="12" fill="#1a2522" text-anchor="start" font-weight="600">gold "3": an earlier guess must fail, because only the last box counts</text>
+<rect x="20.0" y="304.0" width="190.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="115.0" y="324.0" font-size="11" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">First \boxed{3} ... \boxed{4}</text>
+<rect x="228.0" y="304.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="294.0" y="324.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">4</text>
+<rect x="378.0" y="304.0" width="132.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="444.0" y="324.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">4</text>
+<rect x="528.0" y="304.0" width="150.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2571a" stroke-width="1.2"/>
+<text x="603.0" y="324.0" font-size="12" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">4 ≠ 3: wrong</text>
+</svg>

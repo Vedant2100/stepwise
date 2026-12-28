@@ -1,4 +1,5 @@
 import { bookText, passagesFor } from './book.js'
+import { sourceImages } from './brief.js'
 const SOURCE_LIMIT = 15_000
 const MAP_LIMIT = 30_000
 
@@ -85,7 +86,7 @@ const SHAPES = {
   notebook: `a small data-exploration notebook in Python using numpy, pandas and/or matplotlib. Make your own small dataset in the setup code (seeded, no files or network). Each task asks the learner to compute or plot something and store it in a named variable; its check is hidden assert code that reads that variable. Return: {"intro":"markdown","setup":"code that creates the data","tasks":[{"ask":"markdown; name the variable to create","solution":"reference code for this task","check":"assert ..."}]} with 2–4 tasks`,
   trace: `an algorithm-tracing exercise. Write a short Python implementation (standard library only, under 30 lines) that runs on a small fixed input and calls trace(name=value, ...) after each meaningful step, recording 1–3 simple state variables (lists, numbers, strings; e.g. the array after each swap, or the queue and visited set as a list). Use 4–12 trace calls in total. The code must run the algorithm on the input at the top level (call the function; no __main__ guard), so trace() fires when the file is executed as is. trace() is provided by the runtime: do not define or import it. Then 2 multiple-choice questions on complexity or behavior. Return: {"brief":"markdown: the algorithm and what each traced variable means","code":"the implementation including the input and the trace() calls","questions":[{"ask":"","choices":["",""],"answer":0,"why":""}]}`,
   interview: `a mock interview round on this concept, asked out loud one question at a time, by the kind of interviewer who would really ask it. If the concept is a recruiter or behavioral question, ask it the way interviewers actually do (the concept name is the core question) plus natural variations and follow-ups, conversationally. If it is a technical area, ask what an interviewer for this role would ask about it. Use what you know about the learner to make the questions specific to them; never assume facts about them they haven't given. Never ask the candidate about the interview process, its format or this practice; ask what the interviewer actually wants to learn about them. Return: {"role":"who is asking, e.g. Recruiter or Hiring manager","questions":[{"ask":"the question as spoken: one sentence, under 25 words, asking one thing","seconds":60,"strong":["3–5 things a strong answer does or covers"],"followup":"a probing follow-up to ask if the answer is weak, written out in full (no placeholders or brackets)"}]} with 2–4 questions; seconds is the target answer length (30–150)`,
-  sim: `an interactive simulation the learner explores with sliders, then predict-and-check questions. "compute" is the BODY of a plain JavaScript function of one argument p (an object of the parameter values) that returns {"labels":[strings],"values":[finite numbers]} (at most 24 bars). Use only Math and plain JS: no DOM, network, or globals. Return: {"intro":"one or two sentences, markdown","params":[{"name":"jsIdentifier","label":"","min":0,"max":1,"step":0.1,"value":0.5}],"compute":"...","chart":"what the bars show","questions":[{"ask":"a prediction to make by moving a slider","answer":"what actually happens and why"}]} with 1–4 params and 2–4 questions`,
+  sim: `an interactive simulation the learner explores with sliders, then predict-and-check questions. "compute" is the BODY of a plain JavaScript function of one argument p (an object of the parameter values). It returns either bars, {"labels":[strings],"values":[finite numbers]} (at most 24 bars), or, when the quantity changes along a continuous axis (time, step, x), a line chart, {"kind":"line","labels":[x values],"series":[{"name":"","values":[finite numbers]}],"logy":false} (1-4 series, each with one value per label, at most 200 points; "logy": true draws a log scale and needs every value above 0). Use only Math and plain JS: no DOM, network, or globals. Return: {"intro":"one or two sentences, markdown","params":[{"name":"jsIdentifier","label":"","min":0,"max":1,"step":0.1,"value":0.5}],"compute":"...","chart":"what the chart shows","questions":[{"ask":"a prediction to make by moving a slider","answer":"what actually happens and why"}]} with 1–4 params and 2–4 questions`,
 }
 
 const ENV_NAMES = { explain: 'Explain it back', work: 'Work it out', steps: 'Step workspace', code: 'Code sandbox', drill: 'Retrieval drill', sim: 'Simulation', readcode: 'Read & debug', sort: 'Sort & sequence', notebook: 'Data notebook', trace: 'Algorithm tracer', interview: 'Interview room', absorb: 'Read & retain', ingest: 'Ingest pass' }
@@ -102,15 +103,22 @@ export const QUALITY = `Write it the way a senior practitioner in this field wou
 - Every question or prompt asks one thing, in one or two short sentences. No preamble ("Suppose I hand you…", "Imagine that…"), no stacked questions, no restating what the learner can already see.
 - Use concrete, specific values and situations over vague ones.`
 
+// Figures stay in the source as ![caption](url) lines. Only an image the
+// SOURCE itself holds survives in a generated step (keepSourceImages), so the
+// note appears only when the part of the source the model sees has one.
+export const FIGURE_NOTE = 'The SOURCE shows its figures as lines like ![caption](url). If one of them shows what this exercise is about, you may put that line in a Markdown field (a brief, problem, intro, excerpt or card) on a line of its own, with the URL copied exactly and a short caption of the figure in the brackets. Never write any other image link.'
+
 export function exercisePrompt(env, concept, track, mode) {
   const level = concept.pL < 0.3 ? 'introductory' : concept.pL < 0.7 ? 'intermediate' : 'challenging'
+  const source = sourceFor(track, concept)
+  const figures = sourceImages(source?.slice(0, SOURCE_LIMIT)).size > 0
   return `Objective: "${track.objective}"
 Concept: ${concept.name} (${concept.type}) — ${concept.summary}
 ${concept.quote ? `Supporting quote: "${concept.quote}"` : ''}
-${sourceBlock(sourceFor(track, concept))}${track.interview ? '' : contextBlock(track.context)}
+${sourceBlock(source)}${track.interview ? '' : contextBlock(track.context)}
 ${pastBlock(track, concept)}${mode === 'review' ? 'This is a short spaced review of a concept the learner already mastered.' : `Difficulty: ${level}.`}
 ${QUALITY}
-Write ${SHAPES[env]}`
+Write ${SHAPES[env]}${figures ? `\n${FIGURE_NOTE}` : ''}`
 }
 
 export const gradeExplainPrompt = (exercise, answer) => `Question: ${exercise.question}

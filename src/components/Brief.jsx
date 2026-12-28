@@ -9,6 +9,7 @@ export default function Brief({ children }) {
   return (
     <div className="brief">
       <div className="brief-main"><Md>{b.main}</Md></div>
+      {b.figure && <div className="brief-figure"><Md>{b.figure}</Md></div>}
       {b.check && <div className="brief-check"><Md>{b.check}</Md></div>}
       {b.background.length > 0 && (
         <details className="brief-bg">

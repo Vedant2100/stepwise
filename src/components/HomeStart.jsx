@@ -10,8 +10,8 @@ const CARDS = {
   [BLOG]: { kind: 'read', title: 'LLM-powered autonomous agents', about: 'Lilian Weng’s post, read in key lines, with a diagram of its ideas.', go: 'Read' },
   [RIE]: { kind: 'code', about: 'Seven papers built from scratch in PyTorch, from ViT and GPT to Mamba and DPO, each with its training pipeline and tests.', go: 'Start' },
   [REPO]: { kind: 'code', about: '117 coding exercises from Taosheng-ty/llm_exercise, from GAE to GRPO, each checked by the repo’s own tests.', go: 'Start' },
-  [CS336]: { kind: 'code', about: 'A grand climb of six climbs, 115 steps: tokenizer and Transformer, systems, scaling laws, data, RL alignment, then inference.', go: 'Start' },
-  [CS336_LECTURES]: { kind: 'code', about: 'A grand climb of all 18 Spring 2026 lectures, 129 steps, from the slides, lecture notes and recordings, with what was said aloud linked to the moment in the video.', go: 'Start' },
+  [CS336]: { kind: 'code', about: 'A grand climb of six climbs, 123 steps: tokenizer and Transformer, systems, scaling laws, data, RL alignment, then inference.', go: 'Start' },
+  [CS336_LECTURES]: { kind: 'code', about: 'A grand climb of all 18 Spring 2026 lectures, 143 steps, from the slides, lecture notes and recordings, with what was said aloud linked to the moment in the video.', go: 'Start' },
   [NEETCODE]: { kind: 'code', about: 'The 150 interview problems in NeetCode’s roadmap order, with tests checked against NeetCode’s solutions.', go: 'Start' },
 }
 

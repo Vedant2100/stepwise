@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Causal attention: scores for future keys are set to minus infinity before a row-wise softmax</title>
+<defs><marker id="ah-ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="290" fill="#ffffff"/>
+<text x="154" y="26" text-anchor="middle" font-weight="600">scores S (T × T), T = 4</text>
+<text x="91.0" y="48" text-anchor="middle" font-size="13" fill="#5b6b66">k0</text>
+<text x="133.0" y="48" text-anchor="middle" font-size="13" fill="#5b6b66">k1</text>
+<text x="175.0" y="48" text-anchor="middle" font-size="13" fill="#5b6b66">k2</text>
+<text x="217.0" y="48" text-anchor="middle" font-size="13" fill="#5b6b66">k3</text>
+<text x="60" y="82.0" text-anchor="end" font-size="13" fill="#5b6b66">q0</text>
+<rect x="70" y="56" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="91.0" y="82.0" text-anchor="middle" font-size="12" fill="#1a2522">s00</text>
+<rect x="73" y="59" width="36" height="36" fill="none" stroke="#1d5446" stroke-width="1.5"/>
+<rect x="112" y="56" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="133.0" y="82.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<rect x="154" y="56" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="175.0" y="82.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<rect x="196" y="56" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="217.0" y="82.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<text x="60" y="124.0" text-anchor="end" font-size="13" fill="#5b6b66">q1</text>
+<rect x="70" y="98" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="91.0" y="124.0" text-anchor="middle" font-size="12" fill="#1a2522">s10</text>
+<rect x="112" y="98" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="133.0" y="124.0" text-anchor="middle" font-size="12" fill="#1a2522">s11</text>
+<rect x="115" y="101" width="36" height="36" fill="none" stroke="#1d5446" stroke-width="1.5"/>
+<rect x="154" y="98" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="175.0" y="124.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<rect x="196" y="98" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="217.0" y="124.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<text x="60" y="166.0" text-anchor="end" font-size="13" fill="#5b6b66">q2</text>
+<rect x="70" y="140" width="42" height="42" fill="#f0a81c" stroke="#ffffff" stroke-width="2"/>
+<text x="91.0" y="166.0" text-anchor="middle" font-size="12" fill="#1a2522">s20</text>
+<rect x="112" y="140" width="42" height="42" fill="#f0a81c" stroke="#ffffff" stroke-width="2"/>
+<text x="133.0" y="166.0" text-anchor="middle" font-size="12" fill="#1a2522">s21</text>
+<rect x="154" y="140" width="42" height="42" fill="#f0a81c" stroke="#ffffff" stroke-width="2"/>
+<text x="175.0" y="166.0" text-anchor="middle" font-size="12" fill="#1a2522">s22</text>
+<rect x="157" y="143" width="36" height="36" fill="none" stroke="#1d5446" stroke-width="1.5"/>
+<rect x="196" y="140" width="42" height="42" fill="#f4f6f5" stroke="#ffffff" stroke-width="2"/>
+<text x="217.0" y="166.0" text-anchor="middle" font-size="13" fill="#5b6b66">−∞</text>
+<text x="60" y="208.0" text-anchor="end" font-size="13" fill="#5b6b66">q3</text>
+<rect x="70" y="182" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="91.0" y="208.0" text-anchor="middle" font-size="12" fill="#1a2522">s30</text>
+<rect x="112" y="182" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="133.0" y="208.0" text-anchor="middle" font-size="12" fill="#1a2522">s31</text>
+<rect x="154" y="182" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="175.0" y="208.0" text-anchor="middle" font-size="12" fill="#1a2522">s32</text>
+<rect x="196" y="182" width="42" height="42" fill="#eef3f1" stroke="#ffffff" stroke-width="2"/>
+<text x="217.0" y="208.0" text-anchor="middle" font-size="12" fill="#1a2522">s33</text>
+<rect x="199" y="185" width="36" height="36" fill="none" stroke="#1d5446" stroke-width="1.5"/>
+<text x="70" y="246" font-size="12" fill="#5b6b66">diagonal kept: q_i sees k_0 … k_i</text>
+<text x="70" y="264" font-size="12" fill="#c2571a">gold row: q2 mixes v0, v1, v2 only</text>
+<rect x="300" y="44" width="320" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="312" y="63" font-weight="600" font-size="14">S = Q K<tspan dy="-5" font-size="10">T</tspan><tspan dy="5"> </tspan> / √d</text>
+<text x="312" y="80" font-size="12" fill="#5b6b66">(…, T, d) @ (…, d, T) → (…, T, T)</text>
+<line x1="460" y1="88" x2="460" y2="100" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ah-ca)"/>
+<rect x="300" y="102" width="320" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="312" y="121" font-weight="600" font-size="14">mask: S[i, j] = −∞ where j > i</text>
+<text x="312" y="138" font-size="12" fill="#5b6b66">exp(−∞) = 0, so future weight is exactly 0</text>
+<line x1="460" y1="146" x2="460" y2="158" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ah-ca)"/>
+<rect x="300" y="160" width="320" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="312" y="179" font-weight="600" font-size="14">P = softmax(S) along keys</text>
+<text x="312" y="196" font-size="12" fill="#5b6b66">subtract the row max first; each row sums to 1</text>
+<line x1="460" y1="204" x2="460" y2="216" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ah-ca)"/>
+<rect x="300" y="218" width="320" height="44" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="312" y="237" font-weight="600" font-size="14">O = P V</text>
+<text x="312" y="254" font-size="12" fill="#5b6b66">(…, T, T) @ (…, T, d) → (…, T, d)</text>
+</svg>

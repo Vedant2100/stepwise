@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import TypeMenu from './TypeMenu.jsx'
 import useCardSwipe from '../lib/useCardSwipe.js'
-import { MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
+import { FIGURE_LINE, MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import { claimsFromIdeas, distill } from '../lib/distill.js'
 import Md from './Md.jsx'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
@@ -184,6 +184,10 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   )
 
   const paragraph = (text, idx) => {
+    const fig = text.match(FIGURE_LINE)
+    if (fig) return <figure key={`p${idx}`} className="skim-fig" data-para={idx}><img src={fig[2]} alt={fig[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('figure').style.display = 'none' }} /></figure>
+    if (text.startsWith('## ')) return <h2 key={`p${idx}`} data-para={idx}>{text.slice(3)}</h2>
+    if (/^_.+_$/.test(text)) return <p key={`p${idx}`} data-para={idx} className="ingest-cap">{text.slice(1, -1)}</p>
     const k = ideas.findIndex((x, n) => x.para === idx && n < gate)
     if (k < 0) return <p key={`p${idx}`} data-para={idx}>{text}</p>
     const span = findExcerpt(text, ideas[k].excerpt)

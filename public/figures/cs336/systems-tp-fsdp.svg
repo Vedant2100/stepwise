@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>2D sharding of one weight: tensor parallel splits columns across ranks, FSDP further splits each column slice for storage</title>
+<defs><marker id="ah-tp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="280" fill="#ffffff"/>
+<text x="40" y="26" font-size="13" font-weight="600">W (d_in × d_out), TP = 4 column slices</text>
+<rect x="40.0" y="56" width="55.0" height="160" fill="#eef3f1" stroke="#1d5446" stroke-width="1"/>
+<text x="67.5" y="234" text-anchor="middle" font-size="12" fill="#5b6b66">TP 0</text>
+<rect x="95.0" y="56" width="55.0" height="160" fill="#fff6e0" stroke="#f0a81c" stroke-width="1"/>
+<text x="122.5" y="234" text-anchor="middle" font-size="12" fill="#5b6b66">TP 1</text>
+<rect x="150.0" y="56" width="55.0" height="160" fill="#efedfb" stroke="#5a4fcf" stroke-width="1"/>
+<text x="177.5" y="234" text-anchor="middle" font-size="12" fill="#5b6b66">TP 2</text>
+<rect x="205.0" y="56" width="55.0" height="160" fill="#fbe6d9" stroke="#c2571a" stroke-width="2.5"/>
+<text x="232.5" y="234" text-anchor="middle" font-size="12" fill="#5b6b66">TP 3</text>
+<text x="32" y="136.0" text-anchor="end" font-size="12" fill="#5b6b66" transform="rotate(-90 28 136.0)">d_in</text>
+<text x="150.0" y="48" text-anchor="middle" font-size="12" fill="#5b6b66">d_out → 4 slices of d_out / 4</text>
+<path d="M264 136.0 H330" stroke="#5b6b66" stroke-width="1.5" fill="none" marker-end="url(#ah-tp)"/>
+<text x="298.0" y="126.0" text-anchor="middle" font-size="12" fill="#5b6b66">slice TP 3</text>
+<text x="364.0" y="26" text-anchor="middle" font-size="13" font-weight="600">FSDP over F = 8</text>
+<rect x="336" y="56.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="70.0" font-size="11" fill="#5b6b66">F0</text>
+<rect x="336" y="76.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="90.0" font-size="11" fill="#5b6b66">F1</text>
+<rect x="336" y="96.0" width="56" height="20.0" fill="#c2571a" stroke="#c2571a"/>
+<text x="400" y="110.0" font-size="11" fill="#5b6b66">F2</text>
+<rect x="336" y="116.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="130.0" font-size="11" fill="#5b6b66">F3</text>
+<rect x="336" y="136.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="150.0" font-size="11" fill="#5b6b66">F4</text>
+<rect x="336" y="156.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="170.0" font-size="11" fill="#5b6b66">F5</text>
+<rect x="336" y="176.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="190.0" font-size="11" fill="#5b6b66">F6</text>
+<rect x="336" y="196.0" width="56" height="20.0" fill="#fbe6d9" stroke="#c2571a"/>
+<text x="400" y="210.0" font-size="11" fill="#5b6b66">F7</text>
+<text x="432" y="70" font-size="13" fill="#1a2522" font-weight="600">Persistent on one GPU:</text>
+<text x="432" y="89" font-size="13" fill="#5b6b66">1/(TP·F) of W: the dark cell</text>
+<text x="432" y="127" font-size="13" fill="#1a2522" font-weight="600">During forward/backward:</text>
+<text x="432" y="146" font-size="13" fill="#5b6b66">all-gather over F rebuilds</text>
+<text x="432" y="165" font-size="13" fill="#5b6b66">the full TP slice, 1/TP of W</text>
+<text x="432" y="203" font-size="13" fill="#5b6b66">bytes = entries × 2 for bf16</text>
+<text x="16" y="262" font-size="13" fill="#5b6b66">TP splits the math (each rank owns output columns); FSDP only splits storage between uses.</text>
+</svg>

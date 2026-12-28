@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 310" width="660" height="310" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Log-scale bars of token counts for C4, DCLM-baseline, Nemotron-CC, FineWeb and DCLM-pool versus the Llama 3 and Qwen3 training runs</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="660" height="310" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Tokens in corpora (green) and in single training runs (gold), log scale</text>
+<line x1="170.0" y1="40.0" x2="170.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="170.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.1T</text>
+<line x1="287.5" y1="40.0" x2="287.5" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="287.5" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">1T</text>
+<line x1="405.0" y1="40.0" x2="405.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="405.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">10T</text>
+<line x1="522.5" y1="40.0" x2="522.5" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="522.5" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">100T</text>
+<line x1="640.0" y1="40.0" x2="640.0" y2="262.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="640.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="middle">1000T</text>
+<text x="160.0" y="63.0" font-size="13" fill="#1a2522" text-anchor="end">C4 (one snapshot)</text>
+<rect x="170.0" y="48.0" width="22.7" height="20.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="198.7" y="63.0" font-size="12" fill="#1a2522" text-anchor="start">156B</text>
+<text x="160.0" y="93.0" font-size="13" fill="#1a2522" text-anchor="end">DCLM-baseline</text>
+<rect x="170.0" y="78.0" width="185.6" height="20.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="361.6" y="93.0" font-size="12" fill="#1a2522" text-anchor="start">3.8T</text>
+<text x="160.0" y="123.0" font-size="13" fill="#1a2522" text-anchor="end">Nemotron-CC</text>
+<rect x="170.0" y="108.0" width="211.4" height="20.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="387.4" y="123.0" font-size="12" fill="#1a2522" text-anchor="start">6.3T</text>
+<text x="160.0" y="153.0" font-size="13" fill="#1a2522" text-anchor="end">FineWeb</text>
+<rect x="170.0" y="138.0" width="255.7" height="20.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="431.7" y="153.0" font-size="12" fill="#1a2522" text-anchor="start">15T</text>
+<text x="160.0" y="183.0" font-size="13" fill="#1a2522" text-anchor="end">DCLM-pool</text>
+<rect x="170.0" y="168.0" width="397.2" height="20.0" rx="2" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="573.2" y="183.0" font-size="12" fill="#1a2522" text-anchor="start">240T</text>
+<text x="160.0" y="213.0" font-size="13" fill="#1a2522" text-anchor="end">Llama 3 run</text>
+<rect x="170.0" y="198.0" width="255.7" height="20.0" rx="2" fill="#f0a81c" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="431.7" y="213.0" font-size="12" fill="#1a2522" text-anchor="start">15T</text>
+<text x="160.0" y="243.0" font-size="13" fill="#1a2522" text-anchor="end">Qwen3 run</text>
+<rect x="170.0" y="228.0" width="300.4" height="20.0" rx="2" fill="#f0a81c" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="476.4" y="243.0" font-size="12" fill="#1a2522" text-anchor="start">36T</text>
+<line x1="170.0" y1="262.0" x2="640.0" y2="262.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="405.0" y="298.0" font-size="13" fill="#1a2522" text-anchor="middle">tokens (T = 10^12), each gridline is 10×</text>
+</svg>

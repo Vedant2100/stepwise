@@ -108,6 +108,34 @@ export function placeIdeas(text, ideas) {
   return { paras, ideas: placed }
 }
 
+// A post's figures arrive as their own paragraphs: an image line, often
+// followed by an italic caption line (server/readable.js writes both).
+export const FIGURE_LINE = /^!\[([^\]]*)\]\((\S+)\)$/
+const FIGURE_GAP = 10
+
+// Skimming folds away all but a post's key lines, which would hide every
+// figure. Each key line keeps the nearest figure in its own section (no
+// heading between them, at most FIGURE_GAP paragraphs away, a figure after
+// the line winning a tie since posts show a figure after the text that
+// introduces it), with that figure's caption. Returns the paragraph indices
+// to keep in view.
+export function figuresBeside(paras, keys) {
+  const section = []
+  let s = 0
+  paras.forEach((p, i) => { if (p.startsWith('## ')) s += 1; section[i] = s })
+  const keep = new Set()
+  for (const k of keys) {
+    for (let d = 1; d <= FIGURE_GAP; d++) {
+      const at = [k + d, k - d].find((i) => i >= 0 && i < paras.length && section[i] === section[k] && FIGURE_LINE.test(paras[i]))
+      if (at === undefined) continue
+      keep.add(at)
+      if (paras[at + 1]?.startsWith('_')) keep.add(at + 1)
+      break
+    }
+  }
+  return keep
+}
+
 export function marksIn(para, ideas, highlights) {
   const spans = []
   ideas.forEach((x, k) => { const s = findExcerpt(para, x.excerpt); if (s) spans.push({ start: s[0], end: s[1], idea: k }) })

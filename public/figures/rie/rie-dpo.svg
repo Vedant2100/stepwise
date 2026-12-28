@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>DPO loss: log-probabilities of the chosen and rejected completions under the policy and a frozen reference give one margin per pair</title>
+<defs><marker id="ah-dpo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="330" fill="#ffffff"/>
+<text x="20" y="28" font-size="14" text-anchor="start" fill="#1a2522" font-weight="600">DPO on one preference pair</text>
+<text x="20" y="60" font-size="13" text-anchor="start" fill="#1a2522">sequence_logprob sums log-probs over completion tokens only:</text>
+<rect x="20" y="72" width="30" height="26" rx="3" fill="#eef3f1" stroke="#c9d3cf" />
+<rect x="54" y="72" width="30" height="26" rx="3" fill="#eef3f1" stroke="#c9d3cf" />
+<rect x="88" y="72" width="30" height="26" rx="3" fill="#eef3f1" stroke="#c9d3cf" />
+<rect x="122" y="72" width="30" height="26" rx="3" fill="#eef3f1" stroke="#c9d3cf" />
+<rect x="156" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<rect x="190" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<rect x="224" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<rect x="258" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<rect x="292" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<rect x="326" y="72" width="30" height="26" rx="3" fill="#fff6e0" stroke="#f0a81c" />
+<text x="20" y="116" font-size="12" text-anchor="start" fill="#5b6b66">prompt: positions &lt; prompt_len</text>
+<text x="212" y="116" font-size="12" text-anchor="start" fill="#1a2522">completion: counted</text>
+<text x="210" y="146" font-size="13" text-anchor="middle" fill="#1a2522" font-weight="600">chosen y_w</text>
+<text x="370" y="146" font-size="13" text-anchor="middle" fill="#1a2522" font-weight="600">rejected y_l</text>
+<text x="100" y="180" font-size="13" text-anchor="middle" fill="#1a2522">policy π</text>
+<text x="100" y="198" font-size="12" text-anchor="middle" fill="#5b6b66">trained</text>
+<text x="100" y="232" font-size="13" text-anchor="middle" fill="#1a2522">reference</text>
+<text x="100" y="250" font-size="12" text-anchor="middle" fill="#5b6b66">frozen copy</text>
+<rect x="150" y="162" width="120" height="40" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="210.0" y="187.0" font-size="13" text-anchor="middle" fill="#1a2522">log π(y_w)</text>
+<rect x="310" y="162" width="120" height="40" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="370.0" y="187.0" font-size="13" text-anchor="middle" fill="#1a2522">log π(y_l)</text>
+<rect x="150" y="214" width="120" height="40" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="210.0" y="239.0" font-size="13" text-anchor="middle" fill="#1a2522">log π_ref(y_w)</text>
+<rect x="310" y="214" width="120" height="40" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<text x="370.0" y="239.0" font-size="13" text-anchor="middle" fill="#1a2522">log π_ref(y_l)</text>
+<line x1="440" y1="208" x2="470" y2="208" stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ah-dpo)"/>
+<text x="476" y="186" font-size="13" text-anchor="start" fill="#1a2522">margin = β · [</text>
+<text x="476" y="206" font-size="12" text-anchor="start" fill="#1a2522">(log π − log π_ref)(y_w)</text>
+<text x="476" y="224" font-size="12" text-anchor="start" fill="#1a2522">− (log π − log π_ref)(y_l) ]</text>
+<text x="476" y="254" font-size="13" text-anchor="start" fill="#1a2522" font-weight="600">loss = −log σ(margin)</text>
+<text x="20" y="298" font-size="12" text-anchor="start" fill="#5b6b66">β = 0.1 here. The loss falls as the policy raises y_w and lowers y_l relative to the reference;</text>
+<text x="20" y="316" font-size="12" text-anchor="start" fill="#5b6b66">no reward model and no sampling: only the two fixed completions are scored.</text>
+</svg>

@@ -682,6 +682,14 @@ describe('ingestion engine', async () => {
     expect(spans.map((x) => x.idea)).toEqual([0, -1, 1])
   })
 
+  it('keeps the nearest figure in a key line\'s own section in view, with its caption', async () => {
+    const { figuresBeside } = await import('./ingestion.js')
+    const paras = ['## Planning', 'Key line about planning.', 'Filler.', '![](https://b.example/plan.png)', '_The planning loop._', '![](https://b.example/other.png)', '## Memory', '![](https://b.example/memory.png)', 'Key line about memory.', 'Unrelated.', '## Tools', 'No figure here.']
+    expect([...figuresBeside(paras, [1, 8, 11])].sort((a, b) => a - b)).toEqual([3, 4, 7])
+    expect(figuresBeside(paras, [9]).has(7)).toBe(true)
+    expect(figuresBeside(paras, []).size).toBe(0)
+  })
+
   it('turns the pass into a grounded climb; recalled ideas start higher', () => {
     const { ideas } = normalizeIngest(raw, text)
     const t = ingestedTrack({ title: 'T', url: 'u', text, ideas, results: [{ predicted: true, recalled: true }, { predicted: false, recalled: false }] }, 1)
@@ -754,6 +762,14 @@ describe('a recruiter screen for a field role', () => {
     const t = { objective: 'Recruiter screen', source: '', interview: 'recruiter', concepts: [c], log: [] }
     expect(exercisePrompt('interview', c, { ...t, context: 'MY RESUME' }, 'learn')).toBe(exercisePrompt('interview', c, t, 'learn'))
     expect(gradeInterviewPrompt('q', 'strong', 'a', 60, 50, 'MY RESUME')).toMatch(/MY RESUME/)
+  })
+  it('offers the source\'s figures and line charts to generated steps', async () => {
+    const { exercisePrompt, FIGURE_NOTE } = await import('./prompts.js')
+    const c = { id: 'loop', name: 'The agent loop', type: 'concept', summary: 's', pL: 0.1, attempts: 0 }
+    const t = (source) => ({ objective: 'Agents', source, concepts: [c], log: [] })
+    expect(exercisePrompt('explain', c, t('Plan, act, observe.\n\n![](https://b.example/loop.png)'), 'learn')).toContain(FIGURE_NOTE)
+    expect(exercisePrompt('explain', c, t('Plan, act, observe.'), 'learn')).not.toContain(FIGURE_NOTE)
+    expect(exercisePrompt('sim', c, t(''), 'learn')).toMatch(/"kind":"line"/)
   })
 })
 
