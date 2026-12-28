@@ -34,8 +34,11 @@ async function anthropic(env, body, beta) {
     },
     body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-sonnet-5-5', ...body }),
   })
-  const data = await res.json()
-  if (!res.ok) throw Object.assign(new Error(data.error?.message || 'Model request failed.'), { status: 502 })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    console.error('[stepwise] model request failed:', res.status, data.error?.message)
+    throw Object.assign(new Error('Stepwise couldn’t reach its model just now. Try again in a moment.'), { status: 502 })
+  }
   return data
 }
 
@@ -172,7 +175,8 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
     if (typeof body?.url === 'string') {
-      const url = new URL(body.url)
+      let url
+      try { url = new URL(body.url) } catch { return { status: 400, data: { error: 'That doesn’t look like a valid link.' } } }
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }
       let link = url.href
       const key = createHash('sha256').update(link).digest('hex')
@@ -228,7 +232,10 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {
-    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }) } }
+    // Errors we raise ourselves carry a status and a line meant for the learner; anything else is a fault here, so say that plainly.
+    if (e.status) return { status: e.status, data: { error: e.message, ...(e.code && { code: e.code }) } }
+    console.error('[stepwise] reading a link failed:', e)
+    return { status: 502, data: { error: 'Stepwise couldn’t read that page just now. Try again in a moment, or paste the post’s text.' } }
   }
 }
 

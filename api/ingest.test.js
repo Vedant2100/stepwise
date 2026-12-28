@@ -6,7 +6,7 @@ import { createStore } from '../server/store.js'
 
 const env = { ANTHROPIC_API_KEY: 'k', STEPWISE_ACCESS_CODE: 'c' }
 const reply = (content) => vi.fn(async () => ({ ok: true, json: async () => ({ content }) }))
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('ingest', () => {
   it('needs the access code and a valid http(s) link', async () => {
@@ -156,6 +156,21 @@ describe('link safety', () => {
     expect((await handleIngest({ html: 'x'.repeat(4_000_001), url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(413)
     expect((await handleIngest({ html: '<p>tiny</p>', url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(422)
     expect((await handleIngest({ html, url: 'https://x.com/a' }, 'wrong', env, createStore({}))).status).toBe(401)
+  })
+})
+
+describe('what a failed read says', () => {
+  it('names the real reason, not a bad link, when something else breaks', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed') }))
+    const r = await handleIngest({ url: 'https://supermemory.ai/blog/memory' }, 'c', env, createStore({}))
+    expect(r.status).toBe(502)
+    expect(r.data.error).toMatch(/couldn’t read that page just now/)
+    expect(r.data.error).not.toMatch(/valid link/)
+    vi.stubGlobal('fetch', vi.fn(async (u) => (String(u).includes('anthropic') ? new Response(JSON.stringify({ error: { message: 'overloaded_error: internal detail' } }), { status: 529 }) : new Response('', { status: 404 }))))
+    const m = await handleIngest({ url: 'https://supermemory.ai/blog/other' }, 'c', env, createStore({}))
+    expect(m).toEqual({ status: 502, data: { error: 'Stepwise couldn’t reach its model just now. Try again in a moment.' } })
+    expect((await handleIngest({ url: 'https://' }, 'c', env, createStore({}))).data.error).toBe('That doesn’t look like a valid link.')
   })
 })
 
