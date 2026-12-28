@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { LISTEN_RATE, MAX_SPEAK_CHARS, listen, mulaw, speak, wav } from './voice.js'
 import { AUDIO_CACHE, handleVoice } from '../api/voice.js'
@@ -63,5 +64,12 @@ describe('voice on the server', () => {
     expect(AUDIO_CACHE).toMatch(/public.*s-maxage=\d+.*immutable/)
     const busy = await handleVoice({ method: 'GET', action: 'speak', ip: '1.2.3.4', text: 'Hi.' }, { engine: e, rate: async () => 601 })
     expect(busy.status).toBe(429)
+  })
+
+  it('keeps the voice function’s vercel.json globs within Vercel’s 256-character limit', () => {
+    const fn = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).functions['api/voice.js']
+    expect(fn.excludeFiles.length).toBeLessThanOrEqual(256)
+    expect(fn.includeFiles).toContain('af_heart.bin')
+    expect(fn.excludeFiles).not.toMatch(/af_h|\.so\.1[,}]/)
   })
 })

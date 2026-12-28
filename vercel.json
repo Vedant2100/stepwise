@@ -9,7 +9,7 @@
     "api/voice.js": {
       "maxDuration": 60,
       "includeFiles": "node_modules/kokoro-js/voices/af_heart.bin",
-      "excludeFiles": "{node_modules/onnxruntime-node/bin/napi-v3/{darwin,win32,linux/arm64}/**,node_modules/onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime_providers_{cuda,tensorrt}.so,node_modules/onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime.so.1.21.0,node_modules/kokoro-js/voices/{am,b,e,f,h,i,j,p,z}*.bin,node_modules/kokoro-js/voices/af_[!h]*.bin}"
+      "excludeFiles": "node_modules/{onnxruntime-node/bin/napi-v3/{darwin,win32,linux/arm64}/**,onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime{_providers_{cuda,tensorrt}.so,.so.1.21.0},kokoro-js/voices/{am,b,e,f,h,i,j,p,z,af_a,af_b,af_j,af_k,af_n,af_r,af_s}*.bin}"
     },
     "api/pytorch.js": {
       "maxDuration": 300,
