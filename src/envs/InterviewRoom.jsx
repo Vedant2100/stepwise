@@ -175,7 +175,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           )}
         </div>
         {voice && model.status === 'loading' && (
-          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}.</p>
+          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}</p>
         )}
         {voice && model.blocked && model.status === 'ready' && (
           <p className="why iv-voice" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>

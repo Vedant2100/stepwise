@@ -121,3 +121,13 @@ aside.nudge.stuck-bubble .row { display: flex; flex-direction: row; flex-wrap: w
 .settings-card label.li, .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 15.5px; gap: 10px; }
 .settings-card label.li > span { flex: 1; min-width: 0; }
 .settings-card label.li select { border: 0; background: none; color: var(--mute); font: inherit; text-align: right; cursor: pointer; }
+
+/* Inside a workspace nothing is outlined: the simulation, figures, the flashcard and the sort tiles sit on the sheet
+   with no frame. The flashcard and the tiles keep a soft fill so they still read as things to look at or drag, and a
+   checked tile shows right or wrong by its tint. */
+.ws .sim { border: 0; background: none; }
+.ws .md-fig img { border: 0; }
+.ws .flash { border: 0; background: var(--fill); box-shadow: none; }
+.ws .sortitem { border-color: transparent; background: var(--fill); border-radius: 12px; }
+.ws .sortitem.right { background: color-mix(in srgb, var(--leaf) 16%, var(--surface)); }
+.ws .sortitem.wrong { background: color-mix(in srgb, var(--brick) 13%, var(--surface)); }
