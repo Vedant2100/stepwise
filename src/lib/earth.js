@@ -91,8 +91,10 @@ function finish(regions, ideas) {
 
 // `summit` previews the world as if every idea were mastered: same land,
 // every building at its highest resolution, nothing fading.
+// An idea not placed yet (a goal added while the map is open) joins the map
+// once placing it finishes; until then it is left off rather than breaking it.
 export function buildWorld(tracks, places, now = Date.now(), { summit = false } = {}) {
-  const items = worldItems(tracks, now)
+  const items = worldItems(tracks, now).filter((x) => places[x.id])
   const placed = items.map((x) => ({ ...x, ...(summit && { earned: SUMMIT, level: SUMMIT, fading: false, due: null }), x: places[x.id].x, z: places[x.id].z }))
   const regions = islands(placed).map((group) => {
     const ideas = group.map((i) => placed[i])
