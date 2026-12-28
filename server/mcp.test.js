@@ -241,6 +241,7 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(reading.stats).toMatchObject({ keptIdeas: 1, keptHighlights: 1 })
     expect(parseData(JSON.stringify(reading.importJson)).tracks[0].kind).toBe('reading')
 
+
     const interview = parseToolJson(await client.callTool({
       name: 'build_interview_climb',
       arguments: {
