@@ -55,7 +55,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 **Interview room**
 - Recruiter, behavioral and technical formats. The recruiter screen covers background, US work authorization and sponsorship, earliest start date and on-site work.
 - Attach your resume with `/resume`: the questions stay the same and the grading checks each answer against your real experience.
-- Voice works in every browser: the browser's speech recognition where it exists, otherwise Whisper on the device.
+- Voice works in every browser: interview questions are read aloud by Kokoro and answers are transcribed by Whisper on the server, so nothing downloads to the device. Chrome uses its own speech recognition while you talk.
 
 **Progress**
 - The home screen shows the one step that matters now: a due review first, then the next unlocked step.
