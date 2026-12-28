@@ -70,7 +70,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const target = Math.max(20, Math.min(240, Number(q.seconds) || 90))
 
   useEffect(() => { warmVoice() }, [])
-  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) prefetchVoice(exercise.questions.map((x) => x.ask)) }, [voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) prefetchVoice(exercise.questions.map((x) => plain(x.ask))) }, [voice]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopVoice(); dictation.current?.stop() }, [])
   useEffect(() => {
@@ -132,7 +132,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       if (res.weak) weak.current.push(res.weak)
       setHistory((h) => [...h, { ask: asked, followup, score }])
       if (!followup) setScores((s) => [...s, score])
-      if (voice && !followup && score < PASS) prefetchVoice([spoken(res.followup) || spoken(q.followup)])
+      if (voice && !followup && score < PASS) prefetchVoice([plain(spoken(res.followup) || spoken(q.followup))])
       setPhase('graded')
     } catch (e) {
       setError(e.message)
