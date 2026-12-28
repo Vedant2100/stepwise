@@ -1,0 +1,61 @@
+# Lists every boxed element on each screen: a visible border on three or more sides, or a fill that differs
+# from what sits behind it. Prints one line per box and saves a screenshot per screen.
+import json
+from playwright.sync_api import sync_playwright
+from _env import BASE, LAUNCH, OUT
+
+JS = r"""
+() => {
+  const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+  const bgOf = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.05) return c } return rgba(getComputedStyle(document.body).backgroundColor) }
+  const diff = (a, b) => a && b && (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b)) > 12
+  const out = []
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect()
+    if (r.width < 90 || r.height < 30 || r.bottom < 0 || r.top > innerHeight) continue
+    const s = getComputedStyle(el)
+    if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) continue
+    if (['INPUT', 'TEXTAREA', 'SELECT', 'CANVAS', 'IMG', 'SVG', 'svg', 'IFRAME', 'VIDEO'].includes(el.tagName)) continue
+    const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((k) => parseFloat(s[`border${k}Width`]) > 0 && (rgba(s[`border${k}Color`])?.a ?? 0) > 0.05).length
+    const fill = rgba(s.backgroundColor)
+    const filled = fill && fill.a > 0.05 && diff(fill, bgOf(el))
+    const shadow = s.boxShadow !== 'none'
+    if (sides >= 3 || (filled && (parseFloat(s.borderRadius) > 0 || shadow))) {
+      const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''
+      out.push({ el: el.tagName.toLowerCase() + (cls ? '.' + cls : ''), w: Math.round(r.width), h: Math.round(r.height), border: sides, fill: filled, text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 50) })
+    }
+  }
+  return out
+}
+"""
+
+def audit(p, name):
+    p.wait_for_timeout(700)
+    p.screenshot(path=f'{OUT}/box-{name}.png')
+    boxes = p.evaluate(JS)
+    print(f'### {name}: {len(boxes)} boxes')
+    for b in boxes: print('   ', json.dumps(b))
+
+with sync_playwright() as pw:
+    br = pw.chromium.launch(**LAUNCH)
+    for label, vp in (('pc', {'width': 1280, 'height': 820}), ('phone', {'width': 390, 'height': 844})):
+        p = br.new_page(viewport=vp)
+        p.goto(BASE + '/'); audit(p, f'{label}-home')
+        p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
+        p.locator('.ws.open').first.wait_for(timeout=20000)
+        audit(p, f'{label}-step')
+        for path in ('/settings', '/climbs', '/progress', '/history', '/new'):
+            p.goto(BASE + path); audit(p, f'{label}{path.replace("/", "-")}')
+        goal = [t for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']][0]['id']
+        p.goto(BASE + f'/goal/{goal}'); audit(p, f'{label}-goal')
+        p.goto(BASE + f'/goal/{goal}/reps'); audit(p, f'{label}-reps')
+        p.goto(BASE + f'/goal/{goal}')
+        try:
+            p.get_by_role('button', name='Share').first.click(timeout=3000); audit(p, f'{label}-share'); p.keyboard.press('Escape')
+        except Exception as e: print('share:', e)
+        p.goto(BASE + '/settings')
+        try:
+            p.get_by_role('button', name='Sign in').first.click(timeout=3000); audit(p, f'{label}-signin')
+        except Exception as e: print('signin:', e)
+        p.close()
+    br.close()
