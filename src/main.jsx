@@ -43,3 +43,4 @@ import './styles/workspace.css'
 
 // Last: takes the fills and outlines off the containers that still read as boxes.
 import './styles/no-boxes.css'
+import './styles/panels.css'

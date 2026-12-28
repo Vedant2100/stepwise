@@ -8,7 +8,7 @@ import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 import InfoLinks from './InfoLinks.jsx'
 
-const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
+const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Not saved to your account yet. Trying again.' }
 
 const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 import { EDITOR_MATCH, EDITOR_THEMES, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
@@ -114,7 +114,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           <div className="list">
             {account.username ? (
               <>
-                <div className="li"><span>Signed in as <b>{account.username}</b></span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
+                <div className="li"><span>Signed in as <b>{account.username}</b></span>{SYNC_LABEL[account.status] && <small title={account.status === 'error' ? account.syncError : undefined}>{SYNC_LABEL[account.status]}</small>}</div>
                 <button className="li go" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password<Chevron /></button>
                 <button className="li go" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email<small>{account.email ?? 'None'}</small><Chevron /></button>
                 <button className="li accent" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
@@ -184,15 +184,14 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <div className="list">
               {!phone && (
                 <div className="li">
-                  <span>Drag to your bookmarks bar</span>
-                  <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar">Send to Stepwise</a>
+                  <span>Drag this to your bookmarks bar</span>
+                  <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar, then click it on any page to add that page">Send to Stepwise</a>
                 </div>
               )}
               {phone && installState === 'installed' && <div className="li"><span>In your browser, tap Share, then Stepwise</span></div>}
               {phone && installState === 'offer' && <button className="li go" onClick={() => install()}>Add Stepwise to your Share menu<Chevron /></button>}
               {phone && installState === 'menu' && <div className="li"><span>Install Stepwise from your browser’s menu, then pick it under Share</span></div>}
             </div>
-            {!phone && <p className="foot">Click it on any page you’re reading to add that page.</p>}
           </section>
         )}
 
