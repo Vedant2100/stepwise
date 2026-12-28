@@ -16,7 +16,8 @@ CHECK = lambda k: {"setup": "An agent keeps notes between sessions.", "ask": f"C
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
 SPACE = 'https://black-forest-labs-flux-1-schnell.hf.space'
 prompts = []
-mode = {'watch': True, 'comic': True, 'worked': True, 'pictures': True}
+mode = {'watch': True, 'comic': True, 'worked': True, 'pictures': True, 'hold': True}
+held = []
 pictures = []
 def llm(route):
     p = json.loads(route.request.post_data)['prompt']; prompts.append(p)
@@ -35,6 +36,10 @@ def llm(route):
             {"claim": "Invented", "from": ['p9.c0.0'], "status": "new", "check": CHECK(3)}],
             "assumes": [{"term": "Context window", "primer": "The text a model can see at once.", "check": {"ask": "What is a context window?", "options": ["what the model sees at once", "a GPU"], "answer": 0}}]}
         assert {'p0.c0.0', 'p1.c0.1', 'p2.c0.1'} <= set(ids), ids
+        # The first merge waits, so the test can see the run's steps and time left.
+        if mode['hold']:
+            mode['hold'] = False
+            return held.append((route, out))
     elif 'Write 2 worked examples' in p:
         assert 'Rereading is slower' not in p, 'known ideas are skipped'
         out = {"examples": [] if not mode['worked'] else [
@@ -104,6 +109,24 @@ with sync_playwright() as pw:
 
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
+    for _ in range(100):
+        if held: break
+        p.wait_for_timeout(100)
+    assert held, 'the merge was asked for'
+    steps = d.locator('.many-progress li')
+    expect(steps).to_have_count(3)
+    expect(steps.nth(0)).to_have_class('done')
+    expect(steps.nth(0)).to_have_text('Read 3 posts (3 of 3)')
+    expect(steps.nth(1)).to_have_class('now')
+    expect(steps.nth(1)).to_have_attribute('aria-current', 'step')
+    expect(steps.nth(2)).to_have_text('Write the video: a picture and a diagram for each group of ideas')
+    expect(d.locator('.many-eta')).to_have_text(re.compile(r'^About \d+ (seconds|minutes?) left$'))
+    p.set_viewport_size({'width': 390, 'height': 844})
+    p.screenshot(path=f'{OUT}/many-progress.png')
+    p.set_viewport_size({'width': 1280, 'height': 860})
+    route, out = held.pop()
+    route.fulfill(json={'text': json.dumps(out)})
+    print('0. while the video is made, each step shows with the one under way and about how long is left')
     expect(d.locator('.reps-kind')).to_contain_text('1 of 4')
     expect(d.locator('.comic-title')).to_have_text('3 posts')
     expect(d.locator('.watch-says')).to_have_text('When an agent forgets, what should it keep, and where?')
@@ -112,6 +135,9 @@ with sync_playwright() as pw:
     expect(d.locator('.watch-pic img')).to_have_count(1)
     assert pictures and pictures[0].startswith('A small robot watches old pages slide off a full desk.') and 'No text' in pictures[0], pictures
     print('1. three links go straight to an illustrated video: no questions first, every post read in full, and a picture drawn for the scene')
+    eta = json.loads(p.evaluate("localStorage.getItem('stepwise.eta')") or '{}')
+    assert {'read', 'merge', 'watch'} <= set(eta) and all(len(v) == 1 and v[0] > 0 for v in eta.values()), eta
+    print('1b. each step of making the video is timed, so the next run can say how long is left')
     d.get_by_role('button', name='Play from the start').click()
     expect(d.locator('.reps-kind')).to_contain_text('Step 1 of 3', timeout=8000)
     expect(d.locator('.comic-title')).to_have_text('Why early turns vanish')
