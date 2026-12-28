@@ -17,7 +17,7 @@ function PlanCard({ track }) {
           const env = envForConcept(c, track)
           return (
             <li key={c.id} title={`${TYPE_LABEL[c.type]}, practiced in ${ENVIRONMENTS[env].label.toLowerCase()}`}>
-              <span>{c.name}{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
+              <span><Md inline>{c.name}</Md>{c.grounded === false && <span className="warn">Quote not found in your source</span>}</span>
             </li>
           )
         })}
@@ -54,7 +54,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
           )}
           {it.badges?.length > 0 && (
             <div className="badges">
-              {it.badges.map((b) => <span key={b.text} className={`badge ${b.kind}`}>{b.text}</span>)}
+              {it.badges.map((b) => <span key={b.text} className={`badge ${b.kind}`}><Md inline>{b.text}</Md></span>)}
             </div>
           )}
           {it.suggest?.length > 0 && (
@@ -84,11 +84,11 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
       if (!track) return null
       return (
         <Teacher wide>
-          <p>{it.revised ? <>Updated climb: <b>{track.title}</b></> : <>Your climb has {track.concepts.length} steps.</>}</p>
+          <p>{it.revised ? <>Updated climb: <b><Md inline>{track.title}</Md></b></> : <>Your climb has {track.concepts.length} steps.</>}</p>
           {it.diff && (it.diff.added.length > 0 || it.diff.removed.length > 0) && (
             <ul className="plan-diff">
-              {it.diff.added.map((n) => <li key={`+${n}`} className="add">Added {n}</li>)}
-              {it.diff.removed.map((n) => <li key={`-${n}`} className="del">Removed {n}</li>)}
+              {it.diff.added.map((n) => <li key={`+${n}`} className="add">Added <Md inline>{n}</Md></li>)}
+              {it.diff.removed.map((n) => <li key={`-${n}`} className="del">Removed <Md inline>{n}</Md></li>)}
             </ul>
           )}
           {/* The next-step card already charts every step, so the list stays folded,
@@ -115,7 +115,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
           <span className="glyph"><Icon /></span>
           <div>
             <small>{ENVIRONMENTS[it.env].label}</small>
-            <b>{concept.name}</b>
+            <b><Md inline>{concept.name}</Md></b>
             {status && <small>{status}</small>}
           </div>
           {it.done === 'finished' ? (
@@ -150,7 +150,7 @@ function ConfirmDelete({ track, onYes }) {
   if (!track) return null
   return (
     <div>
-      <p>Delete <b>{track.title}</b> and its progress?</p>
+      <p>Delete <b><Md inline>{track.title}</Md></b> and its progress?</p>
       {!done && (
         <div className="row">
           <button className="btn danger sm" onClick={() => { setDone(true); onYes() }}>Delete it</button>

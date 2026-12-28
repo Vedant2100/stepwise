@@ -5,6 +5,7 @@ import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
 import { LABEL, PASSING, normalizeGrading, splitSteps, workScore } from '../lib/work.js'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 export default function WorkItOut({ exercise, track, onDone }) {
   const [accepted, setAccepted] = useState([])
@@ -107,7 +108,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
         {!done && fork !== null && (
           <div className="work-fork">
             <p className="label">Step {accepted.length + 1} went wrong</p>
-            {graded.steps[fork].note && <p>{graded.steps[fork].note}</p>}
+            {graded.steps[fork].note && <p><Md inline>{graded.steps[fork].note}</Md></p>}
             {graded.hint && <p className="work-hint"><b>Hint:</b> <Md inline>{graded.hint}</Md></p>}
             {!showFix && tries >= 2 && graded.fix && (
               <button className="btn ghost sm" onClick={() => setShowFix(true)}>Show the fix</button>
@@ -124,16 +125,16 @@ export default function WorkItOut({ exercise, track, onDone }) {
                 <p className="label">What an expert weighs here</p>
                 <ul className="work-options">
                   {graded.options.map((o, i) => (
-                    <li key={i} className={o.verdict}><span>{o.verdict === 'best' ? 'Best' : o.verdict === 'weak' ? 'Weak' : 'OK'}</span><div><Md>{o.step}</Md>{o.why && <small>{o.why}</small>}</div></li>
+                    <li key={i} className={o.verdict}><span>{o.verdict === 'best' ? 'Best' : o.verdict === 'weak' ? 'Weak' : 'OK'}</span><div><Md>{o.step}</Md>{o.why && <small><Md inline>{o.why}</Md></small>}</div></li>
                   ))}
                 </ul>
               </>
             )}
             <label className="label" htmlFor="why">Why is this the right step? In your own words.</label>
             <textarea id="why" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-            {reasonNote && !reasonNote.ok && <p className="bad">{reasonNote.feedback || 'Not quite the reason.'}</p>}
+            {reasonNote && !reasonNote.ok && <p className="bad"><Md inline>{reasonNote.feedback || 'Not quite the reason.'}</Md></p>}
             <div className="row" style={{ margin: 0 }}>
-              <button className="btn" onClick={checkReason} disabled={!reason.trim() || Boolean(busy)}>{busy || 'Check my reason'}</button>
+              <Check label="Check my reason" busy={Boolean(busy)} onClick={checkReason} disabled={!reason.trim() || Boolean(busy)} />
               {reasonNote && !reasonNote.ok && <button className="btn ghost sm" onClick={() => takeFix(false)}>Continue anyway</button>}
             </div>
           </div>
@@ -157,7 +158,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
             {graded && fork === null && !done && <p className="good">Correct so far. Keep going.</p>}
             {error && <p className="bad">{error}</p>}
             <div className="row" style={{ margin: 0 }}>
-              <button className="btn" onClick={submit} disabled={!draft.trim() || Boolean(busy)}>{busy || 'Grade my steps'}</button>
+              <Check label="Grade my steps" busy={Boolean(busy)} onClick={submit} disabled={!draft.trim() || Boolean(busy)} />
             </div>
           </>
         )}

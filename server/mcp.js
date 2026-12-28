@@ -32,6 +32,7 @@ export const MCP_TOOLS = [
   'import_github_exercises',
   'import_local_exercises',
   'build_reading_item',
+  'build_post_video',
   'build_interview_climb',
   'build_role_prep',
   'build_quick_reps',

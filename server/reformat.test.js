@@ -54,7 +54,7 @@ describe('textOnlyChanges', () => {
       changed: ['brief', 'hints[0]', 'hints[1]'], errors: [], warnings: [],
     })
     const iv = ENV_SPECS.interview.example
-    expect(textOnlyChanges('interview', iv, { ...iv, role: '**Systems** interviewer' }).warnings).toEqual(['role shows as plain text in Stepwise, so its Markdown appears literally.'])
+    expect(textOnlyChanges('interview', iv, { ...iv, role: '**Systems** interviewer' }).warnings).toEqual(['role shows as plain text in Stepwise, so its Markdown formatting is not shown.'])
     expect(textOnlyChanges('interview', iv, { ...iv, questions: iv.questions.map((q) => ({ ...q, seconds: 30 })) }).errors[0]).toMatch(/^questions\[0\]\.seconds is not text/)
     const bad = textOnlyChanges('code', before, { ...before, reference: 'def clamp(x, lo, hi):\n    return x\n', tests: before.tests.slice(1) })
     expect(bad.errors.join(' ')).toMatch(/^reference is not text/)

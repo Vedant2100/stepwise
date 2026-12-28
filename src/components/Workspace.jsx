@@ -3,7 +3,10 @@ import { ENVIRONMENTS, alternativesFor, envForConcept, topEnvs } from '../lib/pl
 import { isMastered } from '../lib/learner.js'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
+import { usePhone } from '../lib/usePhone.js'
 import { RecordSlot } from './Record.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
@@ -25,9 +28,9 @@ const ENV_COMPONENTS = {
 const IDLE_MS = 75_000
 
 const NUDGE = {
-  stuck: 'Not clicking yet? The same idea from a different angle often helps.',
-  idle: 'Stuck? Try this concept another way.',
-  bored: 'On a roll. Mix it up with a different kind of practice.',
+  stuck: 'Not clicking yet? Try another angle.',
+  idle: 'Stuck? Try it another way.',
+  bored: 'On a roll! Mix it up?',
 }
 
 export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked, inline = false, onFocus }) {
@@ -36,7 +39,17 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const recommended = envForConcept(concept, track)
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
-  const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
+  const phone = usePhone()
+  useEffect(() => {
+    const close = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return
+      root.current?.querySelectorAll('details.ways-menu[open], details.more-menu[open]').forEach((d) => { if (e.type === 'keydown' || !d.contains(e.target)) d.removeAttribute('open') })
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close) }
+  }, [])
+  const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.left + r.width / 2, y: r.bottom + 8 } : null) }
   const shown = suggested.includes(it.env) ? suggested : [...suggested, it.env]
   const rest = Object.keys(ENVIRONMENTS).filter((k) => !shown.includes(k))
   const [more, setMore] = useState(false)
@@ -96,16 +109,29 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     const Icon = EnvIcon[k]
     const label = ENVIRONMENTS[k].label
     return (
-      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)}
+      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); pick(k) }}
         onMouseEnter={(e) => showTip(e, label)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, label)} onBlur={() => setTip(null)}>
         <Icon /><span className="tab-label" aria-hidden="true">{label}</span>
       </button>
     )
   }
+  const rail = (
+    <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
+      {shown.map(railButton)}
+      {more && <hr />}
+      {more && <span className="rail-extra">{rest.map(railButton)}</span>}
+      <button className="tab rail-more" aria-expanded={more} aria-label={more ? 'Fewer ways to practice' : 'More ways to practice'} onClick={() => setMore(!more)}
+        onMouseEnter={(e) => showTip(e, more ? 'Fewer ways to practice' : 'More ways to practice')} onMouseLeave={() => setTip(null)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{more ? <path d="m6 15 6-6 6 6" /> : <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>}</svg>
+      </button>
+    </nav>
+  )
   return (
-    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${plain(concept.name)}`}>
       <header className="ws-head">
-        <button className="btn ghost sm" onClick={onClose}>Back</button>
+        <button className="btn ghost sm icon-only back-btn" onClick={onClose} aria-label="Back" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
         <details className="step-menu" ref={stepMenu}
           onToggle={(e) => { if (e.currentTarget.open) e.currentTarget.querySelector('.step-list [aria-current="true"]')?.focus() }}
           onKeyDown={(e) => {
@@ -120,7 +146,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             items[to].focus()
           }}>
           <summary aria-label="Jump to another step">
-            <span className="title"><b>{concept.name}</b>{it.mode === 'review' && <small>Review</small>}</span>
+            <span className="title"><b><Md inline>{concept.name}</Md></b>{it.mode === 'review' && <small>Review</small>}</span>
             <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           <ol className="step-list">
@@ -129,18 +155,27 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
-                    <span className="n">{n + 1}</span><Icon /><span className="grow">{c.name}</span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
+                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
                   </button>
                 </li>
               )
             })}
           </ol>
         </details>
-        <button className="btn sm next-btn" disabled={!ready || busy} title={ready ? 'Record this step and go to the next one' : 'Finish this step to unlock the next one'} onClick={() => { record.current?.(); onNext() }}>
-          Next
-        </button>
-        <button className={`btn ghost sm ask-btn${asking ? ' on' : ''}`} aria-pressed={asking} title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
-          Ask
+        {!phone && (
+          <details className="ways-menu" onToggle={() => setTip(null)}>
+            <summary aria-label="Ways to practice" title="Ways to practice">
+              {(() => { const Icon = EnvIcon[it.env]; return <Icon /> })()}
+              <svg className="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            {rail}
+          </details>
+        )}
+        {ready && <button className="btn sm next-btn icon-only" disabled={busy} aria-label="Next" title="Next step" onClick={() => { record.current?.(); onNext() }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>}
+        <button className={`btn ghost sm ask-btn icon-only${asking ? ' on' : ''}`} aria-pressed={asking} aria-label="Ask" title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 4.9 4.9 1.9-4.9 1.9L12 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z" /><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
         </button>
         {onFocus && (
           <button className="btn ghost sm focus-btn" onClick={onFocus} aria-label={inline ? 'Full screen' : 'Back into the page'} title={inline ? 'Use the whole screen' : 'Back into the page'}>
@@ -151,21 +186,13 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         )}
       </header>
       <div className="ws-main">
-        <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
-          {shown.map(railButton)}
-          {more && <hr />}
-          {more && rest.map(railButton)}
-          <button className="tab rail-more" aria-expanded={more} aria-label={more ? 'Fewer ways to practice' : 'More ways to practice'} onClick={() => setMore(!more)}
-            onMouseEnter={(e) => showTip(e, more ? 'Fewer ways to practice' : 'More ways to practice')} onMouseLeave={() => setTip(null)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{more ? <path d="m6 15 6-6 6 6" /> : <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>}</svg>
-          </button>
-        </nav>
+        {phone && rail}
         {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
         <div className="ws-body" ref={body}>
           {loading ? (
             <div className="ws-loading" role="status">
               <LoadingIcon />
-              <p>Building {ENVIRONMENTS[pending.env].label.toLowerCase()} for “{(pending.concept ?? concept).name}”</p>
+              <p>Building {ENVIRONMENTS[pending.env].label.toLowerCase()} for “<Md inline>{(pending.concept ?? concept).name}</Md>”</p>
               <div className="skeleton"><i /><i /><i /></div>
             </div>
           ) : (
@@ -181,14 +208,17 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         )}
       </div>
       {nudge && open && !loading && (
-        <aside className="nudge" role="status">
+        <aside className="nudge stuck-bubble" role="status">
+          <button className="bubble-x" onClick={() => setNudge(null)} aria-label="Keep going" title="Keep going">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
           <p>{NUDGE[nudge]}</p>
           <div className="row">
             {suggestions.map((k) => {
-              return <button key={k} className="btn sm" disabled={busy} onClick={() => pick(k)}>{ENVIRONMENTS[k].label}</button>
+              const Icon = EnvIcon[k]
+              return <button key={k} className="bubble-pick" disabled={busy} onClick={() => pick(k)}><Icon />{ENVIRONMENTS[k].label}</button>
             })}
-            {nudge !== 'bored' && <button className="btn sm" onClick={() => { setNudge(null); setAsking(true) }}>Ask for a hint</button>}
-            <button className="btn ghost sm" onClick={() => setNudge(null)}>Keep going</button>
+            {nudge !== 'bored' && <button className="bubble-pick" onClick={() => { setNudge(null); setAsking(true) }}>Ask for a hint</button>}
           </div>
         </aside>
       )}

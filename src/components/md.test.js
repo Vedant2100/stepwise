@@ -18,3 +18,15 @@ test('a picture in step text renders as a captioned figure', () => {
   expect(html).toContain('aria-label="Enlarge: Loss falls as the step shrinks"')
   expect(html).toContain('<span class="md-cap">Loss falls as the step shrinks</span>')
 })
+
+test('a mermaid fence becomes a diagram spot, never a blank, and other fences stay code', () => {
+  const html = renderToStaticMarkup(createElement(Md, null, 'Flow:\n\n```mermaid\ngraph LR\n  A --> B\n```\n\n```python\nprint(1)\n```'))
+  expect(html).toContain('<div class="md-mermaid wait" aria-busy="true"><p class="md-note">Drawing the diagram…</p></div>')
+  expect(html).not.toContain('language-mermaid')
+  expect(html).toContain('<pre><code class="language-python">print(1)\n</code></pre>')
+})
+
+test('a mermaid fence in inline text is still a diagram', () => {
+  const html = renderToStaticMarkup(createElement(Md, { inline: true }, '```mermaid\ngraph TD\n  A --> B\n```'))
+  expect(html).toContain('class="md-mermaid wait"')
+})

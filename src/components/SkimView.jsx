@@ -2,6 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FIGURE_LINE, figuresBeside, marksIn } from '../lib/ingestion.js'
 import IdeaMap from './IdeaMap.jsx'
 import TypeMenu from './TypeMenu.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
@@ -229,7 +231,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
       return (
         <div key={b.idx} className={`skim-row${b.spans.length || b.heading || b.img || b.caption || k !== undefined ? '' : ' faint'}${k !== undefined && k === active ? ' active' : ''}${b.whole ? ' whole' : ''}`} {...(k !== undefined && { 'data-idea': k })}>
           <div className={`skim-gutter${onSpine ? ' spine' : ''}${b.idx === first ? ' top' : ''}${b.idx === last ? ' bottom' : ''}`}>
-            {b.here.map(([, m]) => <button key={m} className="skim-dot" onClick={() => jump(m)} aria-label={`Idea ${m + 1}: ${ideas[m].name}`}>{m + 1}</button>)}
+            {b.here.map(([, m]) => <button key={m} className="skim-dot" onClick={() => jump(m)} aria-label={`Idea ${m + 1}: ${plain(ideas[m].name)}`}>{m + 1}</button>)}
           </div>
           <div className="skim-text">
             {b.img ? <figure className="skim-fig"><img src={b.img[2]} alt={b.img[1]} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('.skim-row').style.display = 'none' }} onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) e.currentTarget.closest('.skim-row').style.display = 'none' }} /></figure>
@@ -240,9 +242,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
           <div className="skim-note">
             {b.here.map(([x, m]) => (
               <div key={m}>
-                {links.filter((l) => l.b === m).map((l, j) => <p key={j} className="skim-link">{l.label} <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
-                <p className="skim-name">{x.name}</p>
-                {m === active && <p className="skim-why">{x.takeaway}</p>}
+                {links.filter((l) => l.b === m).map((l, j) => <p key={j} className="skim-link"><Md inline>{l.label}</Md> <button onClick={() => jump(l.a)}>idea {l.a + 1}</button></p>)}
+                <p className="skim-name"><Md inline>{x.name}</Md></p>
+                {m === active && <p className="skim-why"><Md inline>{x.takeaway}</Md></p>}
               </div>
             ))}
           </div>
@@ -308,14 +310,14 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
                 <span className="skim-add">
                   <select value={goalId} onChange={(e) => setGoalId(e.target.value)} aria-label="Goal to add this post to">
                     <option value="">Add to a goal…</option>
-                    {goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+                    {goals.map((g) => <option key={g.id} value={g.id}>{plain(g.title)}</option>)}
                   </select>
                   <button className="btn ghost" disabled={!goalId} onClick={() => { const t = onAdd?.(goalId); if (t) { setAdded(t); setGoalId('') } }}>Add</button>
                 </span>
               )}
               {!more && <button className="btn ghost" onClick={onDone}>Done</button>}
             </div>
-            <p className="skim-choose-help" aria-live="polite">{added && `Added its ${ideas.length} ideas to “${added}”.`}</p>
+            <p className="skim-choose-help" aria-live="polite">{added && <>Added its {ideas.length} ideas to “<Md inline>{added}</Md>”.</>}</p>
           </div>
           {more && (
             <div className="skim-next" aria-live="polite">

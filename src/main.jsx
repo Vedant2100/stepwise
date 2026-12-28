@@ -16,6 +16,7 @@ import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import './index.css'
 import './minimal.css'
+import './styles/goal-page.css'
 
 const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
 
@@ -36,3 +37,6 @@ createRoot(document.getElementById('root')).render(
     <Suspense fallback={null}><Root /></Suspense>
   </StrictMode>,
 )
+
+// Practice workspaces' shared button set and step bar; loads after the base styles so it wins over them.
+import './styles/workspace.css'

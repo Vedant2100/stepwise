@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -28,10 +28,66 @@ function Figure({ src, alt }) {
   )
 }
 const img = ({ src, alt }) => <Figure src={src} alt={alt} />
-const figures = { img }
-const unwrap = { p: ({ children }) => children, img }
 
-// Model text arrives as Markdown (bold, links, code, TeX). Render it everywhere
+// The app's theme: a chosen light or dark on <html data-theme>, else the
+// device's. Diagrams are drawn in matching colors and redrawn when it changes.
+const darkNow = () => {
+  const t = document.documentElement.dataset.theme
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+}
+function watchTheme(f) {
+  const mo = new MutationObserver(f)
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  const mq = matchMedia('(prefers-color-scheme: dark)')
+  mq.addEventListener('change', f)
+  return () => { mo.disconnect(); mq.removeEventListener('change', f) }
+}
+const useDark = () => useSyncExternalStore(watchTheme, darkNow, () => false)
+
+// A ```mermaid fence is a diagram. The renderer loads only when a step has
+// one, in strict mode so diagram text can't run script or load anything. Until
+// it is drawn the spot holds a short note; if it can't be drawn, the learner
+// sees the diagram's source and why, never an empty box.
+let mermaid = null
+const loadMermaid = () => (mermaid ??= import('mermaid').then((m) => {
+  m.default.initialize({ startOnLoad: false, securityLevel: 'strict' })
+  return m.default
+}, (e) => { mermaid = null; throw e }))
+
+function Diagram({ code }) {
+  const dark = useDark()
+  const id = `md-mermaid-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const [out, setOut] = useState(null)
+  useEffect(() => {
+    let live = true
+    loadMermaid()
+      .then((m) => m.render(`${id}-${dark ? 'd' : 'l'}`, code, { config: { theme: dark ? 'dark' : 'default' } }))
+      .then((r) => live && setOut({ svg: r.svg }), (e) => live && setOut({ error: String(e?.message || 'the diagram renderer did not load').split('\n')[0] }))
+    return () => { live = false }
+  }, [code, dark, id])
+  if (out?.svg) return <div className="md-mermaid" dangerouslySetInnerHTML={{ __html: out.svg }} />
+  if (out?.error) {
+    return (
+      <div className="md-mermaid failed">
+        <pre><code>{code}</code></pre>
+        <p className="md-note">This diagram couldn’t be drawn ({out.error}), so here is its source.</p>
+      </div>
+    )
+  }
+  return <div className="md-mermaid wait" aria-busy="true"><p className="md-note">Drawing the diagram…</p></div>
+}
+
+// Fenced code stays a code block; a mermaid fence becomes a diagram.
+function pre({ node, ...rest }) {
+  const code = node?.children?.[0]
+  const lang = code?.tagName === 'code' ? [].concat(code.properties?.className ?? []) : []
+  if (lang.includes('language-mermaid')) return <Diagram code={code.children.map((c) => c.value ?? '').join('').replace(/\n$/, '')} />
+  return <pre {...rest} />
+}
+const figures = { img, pre }
+const unwrap = { p: ({ children }) => children, img, pre }
+
+// Model text arrives as Markdown (bold, links, code, TeX, tables, diagrams). Render it everywhere
 // so no literal ** or [label](url) reaches the screen. `inline` drops the outer
 // paragraph for spots inside a sentence, a label or a list item. Text with TeX
 // stays hidden for the moment the math renderer takes to load, so raw $x_0$

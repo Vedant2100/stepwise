@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Md from '../components/Md.jsx'
 import Record from '../components/Record.jsx'
+import { Check, Go } from '../components/Act.jsx'
 
 const RATINGS = [['Missed it', 0], ['Partly', 0.5], ['Got it', 1]]
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -51,7 +52,7 @@ export default function ReadRetain({ exercise, onDone }) {
             <blockquote className="retain-excerpt"><Md>{c.excerpt}</Md></blockquote>
             <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="The takeaway, in one sentence of your own" aria-label="Your takeaway" style={{ minHeight: 90 }} />
             {!shown ? (
-              <div className="row"><button className="btn" disabled={answer.trim().split(/\s+/).length < 3} onClick={() => setShown(true)}>Compare</button></div>
+              <div className="row"><Check label="Compare" disabled={answer.trim().split(/\s+/).length < 3} onClick={() => setShown(true)} /></div>
             ) : (
               <>
                 <div className="res"><p className="label" style={{ marginTop: 0 }}>The key point</p><Md>{c.key}</Md></div>
@@ -67,7 +68,7 @@ export default function ReadRetain({ exercise, onDone }) {
             <p className="retain-cue"><Md inline>{c.cue}</Md></p>
             <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="Answer without looking back" aria-label="Your answer" style={{ minHeight: 90 }} />
             {!shown ? (
-              <div className="row"><button className="btn" disabled={!answer.trim()} onClick={() => setShown(true)}>Check</button></div>
+              <div className="row"><Check label="Check" disabled={!answer.trim()} onClick={() => setShown(true)} /></div>
             ) : (
               <>
                 <div className="res"><p className="label" style={{ marginTop: 0 }}>What it said</p><Md>{c.key}</Md><details><summary>The passage</summary><Md>{c.excerpt}</Md></details></div>
@@ -82,7 +83,7 @@ export default function ReadRetain({ exercise, onDone }) {
             <p className="label">Connect it</p>
             <p className="retain-cue"><Md inline>{exercise.connect}</Md></p>
             <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="How it connects to something you know" aria-label="Your connection" style={{ minHeight: 110 }} />
-            <div className="row"><button className="btn" onClick={() => setPhase('done')}>{connect.trim() ? 'Done' : 'Skip'}</button></div>
+            <div className="row"><Go onClick={() => setPhase('done')}>{connect.trim() ? 'Done' : 'Skip'}</Go></div>
           </>
         )}
 

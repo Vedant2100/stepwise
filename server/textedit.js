@@ -29,8 +29,8 @@ export const ANSWER_FIELDS = {
   steps: { 'steps[].expected': { same: sameStep, rule: 'the learner’s step is checked against it ignoring only case, spaces, $ delimiters and a final period, so only those may change' } },
 }
 
-// Text fields Stepwise shows as plain text today, where Markdown syntax would
-// appear literally.
+// Text fields Stepwise shows without Markdown today: simulation slider labels
+// lose their formatting, and the interviewer role shows its syntax literally.
 export const PLAIN_SHOWN = {
   sim: ['params[].label'],
   interview: ['role'],
@@ -63,7 +63,7 @@ export function textOnlyChanges(env, before, after) {
         const lost = images(a).filter((src) => !b.includes(src))
         if (lost.length) return errors.push(`${at} dropped its figure ${show(lost[0])}; keep every image in the text.`)
       }
-      if (plain.has(shape) && /[*_`$#[\]]/.test(b)) warnings.push(`${at} shows as plain text in Stepwise, so its Markdown appears literally.`)
+      if (plain.has(shape) && /[*_`$#[\]]/.test(b)) warnings.push(`${at} shows as plain text in Stepwise, so its Markdown formatting is not shown.`)
       return changed.push(at)
     }
     if (answers[shape]) {

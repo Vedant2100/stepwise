@@ -4,13 +4,15 @@ import { isMastered } from '../lib/learner.js'
 import { PENDING_KEY, fetchClimb } from '../lib/share.js'
 import { Mark } from './Icons.jsx'
 import Staircase from './Staircase.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 export default function SharedClimb({ id }) {
   const [snap, setSnap] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchClimb(id).then((s) => { setSnap(s); document.title = `${s.title} | Stepwise` }, (e) => setError(e.message))
+    fetchClimb(id).then((s) => { setSnap(s); document.title = `${plain(s.title)} | Stepwise` }, (e) => setError(e.message))
   }, [id])
 
   function start() {
@@ -33,13 +35,13 @@ export default function SharedClimb({ id }) {
       <a className="brand" href="/"><Mark /> Stepwise</a>
       <div className="shared-card">
         <p className="why">{snap.listed ? <a href="/climbs">All climbs</a> : `A shared climb${snap.startedAt ? `, started ${new Date(snap.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}`}</p>
-        <h1>{snap.title}</h1>
+        <h1><Md inline>{snap.title}</Md></h1>
         <p className="shared-stat"><b>{done}</b> of {snap.concepts.length} concepts mastered</p>
         <div className="shared-stairs"><Staircase concepts={snap.concepts} onPick={() => {}} /></div>
         <ol className="shared-list">
           {snap.concepts.map((c) => (
             <li key={c.id} className={isMastered(c) ? 'done' : ''}>
-              <b>{c.name}</b>
+              <b><Md inline>{c.name}</Md></b>
               <small>{ENVIRONMENTS[envForConcept(c, snap)].label}{isMastered(c) ? ', mastered' : ''}</small>
             </li>
           ))}
