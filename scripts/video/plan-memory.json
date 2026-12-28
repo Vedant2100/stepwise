@@ -1,0 +1,423 @@
+{
+ "theme": "How agents store and retrieve memory",
+ "posts": [
+  "Memory Transfer Learning: How Memories are Transferred Across Domains in Coding Agents",
+  "Extended Research Log: Training a small model to maintain memory when facts change",
+  "The bitter lesson for agent memory",
+  "Is Trajectory Search All You Need for Agent Memory?",
+  "Agent Memory Distillation: Empowering Small LLM Agents with Hierarchical Teacher Memory",
+  "Your notes"
+ ],
+ "parts": [
+  {
+   "kind": "open",
+   "picture": "A small friendly robot stands in a quiet library holding a single glowing book, with a tall wall of shelves and a heap of loose papers behind it.",
+   "says": "When an agent needs to remember, what should it write down, and who should write it? The answer decides whether your agent recalls the right facts or quietly gets worse over time."
+  },
+  {
+   "kind": "scene",
+   "picture": "A small robot hands a short, neatly folded paper map to a second robot standing on a different landscape, while a tangled pile of muddy footprints lies unused on the ground.",
+   "scene": {
+    "title": "What makes memory transfer well",
+    "kind": "flow",
+    "nodes": [
+     {
+      "id": "insight",
+      "label": "High-level insight",
+      "row": 0,
+      "col": 0
+     },
+     {
+      "id": "meta",
+      "label": "Meta-knowledge",
+      "row": 0,
+      "col": 1
+     },
+     {
+      "id": "other",
+      "label": "Different model",
+      "row": 0,
+      "col": 2
+     },
+     {
+      "id": "teacher",
+      "label": "Teacher memory",
+      "row": 2,
+      "col": 0
+     },
+     {
+      "id": "layers",
+      "label": "Layered memory",
+      "row": 2,
+      "col": 1
+     },
+     {
+      "id": "student",
+      "label": "Small student",
+      "row": 2,
+      "col": 2
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "from": "insight",
+      "to": "meta",
+      "label": "mostly this"
+     },
+     {
+      "id": "e2",
+      "from": "meta",
+      "to": "other",
+      "label": "model-agnostic"
+     },
+     {
+      "id": "e3",
+      "from": "teacher",
+      "to": "student",
+      "label": "little gain"
+     },
+     {
+      "id": "e4",
+      "from": "teacher",
+      "to": "layers",
+      "label": "organize into"
+     },
+     {
+      "id": "e5",
+      "from": "layers",
+      "to": "student",
+      "label": "narrows gap"
+     }
+    ],
+    "lines": [],
+    "x": "",
+    "y": "",
+    "steps": [
+     {
+      "says": "Abstraction decides transfer. High-level insights generalize across domains, while low-level traces are too specific and often cause negative transfer.",
+      "show": [
+       "insight"
+      ],
+      "idea": "k0"
+     },
+     {
+      "says": "Most gains come from meta-knowledge: workflows, guardrails and safe editing habits. Algorithmic strategies rarely transfer.",
+      "show": [
+       "insight",
+       "meta",
+       "e1"
+      ],
+      "idea": "k1"
+     },
+     {
+      "says": "Meta-knowledge is model-agnostic, so memories from one model can help a different model, stronger to weaker or weaker to stronger.",
+      "show": [
+       "insight",
+       "meta",
+       "e1",
+       "other",
+       "e2"
+      ],
+      "idea": "k1"
+     },
+     {
+      "says": "Handing a small student a teacher's memories gives only marginal gain, because of the capability gap between them.",
+      "show": [
+       "teacher",
+       "student",
+       "e3"
+      ],
+      "idea": "k2"
+     },
+     {
+      "says": "Organizing teacher memory into workflow, subtask and function levels narrows that gap for the student.",
+      "show": [
+       "teacher",
+       "student",
+       "e3",
+       "layers",
+       "e4",
+       "e5"
+      ],
+      "idea": "k2"
+     }
+    ],
+    "ideas": [
+     "k0",
+     "k1",
+     "k2"
+    ]
+   }
+  },
+  {
+   "kind": "scene",
+   "picture": "A small robot stands between a huge open warehouse of labeled boxes on one side and a single tidy backpack on the other, holding a magnifying glass toward the boxes.",
+   "scene": {
+    "title": "Raw search versus compressed memory",
+    "kind": "flow",
+    "nodes": [
+     {
+      "id": "log",
+      "label": "Raw event log",
+      "row": 0,
+      "col": 0
+     },
+     {
+      "id": "search",
+      "label": "SQL + text search",
+      "row": 0,
+      "col": 1
+     },
+     {
+      "id": "agent",
+      "label": "Agent",
+      "row": 0,
+      "col": 2
+     },
+     {
+      "id": "summary",
+      "label": "Write-time summary",
+      "row": 1,
+      "col": 0
+     },
+     {
+      "id": "dream",
+      "label": "Offline memory",
+      "row": 2,
+      "col": 0
+     },
+     {
+      "id": "ctx",
+      "label": "Always-in-context",
+      "row": 2,
+      "col": 2
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "from": "log",
+      "to": "search",
+      "label": "query time"
+     },
+     {
+      "id": "e2",
+      "from": "search",
+      "to": "agent",
+      "label": "finds facts"
+     },
+     {
+      "id": "e3",
+      "from": "log",
+      "to": "summary",
+      "label": "compress early"
+     },
+     {
+      "id": "e4",
+      "from": "log",
+      "to": "dream",
+      "label": "consolidate"
+     },
+     {
+      "id": "e5",
+      "from": "dream",
+      "to": "ctx",
+      "label": "cache and cues"
+     },
+     {
+      "id": "e6",
+      "from": "ctx",
+      "to": "agent",
+      "label": "steers, cues search"
+     }
+    ],
+    "lines": [],
+    "x": "",
+    "y": "",
+    "steps": [
+     {
+      "says": "An agent with SQL and full-text search, which finds rows containing given words, over its raw log matches or beats memory systems.",
+      "show": [
+       "log",
+       "search",
+       "agent",
+       "e1",
+       "e2"
+      ],
+      "idea": "k3"
+     },
+     {
+      "says": "Compressing at write time loses facts you cannot know you will need. So defer compression to query time and make retrieval cheap.",
+      "show": [
+       "log",
+       "search",
+       "agent",
+       "e1",
+       "e2",
+       "summary",
+       "e3"
+      ],
+      "idea": "k4"
+     },
+     {
+      "says": "With frontier models, dreaming, meaning offline memory built from past trajectories, beats raw search on end tasks and can cost less.",
+      "show": [
+       "log",
+       "search",
+       "agent",
+       "e1",
+       "e2",
+       "dream",
+       "e4"
+      ],
+      "idea": "k5"
+     },
+     {
+      "says": "Search fails when the agent does not think to search. Always-in-context memory steers behavior and cues when to retrieve.",
+      "show": [
+       "agent",
+       "ctx",
+       "e6"
+      ],
+      "idea": "k6"
+     },
+     {
+      "says": "A precomputed store pays off mainly when queries are predictable: cache frequent facts, and add cues that cut search hops.",
+      "show": [
+       "dream",
+       "ctx",
+       "e5",
+       "e6",
+       "agent"
+      ],
+      "idea": "k7"
+     }
+    ],
+    "ideas": [
+     "k3",
+     "k4",
+     "k5",
+     "k6",
+     "k7"
+    ]
+   }
+  },
+  {
+   "kind": "scene",
+   "picture": "A tiny robot sits at a desk, struggling to sort a mountain of papers into a single folder, while a larger, calmer robot beside it neatly files a stack into a bound notebook.",
+   "scene": {
+    "title": "Who can write good memory",
+    "kind": "flow",
+    "nodes": [
+     {
+      "id": "weak",
+      "label": "Weak consolidator",
+      "row": 0,
+      "col": 0
+     },
+     {
+      "id": "search",
+      "label": "Plain search",
+      "row": 0,
+      "col": 2
+     },
+     {
+      "id": "mid",
+      "label": "Small, mid models",
+      "row": 1,
+      "col": 0
+     },
+     {
+      "id": "top",
+      "label": "Strongest models",
+      "row": 1,
+      "col": 2
+     },
+     {
+      "id": "rl",
+      "label": "RL-trained writer",
+      "row": 2,
+      "col": 0
+     },
+     {
+      "id": "reward",
+      "label": "Accuracy reward",
+      "row": 2,
+      "col": 2
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "from": "weak",
+      "to": "search",
+      "label": "can do worse"
+     },
+     {
+      "id": "e2",
+      "from": "mid",
+      "to": "top",
+      "label": "gain vanishes"
+     },
+     {
+      "id": "e3",
+      "from": "rl",
+      "to": "reward",
+      "label": "trained on"
+     }
+    ],
+    "lines": [],
+    "x": "",
+    "y": "",
+    "steps": [
+     {
+      "says": "A weak model can consolidate memory badly and do worse than plain search. When dreaming compute is limited, search is more practical.",
+      "show": [
+       "weak",
+       "search",
+       "e1"
+      ],
+      "idea": "k8"
+     },
+     {
+      "says": "In the Bitter Lesson tests, wiki consolidation helped smaller and mid-tier models, but the gain shrank and then disappeared on the strongest.",
+      "show": [
+       "mid",
+       "top",
+       "e2"
+      ],
+      "idea": "k9"
+     },
+     {
+      "says": "RL training improved a small memory writer by making it keep more facts and place useful ones earlier. It did not learn to drop stale values.",
+      "show": [
+       "rl"
+      ],
+      "idea": "k10"
+     },
+     {
+      "says": "An end-of-episode accuracy reward cannot tell keeping the current value from keeping every value, so reward tweaks never taught currency.",
+      "show": [
+       "rl",
+       "reward",
+       "e3"
+      ],
+      "idea": "k11"
+     }
+    ],
+    "ideas": [
+     "k8",
+     "k9",
+     "k10",
+     "k11"
+    ]
+   }
+  },
+  {
+   "kind": "close",
+   "picture": "A small friendly robot stands in a quiet library holding a single glowing book, with a tall wall of shelves and a heap of loose papers behind it.",
+   "says": "Good memory depends on the writer and the moment: keep the raw record, write cues for what you can predict, and trust compression only to a strong author. What stays unsolved is how to teach forgetting."
+  }
+ ]
+}

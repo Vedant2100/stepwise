@@ -20,7 +20,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Use the saved plan for the agent memory batch (pushes only)
+        if: github.event_name == 'push'
+        run: cp scripts/video/plan-memory.json plan.json
       - name: Read and merge the posts, then draw the diagram scenes, as the app does
+        if: github.event_name != 'push'
         run: node scripts/ingest-audit.mjs > audit.log; grep -E 'model|try [0-9]|ERROR|WATCH|^  (server|says|read)' audit.log; tail -40 audit.log
         env:
           URL: https://trystepwise.vercel.app
@@ -30,6 +34,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           STEPWISE_MODEL: ${{ secrets.STEPWISE_MODEL }}
       - name: Write the opening, the closing and one picture brief per scene
+        if: github.event_name != 'push'
         run: node scripts/video/make-plan.mjs ingest-audit.json plan.json
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
