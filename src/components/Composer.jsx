@@ -200,7 +200,15 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           aria-label="Message"
         />
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
-        <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))}>{feature ? 'Go' : hasTracks ? 'Add' : 'Start'}</button>
+        {(() => {
+          const label = feature ? 'Go' : hasTracks ? 'Add' : 'Start'
+          // On New goal the bar ends in a round send arrow; elsewhere the button keeps its word.
+          return (
+            <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))} aria-label={centered ? label : undefined} title={centered ? label : undefined}>
+              {centered ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg> : label}
+            </button>
+          )
+        })()}
       </div>
       {centered && starters.length > 0 && (
         <div className="examples" aria-label="Ready-made climbs">
