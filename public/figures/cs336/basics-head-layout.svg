@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>Row-major [T, H, D] layout: feature stride 1, head stride D, token stride H times D</title>
+<defs><marker id="ah-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker></defs>
+<rect width="640" height="270" fill="#ffffff"/>
+<text x="16" y="26" font-weight="600">Flat memory for Q with T = 2 tokens, H = 3 heads, D = 2 features</text>
+<path d="M46 62 V56 H318 V62" stroke="#5b6b66" fill="none"/>
+<text x="182.0" y="50" text-anchor="middle" font-size="13" fill="#5b6b66">token t = 0</text>
+<path d="M322 62 V56 H594 V62" stroke="#5b6b66" fill="none"/>
+<text x="458.0" y="50" text-anchor="middle" font-size="13" fill="#5b6b66">token t = 1</text>
+<rect x="44" y="70" width="44" height="50" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1"/>
+<text x="66.0" y="93" text-anchor="middle" font-size="16">0</text>
+<text x="66.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h0 d0</text>
+<rect x="90" y="70" width="44" height="50" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1"/>
+<text x="112.0" y="93" text-anchor="middle" font-size="16">1</text>
+<text x="112.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h0 d1</text>
+<rect x="136" y="70" width="44" height="50" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="2.5"/>
+<text x="158.0" y="93" text-anchor="middle" font-size="16">2</text>
+<text x="158.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h1 d0</text>
+<rect x="182" y="70" width="44" height="50" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="2.5"/>
+<text x="204.0" y="93" text-anchor="middle" font-size="16">3</text>
+<text x="204.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h1 d1</text>
+<rect x="228" y="70" width="44" height="50" rx="4" fill="#efedfb" stroke="#5a4fcf" stroke-width="1"/>
+<text x="250.0" y="93" text-anchor="middle" font-size="16">4</text>
+<text x="250.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h2 d0</text>
+<rect x="274" y="70" width="44" height="50" rx="4" fill="#efedfb" stroke="#5a4fcf" stroke-width="2.5"/>
+<text x="296.0" y="93" text-anchor="middle" font-size="16">5</text>
+<text x="296.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h2 d1</text>
+<rect x="320" y="70" width="44" height="50" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1"/>
+<text x="342.0" y="93" text-anchor="middle" font-size="16">6</text>
+<text x="342.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h0 d0</text>
+<rect x="366" y="70" width="44" height="50" rx="4" fill="#eef3f1" stroke="#1d5446" stroke-width="1"/>
+<text x="388.0" y="93" text-anchor="middle" font-size="16">7</text>
+<text x="388.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h0 d1</text>
+<rect x="412" y="70" width="44" height="50" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1"/>
+<text x="434.0" y="93" text-anchor="middle" font-size="16">8</text>
+<text x="434.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h1 d0</text>
+<rect x="458" y="70" width="44" height="50" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1"/>
+<text x="480.0" y="93" text-anchor="middle" font-size="16">9</text>
+<text x="480.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h1 d1</text>
+<rect x="504" y="70" width="44" height="50" rx="4" fill="#efedfb" stroke="#5a4fcf" stroke-width="1"/>
+<text x="526.0" y="93" text-anchor="middle" font-size="16">10</text>
+<text x="526.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h2 d0</text>
+<rect x="550" y="70" width="44" height="50" rx="4" fill="#efedfb" stroke="#5a4fcf" stroke-width="1"/>
+<text x="572.0" y="93" text-anchor="middle" font-size="16">11</text>
+<text x="572.0" y="111" text-anchor="middle" font-size="11" fill="#5b6b66">h2 d1</text>
+<line x1="250.0" y1="122" x2="250.0" y2="140" stroke="#e8b89a" stroke-width="1"/>
+<line x1="296.0" y1="122" x2="296.0" y2="134" stroke="#e8b89a" stroke-width="1"/>
+<line x1="250.0" y1="140" x2="296.0" y2="140" stroke="#c2571a" stroke-width="1.6" marker-end="url(#ah-hl)"/>
+<text x="306.0" y="145" font-size="13" fill="#c2571a">d + 1 → +1</text>
+<line x1="158.0" y1="122" x2="158.0" y2="160" stroke="#e8b89a" stroke-width="1"/>
+<line x1="250.0" y1="122" x2="250.0" y2="154" stroke="#e8b89a" stroke-width="1"/>
+<line x1="158.0" y1="160" x2="250.0" y2="160" stroke="#c2571a" stroke-width="1.6" marker-end="url(#ah-hl)"/>
+<text x="260.0" y="165" font-size="13" fill="#c2571a">h + 1 → +D = +2</text>
+<line x1="158.0" y1="122" x2="158.0" y2="180" stroke="#e8b89a" stroke-width="1"/>
+<line x1="434.0" y1="122" x2="434.0" y2="174" stroke="#e8b89a" stroke-width="1"/>
+<line x1="158.0" y1="180" x2="434.0" y2="180" stroke="#c2571a" stroke-width="1.6" marker-end="url(#ah-hl)"/>
+<text x="444.0" y="185" font-size="13" fill="#c2571a">t + 1 → +H·D = +6</text>
+<g font-size="14">
+<text x="16" y="222">offset(t, h, d) = t·H·D + h·D + d</text>
+<text x="16" y="244" font-size="13" fill="#5b6b66">thick outlines: head (t=0, h=1) starts at 0·6 + 1·2 = 2; coordinate (0, 2, 1) is 0 + 4 + 1 = 5</text>
+<text x="16" y="262" font-size="13" fill="#5b6b66">Head 1 across tokens is strided (2, 3 then 8, 9): transpose to [H, T, D] before attention.</text>
+</g></svg>

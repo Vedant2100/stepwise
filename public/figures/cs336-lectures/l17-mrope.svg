@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 412" width="750" height="412" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Blocked versus interleaved assignment of time, width and height axes to RoPE frequency pairs, and the frequency range each axis covers</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="750" height="412" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Which RoPE frequency pairs each position axis uses (n = 12 pairs, base 10,000)</text>
+<text x="186.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="end">pair i</text>
+<text x="209.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">0</text>
+<text x="255.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">1</text>
+<text x="301.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">2</text>
+<text x="347.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">3</text>
+<text x="393.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">4</text>
+<text x="439.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">5</text>
+<text x="485.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">6</text>
+<text x="531.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">7</text>
+<text x="577.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">8</text>
+<text x="623.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">9</text>
+<text x="669.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">10</text>
+<text x="715.0" y="52.0" font-size="12" fill="#5b6b66" text-anchor="middle">11</text>
+<text x="176.0" y="82.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">blocked (Qwen2-VL)</text>
+<rect x="186.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="207.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="232.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="253.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="278.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="299.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="324.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="345.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="370.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="391.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="416.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="437.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="462.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="483.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="508.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="529.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="554.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="575.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="600.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="621.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="646.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="667.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="692.0" y="62.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="713.0" y="82.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<text x="176.0" y="122.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">interleaved (Qwen3-VL)</text>
+<rect x="186.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="207.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="232.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="253.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="278.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="299.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="324.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="345.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="370.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="391.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="416.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="437.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="462.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="483.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="508.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="529.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="554.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="575.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<rect x="600.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="621.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">t</text>
+<rect x="646.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#5a4fcf" stroke="#5a4fcf" stroke-width="1.2"/>
+<text x="667.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">w</text>
+<rect x="692.0" y="102.0" width="42.0" height="30.0" rx="3" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="713.0" y="122.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">h</text>
+<text x="176.0" y="160.0" font-size="12" fill="#5b6b66" text-anchor="end">θ_i = 10000^(−i/12)</text>
+<text x="207.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">1</text>
+<text x="253.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.46</text>
+<text x="299.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">0.22</text>
+<text x="345.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.1</text>
+<text x="391.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">0.046</text>
+<text x="437.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.022</text>
+<text x="483.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">0.01</text>
+<text x="529.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.0046</text>
+<text x="575.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">0.0022</text>
+<text x="621.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.001</text>
+<text x="667.0" y="152.0" font-size="11" fill="#1a2522" text-anchor="middle">0.00046</text>
+<text x="713.0" y="168.0" font-size="11" fill="#1a2522" text-anchor="middle">0.00022</text>
+<line x1="186.0" y1="180.0" x2="734.0" y2="180.0" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#ar-muted)"/>
+<text x="186.0" y="196.0" font-size="12" fill="#5b6b66" text-anchor="start">fast (fine position detail)</text>
+<text x="734.0" y="196.0" font-size="12" fill="#5b6b66" text-anchor="end">slow (long range)</text>
+<text x="20.0" y="226.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">Frequency range each axis gets</text>
+<text x="176.0" y="254.0" font-size="12" fill="#1a2522" text-anchor="end">blocked t</text>
+<line x1="589.8" y1="250.0" x2="734.0" y2="250.0" stroke="#1d5446" stroke-width="6"/>
+<circle cx="734.0" cy="250.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="685.9" cy="250.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="637.9" cy="250.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="589.8" cy="250.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<text x="176.0" y="274.0" font-size="12" fill="#1a2522" text-anchor="end">blocked w</text>
+<line x1="397.5" y1="270.0" x2="541.7" y2="270.0" stroke="#5a4fcf" stroke-width="6"/>
+<circle cx="541.7" cy="270.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="493.6" cy="270.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="445.6" cy="270.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="397.5" cy="270.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<text x="176.0" y="294.0" font-size="12" fill="#1a2522" text-anchor="end">blocked h</text>
+<line x1="205.2" y1="290.0" x2="349.4" y2="290.0" stroke="#c2571a" stroke-width="6"/>
+<circle cx="349.4" cy="290.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="301.4" cy="290.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="253.3" cy="290.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="205.2" cy="290.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<text x="176.0" y="324.0" font-size="12" fill="#1a2522" text-anchor="end">interleaved t</text>
+<line x1="301.4" y1="320.0" x2="734.0" y2="320.0" stroke="#1d5446" stroke-width="6"/>
+<circle cx="734.0" cy="320.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="589.8" cy="320.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="445.6" cy="320.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<circle cx="301.4" cy="320.0" r="4" fill="#ffffff" stroke="#1d5446" stroke-width="2"/>
+<text x="176.0" y="344.0" font-size="12" fill="#1a2522" text-anchor="end">interleaved w</text>
+<line x1="253.3" y1="340.0" x2="685.9" y2="340.0" stroke="#5a4fcf" stroke-width="6"/>
+<circle cx="685.9" cy="340.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="541.7" cy="340.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="397.5" cy="340.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<circle cx="253.3" cy="340.0" r="4" fill="#ffffff" stroke="#5a4fcf" stroke-width="2"/>
+<text x="176.0" y="364.0" font-size="12" fill="#1a2522" text-anchor="end">interleaved h</text>
+<line x1="205.2" y1="360.0" x2="637.9" y2="360.0" stroke="#c2571a" stroke-width="6"/>
+<circle cx="637.9" cy="360.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="493.6" cy="360.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="349.4" cy="360.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<circle cx="205.2" cy="360.0" r="4" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<line x1="301.4" y1="238.0" x2="301.4" y2="370.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="301.4" y="386.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.001</text>
+<line x1="445.6" y1="238.0" x2="445.6" y2="370.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="445.6" y="386.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.01</text>
+<line x1="589.8" y1="238.0" x2="589.8" y2="370.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="589.8" y="386.0" font-size="12" fill="#5b6b66" text-anchor="middle">0.1</text>
+<line x1="734.0" y1="238.0" x2="734.0" y2="370.0" stroke="#e3e9e7" stroke-width="1.2"/>
+<text x="734.0" y="386.0" font-size="12" fill="#5b6b66" text-anchor="middle">1</text>
+<text x="460.0" y="402.0" font-size="12" fill="#5b6b66" text-anchor="middle">θ (log scale)</text>
+</svg>

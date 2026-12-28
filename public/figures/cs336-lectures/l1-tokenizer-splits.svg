@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 310" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>The string "Hi 🌍" split into characters, bytes and word-regex chunks, drawn over its 7 UTF-8 bytes</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="690" height="310" fill="#ffffff"/>
+<text x="20" y="26" font-size="15" fill="#1a2522" text-anchor="start" font-weight="bold">One string, 7 UTF-8 bytes, three tokenizers</text>
+<text x="508" y="26" font-size="13" fill="#5b6b66" text-anchor="start">bytes per token</text>
+<text x="20" y="76" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Characters</text>
+<rect x="132" y="50" width="48" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="156" y="75" font-size="13" fill="#1a2522" text-anchor="middle">H</text>
+<rect x="184" y="50" width="48" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="208" y="75" font-size="13" fill="#1a2522" text-anchor="middle">i</text>
+<rect x="236" y="50" width="48" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="260" y="75" font-size="12" fill="#1a2522" text-anchor="middle">space</text>
+<rect x="288" y="50" width="204" height="40" rx="5" fill="#eef3f1" stroke="#1d5446" stroke-width="1.5" />
+<text x="390" y="75" font-size="13" fill="#1a2522" text-anchor="middle">globe emoji</text>
+<text x="508" y="75" font-size="13" fill="#1a2522" text-anchor="start">4 tokens</text>
+<text x="582" y="75" font-size="13" fill="#1d5446" text-anchor="start" font-weight="bold">7 / 4 = 1.75</text>
+<text x="20" y="138" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Word regex \w+|.</text>
+<rect x="132" y="112" width="100" height="40" rx="5" fill="#eef3f1" stroke="#5a4fcf" stroke-width="1.5" />
+<text x="182" y="137" font-size="13" fill="#1a2522" text-anchor="middle">Hi</text>
+<rect x="236" y="112" width="48" height="40" rx="5" fill="#eef3f1" stroke="#5a4fcf" stroke-width="1.5" />
+<text x="260" y="137" font-size="12" fill="#1a2522" text-anchor="middle">space</text>
+<rect x="288" y="112" width="204" height="40" rx="5" fill="#eef3f1" stroke="#5a4fcf" stroke-width="1.5" />
+<text x="390" y="137" font-size="13" fill="#1a2522" text-anchor="middle">globe emoji</text>
+<text x="508" y="137" font-size="13" fill="#1a2522" text-anchor="start">3 tokens</text>
+<text x="582" y="137" font-size="13" fill="#5a4fcf" text-anchor="start" font-weight="bold">7 / 3 ≈ 2.33</text>
+<text x="20" y="200" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">Bytes</text>
+<rect x="132" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="156" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">48</text>
+<rect x="184" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="208" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">69</text>
+<rect x="236" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="260" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">20</text>
+<rect x="288" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="312" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">F0</text>
+<rect x="340" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="364" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">9F</text>
+<rect x="392" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="416" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">8C</text>
+<rect x="444" y="174" width="48" height="40" rx="5" fill="#fff6e0" stroke="#c2571a" stroke-width="1.5" />
+<text x="468" y="199" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">8D</text>
+<text x="508" y="199" font-size="13" fill="#1a2522" text-anchor="start">7 tokens</text>
+<text x="582" y="199" font-size="13" fill="#c2571a" text-anchor="start" font-weight="bold">7 / 7 = 1.00</text>
+<line x1="130" y1="232" x2="130" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="182" y1="232" x2="182" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="234" y1="232" x2="234" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="286" y1="232" x2="286" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="338" y1="232" x2="338" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="390" y1="232" x2="390" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="442" y1="232" x2="442" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="494" y1="232" x2="494" y2="240" stroke="#5b6b66" stroke-width="1"/>
+<line x1="130" y1="236" x2="494" y2="236" stroke="#5b6b66" stroke-width="1"/>
+<text x="156" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 0</text>
+<text x="208" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 1</text>
+<text x="260" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 2</text>
+<text x="312" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 3</text>
+<text x="364" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 4</text>
+<text x="416" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 5</text>
+<text x="468" y="256" font-size="11" fill="#5b6b66" text-anchor="middle">byte 6</text>
+<text x="20" y="282" font-size="12" fill="#5b6b66" text-anchor="start">The globe emoji (U+1F30D) is one character but 4 UTF-8 bytes; \w does not match it, so the regex takes it with "|.".</text>
+</svg>

@@ -4,22 +4,10 @@ import Progress from './Progress.jsx'
 import { EnvIcon, Mark } from './Icons.jsx'
 import { SUGGESTIONS } from '../lib/router.js'
 import ReadingMap from './ReadingMap.jsx'
-import { ACCESS_KEY } from '../lib/llm.js'
 import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 const TYPE_LABEL = { concept: 'Concept', procedure: 'Procedure', skill: 'Skill', recall: 'Recall', intuition: 'Intuition', reading: 'Code reading', ordering: 'Ordering', data: 'Data', algorithm: 'Algorithm', interview: 'Interview', absorb: 'Reading' }
 
 export const Avatar = () => <span className="avatar"><Mark size={30} /></span>
-
-function AccessForm({ onSubmit }) {
-  const [code, setCode] = useState('')
-  return (
-    <form className="row access" onSubmit={(e) => { e.preventDefault(); if (code.trim()) onSubmit(code.trim()) }}>
-      <input className="secret" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Access code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" />
-      <button className="btn sm" disabled={!code.trim()}>Continue</button>
-    </form>
-  )
-}
-
 
 function PlanCard({ track }) {
   return (
@@ -144,16 +132,10 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
 
     case 'access':
       return (
-        it.done ? null : (
-          <Teacher err={it.wrong}>
-            <p>{it.wrong ? 'That code didn’t work. Try again.' : 'Enter your access code to continue.'}</p>
-            <AccessForm onSubmit={(code) => actions.unlock(it.id, code)} />
-          </Teacher>
-        )
+        <Teacher err>
+          <p>Access code required.</p>
+        </Teacher>
       )
-
-    case 'handoff':
-      return <Teacher><ConfirmPrep summary={it.summary} onYes={() => actions.addPrep(it.tracks)} /></Teacher>
 
     case 'confirmDelete':
       return <Teacher><ConfirmDelete track={track} onYes={() => actions.remove(it.trackId)} /></Teacher>
@@ -161,25 +143,6 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
     default:
       return null
   }
-}
-
-function ConfirmPrep({ summary, onYes }) {
-  const [done, setDone] = useState(null)
-  const parts = [
-    summary.gaps ? `${summary.gaps} skill gap${summary.gaps === 1 ? '' : 's'} to close, required ones first` : null,
-    summary.stage ? `a ${summary.stage} interview round with ${summary.questions} question${summary.questions === 1 ? '' : 's'}` : null,
-  ].filter(Boolean)
-  return (
-    <div>
-      <p>{summary.source ? `${summary.source} sent` : 'You opened'} prep for <b>{summary.role}</b>: {parts.join(' and ')}.</p>
-      {done === null ? (
-        <div className="row">
-          <button className="btn sm" onClick={() => { setDone(true); onYes() }}>Add to Stepwise</button>
-          <button className="btn ghost sm" onClick={() => setDone(false)}>Not now</button>
-        </div>
-      ) : !done && <p>Nothing was added.</p>}
-    </div>
-  )
 }
 
 function ConfirmDelete({ track, onYes }) {

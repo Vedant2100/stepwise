@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
     sheet = p.get_by_role('dialog', name='Steps and progress')
     grand = sheet.get_by_role('region', name='CS336')
-    expect(grand).to_contain_text('0 of 6 climbs topped, 0/115 steps')
+    expect(grand).to_contain_text('0 of 6 climbs topped, 0/123 steps')
     steps = grand.locator('.grand-step')
     expect(steps).to_have_count(6)
     assert [steps.nth(i).get_attribute('aria-label').split(' — ')[0] for i in range(6)] == [f'CS336 {n}' for n in range(1, 7)]
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     open_goals(p)
     side = p.get_by_role('complementary', name='Objectives')
     expect(side.locator('.side-grand')).to_contain_text('CS336')
-    expect(side.locator('.side-grand small')).to_have_text('6 climbs · 0/115')
+    expect(side.locator('.side-grand small')).to_have_text('6 climbs · 0/123')
     expect(side.locator('.side-grand')).to_have_attribute('aria-expanded', 'true')
     expect(side.locator('.goal.in-grand')).to_have_count(6)
     expect(side.locator('.goal.in-grand').first.locator('span').first).to_have_text('Transformer from Scratch')

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>BPE encoding applies the learned merge with the smallest rank among the pairs present, then repeats</title>
+<rect width="640" height="340" fill="#ffffff"/>
+<text x="16" y="30" font-weight="600">Learned merges</text>
+<rect x="16" y="42" width="168" height="150" rx="6" fill="#eef3f1" stroke="#c9d3cf"/>
+<g font-size="13" fill="#5b6b66"><text x="28" y="64">rank</text><text x="80" y="64">pair → new</text></g>
+<text x="40" y="92" text-anchor="middle">0</text><text x="80" y="92">l + o → lo</text>
+<text x="40" y="120" text-anchor="middle">1</text><text x="80" y="120">lo + w → low</text>
+<text x="40" y="148" text-anchor="middle">2</text><text x="80" y="148">e + r → er</text>
+<text x="40" y="176" text-anchor="middle">3</text><text x="80" y="176">w + e → we</text>
+<text x="16" y="222" font-size="13" fill="#5b6b66">Pick the present pair with</text>
+<text x="16" y="240" font-size="13" fill="#5b6b66">the smallest rank, not the</text>
+<text x="16" y="258" font-size="13" fill="#5b6b66">leftmost or most frequent.</text>
+<text x="16" y="290" font-size="13" fill="#5b6b66">Rank 3 (w + e) never fires:</text>
+<text x="16" y="308" font-size="13" fill="#5b6b66">w was already inside "low".</text>
+<text x="210" y="30" font-weight="600">Encode "lower" (rank shown between each pair)</text>
+<text x="210" y="73" font-size="13" fill="#5b6b66">1</text>
+<rect x="240" y="48" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="257.0" y="71" text-anchor="middle" font-size="16" fill="#1a2522">l</text>
+<rect x="302" y="48" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="319.0" y="71" text-anchor="middle" font-size="16" fill="#1a2522">o</text>
+<rect x="364" y="48" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="381.0" y="71" text-anchor="middle" font-size="16" fill="#1a2522">w</text>
+<rect x="426" y="48" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="443.0" y="71" text-anchor="middle" font-size="16" fill="#1a2522">e</text>
+<rect x="488" y="48" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="505.0" y="71" text-anchor="middle" font-size="16" fill="#1a2522">r</text>
+<path d="M244 88 V94 H332 V88" stroke="#f0a81c" stroke-width="2" fill="none"/>
+<text x="288.0" y="70" text-anchor="middle" font-size="12" fill="#c2571a" font-weight="700">r0</text>
+<text x="350.0" y="70" text-anchor="middle" font-size="12" fill="#5b6b66">–</text>
+<text x="412.0" y="70" text-anchor="middle" font-size="12" fill="#5b6b66">r3</text>
+<text x="474.0" y="70" text-anchor="middle" font-size="12" fill="#5b6b66">r2</text>
+<text x="544" y="70" font-size="13" fill="#c2571a">merge r0</text>
+<text x="210" y="145" font-size="13" fill="#5b6b66">2</text>
+<rect x="240" y="120" width="46" height="34" rx="5" fill="#1d5446" stroke="#1d5446"/><text x="263.0" y="143" text-anchor="middle" font-size="16" fill="#ffffff">lo</text>
+<rect x="314" y="120" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="331.0" y="143" text-anchor="middle" font-size="16" fill="#1a2522">w</text>
+<rect x="376" y="120" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="393.0" y="143" text-anchor="middle" font-size="16" fill="#1a2522">e</text>
+<rect x="438" y="120" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="455.0" y="143" text-anchor="middle" font-size="16" fill="#1a2522">r</text>
+<path d="M244 160 V166 H344 V160" stroke="#f0a81c" stroke-width="2" fill="none"/>
+<text x="300.0" y="142" text-anchor="middle" font-size="12" fill="#c2571a" font-weight="700">r1</text>
+<text x="362.0" y="142" text-anchor="middle" font-size="12" fill="#5b6b66">r3</text>
+<text x="424.0" y="142" text-anchor="middle" font-size="12" fill="#5b6b66">r2</text>
+<text x="494" y="142" font-size="13" fill="#c2571a">merge r1</text>
+<text x="210" y="217" font-size="13" fill="#5b6b66">3</text>
+<rect x="240" y="192" width="58" height="34" rx="5" fill="#1d5446" stroke="#1d5446"/><text x="269.0" y="215" text-anchor="middle" font-size="16" fill="#ffffff">low</text>
+<rect x="326" y="192" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="343.0" y="215" text-anchor="middle" font-size="16" fill="#1a2522">e</text>
+<rect x="388" y="192" width="34" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="405.0" y="215" text-anchor="middle" font-size="16" fill="#1a2522">r</text>
+<text x="312.0" y="214" text-anchor="middle" font-size="12" fill="#5b6b66">–</text>
+<path d="M330 232 V238 H418 V232" stroke="#f0a81c" stroke-width="2" fill="none"/>
+<text x="374.0" y="214" text-anchor="middle" font-size="12" fill="#c2571a" font-weight="700">r2</text>
+<text x="444" y="214" font-size="13" fill="#c2571a">merge r2</text>
+<text x="210" y="289" font-size="13" fill="#5b6b66">4</text>
+<rect x="240" y="264" width="58" height="34" rx="5" fill="#fff6e0" stroke="#f0a81c"/><text x="269.0" y="287" text-anchor="middle" font-size="16" fill="#1a2522">low</text>
+<rect x="326" y="264" width="46" height="34" rx="5" fill="#1d5446" stroke="#1d5446"/><text x="349.0" y="287" text-anchor="middle" font-size="16" fill="#ffffff">er</text>
+<text x="312.0" y="286" text-anchor="middle" font-size="12" fill="#5b6b66">–</text>
+<text x="394" y="286" font-size="13" fill="#5b6b66">no learned pair: stop</text>
+</svg>

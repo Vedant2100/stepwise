@@ -17,13 +17,12 @@ describe('MultiIngest', () => {
     expect(html).toContain('role="status"')
   })
 
-  it('offers the illustrated video first, then comics, then the ideas, with a worked example after each', () => {
+  it('offers the illustrated video first, then comics, then the ideas', () => {
     const stats = { watch: { sessions: 0 }, comic: { sessions: 0 }, cards: { sessions: 0 }, bets: { sessions: 2, day: [1, 2], week: [0, 0] } }
     const html = renderToStaticMarkup(<Pick posts={posts} stats={stats} onPick={() => {}} />)
     expect(html.indexOf('Illustrated video')).toBeLessThan(html.indexOf('Comic strips'))
     expect(html.indexOf('Comic strips')).toBeLessThan(html.indexOf('Just the ideas'))
-    expect(html).toMatch(/suggested"><span><b>Illustrated video/)
-    expect(html).toContain('A worked example follows each way.')
+    expect(html).toMatch(/suggested"[^>]*><span><b>Illustrated video/)
     for (const gone of ['Problem first', 'Guess the conclusion']) expect(html).not.toContain(gone)
     expect(html).toContain('<td>Confidence bets</td>')
   })

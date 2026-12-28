@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Mark } from './Icons.jsx'
 import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
@@ -67,13 +66,12 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
 
   return (
     <div className="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
       <div className="auth-card">
-        <Mark size={44} />
+        <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
         {account.username && reset ? (
           <>
             <h1 id="auth-title">Signed in as {account.username}</h1>
-            <p className="why">Sign out before using a reset link, so this account’s progress isn’t mixed into another one.</p>
+            <p className="why">Sign out first to use this reset link.</p>
             <button className="btn wide" onClick={onClose}>Back</button>
           </>
         ) : account.username ? (
@@ -86,47 +84,42 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
         ) : (
           <form onSubmit={submit} noValidate>
             <h1 id="auth-title">{title}</h1>
-            {forgot && <p className="why">Enter your username and we’ll email a reset link if you added a recovery email.</p>}
-            {!reset && (
-              <label>
-                <span>Username</span>
-                <input ref={first} value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
-              </label>
-            )}
-            {!forgot && (
-              <label>
-                <span>{reset ? 'New password' : 'Password'}</span>
-                <input ref={reset ? first : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={register || reset ? 'new-password' : 'current-password'} />
-              </label>
-            )}
-            {register && (
-              <label>
-                <span>Recovery email</span>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" aria-describedby="recovery-hint" />
-              </label>
-            )}
-            {register && (
-              <p id="recovery-hint" className="why">Optional. Lets you reset a forgotten password by email.</p>
-            )}
+            <div className="auth-fields">
+              {!reset && (
+                <label className="auth-field">
+                  <span className="sr-only">Username</span>
+                  <input ref={first} value={name} onChange={(e) => setName(e.target.value)} placeholder="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
+                </label>
+              )}
+              {!forgot && (
+                <label className="auth-field">
+                  <span className="sr-only">{reset ? 'New password' : 'Password'}</span>
+                  <input ref={reset ? first : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={reset ? 'New password' : 'Password'} autoComplete={register || reset ? 'new-password' : 'current-password'} />
+                </label>
+              )}
+              {register && (
+                <label className="auth-field">
+                  <span className="sr-only">Recovery email</span>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Recovery email (optional)" />
+                </label>
+              )}
+            </div>
             {notice && <p className="why" role="status">{notice}</p>}
             {error && <p className="bad" role="alert">{error}</p>}
             <button className="btn wide" disabled={busy}>
               {busy ? 'One moment…' : register ? 'Create account' : forgot ? 'Send reset link' : reset ? 'Set new password' : 'Sign in'}
             </button>
-            {mode === 'login' && (
-              <p className="auth-switch">
-                <button type="button" className="link" onClick={() => switchMode('forgot')}>Forgot password?</button>
-              </p>
-            )}
             <p className="auth-switch">
               {forgot ? (
                 <button type="button" className="link" onClick={() => switchMode('login')}>Back to sign in</button>
               ) : reset ? (
                 <button type="button" className="link" onClick={() => switchMode('forgot')}>Request a new reset link</button>
+              ) : register ? (
+                <button type="button" className="link" onClick={() => switchMode('login')}>Sign in instead</button>
               ) : (
                 <>
-                  {register ? 'Already have an account?' : 'New to Stepwise?'}{' '}
-                  <button type="button" className="link" onClick={() => switchMode(register ? 'login' : 'register')}>{register ? 'Sign in' : 'Create an account'}</button>
+                  <button type="button" className="link" onClick={() => switchMode('forgot')}>Forgot password?</button>
+                  <button type="button" className="link" onClick={() => switchMode('register')}>Create an account</button>
                 </>
               )}
             </p>

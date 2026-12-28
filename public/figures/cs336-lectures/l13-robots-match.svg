@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>How a robots.txt file decides four requests: pick the agent group, then the longest matching rule</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="330" fill="#ffffff"/>
+<text x="20.0" y="28.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">robots.txt</text>
+<rect x="20.0" y="38.0" width="240.0" height="250.0" rx="6" fill="#ffffff" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="34.0" y="66.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">User-agent: GPTBot</text>
+<text x="34.0" y="92.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">User-agent: ClaudeBot</text>
+<text x="34.0" y="118.0" font-size="13" fill="#c2571a" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Disallow: /</text>
+<text x="34.0" y="170.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">User-agent: *</text>
+<text x="34.0" y="196.0" font-size="13" fill="#c2571a" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Disallow: /search</text>
+<text x="34.0" y="222.0" font-size="13" fill="#1d5446" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">Allow: /search/about</text>
+<rect x="26.0" y="46.0" width="228.0" height="86.0" rx="4" fill="none" stroke="#5a4fcf" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="248.0" y="62.0" font-size="12" fill="#5a4fcf" text-anchor="end">group 1</text>
+<rect x="26.0" y="150.0" width="228.0" height="90.0" rx="4" fill="none" stroke="#5a4fcf" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="248.0" y="166.0" font-size="12" fill="#5a4fcf" text-anchor="end">group 2</text>
+<text x="30.0" y="262.0" font-size="12" fill="#5b6b66" text-anchor="start">Agent names: case-insensitive, exact.</text>
+<text x="30.0" y="278.0" font-size="12" fill="#5b6b66" text-anchor="start">Rule paths: prefixes of the URL path.</text>
+<text x="284.0" y="28.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Request → matching rules in its group → verdict</text>
+<rect x="280.0" y="44.0" width="400.0" height="56.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="290.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">GPTBot</text>
+<text x="356.0" y="62.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">/2026/story</text>
+<text x="290.0" y="82.0" font-size="12" fill="#5b6b66" text-anchor="start">group 1: Disallow: /  (1 char)</text>
+<rect x="600.0" y="50.0" width="70.0" height="22.0" rx="11" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="635.0" y="65.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">blocked</text>
+<rect x="280.0" y="110.0" width="400.0" height="56.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="290.0" y="128.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">SomeBot</text>
+<text x="356.0" y="128.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">/sports</text>
+<text x="290.0" y="148.0" font-size="12" fill="#5b6b66" text-anchor="start">group 2 (*): no rule is a prefix</text>
+<rect x="600.0" y="116.0" width="70.0" height="22.0" rx="11" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="635.0" y="131.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">allowed</text>
+<rect x="280.0" y="176.0" width="400.0" height="56.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="290.0" y="194.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">SomeBot</text>
+<text x="356.0" y="194.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">/search?q=x</text>
+<text x="290.0" y="214.0" font-size="12" fill="#5b6b66" text-anchor="start">group 2 (*): Disallow: /search  (7)</text>
+<rect x="600.0" y="182.0" width="70.0" height="22.0" rx="11" fill="#c2571a" stroke="#c2571a" stroke-width="1.2"/>
+<text x="635.0" y="197.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">blocked</text>
+<rect x="280.0" y="242.0" width="400.0" height="56.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="290.0" y="260.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">SomeBot</text>
+<text x="356.0" y="260.0" font-size="13" fill="#1a2522" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">/search/about</text>
+<text x="290.0" y="280.0" font-size="12" fill="#5b6b66" text-anchor="start">group 2 (*): Allow /search/about (13) beats Disallow /search (7)</text>
+<rect x="600.0" y="248.0" width="70.0" height="22.0" rx="11" fill="#1d5446" stroke="#1d5446" stroke-width="1.2"/>
+<text x="635.0" y="263.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">allowed</text>
+<text x="284.0" y="318.0" font-size="12" fill="#1a2522" text-anchor="start">Longest matching prefix wins; Allow wins ties; no match means allowed.</text>
+</svg>

@@ -236,16 +236,16 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   )
 }
 
+// The ways to take posts in, as a plain list: the name, and Suggested on the
+// first, the illustrated video.
 export function Pick({ posts, stats, onPick }) {
   return (
     <div className="reps-stage"><div className="reps-card many-pick">
-      <p className="reps-kind">{postsLabel(posts)}, read in full</p>
       <h2>How do you want to take these in?</h2>
-      <p className="why">A worked example follows each way. A day and a week later, Stepwise checks what you kept, so you can see which way works for you.</p>
       <div className="reps-options">
         {MODE_KEYS.map((m, i) => (
-          <button key={m} className={`reps-option many-mode${i === 0 ? ' suggested' : ''}`} onClick={() => onPick(m)}>
-            <span><b>{MODES[m].name}</b>{i === 0 && <small className="many-tag">Suggested</small>}<br /><small>{MODES[m].line}</small></span>
+          <button key={m} className={`reps-option many-mode${i === 0 ? ' suggested' : ''}`} onClick={() => onPick(m)} title={MODES[m].line}>
+            <span><b>{MODES[m].name}</b></span>{i === 0 && <small className="many-tag">Suggested</small>}
           </button>
         ))}
       </div>

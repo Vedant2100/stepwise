@@ -21,6 +21,19 @@ if (existsSync(join(ROOT, '.env'))) {
 
 process.env.STEPWISE_STORE_FILE ||= join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'stepwise', 'data.json')
 
+// `stepwise prep role.json` (or `-` for stdin): open a role package from
+// another app in the local app. See docs/handoff.md.
+let openPath = ''
+if (args[0] === 'prep') {
+  const { encodeHandoff, normalizeHandoff } = await import('../src/lib/handoff.js')
+  let raw
+  if (!args[1] || args[1].startsWith('--')) { console.error('Usage: stepwise prep <role.json>   (use - to read the package from stdin)'); process.exit(1) }
+  try { raw = JSON.parse(readFileSync(args[1] === '-' ? 0 : args[1], 'utf8')) } catch (e) { console.error(`Couldn't read the role package: ${e.message}`); process.exit(1) }
+  const got = normalizeHandoff(raw)
+  if (!got.ok) { console.error(got.error); process.exit(1) }
+  openPath = `/${encodeHandoff(got.handoff)}`
+}
+
 if (!existsSync(join(DIST, 'index.html'))) {
   console.log('Building Stepwise once…')
   if (spawnSync('npx', ['vite', 'build'], { cwd: ROOT, stdio: 'inherit' }).status !== 0) process.exit(1)
@@ -40,18 +53,6 @@ const { finishColabSignIn, runOnColab } = await import('../server/colab.js')
 const { handlePush, sendReminders } = await import('../server/push.js')
 const { generateVAPIDKeys } = await import('web-push')
 const HARNESS = readFileSync(join(ROOT, 'src/lib/harness.py'), 'utf8')
-
-// `stepwise prep role.json` (or `-` for stdin): open a role package from
-// another app in the local app. See docs/handoff.md.
-let openPath = ''
-if (args[0] === 'prep') {
-  const { encodeHandoff, normalizeHandoff } = await import('../src/lib/handoff.js')
-  let raw
-  try { raw = JSON.parse(args[1] === '-' || !args[1] ? readFileSync(0, 'utf8') : readFileSync(args[1], 'utf8')) } catch (e) { console.error(`Couldn't read the role package: ${e.message}`); process.exit(1) }
-  const got = normalizeHandoff(raw)
-  if (!got.ok) { console.error(got.error); process.exit(1) }
-  openPath = `/${encodeHandoff(got.handoff)}`
-}
 
 const store = sharedStore()
 const VAPID_FILE = join(dirname(process.env.STEPWISE_STORE_FILE), 'vapid.json')

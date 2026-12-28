@@ -1,4 +1,5 @@
 import { ACCESS_KEY } from './llm.js'
+import { packFigure } from './packfigures.js'
 
 const MAX_FILE = 200_000_000
 export const URL_RE = /https?:\/\/[^\s<>"')\]]+/
@@ -101,12 +102,13 @@ export async function packExercise(source, id) {
   const pack = await readRepo(`${source.url}/tree/${source.ref}${source.path ? `/${source.path}` : ''}`)
   const x = pack.exercises.find((e) => e.id === id)
   if (!x) throw new Error('That exercise is no longer in the repository.')
+  const brief = [x.brief, packFigure(source, x)].filter(Boolean).join('\n\n')
   if (x.write) {
     return {
       title: x.title,
       section: x.section,
       difficulty: x.difficulty,
-      brief: '',
+      brief,
       solution: x.files.solution.text,
       hints: x.hints,
       module: '',
@@ -118,7 +120,7 @@ export async function packExercise(source, id) {
   const testFile = x.files.tests.path.split('/').at(-1)
   return {
     title: x.title,
-    brief: x.brief,
+    brief,
     starter: withoutHeader(x.files.problem.text),
     reference: x.files.solution?.text ?? '',
     module: x.module,

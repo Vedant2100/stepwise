@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 230" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Timeline of milestones from Shannon in 1950 to Chinchilla in 2022 (evenly spaced, not to scale)</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="660" height="230" fill="#ffffff"/>
+<line x1="30" y1="118" x2="630" y2="118" stroke="#c9d3cf" stroke-width="3"/>
+<circle cx="70" cy="118" r="6" fill="#1d5446" stroke="none"/>
+<text x="70" y="140" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">1950</text>
+<line x1="70" y1="110" x2="70" y2="83" stroke="#c9d3cf" stroke-width="1"/>
+<text x="70" y="62" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Shannon:</text>
+<text x="70" y="77" font-size="11" fill="#5b6b66" text-anchor="middle">entropy of English</text>
+<circle cx="146" cy="118" r="6" fill="#1d5446" stroke="none"/>
+<text x="146" y="104" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2003</text>
+<line x1="146" y1="126" x2="146" y2="151" stroke="#c9d3cf" stroke-width="1"/>
+<text x="146" y="166" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Bengio et al.:</text>
+<text x="146" y="181" font-size="11" fill="#5b6b66" text-anchor="middle">first neural LM</text>
+<circle cx="222" cy="118" r="6" fill="#1d5446" stroke="none"/>
+<text x="222" y="140" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2007</text>
+<line x1="222" y1="110" x2="222" y2="83" stroke="#c9d3cf" stroke-width="1"/>
+<text x="222" y="62" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Brants et al.:</text>
+<text x="222" y="77" font-size="11" fill="#5b6b66" text-anchor="middle">large n-gram MT</text>
+<circle cx="298" cy="118" r="6" fill="#1d5446" stroke="none"/>
+<text x="298" y="104" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2014</text>
+<line x1="298" y1="126" x2="298" y2="151" stroke="#c9d3cf" stroke-width="1"/>
+<text x="298" y="166" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Seq2seq</text>
+<text x="298" y="181" font-size="11" fill="#5b6b66" text-anchor="middle">translation</text>
+<circle cx="374" cy="118" r="6" fill="#c2571a" stroke="none"/>
+<text x="374" y="140" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2017</text>
+<line x1="374" y1="110" x2="374" y2="83" stroke="#c9d3cf" stroke-width="1"/>
+<text x="374" y="62" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Transformer</text>
+<circle cx="450" cy="118" r="6" fill="#c2571a" stroke="none"/>
+<text x="450" y="104" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2019</text>
+<line x1="450" y1="126" x2="450" y2="151" stroke="#c9d3cf" stroke-width="1"/>
+<text x="450" y="166" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">GPT-2</text>
+<text x="450" y="181" font-size="11" fill="#5b6b66" text-anchor="middle">zero-shot signs</text>
+<circle cx="526" cy="118" r="6" fill="#c2571a" stroke="none"/>
+<text x="526" y="140" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2020</text>
+<line x1="526" y1="110" x2="526" y2="83" stroke="#c9d3cf" stroke-width="1"/>
+<text x="526" y="62" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">GPT-3</text>
+<text x="526" y="77" font-size="11" fill="#5b6b66" text-anchor="middle">in-context learning</text>
+<circle cx="602" cy="118" r="6" fill="#c2571a" stroke="none"/>
+<text x="602" y="104" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="bold">2022</text>
+<line x1="602" y1="126" x2="602" y2="151" stroke="#c9d3cf" stroke-width="1"/>
+<text x="602" y="166" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">Chinchilla</text>
+<text x="602" y="181" font-size="11" fill="#5b6b66" text-anchor="middle">compute-optimal</text>
+<text x="30" y="222" font-size="11" fill="#5b6b66" text-anchor="start">Green: before the Transformer. Orange: the Transformer era. Spacing follows order, not years.</text>
+</svg>

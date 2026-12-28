@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#1a2522">
+<title>SwiGLU: two input projections, a SiLU gate on one, an elementwise product, then the down projection</title>
+<defs><marker id="ah-sw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker></defs>
+<rect width="640" height="270" fill="#ffffff"/>
+<!-- input -->
+<rect x="16" y="104" width="64" height="44" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="48" y="124" text-anchor="middle" font-weight="600">x</text>
+<text x="48" y="141" text-anchor="middle" font-size="12" fill="#5b6b66">(…, d)</text>
+<!-- branches -->
+<g stroke="#5b6b66" stroke-width="1.5" fill="none">
+<path d="M80 126 H100 V62 H126" marker-end="url(#ah-sw)"/>
+<path d="M100 126 V190 H126" marker-end="url(#ah-sw)"/>
+<path d="M236 62 H276" marker-end="url(#ah-sw)"/>
+<path d="M366 62 H410 V108" marker-end="url(#ah-sw)"/>
+<path d="M236 190 H410 V144" marker-end="url(#ah-sw)"/>
+<path d="M428 126 H466" marker-end="url(#ah-sw)"/>
+<path d="M556 126 H576" marker-end="url(#ah-sw)"/>
+</g>
+<rect x="128" y="40" width="108" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="182" y="60" text-anchor="middle" font-weight="600">W1</text>
+<text x="182" y="76" text-anchor="middle" font-size="12" fill="#5b6b66">(d_ff, d)</text>
+<rect x="128" y="168" width="108" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="182" y="188" text-anchor="middle" font-weight="600">W3</text>
+<text x="182" y="204" text-anchor="middle" font-size="12" fill="#5b6b66">(d_ff, d)</text>
+<rect x="278" y="40" width="88" height="44" rx="6" fill="#eef3f1" stroke="#5a4fcf"/>
+<text x="322" y="60" text-anchor="middle" font-weight="600" fill="#5a4fcf">SiLU</text>
+<text x="322" y="76" text-anchor="middle" font-size="12" fill="#5b6b66">z · σ(z)</text>
+<circle cx="410" cy="126" r="17" fill="#ffffff" stroke="#c2571a" stroke-width="2"/>
+<text x="410" y="132" text-anchor="middle" font-size="18" fill="#c2571a">×</text>
+<text x="432" y="162" font-size="12" fill="#c2571a">elementwise</text>
+<rect x="468" y="104" width="88" height="44" rx="6" fill="#fff6e0" stroke="#f0a81c"/>
+<text x="512" y="124" text-anchor="middle" font-weight="600">W2</text>
+<text x="512" y="140" text-anchor="middle" font-size="12" fill="#5b6b66">(d, d_ff)</text>
+<rect x="578" y="104" width="50" height="44" rx="6" fill="#eef3f1" stroke="#1d5446"/>
+<text x="603" y="124" text-anchor="middle" font-weight="600">y</text>
+<text x="603" y="141" text-anchor="middle" font-size="12" fill="#5b6b66">(…, d)</text>
+<g font-size="12" fill="#5b6b66">
+<text x="256" y="54" text-anchor="middle">gate</text>
+<text x="300" y="182" text-anchor="middle">value (…, d_ff)</text>
+<text x="447" y="118" text-anchor="middle">d_ff</text>
+</g>
+<text x="16" y="242" font-size="14">y = W2 ( SiLU(W1 x) × W3 x ),   three weight matrices: 3 · d · d_ff parameters</text>
+<text x="16" y="262" font-size="12" fill="#5b6b66">Example: gate input 2, value 3 → SiLU(2) · 3 = 2 · σ(2) · 3 ≈ 5.285</text>
+</svg>

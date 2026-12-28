@@ -47,7 +47,7 @@ export default function ReadRetain({ exercise, onDone }) {
 
         {phase === 'read' && (
           <>
-            <p className="label">Part {i + 1} of {chunks.length}: read it, then put it in your own words</p>
+            <p className="label">Part {i + 1} of {chunks.length}</p>
             <blockquote className="retain-excerpt"><Md>{c.excerpt}</Md></blockquote>
             <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="The takeaway, in one sentence of your own" aria-label="Your takeaway" style={{ minHeight: 90 }} />
             {!shown ? (

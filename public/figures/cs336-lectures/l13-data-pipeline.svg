@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 272" width="700" height="272" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Seven-stage pipeline from a web crawl through WARC, text extraction, language ID, selection and deduplication to tokens</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="272" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">From a crawl to training tokens: every dataset in this lecture is some version of this pipeline</text>
+<rect x="12.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="56.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Crawl</text>
+<text x="56.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">seeds, queue,</text>
+<text x="56.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">robots.txt</text>
+<line x1="101.0" y1="93.0" x2="109.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="110.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="154.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">WARC</text>
+<text x="154.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">raw HTTP</text>
+<text x="154.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">(HTML)</text>
+<line x1="199.0" y1="93.0" x2="207.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="208.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="252.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">HTML → text</text>
+<text x="252.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">trafilatura,</text>
+<text x="252.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">not WET</text>
+<line x1="297.0" y1="93.0" x2="305.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="306.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="350.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Language ID</text>
+<text x="350.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">fastText,</text>
+<text x="350.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">keep English</text>
+<line x1="395.0" y1="93.0" x2="403.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="404.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="448.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Select</text>
+<text x="448.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">rules, model,</text>
+<text x="448.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">or source</text>
+<line x1="493.0" y1="93.0" x2="501.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="502.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="546.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Deduplicate</text>
+<text x="546.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">exact or</text>
+<text x="546.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">MinHash</text>
+<line x1="591.0" y1="93.0" x2="599.0" y2="93.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="600.0" y="50.0" width="88.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="644.0" y="74.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Tokens</text>
+<text x="644.0" y="98.0" font-size="12" fill="#5b6b66" text-anchor="middle">the released</text>
+<text x="644.0" y="115.0" font-size="12" fill="#5b6b66" text-anchor="middle">dataset</text>
+<text x="20.0" y="168.0" font-size="13" fill="#1a2522" text-anchor="start">This step asks which choice each dataset made at the gold step:</text>
+<text x="36.0" y="190.0" font-size="13" fill="#1a2522" text-anchor="start">rules: hand-written heuristics, no model;</text>
+<text x="36.0" y="210.0" font-size="13" fill="#1a2522" text-anchor="start">model: a scorer trained on data that looks good;</text>
+<text x="36.0" y="230.0" font-size="13" fill="#1a2522" text-anchor="start">source, link or license: decide what is eligible before judging quality.</text>
+<text x="20.0" y="258.0" font-size="12" fill="#5b6b66" text-anchor="start">Example: DCLM-pool (240T tokens) became DCLM-baseline (3.8T) with one fastText classifier.</text>
+</svg>

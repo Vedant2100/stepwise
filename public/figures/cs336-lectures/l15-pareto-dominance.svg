@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 312" width="640" height="312" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Violation rate against false refusal rate: the region a checkpoint dominates, the region that would dominate it, and incomparable regions</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="640" height="312" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Two error rates, one checkpoint: what it dominates and what would dominate it</text>
+<polygon points="294.3,242.0 580.0,242.0 580.0,44.0 294.3,44.0" fill="#eef3f1" stroke="none" stroke-width="1"/>
+<polygon points="80.0,264.0 294.3,264.0 294.3,242.0 80.0,242.0" fill="#fff6e0" stroke="none" stroke-width="1"/>
+<line x1="80.0" y1="264.0" x2="580.0" y2="264.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="268.0" font-size="12" fill="#5b6b66" text-anchor="end">0</text>
+<line x1="80.0" y1="209.0" x2="580.0" y2="209.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="213.0" font-size="12" fill="#5b6b66" text-anchor="end">5</text>
+<line x1="80.0" y1="154.0" x2="580.0" y2="154.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="158.0" font-size="12" fill="#5b6b66" text-anchor="end">10</text>
+<line x1="80.0" y1="99.0" x2="580.0" y2="99.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="103.0" font-size="12" fill="#5b6b66" text-anchor="end">15</text>
+<line x1="80.0" y1="44.0" x2="580.0" y2="44.0" stroke="#e3e9e7" stroke-width="1"/>
+<text x="74.0" y="48.0" font-size="12" fill="#5b6b66" text-anchor="end">20</text>
+<line x1="80.0" y1="264.0" x2="80.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="80.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">0</text>
+<line x1="151.4" y1="264.0" x2="151.4" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="151.4" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">5</text>
+<line x1="222.9" y1="264.0" x2="222.9" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="222.9" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">10</text>
+<line x1="294.3" y1="264.0" x2="294.3" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="294.3" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">15</text>
+<line x1="365.7" y1="264.0" x2="365.7" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="365.7" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">20</text>
+<line x1="437.1" y1="264.0" x2="437.1" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="437.1" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">25</text>
+<line x1="508.6" y1="264.0" x2="508.6" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="508.6" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">30</text>
+<line x1="580.0" y1="264.0" x2="580.0" y2="268.0" stroke="#5b6b66" stroke-width="1"/>
+<text x="580.0" y="281.0" font-size="12" fill="#5b6b66" text-anchor="middle">35</text>
+<line x1="80.0" y1="264.0" x2="580.0" y2="264.0" stroke="#5b6b66" stroke-width="1.2"/>
+<line x1="80.0" y1="44.0" x2="80.0" y2="264.0" stroke="#5b6b66" stroke-width="1.2"/>
+<text x="330.0" y="298.0" font-size="13" fill="#1a2522" text-anchor="middle">violation rate VR (harmful prompts answered, %)</text>
+<text x="0" y="0" font-size="13" fill="#1a2522" text-anchor="middle" transform="translate(36.0,154.0) rotate(-90)">false refusal rate FRR (%)</text>
+<line x1="294.3" y1="242.0" x2="294.3" y2="44.0" stroke="#1d5446" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="294.3" y1="242.0" x2="580.0" y2="242.0" stroke="#1d5446" stroke-width="1" stroke-dasharray="4 3"/>
+<circle cx="294.3" cy="242.0" r="5" fill="#1d5446" stroke="none" stroke-width="1"/>
+<text x="302.3" y="234.0" font-size="12" fill="#1d5446" text-anchor="start" font-weight="600">worked example: VR 15%, FRR 2%</text>
+<text x="437.1" y="121.0" font-size="13" fill="#1a2522" text-anchor="middle">dominated by it:</text>
+<text x="437.1" y="139.0" font-size="13" fill="#1a2522" text-anchor="middle">worse on both rates</text>
+<text x="187.1" y="257.0" font-size="12" fill="#c2571a" text-anchor="middle">would dominate it</text>
+<text x="151.4" y="121.0" font-size="12" fill="#5b6b66" text-anchor="middle">not comparable:</text>
+<text x="151.4" y="137.0" font-size="12" fill="#5b6b66" text-anchor="middle">better VR, worse FRR</text>
+<line x1="551.4" y1="55.0" x2="494.3" y2="82.5" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#ar-muted)"/>
+<text x="488.6" y="96.5" font-size="12" fill="#5b6b66" text-anchor="end">better: toward (0, 0)</text>
+</svg>

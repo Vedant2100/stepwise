@@ -10,13 +10,9 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport={'width': width, 'height': 800}, permissions=['clipboard-read', 'clipboard-write'])
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(BASE + '/')
-        if width < 761:
-            # Agent setup happens on a computer, so phones don't offer the link; the page still works if opened.
-            expect(page.get_by_role('heading', name='What do you want to learn?')).to_be_visible()
-            expect(page.get_by_role('link', name='Connect your AI')).to_have_count(0)
-            page.goto(BASE + '/mcp')
-        else:
-            page.get_by_role('link', name='Connect your AI').click(timeout=10000)
+        # Agent setup lives in Settings, not next to the message box; the page works when opened directly.
+        expect(page.get_by_role('link', name='Connect your AI')).to_have_count(0)
+        page.goto(BASE + '/mcp')
         expect(page.locator('pre')).to_have_text(endpoint)
         for name in ['Server URL', 'Claude Code', 'Codex', 'Cursor', 'VS Code', 'Other agents', 'Stdio']:
             page.get_by_role('button', name=name, exact=True).click()

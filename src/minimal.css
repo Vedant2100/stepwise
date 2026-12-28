@@ -52,16 +52,16 @@ body { font-feature-settings: normal; }
 .btn.sm { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
 .btn.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
 .btn:active:not(:disabled) { transform: none; }
-/* Secondary: outlined. */
+/* Secondary: a soft gray fill, no outline (like iOS gray buttons). */
 .btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature) {
   display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
-  min-height: 34px; padding: 0 14px; border: 1px solid var(--edge);
-  background: var(--surface); color: var(--ink); font: 500 14px var(--body);
+  min-height: 34px; padding: 0 14px; border: 1px solid transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 500 14px var(--body);
   text-decoration: none; cursor: pointer; box-shadow: none;
 }
 .btn.ghost.sm, .working-stop, .skim-toggle { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
 .btn.ghost.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
-:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--ink); }
 /* Tertiary: plain text with a hover tint. */
 .linkish, .side-link {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 0; background: none;
@@ -496,6 +496,17 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card .row { flex-wrap: wrap; gap: 4px 16px; }
   .now-card .row > .btn:not(.ghost) { flex: 1 0 100%; height: 48px; border-radius: 12px; font-size: 17px; font-weight: 600; }
   .now-card .row > .btn.ghost { border: 0; background: none; box-shadow: none; padding: 6px 0; color: var(--pine-2); font-weight: 500; }
+  /* The next step on a phone: the step name, Start, and Quick reps as a real second button. No box, no type label. */
+  .now-card:not(.compact) { border: 0; background: none; box-shadow: none; padding: 4px 0 0; }
+  .now-card .row > .btn.ghost.reps-btn { flex: 1 0 100%; height: 48px; border-radius: 12px; justify-content: center; padding: 0;
+    background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-size: 17px; font-weight: 600; }
+  .now-card .row { gap: 10px 16px; }
+  .now-card .now-climb { display: grid; gap: 8px; margin-top: 22px; max-width: none; }
+  .now-line { display: flex; gap: 3px; height: 6px; }
+  .now-line i { flex: 1; border-radius: 3px; background: var(--line); }
+  .now-line i.done { background: var(--accent); }
+  .now-line i.here { background: var(--gold); }
+  .now-card .now-climb p { margin: 0; font-size: 13px; color: var(--mute); }
 
   .main:has(.now-card) .composer:not(.centered) { display: none; }
 }
@@ -672,7 +683,202 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   :root[data-theme='dark'] .topbar-glass { box-shadow: 0 10px 30px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .06); }
   .topbar-glass .bar-btn { height: 50px; border-radius: 25px; }
   .topbar-glass .bar-btn svg { display: block; }
+  .topbar-glass .bar-brand > svg { display: none; }
   .topbar-glass .bar-btn.bar-new { display: flex; order: 3; }
   .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
   .topbar-glass .bar-btn[data-current] { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+}
+
+/* Settings is a grouped list, like the iOS Settings app: a grey label over each group,
+   rows of plain text separated by hairlines, a chevron where a row leads somewhere, switches for on and off. */
+.settings-card { background: var(--bg); gap: 0; }
+.settings-card section, .auth-card.settings-card section { border: 0; padding: 0; margin: 0 0 22px; background: none; border-radius: 0; gap: 0; }
+.settings-card section h2, .auth-card.settings-card section h2 { font: 400 13px/1.3 var(--body); color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px 16px; }
+.settings-card .list { display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; overflow: hidden; margin: 0; }
+.settings-card .li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; box-sizing: border-box; width: 100%;
+  border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15.5px/1.3 var(--body); text-align: left; text-decoration: none; cursor: default; }
+.settings-card .li + .li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+.settings-card :is(button, a).li { cursor: pointer; }
+/* Hover only where a pointer hovers: on a phone a tapped row would keep the grey box. */
+@media (hover: hover) { .settings-card :is(button, a).li:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
+.settings-card :is(button, a).li:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.settings-card .li:disabled { color: var(--mute); cursor: default; }
+.settings-card .li > span { flex: 1; min-width: 0; }
+.settings-card .li small { margin-left: auto; color: var(--mute); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+.settings-card .li .chev { flex: none; color: var(--mute); opacity: .7; }
+.settings-card .li.go:not(:has(small)) .chev { margin-left: auto; }
+.settings-card .li.accent { color: var(--pine-2); }
+.settings-card .li.danger { color: var(--bad, #c62d1f); }
+.settings-card .li .choice { margin-left: auto; }
+.settings-card .li input[type="time"] { width: auto; border: 0; border-radius: 6px; padding: 4px 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); font: inherit; color: inherit; }
+.settings-card .li .secret.bare { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; height: 44px; font: inherit; color: var(--ink); outline: none; }
+.settings-card .link-btn { border: 0; background: none; padding: 0; font: 600 15px/1 var(--body); color: var(--pine-2); cursor: pointer; }
+.settings-card .link-btn:disabled { color: var(--mute); cursor: default; }
+.settings-card .drag-chip { margin-left: auto; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--pine-2) 12%, transparent); color: var(--pine-2); font: 600 13px/1 var(--body); text-decoration: none; cursor: grab; }
+.settings-card .foot { margin: 6px 16px 0; font-size: 13px; color: var(--mute); }
+.settings-card .acct-form { margin-top: 10px; }
+.switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0 0 0 auto; border-radius: 16px; cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background .2s; }
+.switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / .2); transition: transform .2s cubic-bezier(.3,.7,.4,1); }
+.switch:checked { background: var(--pine-2); }
+.switch:checked::before { transform: translateX(20px); }
+.switch:focus-visible { outline: 2px solid var(--pine-2); outline-offset: 2px; }
+.settings-card .info-links { margin-top: 4px; }
+
+/* World on a phone: the tab bar floats at the bottom, so the idea card, the message box and the street card sit above it,
+   and the heading starts at the top edge (there is no top bar). */
+@media (max-width: 760px) {
+  .earth-head { top: calc(10px + env(safe-area-inset-top)); }
+  .earth-idea, .earth-dock, .earth-street { bottom: calc(var(--tabbar) + 6px); }
+  .earth-idea { max-height: calc(100dvh - var(--tabbar) - 150px); }
+  .earth-learn { max-height: calc(100dvh - var(--tabbar) - 40px); }
+  .earth-status { padding-bottom: var(--tabbar); }
+}
+.settings-card .li-group { display: contents; }
+.settings-card .li .tick { margin-left: auto; color: var(--pine-2); flex: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The way-to-take-it-in picker is a grouped list: names only, Suggested on the right, hairlines between. */
+.many-pick .reps-options { gap: 0; background: var(--surface); border-radius: 12px; overflow: hidden; border: 0.5px solid var(--edge); }
+.many-pick .reps-option.many-mode { border: 0; border-radius: 0; min-height: 48px; padding: 0 16px; background: none; justify-content: space-between; position: relative; }
+.many-pick .reps-option.many-mode + .reps-option.many-mode::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+.many-pick .reps-option.many-mode b { font-weight: 500; }
+.many-pick .many-tag { margin-left: auto; color: var(--pine-2); font-size: 14px; background: none; padding: 0; border: 0; }
+.many-pick .reps-option.many-mode.suggested { border: 0; box-shadow: none; }
+.many-pick h2 { margin-bottom: 14px; }
+/* The header of reading and reps sheets: plain text actions, like an iOS nav bar, not boxed buttons. */
+.reps-head .btn.ghost.sm { border: 0; box-shadow: none; background: none; padding: 0 4px; color: var(--pine-2); font-weight: 500; }
+.reps-head .btn.ghost.sm:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+/* Share sits right after the goal title instead of at the far edge. */
+@media (min-width: 761px) { .main-head { justify-content: flex-start; align-items: center; } }
+.now-card:not(.compact) h2 { margin-bottom: 18px; }
+
+/* World on a phone is mostly picture: ideas are dots until you tap one, region names stay, and the idea card
+   shows the name, the summary and what to do, without the level label or how to reach the next one. */
+@media (max-width: 760px) {
+  .earth-label.idea:not(.on) { font-size: 0; line-height: 0; width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid var(--surface);
+    background: var(--pine-2); box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+  .earth-label.idea.is-fog:not(.on) { background: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+  .earth-label.idea:not(.on)::after { content: ''; position: absolute; inset: -14px; }
+  .earth-label.idea.on { max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
+  .earth-idea .earth-card-head .now-label, .earth-idea > .earth-meta, .earth-idea > .earth-links { display: none; }
+  .earth-idea .earth-card-head { position: absolute; top: 12px; right: 12px; margin: 0; }
+  .earth-idea h2 { padding-right: 28px; }
+  .earth-head > .earth-meta { display: none; }
+}
+/* Code on a phone: no editor theme picker in the run row. */
+@media (max-width: 760px) { .ide-bar .ide-theme { display: none; } }
+@media (max-width: 760px) {
+  /* The next-step card already shows the climb's progress, so the plain "Your climb has N steps" line folds away. */
+  .main:has(.now-card) .msg.t:has(> .body > details.plan-fold:not([open])):not(:has(.plan-diff)) { display: none; }
+  /* Resume, then Quick reps, then Skip as a quiet text action. */
+  .now-card .row > .reps-btn { order: 2; }
+  .now-card .row > .btn.ghost:not(.reps-btn) { order: 3; color: var(--mute); margin: 0 auto; }
+}
+@media (max-width: 760px) {
+  .main-head h1 { font-size: 28px; line-height: 1.15; }
+  .now-card:not(.compact) h2 { font-size: 20px; line-height: 1.25; font-weight: 600; }
+}
+/* Climbs list: the row is the button, so the action is quiet grey text with a chevron, not a boxed pill. */
+.climbs-list em { border: 0; background: none; padding: 0; font-style: normal; font-weight: 400; font-size: 15px; color: var(--mute); display: inline-flex; align-items: center; gap: 8px; }
+.climbs-list em::after { content: ''; width: 7px; height: 7px; border-right: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); border-top: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); transform: rotate(45deg); }
+.climbs-list button { align-items: center; }
+/* Goals sheet: Sign in to sync is a quiet text action like the links above it. */
+.side button.btn.sync-signin { border: 0; background: none; box-shadow: none; padding: 6px 10px; color: var(--pine-2); }
+
+/* + next to the box: a short menu of what else you can bring in (GitHub, posts, notes, a file). */
+.add-wrap { position: relative; display: flex; align-self: center; }
+@media (max-width: 760px) { .cbar .add-wrap { align-self: flex-end; } }
+@media (min-width: 761px) {
+  .composer.centered .cbar .add-wrap { order: 3; }
+  .add-menu { display: grid; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 220px;
+    background: var(--surface); border-radius: 12px; box-shadow: 0 12px 36px rgb(0 0 0 / .14), 0 0 0 .5px var(--edge); overflow: hidden; padding: 4px 0; }
+  .add-menu > button { all: unset; box-sizing: border-box; min-height: 38px; padding: 9px 16px; font: 400 14.5px/1.3 var(--body); color: var(--ink); cursor: pointer; }
+  .add-menu > button:hover, .add-menu > button:focus-visible { background: var(--hover); }
+  .add-menu > button[aria-pressed='true'] { color: var(--pine-2); font-weight: 600; }
+}
+.mode-chip .file-name { font-weight: 500; }
+
+/* Start is a play triangle, everywhere. */
+.play-tri { display: block; margin-left: 2px; }
+.btn.play { width: 48px; height: 48px; min-width: 0 !important; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.btn.ghost.sm.play-sm { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.climb-start.play { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.card-go.play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.climbs-list em.play { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 760px) {
+  .now-card .row { align-items: center; }
+  .now-card .row > .btn.play:not(.ghost) { flex: none; width: 52px; height: 52px; border-radius: 50%; }
+  .now-card .row > .btn.ghost.reps-btn { flex: 1 1 0; min-width: 0; }
+  .now-card .row > .btn.ghost:not(.reps-btn) { flex: 1 0 100%; }
+  .climb-card .card-go.play { width: auto; height: auto; border-radius: 0; color: var(--mute); }
+}
+@media (max-width: 760px) { .climb-card .card-go.play::after { content: none; } }
+/* Phone step header: a long step name shortens with an ellipsis instead of running under Back and Next. */
+@media (max-width: 760px) {
+  .ws-head > :not(.btn) { justify-self: stretch; }
+  .ws-head .step-menu > summary { justify-content: center; min-width: 0; max-width: 100%; overflow: hidden; }
+  .ws-head .step-menu .title { min-width: 0; overflow: hidden; }
+}
+
+/* Sign-in window: no logo tile, the fields as one iOS-style group, plain text links under the button. */
+.auth-fields { display: grid; margin: 4px 0 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 .5px var(--edge); overflow: hidden; }
+.auth-card .auth-fields .auth-field { display: block; margin: 0; }
+.auth-fields .auth-field + .auth-field { border-top: .5px solid var(--edge); }
+.auth-fields input { all: unset; box-sizing: border-box; display: block; width: 100%; height: 46px; padding: 0 14px; font: 400 16px var(--body); color: var(--ink); }
+.auth-fields input::placeholder { color: var(--mute); }
+.auth-fields:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.auth-card .auth-switch { display: flex; justify-content: space-between; gap: 12px; margin: 14px 2px 0; }
+.auth-card .auth-switch:has(> .link:only-child) { justify-content: center; }
+.auth-card .auth-switch > .link { all: unset; cursor: pointer; font: 500 15px var(--body); color: var(--pine-2); }
+.auth-card .auth-switch > .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-card .auth-switch > .link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.auth-card .info-links { gap: 6px 16px; font-size: 13px; }
+.auth-card .info-links a { color: var(--mute); text-decoration: none; }
+.auth-card .info-links a:hover { color: var(--ink); }
+/* Back sits inside the window, top left, as plain text, like Cancel on an iOS sheet. */
+.auth .auth-card > .btn.auth-close { position: static; display: inline-flex; width: fit-content; align-self: flex-start; margin: -6px 0 6px -8px; padding: 4px 8px; border: 0; background: none; box-shadow: none; color: var(--pine-2); font-weight: 500; }
+.auth .auth-card > .btn.auth-close:hover { background: var(--hover); }
+
+/* Goals: search your climbs once there are many. A soft gray field, no outline. */
+.side-search { all: unset; box-sizing: border-box; display: block; width: calc(100% - 16px); margin: 2px 8px 10px; height: 36px; padding: 0 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); font: 400 15px var(--body); color: var(--ink); }
+.side-search::placeholder { color: var(--mute); }
+.side-search:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+.side-none { margin: 6px 12px; color: var(--mute); font-size: 14px; }
+/* Climbs: the search field is a soft gray fill too, and a row shows the play triangle without a second arrow. */
+.climbs-search { border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 10px; box-shadow: none; }
+.climbs-search:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.climbs-list em.play::after { content: none; }
+.climbs-list em.play { color: var(--mute); }
+
+/* Fewer outlines everywhere: panels are a soft fill instead of a bordered box, secondary controls and
+   answer fields are gray fills. Lines stay only where they separate rows inside a panel. */
+:root { --panel: color-mix(in srgb, var(--ink) 3.5%, var(--bg)); --fill: color-mix(in srgb, var(--ink) 6%, transparent); --fill-2: color-mix(in srgb, var(--ink) 11%, transparent); }
+.head-actions .btn, .head-actions .btn.ghost { background: var(--fill); box-shadow: none; }
+.head-actions .btn:hover:not(:disabled) { background: var(--fill-2); }
+.climb-watch { border: 0 !important; background: var(--fill); }
+.reps-option, .earth-option, .point-row, .choice { border-color: transparent; background: var(--fill); }
+:is(.ws-ahead ol, .ws-done, .climb-hero, .climb-card, .res, .sim, .climbs-list, .ws.inline) { border-color: transparent; background: var(--panel); box-shadow: none; }
+@media (min-width: 761px) { .now-card { border-color: transparent; background: var(--panel); } }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { border-color: transparent; background: var(--fill); box-shadow: none; }
+.ws :is(textarea, input[type="text"], input:not([type])):focus { box-shadow: 0 0 0 2px var(--focus); outline: none; }
+
+/* World: map labels are plain text with a soft halo, not boxed tags. Long names are cut short so they
+   never run off the screen. The panel clears the left bar, and its secondary actions are plain text. */
+.earth-label { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; color: var(--ink); font-weight: 600;
+  text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg); max-width: min(32ch, calc(100vw - 32px)); overflow: hidden; text-overflow: ellipsis; }
+.earth-label.region { padding: 0; font-size: 16px; }
+.earth-label.idea { font-weight: 500; }
+.earth-label.idea.on { background: none; border: 0; color: var(--pine-2); text-decoration: underline; text-underline-offset: 3px; }
+.earth-actions .btn.ghost { background: none; padding: 0 8px; color: var(--ink-2); }
+.earth-actions .btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
+.earth-hint { border: 0; background: none; box-shadow: none; text-shadow: 0 0 6px var(--bg); }
+:is(.earth-hint, .earth-walk) kbd { border: 0; background: var(--fill); }
+.earth-card, .earth-learn::after { border-color: transparent; }
+@media (min-width: 761px) { .earth-head { left: 88px; } }
+@media (max-width: 760px) {
+  /* Phone: an idea is still a dot until tapped; a tapped idea's name shows as plain text. */
+  .earth-label.idea:not(.on) { text-shadow: none; }
 }

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Three BPE merges on "the cat in the hat": th, then the, then "the " with a trailing space; 18 tokens shrink to 12</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="680" height="330" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">BPE on "the cat in the hat": each merge fuses the most frequent adjacent pair</text>
+<text x="20" y="62" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">bytes</text>
+<text x="20" y="78" font-size="12" fill="#5b6b66" text-anchor="start">18 tokens</text>
+<rect x="119" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="133" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="149" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="163" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="179" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="193" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">e</text>
+<rect x="209" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="223" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="239" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="253" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">c</text>
+<rect x="269" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="283" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="299" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="313" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="329" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="343" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="359" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="373" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">i</text>
+<rect x="389" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="403" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">n</text>
+<rect x="419" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="433" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="449" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="463" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="479" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="493" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="509" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="523" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">e</text>
+<rect x="539" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="553" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="569" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="583" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="599" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="613" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="629" y="44" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="643" y="64" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<text x="118" y="90" font-size="12" fill="#5b6b66" text-anchor="start">start: one token per byte</text>
+<text x="20" y="132" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">merge 1</text>
+<text x="20" y="148" font-size="12" fill="#5b6b66" text-anchor="start">16 tokens</text>
+<rect x="119" y="114" width="58" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="148" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">th</text>
+<text x="148" y="158" font-size="11" fill="#c2571a" text-anchor="middle">256</text>
+<rect x="179" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="193" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">e</text>
+<rect x="209" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="223" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="239" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="253" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">c</text>
+<rect x="269" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="283" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="299" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="313" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="329" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="343" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="359" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="373" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">i</text>
+<rect x="389" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="403" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">n</text>
+<rect x="419" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="433" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="449" y="114" width="58" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="478" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">th</text>
+<text x="478" y="158" font-size="11" fill="#c2571a" text-anchor="middle">256</text>
+<rect x="509" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="523" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">e</text>
+<rect x="539" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="553" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="569" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="583" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="599" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="613" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="629" y="114" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="643" y="134" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<text x="118" y="174" font-size="12" fill="#5b6b66" text-anchor="start">(t, h) → 256 "th"   (th, he, e␣, at all occur twice; th is seen first)</text>
+<text x="20" y="202" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">merge 2</text>
+<text x="20" y="218" font-size="12" fill="#5b6b66" text-anchor="start">14 tokens</text>
+<rect x="119" y="184" width="88" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="163" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">the</text>
+<text x="163" y="228" font-size="11" fill="#c2571a" text-anchor="middle">257</text>
+<rect x="209" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="223" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="239" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="253" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">c</text>
+<rect x="269" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="283" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="299" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="313" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="329" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="343" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="359" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="373" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">i</text>
+<rect x="389" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="403" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">n</text>
+<rect x="419" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="433" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="449" y="184" width="88" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="493" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">the</text>
+<text x="493" y="228" font-size="11" fill="#c2571a" text-anchor="middle">257</text>
+<rect x="539" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="553" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="569" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="583" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="599" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="613" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="629" y="184" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="643" y="204" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<text x="118" y="244" font-size="12" fill="#5b6b66" text-anchor="start">(256, e) → 257 "the"   occurs twice</text>
+<text x="20" y="272" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">merge 3</text>
+<text x="20" y="288" font-size="12" fill="#5b6b66" text-anchor="start">12 tokens</text>
+<rect x="119" y="254" width="118" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="178" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">the␣</text>
+<text x="178" y="298" font-size="11" fill="#c2571a" text-anchor="middle">258</text>
+<rect x="239" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="253" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">c</text>
+<rect x="269" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="283" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="299" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="313" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<rect x="329" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="343" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="359" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="373" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">i</text>
+<rect x="389" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="403" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">n</text>
+<rect x="419" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="433" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">␣</text>
+<rect x="449" y="254" width="118" height="30" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.5" />
+<text x="508" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">the␣</text>
+<text x="508" y="298" font-size="11" fill="#c2571a" text-anchor="middle">258</text>
+<rect x="569" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="583" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">h</text>
+<rect x="599" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="613" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">a</text>
+<rect x="629" y="254" width="28" height="30" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="643" y="274" font-size="13" fill="#1a2522" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">t</text>
+<text x="118" y="314" font-size="12" fill="#5b6b66" text-anchor="start">(257, ␣) → 258 "the␣"   occurs twice</text>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 336" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>What each attention variant caches per token per layer: MHA stores K and V for every head, GQA for each KV group, MLA one latent vector plus a small shared RoPE key</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker></defs>
+<rect width="660" height="336" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#1a2522" text-anchor="start" font-weight="bold">What goes into the KV cache for one token, one layer</text>
+<text x="20" y="60" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">MHA</text>
+<rect x="80" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="95" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K0</text>
+<rect x="80" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="95" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V0</text>
+<rect x="114" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="129" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K1</text>
+<rect x="114" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="129" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V1</text>
+<rect x="148" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="163" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K2</text>
+<rect x="148" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="163" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V2</text>
+<rect x="182" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="197" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K3</text>
+<rect x="182" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="197" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V3</text>
+<rect x="216" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="231" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K4</text>
+<rect x="216" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="231" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V4</text>
+<rect x="250" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="265" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K5</text>
+<rect x="250" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="265" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V5</text>
+<rect x="284" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="299" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K6</text>
+<rect x="284" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="299" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V6</text>
+<rect x="318" y="44" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="333" y="60.96" font-size="11" fill="#1a2522" text-anchor="middle">K7</text>
+<rect x="318" y="74" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="333" y="90.96" font-size="11" fill="#1a2522" text-anchor="middle">V7</text>
+<text x="370" y="66" font-size="12" fill="#5b6b66" text-anchor="start">2 × heads × head_dim values</text>
+<text x="20" y="140" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">GQA</text>
+<rect x="80" y="124" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="95" y="140.96" font-size="11" fill="#1a2522" text-anchor="middle">K0</text>
+<rect x="80" y="154" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="95" y="170.96" font-size="11" fill="#1a2522" text-anchor="middle">V0</text>
+<rect x="114" y="124" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="129" y="140.96" font-size="11" fill="#1a2522" text-anchor="middle">K1</text>
+<rect x="114" y="154" width="30" height="26" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="129" y="170.96" font-size="11" fill="#1a2522" text-anchor="middle">V1</text>
+<text x="370" y="146" font-size="12" fill="#5b6b66" text-anchor="start">2 × kv_heads × head_dim values</text>
+<text x="20" y="230" font-size="13" fill="#1a2522" text-anchor="start" font-weight="bold">MLA</text>
+<rect x="80" y="206" width="84" height="28" rx="4" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1" />
+<text x="122" y="224.32" font-size="12" fill="#1a2522" text-anchor="middle">h_t</text>
+<line x1="166" y1="220" x2="200" y2="220" stroke="#5b6b66" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="202" y="206" width="90" height="28" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="247" y="224.32" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">c_KV (d_c)</text>
+<rect x="202" y="244" width="90" height="28" rx="4" fill="#fff6e0" stroke="#f0a81c" stroke-width="1" />
+<text x="247" y="262.32" font-size="12" fill="#1a2522" text-anchor="middle" font-weight="bold">k_rope (d_r)</text>
+<path d="M122,236 V258 H200" stroke="#5b6b66" stroke-width="1.2" fill="none" marker-end="url(#arr)"/>
+<text x="196" y="296" font-size="12" fill="#c2571a" text-anchor="middle" font-weight="bold">cached: d_c + d_r</text>
+<path d="M294,220 H330" stroke="#5b6b66" stroke-width="1.2" fill="none" marker-end="url(#arr)"/>
+<rect x="332" y="196" width="130" height="22" rx="4" fill="#ecebfa" stroke="#5a4fcf" stroke-width="1" />
+<text x="397" y="210.96" font-size="11" fill="#1a2522" text-anchor="middle">W_UK → K per head</text>
+<rect x="332" y="222" width="130" height="22" rx="4" fill="#ecebfa" stroke="#5a4fcf" stroke-width="1" />
+<text x="397" y="236.96" font-size="11" fill="#1a2522" text-anchor="middle">W_UV → V per head</text>
+<text x="472" y="212" font-size="11" fill="#5b6b66" text-anchor="start">up-projected when</text>
+<text x="472" y="227" font-size="11" fill="#5b6b66" text-anchor="start">attention runs (or folded</text>
+<text x="472" y="242" font-size="11" fill="#5b6b66" text-anchor="start">into W_Q and W_O)</text>
+<text x="310" y="266" font-size="11" fill="#5b6b66" text-anchor="start">Position goes in k_rope: one small RoPE key</text>
+<text x="310" y="281" font-size="11" fill="#5b6b66" text-anchor="start">shared by all heads, because RoPE does not</text>
+<text x="310" y="296" font-size="11" fill="#5b6b66" text-anchor="start">commute with the up-projection W_UK.</text>
+<text x="20" y="326" font-size="12" fill="#1a2522" text-anchor="start">Gold = stored in the cache. MLA's cache does not grow with the number of heads.</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 262" width="700" height="262" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Five-stage RLVR playbook: curate and filter, long chain-of-thought SFT, reasoning RL, general RL, distillation</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="262" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">The shared RLVR playbook; each case study varies some of these stages</text>
+<rect x="20.0" y="46.0" width="124.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="82.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Curate and</text>
+<text x="82.0" y="88.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">filter problems</text>
+<text x="82.0" y="112.0" font-size="11" fill="#5b6b66" text-anchor="middle">difficulty, best-of-N</text>
+<line x1="145.0" y1="89.0" x2="157.0" y2="89.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="158.0" y="46.0" width="124.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="220.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Long-CoT</text>
+<text x="220.0" y="88.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">SFT</text>
+<text x="220.0" y="112.0" font-size="11" fill="#5b6b66" text-anchor="middle">cold start</text>
+<line x1="283.0" y1="89.0" x2="295.0" y2="89.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="296.0" y="46.0" width="124.0" height="86.0" rx="6" fill="#fff6e0" stroke="#f0a81c" stroke-width="1.2"/>
+<text x="358.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Reasoning RL</text>
+<text x="358.0" y="88.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">verifiable rewards</text>
+<text x="358.0" y="112.0" font-size="11" fill="#5b6b66" text-anchor="middle">GRPO-style</text>
+<line x1="421.0" y1="89.0" x2="433.0" y2="89.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="434.0" y="46.0" width="124.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="496.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">General RL</text>
+<text x="496.0" y="88.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">RLHF, other</text>
+<text x="496.0" y="112.0" font-size="11" fill="#5b6b66" text-anchor="middle">rewards</text>
+<line x1="559.0" y1="89.0" x2="571.0" y2="89.0" stroke="#5b6b66" stroke-width="1.5" marker-end="url(#ar-muted)"/>
+<rect x="572.0" y="46.0" width="124.0" height="86.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="634.0" y="70.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">Distill</text>
+<text x="634.0" y="88.0" font-size="13" fill="#1a2522" text-anchor="middle" font-weight="600">into smaller</text>
+<text x="634.0" y="112.0" font-size="11" fill="#5b6b66" text-anchor="middle">models</text>
+<text x="20.0" y="166.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">Reading the case studies against it:</text>
+<text x="20.0" y="188.0" font-size="13" fill="#1a2522" text-anchor="start">R1-Zero runs stage 3 straight on the base model; R1 adds a long-CoT SFT cold start first.</text>
+<text x="20.0" y="208.0" font-size="13" fill="#1a2522" text-anchor="start">Kimi k1.5 changes stage 3's loss (a DPO-style derivation) and adds a length reward.</text>
+<text x="20.0" y="228.0" font-size="13" fill="#1a2522" text-anchor="start">Qwen 3 runs stage 3 on only 3,995 examples and fuses thinking and non-thinking modes.</text>
+<text x="20.0" y="248.0" font-size="13" fill="#1a2522" text-anchor="start">Qwen3-Coder-Next puts most of its effort before RL: midtraining data, environments, experts.</text>
+</svg>

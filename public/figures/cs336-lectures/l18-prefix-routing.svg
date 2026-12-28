@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" width="700" height="280" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Two requests: a long one with 19,000 of 20,000 tokens cached and a short cold one, compared by length and by fresh tokens</title>
+<defs><marker id="ar-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a2522"/></marker><marker id="ar-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b66"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5446"/></marker><marker id="ar-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a81c"/></marker><marker id="ar-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a4fcf"/></marker><marker id="ar-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa9a4"/></marker></defs>
+<rect x="0" y="0" width="700" height="280" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#1a2522" text-anchor="start" font-weight="600">Prompt length is not prefill work: count the tokens the cache does not cover</text>
+<text x="100.0" y="64.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">request A</text>
+<rect x="110.0" y="46.0" width="475.0" height="28.0" rx="0" fill="#8fa39c" stroke="#ffffff" stroke-width="1.2"/>
+<text x="347.5" y="65.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">19,000 cached (same model and adapter)</text>
+<rect x="585.0" y="46.0" width="25.0" height="28.0" rx="0" fill="#c2571a" stroke="#ffffff" stroke-width="1.2"/>
+<text x="618.0" y="65.0" font-size="12" fill="#c2571a" text-anchor="start" font-weight="600">1,000 fresh</text>
+<text x="100.0" y="114.0" font-size="13" fill="#1a2522" text-anchor="end" font-weight="600">request B</text>
+<rect x="110.0" y="96.0" width="100.0" height="28.0" rx="0" fill="#c2571a" stroke="#ffffff" stroke-width="1.2"/>
+<text x="218.0" y="115.0" font-size="12" fill="#c2571a" text-anchor="start" font-weight="600">4,000 fresh (nothing cached)</text>
+<text x="20.0" y="160.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">By length:</text>
+<text x="130.0" y="160.0" font-size="13" fill="#1a2522" text-anchor="start">A (20,000) looks 5× heavier than B (4,000).</text>
+<text x="20.0" y="184.0" font-size="13" fill="#1a2522" text-anchor="start" font-weight="600">By fresh tokens:</text>
+<text x="130.0" y="184.0" font-size="13" fill="#1a2522" text-anchor="start">B (4,000) needs 4× the prefill of A (1,000).</text>
+<rect x="20.0" y="204.0" width="660.0" height="62.0" rx="6" fill="#eef3f1" stroke="#c9d3cf" stroke-width="1.2"/>
+<text x="32.0" y="226.0" font-size="13" fill="#1a2522" text-anchor="start">route(threshold = 2,000):  A → warm pool (1,000 ≤ 2,000),  B → cold pool (4,000 &gt; 2,000)</text>
+<text x="32.0" y="250.0" font-size="12" fill="#5b6b66" text-anchor="start">A cache hit needs an exact token prefix under the same model version and adapter.</text>
+</svg>

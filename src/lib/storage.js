@@ -20,7 +20,7 @@ export const FONTS = ['literata', 'baskerville', 'garamond', 'sans', 'dyslexic']
 export function validPrefs(p) {
   if (!p || typeof p !== 'object') return null
   const out = { at: isNum(p.at) ? p.at : 0 }
-  if (['', 'light', 'dark', 'sepia'].includes(p.theme)) out.theme = p.theme
+  if (['', 'light', 'dark'].includes(p.theme)) out.theme = p.theme
   if (isNum(p.size) && p.size >= 14 && p.size <= 26) out.size = p.size
   if (FONTS.includes(p.font)) out.font = p.font
   return out

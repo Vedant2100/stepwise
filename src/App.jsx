@@ -9,6 +9,7 @@ import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
+import { PlayFill } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -29,6 +30,7 @@ import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
 import { buildPrep, decodeHandoff, describePrep, isHandoffHash } from './lib/handoff.js'
+import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
@@ -45,10 +47,21 @@ const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
-const SettingsScreen = later(() => import('./components/Settings.jsx'))
+const loadSettings = () => import('./components/Settings.jsx')
+const SettingsScreen = later(loadSettings)
+// Fetch the Settings screen once the page is idle, so opening it (or a /settings link) shows it at once.
+// Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
-const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
-const Earth = later(() => import('./components/Earth.jsx'))
+const loadClimbs = () => import('./components/ClimbsPage.jsx')
+const ClimbsSheet = later(loadClimbs)
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadClimbs().catch(() => {}) })
+// World's code is fetched while the page is idle, and until it arrives its empty backdrop covers the page,
+// so /earth never shows the page underneath with its box and address out of step.
+const loadEarth = () => import('./components/Earth.jsx')
+const EarthLazy = lazy(loadEarth)
+const Earth = (props) => <Suspense fallback={<div className="earth" role="dialog" aria-modal="true" aria-label="Your world" />}><EarthLazy {...props} /></Suspense>
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadEarth().catch(() => {}) })
 const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
@@ -59,6 +72,7 @@ const item = (kind, props) => ({ id: ++seq, kind, ...props })
 const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+// What the Home box can take in, shown one at a time as its placeholder.
 export default function App() {
   const [data, setData] = useState(load)
   const [feed, setFeed] = useState([])
@@ -83,7 +97,6 @@ export default function App() {
   const [busy, setBusy] = useState('')
   const [source, setSource] = useState(null)
   const pending = useRef(null)
-  const retry = useRef(null)
   const [activeId, setActiveId] = useState(data.tracks.find(isGoal)?.id ?? null)
   const [openWs, setOpenWs] = useState(null)
   const [wsFull, setWsFull] = useState(false)
@@ -161,9 +174,10 @@ export default function App() {
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else { closeSheets(); setAdding(false) } }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
+  // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
+  const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)
@@ -245,26 +259,36 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A role package another app handed over (#prep=...). The fragment never
   // reaches a server; packages marked local only open only in the local app.
+  const [prep, setPrep] = useState(null)
   const wantsHandoff = useRef(isHandoffHash(location.hash) ? location.hash : null)
-  useEffect(() => {
-    const hash = wantsHandoff.current
-    if (!hash) return
-    wantsHandoff.current = null
+  function openHandoff(hash) {
     history.replaceState(null, '', location.pathname + location.search)
     const got = decodeHandoff(hash)
     if (!got.ok) return say(got.error, { err: true })
     chatgptStatus().then((local) => {
-      if (got.handoff.localOnly && !local) return say('This role package is meant for Stepwise on your own computer, so it wasn’t added here. Run `npx getstepwise` and open the link again there.', { err: true })
+      if (got.handoff.localOnly && !local) return say('This role can’t be opened here.', { err: true })
       const tracks = buildPrep(got.handoff)
-      push(item('handoff', { tracks, summary: describePrep(got.handoff, tracks) }))
+      setPrep({ tracks, summary: describePrep(got.handoff, tracks) })
     })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  function addPrep(tracks) {
+  }
+  const openHandoffRef = useRef(openHandoff)
+  openHandoffRef.current = openHandoff
+  useEffect(() => {
+    if (wantsHandoff.current) openHandoffRef.current(wantsHandoff.current)
+    wantsHandoff.current = null
+    const onHash = () => { if (isHandoffHash(location.hash)) openHandoffRef.current(location.hash) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  function addPrep() {
+    const { tracks } = prep
+    setPrep(null)
     changeTracks((ts) => [...tracks, ...ts])
     setActiveId(tracks[0].id)
     setAdding(false)
     push(item('plan', { trackId: tracks[0].id }))
   }
+  const closePrep = useCallback(() => setPrep(null), [])
   const patch = (id, changes) => setFeed((f) => f.map((x) => (x.id === id ? { ...x, ...changes } : x)))
   const goalsNow = () => dataRef.current.tracks.filter(isGoal)
 
@@ -279,19 +303,9 @@ export default function App() {
     dataRef.current = next
     setData(next)
   }
-  function needCode(again) {
-    retry.current = again
-    setFeed((f) => {
-      const last = f[f.length - 1]
-      return last?.kind === 'access' ? [...f.slice(0, -1), { ...last, done: false, wrong: true }] : [...f, item('access')]
-    })
-  }
-  function unlock(id, code) {
-    localStorage.setItem(ACCESS_KEY, code)
-    patch(id, { done: true })
-    const again = retry.current
-    retry.current = null
-    again?.()
+  // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error.
+  function needCode() {
+    setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access')]))
   }
   const openExercise = () => [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done)
 
@@ -391,9 +405,11 @@ export default function App() {
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sharedOnBoot = useRef(false)
   useEffect(() => {
     const raw = localStorage.getItem(PENDING_KEY)
     if (!raw) return
+    sharedOnBoot.current = true
     localStorage.removeItem(PENDING_KEY)
     let snap
     try { snap = JSON.parse(raw) } catch { return }
@@ -401,6 +417,8 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function startShared(snap) {
+    closeSheets()
+    setAdding(false)
     const have = dataRef.current.tracks.find((t) => t.objective === snap.objective && t.title === snap.title)
     if (have) {
       setActiveId(have.id)
@@ -874,7 +892,7 @@ export default function App() {
   function newObjective() {
     setSideOpen(false)
     mark()
-    setAdding('home')
+    setAdding('new')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
@@ -888,6 +906,7 @@ export default function App() {
             : progressOpen ? '/progress'
               : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
+              : adding === 'new' ? '/new'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname)
@@ -913,12 +932,18 @@ export default function App() {
       return
     }
     const tracks = dataRef.current.tracks
+    // With no goals there is no world to show, so /earth falls back to Home.
+    if (top === 'earth' && !tracks.length) {
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
-    setAdding(top === 'new' || top === 'home' ? 'home' : false)
+    setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -949,7 +974,7 @@ export default function App() {
     if (!booted.current) {
       booted.current = true
       if (location.pathname !== '/') goRef.current(location.pathname)
-      else { routing.current = null; if (mapHome()) setEarthOpen(true) }
+      else { routing.current = null; if (mapHome() && !sharedOnBoot.current) setEarthOpen(true) }
     }
     const back = () => goRef.current(location.pathname)
     window.addEventListener('popstate', back)
@@ -963,7 +988,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, addPrep, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => setSettingsOpen(focus), unlock }
+  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const active = goals.find((t) => t.id === activeId)
@@ -1039,7 +1064,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
-      placeholder={hero ? (innerWidth < 600 ? 'Name a goal or paste a link' : 'Name a goal, or paste a link to a blog post') : undefined}
+      placeholder={hero ? 'Name a goal' : undefined}
       cancelButton={false}
       features={hero}
       hasTracks={goals.length > 0}
@@ -1062,6 +1087,7 @@ export default function App() {
           onClose={closeSettings}
         />
       )}
+      {prep && <PrepSheet summary={prep.summary} onAdd={addPrep} onClose={closePrep} />}
       {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
@@ -1123,7 +1149,7 @@ export default function App() {
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
-        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
+        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen ? 'Goals' : hero && adding ? 'New goal' : 'Home'}
         onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
       <Sidebar
@@ -1145,7 +1171,7 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              <h1 className="sr-only">{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
             {notice.some((x) => x.err) && (
               <div className="home"><div className="feed notice" aria-live="polite">
@@ -1218,7 +1244,6 @@ export default function App() {
                 const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
-                    <p className="ws-ahead-label">{pageOpen ? 'The rest of the climb' : 'All steps'}</p>
                     <ol>
                       {rows.map((c) => {
                         const m = isMastered(c)
@@ -1228,7 +1253,7 @@ export default function App() {
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow">{c.name}</span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
+                            <button className={`btn ghost sm${m ? '' : ' play-sm'}`} onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}>{m ? verb : <PlayFill size={14} />}</button>
                           </li>
                         )
                       })}

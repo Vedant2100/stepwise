@@ -369,8 +369,8 @@ export const ENV_SPECS = {
             },
           },
         },
-        compute: { type: 'string', description: 'Body of a JS function(p) returning { labels: string[], values: number[] } (1-24 finite bars, Math/plain JS only).' },
-        chart: { type: 'string', description: 'Short phrase describing what the bars show.' },
+        compute: { type: 'string', description: 'Body of a JS function(p) returning { labels: string[], values: number[] } (1-24 finite bars), or a line chart { kind: "line", labels: x[], series: [{ name, values }], logy?: true } (up to 4 series of 200 points). Math/plain JS only.' },
+        chart: { type: 'string', description: 'Short phrase describing what the chart shows.' },
         questions: {
           type: 'array',
           minItems: 1,
@@ -732,7 +732,7 @@ export function validateExercise(env, raw) {
     const questions = Array.isArray(raw.questions)
       ? raw.questions.map((q) => (q && typeof q === 'object' ? { ask: trimStr(q.ask, 2000), answer: trimStr(q.answer, 2000) } : null)).filter(Boolean)
       : []
-    if (!compute.trim()) errors.push('sim.compute must be a non-empty JavaScript function body returning { labels, values }.')
+    if (!compute.trim()) errors.push('sim.compute must be a non-empty JavaScript function body returning { labels, values } bars or a { kind: "line", labels, series } line chart.')
     if (!params.length || params.some((q) => !/^[A-Za-z_]\w*$/.test(q.name) || ![q.min, q.max, q.step, q.value].every(Number.isFinite) || !(q.min < q.max) || !(q.step > 0))) {
       errors.push('sim.params must have 1-4 valid slider params with identifier name, finite min < max, step > 0, and finite value.')
     }

@@ -6,7 +6,11 @@ PKG = {
     'v': 1,
     'source': 'Placement portal',
     'role': {'title': 'Controls Engineer', 'company': 'Northwind Systems'},
-    'skills': [{'name': 'PLC programming', 'evidenced': True}, {'name': 'Ladder logic'}, {'name': 'SCADA', 'required': False}],
+    'skills': [
+        {'name': 'PLC programming', 'required': True, 'evidenced': True},
+        {'name': 'Ladder logic', 'required': True, 'evidenced': False},
+        {'name': 'SCADA', 'required': False, 'evidenced': False},
+    ],
     'facts': ['Wired and tested 12 conveyor stations.'],
     'interview': {'stage': 'recruiter'},
 }
@@ -35,48 +39,58 @@ with sync_playwright() as pw:
 
     p = page(b, local=True)
     p.goto(BASE + '/' + link(PKG))
-    card = p.locator('.msg.t', has_text='Placement portal sent prep for')
-    expect(card).to_contain_text('Controls Engineer at Northwind Systems')
-    expect(card).to_contain_text('2 skill gaps to close, required ones first')
-    expect(card).to_contain_text('a recruiter interview round')
+    sheet = p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')
+    expect(sheet.locator('li')).to_have_text(['2 skill gaps: Ladder logic, SCADA', 'Recruiter round: 9 questions'])
+    expect(sheet.locator('p')).to_have_count(0)
     assert '#prep=' not in p.url, p.url
     assert goals(p) == [], goals(p)
-    p.screenshot(path=f'{OUT}/handoff-card.png')
-    card.get_by_role('button', name='Add to Stepwise').click()
+    p.screenshot(path=f'{OUT}/handoff-sheet.png')
+    p.set_viewport_size({'width': 390, 'height': 844})
+    expect(sheet.get_by_role('button', name='Add', exact=True)).to_be_in_viewport()
+    p.screenshot(path=f'{OUT}/handoff-sheet-phone.png')
+    p.set_viewport_size({'width': 1280, 'height': 820})
+    sheet.get_by_role('button', name='Add', exact=True).click()
+    expect(sheet).to_have_count(0)
     expect(p.get_by_role('heading', name='Gaps for Controls Engineer')).to_be_visible()
     expect(p.get_by_role('region', name='Next step').get_by_role('heading', name='Ladder logic')).to_be_visible()
     p.wait_for_function("(JSON.parse(localStorage.getItem('stepwise.v1') || '{}').tracks || []).length === 2")
     assert goals(p) == ['Gaps for Controls Engineer', 'Controls Engineer: recruiter round'], goals(p)
-    p.screenshot(path=f'{OUT}/handoff-added.png')
-    print('1. the local app shows what a role package adds, and adds it on Add to Stepwise')
+    print('1. the local app shows what a role package adds in its own window, and adds it on Add')
     p.close()
 
     p = page(b, local=True)
     p.goto(BASE + '/' + link(PKG))
-    p.locator('.msg.t', has_text='sent prep for').get_by_role('button', name='Not now').click()
-    expect(p.get_by_text('Nothing was added.')).to_be_visible()
+    p.get_by_role('dialog', name='Controls Engineer at Northwind Systems').get_by_role('button', name='Not now').click()
+    expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
+    p.goto(BASE + '/' + link(PKG))
+    expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
-    print('2. Not now adds nothing')
+    print('2. Not now and Escape add nothing')
     p.close()
 
     p = page(b, local=False)
     p.goto(BASE + '/' + link(PKG))
-    expect(p.get_by_text('meant for Stepwise on your own computer')).to_be_visible()
-    expect(p.locator('.msg.t', has_text='sent prep for')).to_have_count(0)
+    expect(p.get_by_text('This role can’t be opened here.')).to_be_visible()
+    expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
     print('3. the hosted site refuses a local-only package and keeps nothing')
     p.close()
 
     p = page(b, local=False)
     p.goto(BASE + '/' + link({**PKG, 'localOnly': False}))
-    expect(p.locator('.msg.t', has_text='sent prep for')).to_contain_text('Controls Engineer')
-    print('4. a package the sender allows on the hosted site opens there too')
+    sheet = p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')
+    expect(sheet).to_be_visible()
+    print('4. a package the sender allows on the hosted site opens there')
     p.close()
 
     p = page(b, local=True)
     p.goto(BASE + '/#prep=damaged!!')
-    expect(p.get_by_text('damaged or too large')).to_be_visible()
-    print('5. a damaged link says so')
+    expect(p.get_by_text('The role package in this link is damaged.')).to_be_visible()
+    p.goto(BASE + '/' + link({**PKG, 'interview': {'stage': 'onsite'}}))
+    expect(p.get_by_text('The interview stage must be one of recruiter, behavioral, technical.')).to_be_visible()
+    print('5. a damaged or invalid package says why')
     b.close()
 
 check_errors(errors)
