@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useSyncExternalStore } from 'react'
 
 // Installing Stepwise puts it in the phone's Share menu (share_target in the
@@ -13,8 +14,9 @@ if (typeof window !== 'undefined') {
 }
 
 const installed = () => added || (typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true))
-// Android browsers that can list an installed web app under Share.
-export const canShareTo = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+// Android browsers that can list an installed web app under Share. Not the
+// Android app, which isn't the browser and can't be installed this way.
+export const canShareTo = () => !Capacitor.isNativePlatform() && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
 const subscribe = (cb) => { listeners.add(cb); return () => listeners.delete(cb) }
 const snapshot = () => (installed() ? 'installed' : offer ? 'offer' : 'menu')
