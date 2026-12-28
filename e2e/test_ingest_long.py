@@ -107,7 +107,8 @@ with sync_playwright() as pw:
 
     # The Dock extension's content script, as the page sees it: it marks the page before the app runs and answers on the window itself.
     def extension(answer):
-        return ("document.documentElement.setAttribute('data-stepwise-extension', '');"
+        return ("const mark = () => document.documentElement?.setAttribute('data-stepwise-extension', '');"
+                "if (document.documentElement) mark(); else new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect() } }).observe(document, { childList: true });"
                 "addEventListener('message', (e) => { if (e.source === window && e.data === 'stepwise-ready' && !window.__answered) { window.__answered = 1; postMessage(" + answer + ", location.origin) } })")
     n = ctx.new_page()
     n.on('pageerror', lambda e: errors.append(str(e)))
