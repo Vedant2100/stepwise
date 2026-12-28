@@ -821,3 +821,19 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .ws-head .step-menu > summary { justify-content: center; min-width: 0; max-width: 100%; overflow: hidden; }
   .ws-head .step-menu .title { min-width: 0; overflow: hidden; }
 }
+
+/* Sign-in window: no logo tile, the fields as one iOS-style group, plain text links under the button. */
+.auth-fields { display: grid; margin: 4px 0 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 .5px var(--edge); overflow: hidden; }
+.auth-card .auth-fields .auth-field { display: block; margin: 0; }
+.auth-fields .auth-field + .auth-field { border-top: .5px solid var(--edge); }
+.auth-fields input { all: unset; box-sizing: border-box; display: block; width: 100%; height: 46px; padding: 0 14px; font: 400 16px var(--body); color: var(--ink); }
+.auth-fields input::placeholder { color: var(--mute); }
+.auth-fields:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.auth-card .auth-switch { display: flex; justify-content: space-between; gap: 12px; margin: 14px 2px 0; }
+.auth-card .auth-switch:has(> .link:only-child) { justify-content: center; }
+.auth-card .auth-switch > .link { all: unset; cursor: pointer; font: 500 15px var(--body); color: var(--pine-2); }
+.auth-card .auth-switch > .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-card .auth-switch > .link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.auth-card .info-links { gap: 6px 16px; font-size: 13px; }
+.auth-card .info-links a { color: var(--mute); text-decoration: none; }
+.auth-card .info-links a:hover { color: var(--ink); }
