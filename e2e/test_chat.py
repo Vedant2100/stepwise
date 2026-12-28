@@ -103,7 +103,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')
     expect(ws().locator('.nudge')).to_contain_text('Not clicking yet?')
-    ws().get_by_role('button', name='More ways to practice').click()
+    ws().get_by_label('Ways to practice').click(); ws().get_by_role('button', name='More ways to practice').click()
     expect(ws().locator('.ws-rail .tab:not(.rail-more)')).to_have_count(12)
     page.screenshot(path=f'{OUT}/nudge.png')
     ws().get_by_role('button', name='Keep going').click()

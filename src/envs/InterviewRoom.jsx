@@ -7,6 +7,7 @@ import { canDictate, createDictation } from '../lib/dictation.js'
 import { retryVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
+import { Check, Go } from '../components/Act.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
@@ -186,7 +187,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         {phase === 'ready' && (
           <>
             <div className="row">
-              <button className="btn" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
+              <Go onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</Go>
               {voice && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
             </div>
           </>
@@ -211,7 +212,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         )}
         {phase === 'answering' && (
           <div className="row">
-            <button className="btn" onClick={finish} disabled={!answer.trim() && !listening}>Done answering</button>
+            <Check label="Done answering" onClick={finish} disabled={!answer.trim() && !listening} />
             {SR && (listening ? <button className="btn ghost" onClick={stopListening}>Pause mic</button> : <button className="btn ghost" onClick={listen}>Speak</button>)}
           </div>
         )}
@@ -225,9 +226,9 @@ export default function InterviewRoom({ exercise, track, onDone }) {
             {result.weak && <><p className="label">What was weak</p><Md>{result.weak}</Md></>}
             {result.missing.length > 0 && <><p className="label">What was missing</p><ul>{result.missing.map((m, k) => <li key={k}><Md inline>{m}</Md></li>)}</ul></>}
             {result.tighter && <><p className="label">A tighter version, in your words</p><blockquote className="primer"><Md>{result.tighter}</Md></blockquote></>}
-            <button className="btn" onClick={next}>
+            <Go onClick={next}>
               {!followup && result.score < PASS && (spoken(result.followup) || spoken(q.followup)) ? 'Take the follow-up' : i + 1 < exercise.questions.length ? 'Next question' : 'Finish'}
-            </button>
+            </Go>
           </div>
         )}
       </section>

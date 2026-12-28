@@ -4,6 +4,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { SET_SIZE, normalizeReps, recallCorrect, repsConcepts, repsPrompt, repsVariant } from '../lib/reps.js'
 import Md from './Md.jsx'
+import { Check, Go } from './Act.jsx'
 
 const KIND = { predict: 'Predict', why: 'Why', bug: 'Spot the bug', next: 'Next step', recall: 'Recall' }
 
@@ -115,7 +116,7 @@ export default function QuickReps({ track, onClose, onDone }) {
         {error && (
           <div className="reps-card">
             <p className="bad">{error}</p>
-            <div className="row"><button className="btn" onClick={() => load()}>Try again</button></div>
+            <div className="row"><Go onClick={() => load()}>Try again</Go></div>
           </div>
         )}
         {!error && !items && (
@@ -132,7 +133,7 @@ export default function QuickReps({ track, onClose, onDone }) {
             {item.kind === 'recall' ? (
               <form className="reps-recall" onSubmit={(e) => { e.preventDefault(); if (answered) advance(); else if (typed.trim()) answer(typed) }}>
                 <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} disabled={answered} placeholder="Your answer" aria-label="Your answer" autoComplete="off" />
-                <button className="btn">{answered ? 'Next' : 'Check'}</button>
+                {answered ? <Go type="submit">Next</Go> : <Check label="Check" type="submit" />}
               </form>
             ) : (
               <div className="reps-options">
@@ -147,7 +148,7 @@ export default function QuickReps({ track, onClose, onDone }) {
               <div className="reps-why">
                 {!correct && item.kind === 'recall' && <p><b><Md inline>{item.accept[0]}</Md></b></p>}
                 {item.why && <Md>{item.why}</Md>}
-                {!correct && item.kind !== 'recall' && <button className="btn" onClick={advance}>Next</button>}
+                {!correct && item.kind !== 'recall' && <Go onClick={advance}>Next</Go>}
               </div>
             )}
           </div>
@@ -158,7 +159,7 @@ export default function QuickReps({ track, onClose, onDone }) {
             <p className="reps-score">{right} of {items.length}</p>
             {best > 2 && <p className="why">Best run: {best} in a row</p>}
             <div className="row">
-              <button className="btn" onClick={again} autoFocus>Another set</button>
+              <Go onClick={again} autoFocus>Another set</Go>
               <button className="btn ghost" onClick={onClose}>Done</button>
             </div>
           </div>

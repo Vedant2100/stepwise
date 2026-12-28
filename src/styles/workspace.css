@@ -1,0 +1,123 @@
+/* Practice workspaces: one set of buttons everywhere.
+   - Navigation is an icon: Back (chevron), Next (arrow, only once the step is done), Ask (sparkle), Full screen.
+   - Checking what you did is a round filled check mark: Check, Submit, Grade my steps, Run tests, Check order.
+   - Moving on inside an exercise is accent text with a chevron: Next snippet, Next step, See score.
+   - Everything else is plain accent text with a soft tint on hover. No gray boxes, no outlined rectangles.
+   - Any remaining filled button is a capsule, and one you can't press yet is a faint fill with no outline. */
+.btn { border-radius: 999px; }
+.btn.grand-next { border-radius: var(--r-panel); }
+.btn:not(.ghost):disabled { background: var(--fill); border-color: transparent; }
+.btn.ghost, .btn.ghost:disabled { background: none; border-color: transparent; color: var(--accent); }
+.btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--accent); }
+.btn.ghost:disabled { color: var(--mute); }
+.btn.ghost.danger { color: var(--brick); }
+.working-stop, .working-stop:hover:not(:disabled) { background: none !important; color: var(--accent); }
+.btn.icon-only { width: 34px; min-width: 0; padding: 0; justify-content: center; border-radius: 50%; }
+.btn.sm.icon-only { width: 30px; }
+
+.btn.act-check { width: 40px; height: 40px; min-height: 40px; min-width: 0; padding: 0; border-radius: 50%; justify-content: center; flex: none;
+  background: var(--primary); color: var(--on-primary); border: 0; }
+.btn.act-check:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, #000); }
+.btn.act-check:disabled { background: var(--fill-2); color: var(--mute); }
+.btn.act-check.busy { background: var(--primary); color: var(--on-primary); animation: act-pulse 1s ease-in-out infinite; }
+.btn.act-check.run { width: 36px; height: 36px; min-height: 36px; }
+.ide.native .ide-bar .btn.act-check, .ide-bar .btn.act-check { background: var(--primary); color: var(--on-primary); border: 0; }
+@keyframes act-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .btn.act-check.busy { animation: none; } }
+.btn.act-go { gap: 6px; padding: 0 6px; font-weight: 600; }
+.btn.act-go svg { width: 7px; height: 12px; }
+.ide-bar .score small { color: var(--mute); }
+
+/* Code sandbox: Tests and Console are plain text tabs. */
+.ide-tabs, .ide.native .ide-tabs { border: 0; background: none; padding: 0; gap: 14px; }
+.ide-tabs [role="tab"] { background: none !important; box-shadow: none !important; border: 0; padding: 4px 0; color: var(--mute); border-bottom: 2px solid transparent; border-radius: 0; }
+.ide-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* The task: the check under it is plain muted text with no quote bar, and Context and worked example is a quiet
+   text toggle that opens into two short paragraphs with bold lead words. */
+.brief-check { padding-left: 0; border-left: 0; }
+.brief-bg { border-top: 0; padding-top: 0; margin-top: 4px; }
+.brief-bg > summary { color: var(--accent); font-size: 14px; gap: 4px; }
+.brief-bg > summary::before { content: none; }
+.brief-bg > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translate(-1px, -2px); transition: transform .15s; }
+.brief-bg[open] > summary::after { transform: rotate(-135deg) translate(-1px, -1px); }
+.brief-bg > summary:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.brief-part { margin-top: 12px; }
+.brief-part p { margin: 0; color: var(--ink-2); }
+.brief-part strong:first-child { color: var(--ink); font-weight: 600; }
+
+/* Hint and solution sit behind one quiet "…" menu. */
+.more-menu { position: relative; width: fit-content; margin-top: 14px; }
+.more-menu > summary { list-style: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--mute); cursor: pointer; }
+.more-menu > summary::-webkit-details-marker { display: none; }
+.more-menu > summary:hover, .more-menu[open] > summary { background: var(--fill); color: var(--ink); }
+.more-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; display: grid; padding: 6px; border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: var(--float-shadow); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.more-list button { text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+.more-list button:hover:not(:disabled) { background: var(--fill); }
+.more-list button:disabled { color: var(--mute); cursor: default; }
+
+/* The step bar: Back as a chevron, Next as a round arrow, and the ways to practice as one control that shows the
+   current way and opens a glass menu with every way by name. */
+.ws-head > .btn.back-btn { color: var(--ink); }
+.ws-head > .btn.back-btn::before { content: none !important; }
+@media (max-width: 760px) { .ws-head > .btn.back-btn { width: 36px; height: 36px; padding: 0; justify-content: center; } .rail-extra { display: contents; } }
+.ws-head .next-btn.icon-only, .ws-head .next-btn.icon-only:not(:disabled) { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+@media (min-width: 761px) {
+  .ws.inline .ws-head { min-height: 52px; }
+  .ways-menu { position: relative; margin-left: 4px; }
+  .ways-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 999px; color: var(--ink-2); cursor: pointer; }
+  .ways-menu > summary::-webkit-details-marker { display: none; }
+  .ways-menu > summary svg:first-child { width: 17px; height: 17px; }
+  .ways-menu > summary .chev { color: var(--mute); }
+  .ways-menu > summary:hover, .ways-menu[open] > summary { background: var(--fill); color: var(--ink); }
+  .ways-menu .ws-rail.env-tabs { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+    width: 240px; margin: 0; padding: 6px; gap: 0; border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--float-shadow); }
+  .ways-menu .ws-rail .tab { display: inline-flex; align-items: center; width: auto; height: 36px; padding: 0 10px; gap: 10px; justify-content: flex-start; border: 0; border-radius: 8px; margin: 0;
+    background: none; color: var(--ink); font: 500 14px var(--body); }
+  .ways-menu .ws-rail .tab svg { width: 16px; height: 16px; }
+  .ways-menu .ws-rail .tab:hover { background: var(--fill); }
+  .ways-menu .ws-rail .tab.on { background: var(--fill-2); }
+  .ways-menu .ws-rail .tab-label { display: inline; }
+  .ways-menu .ws-rail hr { display: block; width: auto; margin: 4px 6px; border: 0; border-top: 1px solid var(--edge); }
+  .ways-menu .rail-extra { display: contents; }
+  .ways-menu .rail-more { color: var(--mute); }
+  .ways-menu .rail-more::after { content: attr(aria-label); font: 500 14px var(--body); }
+}
+
+/* The open step is a raised sheet: a visible edge, rounded corners and a soft shadow. */
+@media (min-width: 761px) {
+  .ws.inline { border: 1px solid var(--edge); border-radius: 18px; background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 28px rgb(0 0 0 / .08); overflow: visible; }
+  .ws.inline .ws-head { padding-inline: 14px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 7%, transparent); }
+}
+:root[data-theme='dark'] .ws.inline { box-shadow: 0 8px 28px rgb(0 0 0 / .45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .ws.inline { box-shadow: 0 8px 28px rgb(0 0 0 / .45); } }
+
+/* Stuck? is a speech bubble that pops in from the corner: a soft gold bubble with a tail, a short playful line,
+   and the other ways to practice as little pills with their icons. The × keeps you going. */
+aside.nudge.stuck-bubble { position: fixed; right: 24px; bottom: 24px; inset-inline-start: auto; top: auto; z-index: 45; width: auto; max-width: min(300px, calc(100vw - 32px)); margin: 0; padding: 12px 14px;
+  border: 0; border-radius: 20px 20px 6px 20px; background: color-mix(in srgb, var(--gold) 22%, var(--surface)); color: var(--ink);
+  box-shadow: 0 10px 30px rgb(0 0 0 / .16); animation: bubble-pop .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+aside.nudge.stuck-bubble::before { content: none; }
+aside.nudge.stuck-bubble::after { content: ""; position: absolute; right: 18px; bottom: -9px; top: auto; left: auto; width: 18px; height: 18px; border-radius: 0 0 6px 0;
+  background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+aside.nudge.stuck-bubble p { margin: 0 26px 8px 2px; padding: 0; font: 600 15px/1.3 var(--body); }
+aside.nudge.stuck-bubble .row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
+.stuck-bubble .bubble-pick { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: 500 13px var(--body); cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .08); transition: transform .12s; }
+.stuck-bubble .bubble-pick svg { width: 14px; height: 14px; }
+.stuck-bubble .bubble-pick:hover:not(:disabled) { transform: translateY(-1px) rotate(-1deg); }
+.stuck-bubble .bubble-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: none; color: var(--ink-2); cursor: pointer; }
+.stuck-bubble .bubble-x:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ws.inline aside.nudge.stuck-bubble { position: absolute; right: 20px; bottom: 20px; }
+@keyframes bubble-pop { from { opacity: 0; transform: translateY(10px) scale(.85); transform-origin: 90% 100%; } }
+@media (prefers-reduced-motion: reduce) { aside.nudge.stuck-bubble { animation: none; } }
+
+/* Settings: the code editor colors row, a label and a menu on one line. */
+.settings-card label.li, .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 15.5px; gap: 10px; }
+.settings-card label.li > span { flex: 1; min-width: 0; }
+.settings-card label.li select { border: 0; background: none; color: var(--mute); font: inherit; text-align: right; cursor: pointer; }

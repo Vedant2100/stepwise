@@ -10,6 +10,7 @@ import InfoLinks from './InfoLinks.jsx'
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
 const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+import { EDITOR_MATCH, EDITOR_THEMES, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
   const phone = usePhone()
@@ -147,6 +148,13 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
                 </button>
               ))}
             </div>
+            <label className="li">
+              <span>Code editor colors</span>
+              <select aria-label="Editor theme" defaultValue={localStorage.getItem(EDITOR_THEME_KEY) || EDITOR_MATCH}
+                onChange={(e) => { if (e.target.value === EDITOR_MATCH) localStorage.removeItem(EDITOR_THEME_KEY); else localStorage.setItem(EDITOR_THEME_KEY, e.target.value) }}>
+                {[EDITOR_MATCH, ...EDITOR_THEMES].map((t) => <option key={t}>{t}</option>)}
+              </select>
+            </label>
           </div>
         </section>
 

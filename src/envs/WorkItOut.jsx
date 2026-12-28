@@ -5,6 +5,7 @@ import { ask } from '../lib/llm.js'
 import { checkReasonPrompt, gradeWorkPrompt, system } from '../lib/prompts.js'
 import { LABEL, PASSING, normalizeGrading, splitSteps, workScore } from '../lib/work.js'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 export default function WorkItOut({ exercise, track, onDone }) {
   const [accepted, setAccepted] = useState([])
@@ -133,7 +134,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
             <textarea id="why" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
             {reasonNote && !reasonNote.ok && <p className="bad">{reasonNote.feedback || 'Not quite the reason.'}</p>}
             <div className="row" style={{ margin: 0 }}>
-              <button className="btn" onClick={checkReason} disabled={!reason.trim() || Boolean(busy)}>{busy || 'Check my reason'}</button>
+              <Check label="Check my reason" busy={Boolean(busy)} onClick={checkReason} disabled={!reason.trim() || Boolean(busy)} />
               {reasonNote && !reasonNote.ok && <button className="btn ghost sm" onClick={() => takeFix(false)}>Continue anyway</button>}
             </div>
           </div>
@@ -157,7 +158,7 @@ export default function WorkItOut({ exercise, track, onDone }) {
             {graded && fork === null && !done && <p className="good">Correct so far. Keep going.</p>}
             {error && <p className="bad">{error}</p>}
             <div className="row" style={{ margin: 0 }}>
-              <button className="btn" onClick={submit} disabled={!draft.trim() || Boolean(busy)}>{busy || 'Grade my steps'}</button>
+              <Check label="Grade my steps" busy={Boolean(busy)} onClick={submit} disabled={!draft.trim() || Boolean(busy)} />
             </div>
           </>
         )}

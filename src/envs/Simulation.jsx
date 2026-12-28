@@ -3,6 +3,7 @@ import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import { simPage } from '../lib/simframe.js'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 const isDark = () => {
   const t = document.documentElement.dataset.theme
@@ -46,13 +47,13 @@ export default function SimWorkspace({ exercise, onDone }) {
             <textarea rows={3} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Your prediction, before you move the slider" disabled={shown} aria-label="Your prediction" />
             {!shown ? (
               <div className="row" style={{ margin: 0 }}>
-                <button className="btn" onClick={() => setShown(true)} disabled={!guess.trim()}>Check</button>
+                <Check label="Check" onClick={() => setShown(true)} disabled={!guess.trim()} />
               </div>
             ) : (
               <>
                 <div className="nudge"><Md>{qs[k].answer}</Md></div>
                 <div className="row" style={{ margin: 0 }}>
-                  <button className="btn" onClick={() => mark(true)}>I predicted that</button>
+                  <button className="btn ghost" onClick={() => mark(true)}>I predicted that</button>
                   <button className="btn ghost" onClick={() => mark(false)}>I didn’t</button>
                 </div>
               </>
