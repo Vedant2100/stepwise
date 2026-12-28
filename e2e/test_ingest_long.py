@@ -1,5 +1,5 @@
 import json, re
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
@@ -88,5 +88,21 @@ with sync_playwright() as pw:
     assert '<script' not in cap['html'].lower(), 'scripts are stripped'
     assert cap['url'].startswith(BASE), cap['url']
     print('5. Send to Stepwise hands the page you are looking at, scripts stripped, to a Stepwise window that takes it in')
+
+    def opens(path, link, said=None):
+        n = ctx.new_page()
+        n.on('pageerror', lambda e: errors.append(str(e)))
+        n.goto(BASE + path)
+        if said: expect(n.get_by_text(said)).to_have_count(1)
+        expect(n.locator('.ingest')).to_be_visible(timeout=15000)
+        assert any(s.get('url') == link for s in sent), (link, [s.get('url') for s in sent])
+        assert '#capture' not in n.url and 'add=' not in n.url and 'share_' not in n.url, n.url
+        n.close()
+    opens('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut', 'doesn’t let its tab talk to Stepwise')
+    print('6. when a site cuts the tie between its tab and Stepwise’s window (Hugging Face, GitHub), Stepwise says so and reads the page from its link')
+    opens('/?add=' + quote('https://blog.example/added', safe=''), 'https://blog.example/added')
+    print('7. /?add=<link> takes in the page at that link')
+    opens('/?share_title=A+post&share_text=' + quote('Worth reading https://blog.example/shared', safe='') + '&share_url=', 'https://blog.example/shared')
+    print('8. the phone’s Share menu hands over the link, even inside the shared text as Android does')
     check_errors(errors)
     b.close()

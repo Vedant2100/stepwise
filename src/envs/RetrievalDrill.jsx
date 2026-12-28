@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
 import { splitSource } from '../lib/brief.js'
+import { Check } from '../components/Act.jsx'
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
@@ -66,13 +67,13 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
                   autoFocus={active}
                   aria-label="Your answer"
                 />
-                <div className="row" style={{ margin: 0 }}><button className="btn" onClick={reveal} title="Check (Enter)">Check</button></div>
+                <div className="row" style={{ margin: 0 }}><Check label="Check" onClick={reveal} /></div>
               </>
             ) : (
               <div className="row" style={{ margin: 0 }}>
                 {input && <span className="why">You said: “{input}”</span>}
                 <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
-                <button className="btn" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
+                <button className="btn ghost" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
               </div>
             )}
           </>

@@ -1,0 +1,46 @@
+/* Goal page. The climb's title with Share as a round button at the far right, its progress as a full-width bar
+   under the title, then the next step with play and Quick reps as twin round buttons, then the steps to come as
+   rows that open with a chevron. Nothing on the page sits in a boxed card. */
+
+.btn.round { width: 40px; height: 40px; min-height: 40px; min-width: 0; padding: 0; justify-content: center; border-radius: 50%; flex: none;
+  background: var(--surface); color: var(--ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.btn.round:hover:not(:disabled) { background: var(--surface); box-shadow: 0 2px 6px rgb(0 0 0 / .16), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.btn.round svg { width: 18px; height: 18px; }
+
+.main-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.head-actions .btn.round, .head-actions .btn.round:hover:not(:disabled) { padding: 0; color: var(--ink); }
+.head-actions .btn.ghost { background: none; color: var(--accent); }
+.head-actions .btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--accent); }
+
+/* Quick reps beside play: the same round shape, white instead of filled. */
+.now-card .row > .btn.ghost.reps-btn.icon-only { flex: none; width: 48px; height: 48px; min-height: 48px; min-width: 0; padding: 0; justify-content: center; border-radius: 50%;
+  background: var(--surface); color: var(--ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.now-card .row > .btn.ghost.reps-btn.icon-only:hover:not(:disabled) { background: var(--surface); box-shadow: 0 2px 6px rgb(0 0 0 / .16), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.now-card .row > .btn.ghost.reps-btn.icon-only svg { width: 20px; height: 20px; color: currentColor; }
+
+@media (min-width: 761px) {
+  .now-card:not(.compact) { display: flex; flex-direction: column; align-items: stretch; gap: 22px; border: 0; background: none; padding: 0; }
+  .now-card:not(.compact) .now-climb { order: -1; width: 100%; display: flex; align-items: center; gap: 14px; align-self: stretch; }
+  .now-card:not(.compact) .now-line { flex: 1; }
+  .now-card:not(.compact) .now-climb p { white-space: nowrap; }
+
+  /* With a step open the pinned bar is only the climb's progress: the step's name and actions are in its own bar. */
+  .now-card.compact { border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; padding: 10px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); }
+  .now-card.compact .now-main { display: none; }
+  .now-card.compact .now-climb { flex: 1 1 auto; width: auto; max-width: none; margin: 0; display: flex; gap: 14px; }
+  .now-card.compact .now-line { flex: 1 1 auto; width: auto; max-width: none; }
+
+  /* Steps to come and steps done: plain rows separated by hairlines. */
+  .ws-ahead.ws-ahead ol, .ws-done.ws-done { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  :is(.ws-ahead li, .ws-done li) { padding-left: 0; }
+  .ws-ahead li:hover { background: none; }
+}
+
+/* A step row opens its step anywhere you click, and says so with a chevron at its end. */
+.ws-ahead li { position: relative; }
+.row-go { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--mute); cursor: pointer; }
+.row-go::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.row-go:disabled { cursor: default; }
+.ws-ahead li:has(.row-go:hover:not(:disabled)) { background: var(--fill); border-radius: 10px; }
+.ws-ahead li:has(.row-go:hover:not(:disabled)) :is(.row-go, .grow) { color: var(--ink); }
+.row-go:focus-visible::after { box-shadow: 0 0 0 2px var(--focus); }

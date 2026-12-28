@@ -10,6 +10,8 @@ import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import { runTests } from '../lib/runner.js'
 import Record from '../components/Record.jsx'
+import { EDITOR_MATCH, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
+import { Check } from '../components/Act.jsx'
 
 const extensions = [python()]
 const THEMES = {
@@ -20,8 +22,8 @@ const THEMES = {
   'VS Code Dark+': { ext: vscodeDark, bg: '#1e1e1e', ink: '#d4d4d4', mute: '#9d9d9d', line: '#333333' },
   'GitHub Light': { ext: githubLight, bg: '#ffffff', ink: '#24292f', mute: '#6e7781', line: '#d0d7de' },
 }
-const THEME_KEY = 'stepwise.editorTheme'
-const MATCH = 'Match Stepwise'
+const THEME_KEY = EDITOR_THEME_KEY
+const MATCH = EDITOR_MATCH
 const appDark = () => {
   const t = document.documentElement.dataset.theme
   return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
@@ -36,7 +38,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('tests')
-  const [themeName, setThemeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : MATCH))
+  const [themeName] = useState(() => (THEMES[localStorage.getItem(THEME_KEY)] ? localStorage.getItem(THEME_KEY) : MATCH))
   const theme = THEMES[themeName] ?? { ext: appDark() ? githubDark : githubLight, bg: 'var(--surface)', ink: 'var(--ink)', mute: 'var(--mute)', line: 'var(--line)', native: true }
   const [signIn, setSignIn] = useState('')
   const [authCode, setAuthCode] = useState('')
@@ -100,18 +102,23 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
         <Brief>{exercise.brief}</Brief>
         {exercise.hints?.slice(0, hints).map((h) => <div key={h} className="nudge"><Md>{h}</Md></div>)}
         {(exercise.hints?.length > 0 || exercise.reference) && (
-          <div className="row task-actions">
-            {exercise.hints?.length > 0 && (
-              <button className="btn ghost sm" onClick={() => setHints(hints + 1)} disabled={hints >= exercise.hints.length}>
-                {hints ? 'Another hint' : 'Show a hint'}
-              </button>
-            )}
-            {exercise.reference && (
-              <button className="btn ghost sm" onClick={() => setRevealed(true)} disabled={runs === 0 || revealed} title={runs ? '' : 'Unlocks after your first run'}>
-                Solution (caps score at 50)
-              </button>
-            )}
-          </div>
+          <details className="more-menu task-actions">
+            <summary aria-label="Hint or solution" title="Hint or solution">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
+            </summary>
+            <div className="more-list">
+              {exercise.hints?.length > 0 && (
+                <button onClick={(e) => { setHints(hints + 1); e.currentTarget.closest('details').open = false }} disabled={hints >= exercise.hints.length}>
+                  {hints ? 'Another hint' : 'Show a hint'}
+                </button>
+              )}
+              {exercise.reference && (
+                <button onClick={(e) => { setRevealed(true); e.currentTarget.closest('details').open = false }} disabled={runs === 0 || revealed} title={runs ? '' : 'Unlocks after your first run'}>
+                  Solution (caps score at 50)
+                </button>
+              )}
+            </div>
+          </details>
         )}
         {revealed && <Md>{'```python\n' + exercise.reference + '\n```'}</Md>}
       </section>
@@ -130,13 +137,8 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
           <CodeMirror value={code} height="100%" style={{ height: '100%' }} extensions={extensions} theme={theme.ext} onChange={setCode} />
         </div>
         <div className="ide-bar">
-          <button className="btn sm" title="⌘/Ctrl + Enter" onClick={run} disabled={busy}>
-            {busy ? (torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…') : 'Run tests'}
-          </button>
-          <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`}>{passed}/{total} <small>passing</small></p>
-          <select className="ide-theme" value={themeName} aria-label="Editor theme" onChange={(e) => { setThemeName(e.target.value); if (e.target.value === MATCH) localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, e.target.value) }}>
-            {[MATCH, ...Object.keys(THEMES)].map((t) => <option key={t}>{t}</option>)}
-          </select>
+          <Check label="Run tests" className="run" busy={busy} onClick={run} disabled={busy} />
+          <p className={`score ${result ? (passed === total ? 'good' : 'bad') : ''}`}>{busy ? <small>{torch ? 'Running with PyTorch…' : runs ? 'Running…' : 'Loading Python…'}</small> : <>{passed}/{total} <small>passing</small></>}</p>
           {runs > 0 && <Record className="btn sm record" onClick={() => onDone(score)}>Record {score}/100</Record>}
         </div>
         <div className="ide-panel">

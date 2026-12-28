@@ -4,6 +4,7 @@ import Md from '../components/Md.jsx'
 import { ask } from '../lib/llm.js'
 import { gradeExplainPrompt, sourceFor, system } from '../lib/prompts.js'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 function passage(source, quote) {
   const at = quote ? source.toLowerCase().indexOf(quote.toLowerCase()) : -1
@@ -76,7 +77,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
         />
         {!result && (
           <div className="row" style={{ margin: 0, alignItems: 'center' }}>
-            <button className="btn" title="⌘/Ctrl + Enter" onClick={submit} disabled={busy || words < 3}>{busy ? 'Grading…' : 'Submit'}</button>
+            <Check label="Submit" busy={busy} onClick={submit} disabled={busy || words < 3} />
           </div>
         )}
         {error && <p className="bad">{error}</p>}

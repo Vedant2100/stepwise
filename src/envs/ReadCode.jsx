@@ -3,6 +3,7 @@ import Md from '../components/Md.jsx'
 import CodeView from './CodeView.jsx'
 import CodeWorkspace from './CodeSandbox.jsx'
 import Record from '../components/Record.jsx'
+import { Check, Go } from '../components/Act.jsx'
 
 const norm = (s) => s.replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').trim()
 
@@ -61,14 +62,14 @@ export default function ReadCodeWorkspace({ exercise, onDone, active }) {
             <textarea className="mono" rows={7} placeholder="Exact output" value={guess} onChange={(e) => setGuess(e.target.value)} disabled={result?.credit !== undefined} aria-label="Predicted output" />
             {!result || result.credit === undefined ? (
               <div className="row" style={{ margin: 0 }}>
-                <button className="btn" onClick={check} disabled={!guess.trim()}>Check</button>
+                <Check label="Check" onClick={check} disabled={!guess.trim()} />
                 {result && !result.ok && <span className="bad">Not quite. Trace it once more; one try left.</span>}
               </div>
             ) : (
               <div className="res" style={{ marginTop: 0 }}>
                 <p className={result.ok ? 'good' : 'bad'}><b>{result.ok ? 'Correct.' : 'This is what it actually prints:'}</b></p>
                 {!result.ok && <pre>{s.output}</pre>}
-                <button className="btn" onClick={nextSnippet}>{k + 1 < snippets.length ? 'Next snippet' : debug ? 'On to the bug' : 'See score'}</button>
+                <Go onClick={nextSnippet}>{k + 1 < snippets.length ? 'Next snippet' : debug ? 'On to the bug' : 'See score'}</Go>
               </div>
             )}
           </>
