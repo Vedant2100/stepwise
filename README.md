@@ -36,6 +36,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 - A GitHub link to a repo of coding exercises (a problem, solution and test file per folder) imports them as they are: each becomes a Code sandbox step, its own pytest file runs against your code, and exercises that need PyTorch run their tests on a Vercel Sandbox with PyTorch installed.
 - The NeetCode repo link (`https://github.com/neetcode-gh/leetcode`) imports the NeetCode 150 in roadmap order. Stepwise writes each problem's description and tests in its own words and keeps only the tests NeetCode's MIT-licensed Python solution passes, with NeetCode's hints and a link to the problem on LeetCode.
 - A message that's mostly links is read as a reading list: each post is digested with checked quotes and mapped as a reading order.
+- Pages come in without copying links: the Send to Stepwise bookmark (Settings) on a computer, Stepwise in the Share menu once it's installed on Android, or `/?add=<link>` from anywhere.
 - Three ready-made climbs open instantly from the shared cache: *Gradient descent, from scratch* (hand-written, eight steps in eight workspaces), a robotics recruiter screen, and a long blog post.
 - Change a climb by asking; steps that stay keep their progress.
 
@@ -54,7 +55,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 **Interview room**
 - Recruiter, behavioral and technical formats. The recruiter screen covers background, US work authorization and sponsorship, earliest start date and on-site work.
 - Attach your resume with `/resume`: the questions stay the same and the grading checks each answer against your real experience.
-- Voice works in every browser: the browser's speech recognition where it exists, otherwise Whisper on the device.
+- Voice works in every browser: interview questions are read aloud by Kokoro and answers are transcribed by Whisper on the server, so nothing downloads to the device. Chrome uses its own speech recognition while you talk.
 
 **Progress**
 - The home screen shows the one step that matters now: a due review first, then the next unlocked step.
@@ -129,7 +130,7 @@ When running `npx getstepwise` locally, `/api/mcp` is also served at `http://127
 
 - **Environments:** Supports all 12 Stepwise workspaces, highlighting the 7 core/basic ones as defaults (`code`, `explain`, `work`, `steps`, `drill`, `sort`, `readcode`) alongside specialized ones (`sim`, `notebook`, `trace`, `interview`, `absorb`).
 - **Exercise & import tools:** `list_environments`, `get_environment_schema`, `recommend_environment`, `verify_exercise` (with optional PyTorch sandbox check), `build_stepwise_import`, `import_github_exercises`, and `import_local_exercises` (local repos & adapter/test inventory).
-- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), `build_role_prep` (a role from an application tracker becomes a gap climb and an interview climb; see [docs/handoff.md](docs/handoff.md)), and `build_quick_reps` (10-second drills attached as `seededReps`).
+- **Reading, interviews & quick reps:** `build_reading_item` (folded reader with verbatim quote checks), `build_post_video` (several posts as an illustrated video: your AI writes the ideas and the scene script, Stepwise checks the quotes, draws the pictures and reads it aloud), `build_interview_climb` (recruiter/behavioral/technical + resume/JD context), `build_role_prep` (a role from an application tracker becomes a gap climb and an interview climb; see [docs/handoff.md](docs/handoff.md)), and `build_quick_reps` (10-second drills attached as `seededReps`).
 - **Account, sharing & study loops:** `whoami`, `share_stepwise_climb`, `list_public_climbs`, `get_shared_climb`, `get_learner_progress`, `save_climb_to_library` (auto-syncs to the OAuth Stepwise account via `mergePlan`, or local JSON on stdio), `patch_exercise` (changes only the fields you name on one step, verified before saving), `chunk_document`, `extract_passages`, and `score_practice_attempt` (BKT/SM-2 + step/work/recall scoring).
 - **Resources & prompts:** `stepwise://environments`, `stepwise://environments/{env}`, `stepwise://track-format`, `convert_exercise`, and `convert_exercise_set`.
 

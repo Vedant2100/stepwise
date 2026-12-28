@@ -6,6 +6,7 @@ import useCardSwipe from '../lib/useCardSwipe.js'
 import { FIGURE_LINE, MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, normalizeIngest, placeIdeas } from '../lib/ingestion.js'
 import { claimsFromIdeas, distill } from '../lib/distill.js'
 import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import SkimView from './SkimView.jsx'
 
@@ -176,7 +177,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
 
   const gateCard = (k) => (
     <div key={`q${k}`} className={`ingest-gate${guesses[k] !== undefined ? (results[k]?.predicted ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind"><span>Guess first</span><span>{ideas[k].name}</span></p>
+      <p className="reps-kind"><span>Guess first</span><span><Md inline>{ideas[k].name}</Md></span></p>
       {ideas[k].predict.setup && <p className="q-setup">{ideas[k].predict.setup}</p>}
       <p className="ingest-ask"><Md inline>{ideas[k].predict.ask}</Md></p>
       <Options q={ideas[k].predict} picked={guesses[k]} onPick={(n) => guess(k, n)} />
@@ -196,7 +197,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         <p data-para={idx} className={span ? '' : 'ingest-mark-all'}>
           {span ? <>{text.slice(0, span[0])}<mark>{text.slice(span[0], span[1])}</mark>{text.slice(span[1])}</> : text}
         </p>
-        <p className="ingest-take"><b>{ideas[k].name}.</b> {ideas[k].takeaway}</p>
+        <p className="ingest-take"><b><Md inline>{ideas[k].name}</Md>.</b> <Md inline>{ideas[k].takeaway}</Md></p>
       </Fragment>
     )
   }
@@ -206,7 +207,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       <header className="reps-head">
         <button className="btn ghost sm" onClick={() => onClose('stop')}>{phase === 'done' ? 'Close' : 'Stop'}</button>
         <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>
-          {(ideas ?? Array(5).fill(null)).map((x, k) => <li key={k} className={ideas ? stepState(k) : ''} data-tip={x ? `${k + 1}. ${x.name}: ${STATE_WORDS[stepState(k)] ?? 'Not yet'}  (${Math.round(((phase === 'read' ? gate : phase === 'done' ? all : i) / all) * 100)}% through)` : undefined} />)}
+          {(ideas ?? Array(5).fill(null)).map((x, k) => <li key={k} className={ideas ? stepState(k) : ''} data-tip={x ? `${k + 1}. ${plain(x.name)}: ${STATE_WORDS[stepState(k)] ?? 'Not yet'}  (${Math.round(((phase === 'read' ? gate : phase === 'done' ? all : i) / all) * 100)}% through)` : undefined} />)}
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
         {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}
@@ -256,7 +257,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {ideas && phase === 'recall' && (
             <div className="reps-stage" {...cardSwipe.handlers}>
               <div key={`r${i}`} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
-                <p className="reps-kind"><span>Recall</span><span>{ideas[i].name}</span></p>
+                <p className="reps-kind"><span>Recall</span><span><Md inline>{ideas[i].name}</Md></span></p>
                 {recallQ.setup && <p className="q-setup">{recallQ.setup}</p>}
                 <div className="reps-prompt"><Md>{recallQ.ask}</Md></div>
                 <Options q={recallQ} picked={answered ? chosen : undefined} onPick={recall} />
@@ -270,7 +271,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
               <div className="reps-card reps-end">
                 <p className="reps-kind">Post taken in</p>
                 <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
-                <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b>{x.name}.</b> {x.takeaway}</li>)}</ol>
+                <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b><Md inline>{x.name}</Md>.</b> <Md inline>{x.takeaway}</Md></li>)}</ol>
                 
                 <div className="row"><button className="btn" onClick={() => onClose('next')} autoFocus>{more ? 'Next post' : 'Done'}</button></div>
               </div>

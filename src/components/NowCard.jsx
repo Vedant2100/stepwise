@@ -1,28 +1,34 @@
+import { useEffect } from 'react'
 import { isMastered } from '../lib/learner.js'
-import { PlayFill } from './Icons.jsx'
+import { warmVoice } from '../lib/voice.js'
+import { BoltIcon, PlayFill } from './Icons.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onSkip, onPick, onReps, compact = false, here = null }) {
+export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onPick, onReps, compact = false, here = null }) {
   const shown = open ?? (pick && { env: pick.env, concept: pick.step.concept, mode: pick.step.mode, track: pick.track })
   const goal = shown?.track ?? track
   const current = shown?.concept.id
   const mastered = goal ? goal.concepts.filter(isMastered).length : 0
+  // An interview is next, so wake the server's voice before the room opens.
+  const interview = shown?.concept.type === 'interview'
+  useEffect(() => { if (interview) warmVoice() }, [interview])
   return (
     <>
       <section className={`now-card${compact ? ' compact' : ''}`} aria-label="Next step">
         <div className="now-main">
           {shown ? (
             <>
-              {(open || shown.mode === 'review') && <p className="now-label">{open ? 'In progress' : 'Review'}</p>}
-              <h2>{shown.concept.name}</h2>
-              {goal && goal !== track && <p className="now-env"><span className="now-goal">{goal.title}</span></p>}
+              {!open && shown.mode === 'review' && <p className="now-label">Review</p>}
+              <h2><Md inline>{shown.concept.name}</Md></h2>
+              {goal && goal !== track && <p className="now-env"><span className="now-goal"><Md inline>{goal.title}</Md></span></p>}
               <div className="row">
                 {compact ? null : open
                   ? <button className="btn play" onClick={onResume} disabled={busy} aria-label="Resume" title="Resume"><PlayFill size={22} /></button>
                   : <button className="btn play" onClick={onStart} disabled={busy} aria-label="Start" title="Start"><PlayFill size={22} /></button>}
-                {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
-                {goal && <button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}>Quick reps</button>}
+                {goal && <button className="btn ghost reps-btn icon-only" onClick={() => onReps(goal)} disabled={busy} aria-label="Quick reps" title="Quick reps"><BoltIcon /></button>}
               </div>
             </>
           ) : (
@@ -30,7 +36,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
               <p className="now-label">All caught up</p>
               <h2>Everything is mastered</h2>
               {nextReview && <p className="why">Next review on {fmtDate(nextReview)}</p>}
-              {goal && <div className="row"><button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}>Quick reps</button></div>}
+              {goal && <div className="row"><button className="btn ghost reps-btn icon-only" onClick={() => onReps(goal)} disabled={busy} aria-label="Quick reps" title="Quick reps"><BoltIcon /></button></div>}
             </>
           )}
         </div>
@@ -38,7 +44,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
           <div className="now-climb">
             <div className="now-line" role="img" aria-label="Progress up the climb">
               {goal.concepts.map((c) => (
-                <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={c.name} onClick={() => onPick(goal, c)} />
+                <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={plain(c.name)} onClick={() => onPick(goal, c)} />
               ))}
             </div>
             <p>{mastered} of {goal.concepts.length} mastered</p>

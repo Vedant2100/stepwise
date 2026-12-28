@@ -6,6 +6,7 @@ import { ask } from '../lib/llm.js'
 import { checkStepPrompt, system } from '../lib/prompts.js'
 import { sameStep } from '../lib/stepcheck.js'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 export default function StepWorkspace({ exercise, track, onDone }) {
   const [done, setDone] = useState([])
@@ -83,9 +84,9 @@ export default function StepWorkspace({ exercise, track, onDone }) {
             />
             {input.trim() && <div className="res" style={{ marginTop: 0 }}><p className="label">Preview</p><Md>{input}</Md></div>}
             {hinted && <p className="nudge"><Md inline>{exercise.steps[i].hint}</Md></p>}
-            {feedback && <p className="bad">{feedback}</p>}
+            {feedback && <p className="bad"><Md inline>{feedback}</Md></p>}
             <div className="row" style={{ margin: 0 }}>
-              <button className="btn" title="⌘/Ctrl + Enter" onClick={check} disabled={busy || !input.trim()}>{busy ? 'Checking…' : 'Check step'}</button>
+              <Check label="Check step" busy={busy} onClick={check} disabled={busy || !input.trim()} />
               <button className="btn ghost sm" onClick={() => setHinted(true)} disabled={hinted || !exercise.steps[i].hint}>Hint</button>
               <button className="btn ghost sm" onClick={() => advance(exercise.steps[i].expected, 0)} disabled={tries === 0} title={tries ? '' : 'Try it first'}>
                 Show this step

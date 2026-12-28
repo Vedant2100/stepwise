@@ -1,3 +1,6 @@
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
+
 const W = 172
 const H = 58
 const GX = 168
@@ -47,14 +50,14 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
       const x2 = pos[l.b].x + W / 2
       const y2 = pos[l.b].y
       const my = (y1 + y2) / 2
-      return { l, d: `M${x1} ${y1} C${x1} ${my + 20} ${x2} ${my - 20} ${x2} ${y2 - 2}`, lx: (x1 + x2) / 2, ly: my, text: short(l.label || '') }
+      return { l, d: `M${x1} ${y1} C${x1} ${my + 20} ${x2} ${my - 20} ${x2} ${y2 - 2}`, lx: (x1 + x2) / 2, ly: my, text: short(plain(l.label || '')) }
     }
     const x1 = pos[l.a].x + W
     const y1 = port(l.a, 'out')(l)
     const x2 = pos[l.b].x
     const y2 = port(l.b, 'in')(l)
     const mx = (x1 + x2) / 2
-    return { l, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}`, lx: mx, ly: (y1 + y2) / 2, text: short(l.label || '') }
+    return { l, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2 - 2} ${y2}`, lx: mx, ly: (y1 + y2) / 2, text: short(plain(l.label || '')) }
   })
   const sorted = [...edges].filter((e) => e.text).sort((p, q) => p.lx - q.lx || p.ly - q.ly)
   for (let i = 1; i < sorted.length; i++) {
@@ -77,18 +80,18 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
             const w = e.text.length * PILL * 0.86 + 16
             return (
               <g key={n} className={`im-pill${e.l.a === active || e.l.b === active ? ' on' : ''}`} transform={`translate(${e.lx - w / 2} ${e.ly - 10})`}>
-                <title>{e.l.label}</title>
+                <title>{plain(e.l.label)}</title>
                 <rect width={w} height="20" rx="10" />
                 <text x={w / 2} y="13.5" textAnchor="middle">{e.text}</text>
               </g>
             )
           })}
           {ideas.map((x, k) => (
-            <g key={k} className={`im-node${k === active ? ' on' : ''}`} transform={`translate(${pos[k].x} ${pos[k].y})`} onClick={() => onPick(k)} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(k)} aria-label={`Idea ${k + 1}: ${x.name}`}>
+            <g key={k} className={`im-node${k === active ? ' on' : ''}`} transform={`translate(${pos[k].x} ${pos[k].y})`} onClick={() => onPick(k)} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(k)} aria-label={`Idea ${k + 1}: ${plain(x.name)}`}>
               <rect width={W} height={H} rx="12" />
               <text x="16" y="22" className="im-num">{k + 1}</text>
               <foreignObject x="40" y="6" width={W - 50} height={H - 12}>
-                <div className="im-label">{x.name}</div>
+                <div className="im-label"><Md inline>{x.name}</Md></div>
               </foreignObject>
             </g>
           ))}
@@ -98,7 +101,7 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
         {ideas.map((x, k) => (
           <li key={k} className={k === active ? 'on' : ''} onClick={() => onPick(k)}>
             <span className="im-num">{k + 1}</span>
-            <span><b>{x.name}</b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} {l.a + 1}</small>)}</span>
+            <span><b><Md inline>{x.name}</Md></b>{fwd.filter((l) => l.b === k).map((l, j) => <small key={j}>{l.label || 'from'} {l.a + 1}</small>)}</span>
           </li>
         ))}
       </ol>

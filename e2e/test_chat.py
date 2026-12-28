@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. ") * 6
@@ -54,6 +54,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     page = b.new_context(viewport={'width': 1100, 'height': 900}).new_page()
     page.route('**/api/llm', llm); page.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
+    fake_voice(page)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     page.goto(BASE + '/')
@@ -103,7 +104,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')
     expect(ws().locator('.nudge')).to_contain_text('Not clicking yet?')
-    ws().get_by_role('button', name='More ways to practice').click()
+    ws().get_by_label('Ways to practice', exact=True).click(); ws().get_by_role('button', name='More ways to practice').click()
     expect(ws().locator('.ws-rail .tab:not(.rail-more)')).to_have_count(12)
     page.screenshot(path=f'{OUT}/nudge.png')
     ws().get_by_role('button', name='Keep going').click()
@@ -116,7 +117,8 @@ with sync_playwright() as pw:
     page.locator('details.earlier > summary').click()
     expect(page.locator('details.earlier .launch', has_text='Switched to another workspace')).not_to_have_count(0)
     page.locator('details.earlier > summary').click()
-    expect(page.locator('.now-card')).to_contain_text('In progress')
+    expect(page.locator('.now-card')).not_to_contain_text('In progress')
+    expect(page.locator('.now-card').get_by_role('button', name='Skip')).to_have_count(0)
     page.get_by_role('button', name='Resume').click()
     ws().get_by_role('button', name='Back', exact=True).click()
     send('what is a softmax?')

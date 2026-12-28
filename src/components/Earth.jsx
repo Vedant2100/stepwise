@@ -7,6 +7,7 @@ import { ideaText, place } from '../lib/semantic.js'
 import { vectorsFor } from '../lib/embed.js'
 import { buildScene } from './earthScene.js'
 import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const PLACES = 'stepwise.places.v3'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
@@ -15,6 +16,8 @@ const MAX_LABELS = 10
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const readPlaces = () => JSON.parse(localStorage.getItem(PLACES) || '{}')
+// Idea names are Markdown; a run of them reads as a comma list.
+const joined = (names) => names.map((n, k) => <span key={k}>{k > 0 && ', '}<Md inline>{n}</Md></span>)
 const status = (x) => (x.fading ? 'Fading' : x.revealed ? 'Head start' : LEVELS[x.level].name)
 
 function Options({ q, picked, onPick }) {
@@ -33,12 +36,12 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
   const [stage, setStage] = useState('predict')
   const [answer, setAnswer] = useState()
   return (
-    <section ref={cardRef} className="earth-card earth-learn" aria-label={`Learn ${idea.name}`}>
+    <section ref={cardRef} className="earth-card earth-learn" aria-label={`Learn ${plain(idea.name)}`}>
       <div className="earth-card-head">
         <p className="now-label">{stage === 'predict' ? 'Predict' : stage === 'read' ? 'Read' : 'Recall'}</p>
         <button className="icon-btn" onClick={onClose} aria-label="Close this card">×</button>
       </div>
-      <h2>{idea.name}</h2>
+      <h2><Md inline>{idea.name}</Md></h2>
       {stage === 'predict' && (
         <>
           {predict.setup && <p className="earth-links">{predict.setup}</p>}
@@ -50,8 +53,8 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
       {stage === 'read' && (
         <>
           <blockquote>{excerpt}</blockquote>
-          {gloss && <p className="earth-links">{gloss}</p>}
-          <p>{takeaway}</p>
+          {gloss && <p className="earth-links"><Md inline>{gloss}</Md></p>}
+          <p><Md inline>{takeaway}</Md></p>
           <div className="earth-actions"><button className="btn" onClick={() => setStage('recall')}>Check I’ve got it</button></div>
         </>
       )}
@@ -84,19 +87,19 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   const next = LEVELS[idea.earned + 1]
   const linked = idea.level >= OUTLINE || idea.revealed
   return (
-    <section className="earth-card earth-idea" aria-label={idea.name}>
+    <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
       <div className="earth-card-head">
         <p className="now-label">{idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
         <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
       </div>
-      <h2>{idea.name}</h2>
+      <h2><Md inline>{idea.name}</Md></h2>
       <p className="earth-meta">{idea.islandName}</p>
       {change && <p className="earth-change">{change}</p>}
       {idea.fading && <p>Due for review since {day(idea.since)}.</p>}
-      {idea.revealed && <p>Next to {idea.headStart}, which you’ve mastered, so you start a step ahead.</p>}
-      {linked && into.length > 0 && <p className="earth-links">Builds on {into.join(', ')}</p>}
-      {linked && out.length > 0 && <p className="earth-links">Leads to {out.join(', ')}</p>}
-      {idea.level >= GIST && idea.summary && <p>{idea.summary}</p>}
+      {idea.revealed && <p>Next to <Md inline>{idea.headStart}</Md>, which you’ve mastered, so you start a step ahead.</p>}
+      {linked && into.length > 0 && <p className="earth-links">Builds on {joined(into)}</p>}
+      {linked && out.length > 0 && <p className="earth-links">Leads to {joined(out)}</p>}
+      {idea.level >= GIST && idea.summary && <p><Md inline>{idea.summary}</Md></p>}
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
       {!idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
@@ -485,10 +488,10 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" aria-hidden={covered || undefined} onKeyDown={(e) => { if (e.key !== 'Escape') return; if (lesson) setLearning(null); else if (street) mode.current?.leave(); else if (idea) setPicked(null); else onClose() }}>
       <div className="earth-stage" ref={host}>
         {world.regions.map((r) => (
-          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); fly.current?.(r.x, r.z, false) }}>{r.name}</button>
+          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); fly.current?.(r.x, r.z, false) }}><Md inline>{r.name}</Md></button>
         ))}
         {world.ideas.map((x) => (
-          <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}>{x.name}</button>
+          <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}><Md inline>{x.name}</Md></button>
         ))}
         {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
       </div>
@@ -513,7 +516,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         ) : !preview && world.fuzzy.length > 0 && (
           <ul className="earth-rows" aria-label="Next stops">
             {world.fuzzy.slice(0, 5).map((x) => (
-              <li key={x.id}><button onClick={() => choose(x.id)}><span>{x.name}</span><span className="earth-meta">{status(x)}</span></button></li>
+              <li key={x.id}><button onClick={() => choose(x.id)}><span><Md inline>{x.name}</Md></span><span className="earth-meta">{status(x)}</span></button></li>
             ))}
           </ul>
         )}
@@ -546,7 +549,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         <section className="earth-card earth-street" aria-label="Street view">
           <div>
             <p className="now-label">{spot.fading ? `Fading, was ${LEVELS[spot.earned].name}` : LEVELS[spot.level].name}</p>
-            <h2>{spot.name}</h2>
+            <h2><Md inline>{spot.name}</Md></h2>
             <p className="earth-meta earth-walk"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk, drag to look around</p>
           </div>
           <div className="earth-actions">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeGrading, splitSteps, workScore } from './work.js'
-import { RATE, downsample, makeSegmenter } from './dictation.js'
+import { RATE, downsample, makeSegmenter, toMulaw } from './dictation.js'
 import { normalizeReps, recallCorrect, repsConcepts, updateQuick } from './reps.js'
 import { askHistory } from './ask.js'
 import { BKT, MASTERED, recordAttempt, schedule, updateMastery } from './learner.js'
@@ -152,6 +152,10 @@ describe('simulation sandbox page', async () => {
     const page = simPage(sim, false)
     expect(page).toContain("default-src 'none'")
     expect(page.match(/<\/script>/g)).toHaveLength(1)
+  })
+  it('draws Markdown slider labels as their plain words, since the frame has no Markdown renderer', () => {
+    const page = simPage({ ...sim, params: [{ ...sim.params[0], label: 'Learning rate $\\eta$ (**log**)' }] }, false)
+    expect(page).toContain('"label":"Learning rate η (log)"')
   })
 })
 
@@ -437,6 +441,13 @@ describe('island terrain', async () => {
     expect(done.fuzzy).toHaveLength(0)
     expect(buildWorld(tracks, places).ideas[1].level).toBe(low.level)
   })
+
+  it('draws the map without a goal added while it was open, until that goal is placed', () => {
+    const added = { id: 'n', title: 'New', createdAt: 1, log: [], concepts: [c('one', 0.1), { ...c('two', 0.1), prereqs: ['one'] }] }
+    const w = buildWorld([...tracks, added], { 'g:top': { x: 0, z: 0 }, 'g:low': { x: 6, z: 0 }, 'g:mid': { x: 3, z: 3 } })
+    expect(w.ideas.map((x) => x.id)).toEqual(['g:top', 'g:low', 'g:mid'])
+    expect(w.roads.every((r) => r.from && r.to)).toBe(true)
+  })
 })
 
 describe('placing ideas by meaning', async () => {
@@ -567,6 +578,11 @@ describe('dictation on the device', () => {
     const seg = makeSegmenter()
     expect(feed(seg, silence(14))).toEqual([])
     expect(seg.flush()).toBeNull()
+  })
+  it('packs speech as one mu-law byte a sample for the server', () => {
+    const out = toMulaw(new Float32Array([0, 0.5, -0.5, 1, -1, 2]))
+    expect(out).toBeInstanceOf(Uint8Array)
+    expect(Array.from(out)).toEqual([0xff, 0x8f, 0x0f, 0x80, 0x00, 0x80])
   })
   it('downsamples 48 kHz audio to 16 kHz', () => {
     const out = downsample(new Float32Array(48000).fill(0.5), 48000)
