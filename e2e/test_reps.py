@@ -61,22 +61,25 @@ with sync_playwright() as pw:
     ws = p.locator('.ws.open')
     ws.get_by_label('Your explanation').fill('Each value gets a weight and we add them up.')
     p.keyboard.press('Control+e')
-    pop = ws.get_by_role('dialog', name='Ask about this exercise')
+    pop = p.get_by_role('dialog', name='Ask about this exercise')
     expect(pop).to_be_visible(); expect(pop).to_have_css('position', 'fixed')
-    box = pop.bounding_box(); assert abs(box['x'] + box['width'] / 2 - 640) < 2 and box['width'] <= 640, box
-    expect(ws.get_by_label('Your question')).to_be_focused()
+    box = pop.bounding_box(); assert abs(box['x'] + box['width'] - (p.viewport_size['width'] - 12)) < 2 and box['height'] > p.viewport_size['height'] - 40, box
+    sep = pop.get_by_role('separator', name='Resize'); sb = sep.bounding_box()
+    p.mouse.move(sb['x'] + 4, sb['y'] + sb['height'] / 2); p.mouse.down(); p.mouse.move(sb['x'] - 96, sb['y'] + sb['height'] / 2); p.mouse.up()
+    assert pop.bounding_box()['width'] > box['width'] + 80, pop.bounding_box()
+    expect(p.get_by_label('Your question')).to_be_focused()
     p.keyboard.press('Escape'); expect(pop).to_have_count(0)
     ws.get_by_role('button', name='Ask', exact=True).click()
-    ws.locator('.ask-panel').get_by_role('button', name='Give me a hint').click()
-    expect(ws.locator('.ask-a').last).to_contain_text('sum to one')
+    p.locator('.ask-panel').get_by_role('button', name='Give me a hint').click()
+    expect(p.locator('.ask-a').last).to_contain_text('sum to one')
     prompt = asked[-1]['prompt']
     assert 'Each value gets a weight and we add them up.' in prompt and 'Why is attention a weighted sum?' in prompt, prompt[:600]
-    ws.get_by_label('Your question').fill('and what about the scaling?'); ws.get_by_label('Your question').press('Enter')
-    expect(ws.locator('.ask-turn')).to_have_count(2)
+    p.get_by_label('Your question').fill('and what about the scaling?'); p.get_by_label('Your question').press('Enter')
+    expect(p.locator('.ask-turn')).to_have_count(2)
     assert asked[-1]['history'][0]['content'] == 'Give me a hint', asked[-1]['history']
     p.screenshot(path=f'{OUT}/ask.png')
     ws.get_by_role('button', name='Back', exact=True).click()
     expect(p.locator('.notice')).to_have_count(0)
-    print('ask: a floating popup (Ctrl/Cmd+E or the Ask button, Esc closes) that sees the exercise and the typed work, keeps the thread, stays out of the main screen')
+    print('ask: a glass panel at the right edge that drags wider (Ctrl/Cmd+E or the Ask icon, Esc closes) that sees the exercise and the typed work, keeps the thread, stays out of the main screen')
     b.close()
 check_errors(errors)
