@@ -50,7 +50,7 @@ export function retryVoice() {
 }
 
 export const voiceState = () => state
-export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state)
+export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state, () => state)
 
 const synth = (text) => new Promise((done) => {
   const id = ++nextId

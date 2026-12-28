@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import MultiIngest, { Background, Bets, Cards, Guesses, Pick, Problems, Worked } from './MultiIngest.jsx'
+import MultiIngest, { Cards, Pick, Watch, Worked } from './MultiIngest.jsx'
 import { DAY, manyItem } from '../lib/many.js'
 
 const check = { setup: 's', ask: 'Which one?', options: ['a', 'b'], answer: 0 }
@@ -17,19 +17,15 @@ describe('MultiIngest', () => {
     expect(html).toContain('role="status"')
   })
 
-  it('suggests guided ways for a new topic and working-it-out ways for a familiar one', () => {
-    const stats = { problem: { sessions: 0 }, bets: { sessions: 0 }, guess: { sessions: 0 }, worked: { sessions: 0 }, comic: { sessions: 0 }, watch: { sessions: 0 }, cards: { sessions: 0 } }
-    const fresh = renderToStaticMarkup(<Pick posts={posts} stats={stats} known={0.25} terms={4} suggested="worked" onPick={() => {}} />)
-    for (const name of ['Problem first', 'Confidence bets', 'Guess the conclusion', 'Worked example', 'Just the new ideas']) expect(fresh).toContain(name)
-    expect(fresh).toContain('looks new to you')
-    expect(fresh).toMatch(/suggested"><span><b>Worked example/)
-    expect(renderToStaticMarkup(<Pick posts={posts} stats={stats} known={1} terms={2} suggested="problem" onPick={() => {}} />)).toContain('You know the background')
-  })
-
-  it('asks about assumed terms, with a way to say you don’t know one', () => {
-    const html = renderToStaticMarkup(<Background terms={[{ term: 'KV cache', primer: 'Stored keys and values.', check: { setup: '', ask: 'What does it store?', options: ['keys and values', 'weights'], answer: 0 } }]} onDone={() => {}} />)
-    expect(html).toContain('KV cache')
-    expect(html).toContain('I don’t know this')
+  it('offers the illustrated video first, then comics, then the ideas, with a worked example after each', () => {
+    const stats = { watch: { sessions: 0 }, comic: { sessions: 0 }, cards: { sessions: 0 }, bets: { sessions: 2, day: [1, 2], week: [0, 0] } }
+    const html = renderToStaticMarkup(<Pick posts={posts} stats={stats} onPick={() => {}} />)
+    expect(html.indexOf('Illustrated video')).toBeLessThan(html.indexOf('Comic strips'))
+    expect(html.indexOf('Comic strips')).toBeLessThan(html.indexOf('Just the ideas'))
+    expect(html).toMatch(/suggested"><span><b>Illustrated video/)
+    expect(html).toContain('A worked example follows each way.')
+    for (const gone of ['Problem first', 'Guess the conclusion']) expect(html).not.toContain(gone)
+    expect(html).toContain('<td>Confidence bets</td>')
   })
 
   it('opens a saved session on its recall check when one is due, and on its summary otherwise', () => {
@@ -41,27 +37,21 @@ describe('MultiIngest', () => {
     const sum = renderToStaticMarkup(<MultiIngest saved={fresh} tracks={[fresh]} onClose={() => {}} />)
     expect(sum).toContain('1 new idea')
     expect(sum).toContain('Skipped 1 you already knew.')
-    expect(sum).toContain('Just the new ideas')
+    expect(sum).toContain('Just the ideas')
   })
 
-  it('draws each way, before and after an answer', () => {
+  it('draws the ideas, the worked example page and the video with its picture and opening', () => {
     const byId = new Map(ideas.map((x) => [x.id, x]))
-    const problem = { setup: 'Your agent loses names.', ask: 'What would you change?', points: [{ idea: 'k0', point: 'The context fills.' }] }
-    const before = renderToStaticMarkup(<Problems many={{ work: { problems: [problem] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
-    expect(before).toContain('Try it before you see anything')
-    const after = renderToStaticMarkup(<Problems many={{ work: { problems: [problem], attempts: ['x'], grades: [[{ idea: 'k0', hit: false, note: 'Missed the limit.' }]] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
-    expect(after).toContain('You had 0 of 1 points')
-    expect(after).toContain('Post A</a></cite></blockquote><blockquote class="many-quote"><p>They forget.</p><cite>Post B</cite>')
-    const bet = { idea: 'k0', statement: 'Agents always forget.', true: false, why: 'Only when full.' }
-    expect(renderToStaticMarkup(<Bets many={{ work: { bets: [bet] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('True, sure')
-    const lost = renderToStaticMarkup(<Bets many={{ work: { bets: [bet], picks: [{ saidTrue: true, sure: true }] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
-    expect(lost).toContain('comes back first')
-    expect(lost).toContain('-2')
-    const g = { post: 0, setup: 'Agents keep notes.', ask: 'What should they keep?', answer: 'What they will need again.', ideas: ['k0'] }
-    expect(renderToStaticMarkup(<Guesses many={{ work: { guesses: [g] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Your guess, in a line')
-    expect(renderToStaticMarkup(<Guesses many={{ work: { guesses: [g], attempts: ['x'], grades: [{ score: 1, gap: 'g' }] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Partly.')
     expect(renderToStaticMarkup(<Cards ideas={[ideas[0]]} posts={posts} onDone={() => {}} />)).toContain('New to you')
     const ex = { setup: 'An agent forgets names.', ask: 'Fix it?', result: 'It remembers.', steps: [{ text: 'Notice the context fills.', idea: 'k0' }, { text: 'Write notes.', idea: 'k0', options: ['Write notes.', 'Buy more GPUs.'], answer: 0 }] }
-    expect(renderToStaticMarkup(<Worked many={{ work: { examples: [ex] } }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)).toContain('Watch it worked out')
+    const page = renderToStaticMarkup(<Worked work={{ examples: [ex] }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
+    expect(page).toContain('class="worked-page"')
+    expect(page).toContain('Worked out for you')
+    const scene = { title: 'Why early turns vanish', picture: 'A robot drops old pages.', kind: 'flow', nodes: [{ id: 'a', label: 'Context', row: 0, col: 0 }, { id: 'b', label: 'Old turns', row: 0, col: 1 }], edges: [], lines: [], steps: [{ says: 'It fills.', show: ['a'] }, { says: 'Old ones drop.', show: ['b'] }], ideas: ['k0'] }
+    const many = { threads: [], work: { open: 'What should an agent keep?', close: 'Keep what you need.', scenes: [scene], missing: [], seen: 0, pictures: ['data:image/jpeg;base64,AAAA'] } }
+    const video = renderToStaticMarkup(<Watch many={many} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
+    expect(video).toContain('1 of 3')
+    expect(video).toContain('What should an agent keep?')
+    expect(video).toContain('src="data:image/jpeg;base64,AAAA"')
   })
 })

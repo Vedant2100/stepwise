@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, betScore, byThread, namePosts, postsLabel, familiarity, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeBets, normalizeGrade, normalizeGuesses, normalizeMerge, normalizeProblems, orderChecks, pooledClaims, recordCheck, suggestMode, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
+import { DAY, MODE_KEYS, modeName, byThread, namePosts, postsLabel, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeMerge, orderChecks, pooledClaims, recordCheck, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -71,25 +71,12 @@ describe('background and worked examples', () => {
   })
 })
 
-describe('the four ways', () => {
-  const ideas = [{ id: 'k0' }, { id: 'k1' }]
-  it('problems keep only points on real ideas, and grading lines up with them', () => {
-    const ps = normalizeProblems({ problems: [{ setup: 's', ask: 'Fix it?', points: [{ idea: 'k0', point: 'p0' }, { idea: 'k7', point: 'x' }] }, { ask: 'Empty', points: [] }] }, ideas)
-    expect(ps).toEqual([{ setup: 's', ask: 'Fix it?', points: [{ idea: 'k0', point: 'p0' }] }])
-    expect(normalizeGrade({ points: [{ hit: true, note: 'yes' }] }, ps[0])).toEqual([{ idea: 'k0', hit: true, note: 'yes' }])
-    expect(normalizeGrade({}, ps[0])[0].hit).toBe(false)
-  })
-
-  it('bets keep one per idea and score like calibrated wagers', () => {
-    const bets = normalizeBets({ bets: [{ idea: 'k0', statement: 'Always true', true: false, why: 'only sometimes' }, { idea: 'k0', statement: 'dup', true: true }, { idea: 'k1', statement: 'x', true: 'yes' }] }, ideas)
-    expect(bets.map((b) => b.statement)).toEqual(['Always true'])
-    expect([betScore(bets[0], false, true), betScore(bets[0], false, false), betScore(bets[0], true, false), betScore(bets[0], true, true)]).toEqual([2, 1, -1, -2])
-  })
-
-  it('guesses are one per real post', () => {
-    const posts = [{ title: 'A' }, { title: 'B' }]
-    const g = normalizeGuesses({ guesses: [{ post: 0, setup: 's', ask: 'What?', answer: 'This.', ideas: ['k0', 'k9'] }, { post: 0, ask: 'dup', answer: 'x' }, { post: 5, ask: 'x', answer: 'y' }] }, posts, ideas)
-    expect(g).toEqual([{ post: 0, setup: 's', ask: 'What?', answer: 'This.', ideas: ['k0'] }])
+describe('the ways', () => {
+  it('offers the illustrated video first, then comics, then the ideas, and still names retired ways', () => {
+    expect(MODE_KEYS).toEqual(['watch', 'comic', 'cards'])
+    expect(modeName('watch')).toBe('Illustrated video')
+    expect(modeName('bets')).toBe('Confidence bets')
+    expect(modeName('worked')).toBe('Worked example')
   })
 })
 
@@ -118,16 +105,6 @@ describe('recall check', () => {
   it('puts confident misses first', () => {
     const s = { work: { bets: [{ idea: 'k0', true: true }, { idea: 'k2', true: true }], picks: [{ saidTrue: true, sure: true }, { saidTrue: false, sure: true }] } }
     expect(orderChecks(s, [{ idea: 'k0' }, { idea: 'k2' }]).map((c) => c.idea)).toEqual(['k2', 'k0'])
-  })
-
-  it('suggests the way used least among those that fit how familiar the topic is', () => {
-    expect(suggestMode([])).toBe('problem')
-    expect(suggestMode([{ mode: 'problem' }, { mode: 'bets' }])).toBe('guess')
-    expect(suggestMode([], 0.25)).toBe('worked')
-    expect(suggestMode([{ mode: 'worked' }], 0)).toBe('comic')
-    expect(suggestMode([{ mode: 'worked' }, { mode: 'comic' }], 0)).toBe('watch')
-    expect(familiarity([true, false, false, false])).toBe(0.25)
-    expect(familiarity([])).toBe(1)
   })
 })
 
@@ -159,13 +136,25 @@ describe('comic strips', () => {
   })
 })
 
-describe('watch it build', () => {
+describe('the illustrated video', () => {
   const ideas = [{ id: 'k0', thread: 0, claim: 'Hand-built memory stalls.', sources: [{ post: 0, quote: 'It stalls.' }] }, { id: 'k1', thread: null, claim: 'Search is enough.', sources: [{ post: 1, quote: 'Search.' }] }]
   it('sends each idea with its group and lines', () => {
     const p = watchPrompt([{ title: 'A' }, { title: 'B' }], ideas, [{ name: 'Scaling' }])
     expect(p).toContain('T0. Scaling')
     expect(p).toContain('[k0] T0 Hand-built memory stalls.')
     expect(p).toContain('[k1] Search is enough.')
+    expect(p).toContain('"picture"')
+    expect(p).toContain('"open"')
+  })
+
+  it('keeps each scene’s picture brief and the opening and closing lines', () => {
+    const out = normalizeWatch({ open: ' What should an agent keep? ', close: 'Keep the raw record.', scenes: [
+      { title: 'Boxes', picture: 'A robot files one card in a drawer.', kind: 'flow', nodes: [{ id: 'a', label: 'Store', row: 0, col: 0 }, { id: 'c', label: 'Search', row: 1, col: 0 }], edges: [], steps: [{ says: 'One.', show: ['a'] }, { says: 'Two.', show: ['c'] }] },
+    ] }, ideas)
+    expect(out.open).toBe('What should an agent keep?')
+    expect(out.close).toBe('Keep the raw record.')
+    expect(out.scenes[0].picture).toBe('A robot files one card in a drawer.')
+    expect(normalizeWatch({ scenes: [] }, ideas)).toMatchObject({ open: '', close: '', scenes: [] })
   })
 
   it('keeps scenes with real parts and steps, and lists ideas left without one', () => {

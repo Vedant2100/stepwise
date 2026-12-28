@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { passagesFor, sections } from '../src/lib/book.js'
 import { today } from '../src/lib/daily.js'
 import { normalizeIngest } from '../src/lib/ingestion.js'
+import { SHAPES, manyItem, normalizeMerge, normalizeWatch, okQ } from '../src/lib/many.js'
 import { buildPrep, describePrep, encodeHandoff, normalizeHandoff } from '../src/lib/handoff.js'
 import { seededPlan } from '../src/lib/interviews.js'
 import { BKT, isMastered, recordAttempt } from '../src/lib/learner.js'
@@ -109,6 +110,101 @@ export function registerExtendedTools(server, ctx) {
         ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
         ...(saved.warning ? { warnings: [saved.warning] } : {}),
         instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It will appear under Reading.',
+        importJson,
+      })
+    },
+  )
+
+  server.registerTool(
+    'build_post_video',
+    {
+      annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
+      title: 'Build Stepwise Illustrated Video from Posts',
+      description: 'Turn several posts you have read into a Stepwise illustrated video: the merged ideas, each tied to quotes from its posts, and a script of scenes, each a picture brief plus a diagram that builds step by step while a narrator reads each step. Stepwise draws the pictures and reads the script aloud in the app. Returns JSON for Settings -> Import JSON; it appears under Reading and opens as the video, followed by a worked example and recall checks a day and a week later.',
+      inputSchema: {
+        posts: z.array(z.object({
+          title: z.string().min(1),
+          url: z.string().optional(),
+          text: z.string().optional().describe('Full text of the post. When given, every quote from this post must appear in it (spacing aside), or that quote is dropped.'),
+        })).min(1).max(12).describe('The posts, in order. Ideas and steps refer to them by 0-based index.'),
+        theme: z.string().optional().describe('What the posts are about, in 3-6 words.'),
+        threads: z.array(z.object({ name: z.string().min(1), link: z.string().optional() })).max(6).optional().describe('Groups of ideas, each a scene of the video.'),
+        ideas: z.array(z.object({
+          claim: z.string().min(1).describe('The idea in one sentence, as its quotes support it.'),
+          thread: z.number().int().min(0).optional().describe('0-based index into threads.'),
+          sources: z.array(z.object({ post: z.number().int().min(0), quote: z.string().min(10).describe('A line copied verbatim from that post.') })).min(1),
+          check: READING_Q.describe('A recall question asked a day and a week later.'),
+        })).min(1).max(12).describe('The ideas in teaching order. They get the ids k0, k1, ... in this order; the video refers to them by these ids.'),
+        video: z.object({
+          open: z.string().optional().describe('What the narrator says first, at most 26 words.'),
+          close: z.string().optional().describe('What the narrator says last, at most 26 words.'),
+          scenes: z.array(z.object({
+            title: z.string().min(1),
+            picture: z.string().optional().describe('One sentence: a concrete visual metaphor for the scene, no writing, letters, numbers, screens or charts in it.'),
+            ideas: z.array(z.string()).optional().describe('Idea ids the scene covers, like k0.'),
+            kind: z.enum(['flow', 'trend']),
+            nodes: z.array(z.object({ id: z.string(), label: z.string().describe('At most 3 short words.'), row: z.number().int().min(0).max(3), col: z.number().int().min(0).max(2) })).optional().describe('flow only: 2 to 6 boxes, one per cell.'),
+            edges: z.array(z.object({ id: z.string(), from: z.string(), to: z.string(), label: z.string().optional() })).optional().describe('flow only: arrows between boxes.'),
+            x: z.string().optional().describe('trend only: x axis name.'),
+            y: z.string().optional().describe('trend only: y axis name.'),
+            lines: z.array(z.object({ id: z.string(), label: z.string(), shape: z.enum(SHAPES) })).optional().describe('trend only: 1 to 3 lines; the id "cross" marks where two cross.'),
+            steps: z.array(z.object({ says: z.string().min(1).describe('At most 22 words, read aloud.'), show: z.array(z.string()).describe('Ids of the parts that appear at this step.'), idea: z.string().optional() })).min(2).max(6),
+          })).min(1).max(8),
+        }),
+        output_path: z.string().optional().describe('Optional local file path to save the Stepwise import JSON (stdio only).'),
+      },
+    },
+    async ({ posts, theme = '', threads = [], ideas, video, output_path }) => {
+      const flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+      const texts = posts.map((p) => (p.text ? flat(p.text) : null))
+      const claims = []
+      const dropped = []
+      const raw = {
+        theme,
+        threads,
+        ideas: ideas.map((x, i) => ({
+          claim: x.claim,
+          thread: x.thread,
+          status: 'new',
+          check: x.check,
+          from: x.sources.flatMap((s, j) => {
+            const ok = s.post < posts.length && (texts[s.post] === null || texts[s.post].includes(flat(s.quote)))
+            if (!ok) { dropped.push(`idea ${i}, quote ${j}`); return [] }
+            claims.push({ id: `c${i}.${j}`, post: s.post, quote: s.quote })
+            return [`c${i}.${j}`]
+          }),
+        })),
+      }
+      // Only ideas that will be kept go in, so their ids stay in step with the caller's.
+      const keep = raw.ideas.map((x, i) => (String(x.claim).trim() && x.from.length && okQ(x.check) ? i : -1)).filter((i) => i >= 0)
+      const merged = normalizeMerge({ ...raw, ideas: keep.map((i) => raw.ideas[i]) }, claims, posts.length)
+      const rename = new Map(keep.map((orig, n) => [`k${orig}`, `k${n}`]))
+      const fix = (id) => rename.get(id) ?? null
+      const script = {
+        open: video.open,
+        close: video.close,
+        scenes: video.scenes.map((sc) => ({ ...sc, ideas: (sc.ideas ?? []).map(fix).filter(Boolean), steps: sc.steps.map((st) => ({ ...st, idea: st.idea ? fix(st.idea) : undefined })) })),
+      }
+      const watch = normalizeWatch(script, merged.ideas)
+      if (!merged.ideas.length || !watch.scenes.length) {
+        return jsonResult({
+          ok: false,
+          error: !merged.ideas.length
+            ? 'No ideas kept. Each idea needs a claim, at least one quote found in its post, and a recall check with 2-5 options.'
+            : 'No scenes kept. A flow scene needs 2+ boxes with unique ids, each in its own cell; a trend scene needs 1+ lines with a shape; every scene needs 2+ steps that say something.',
+          droppedQuotes: dropped,
+        }, true)
+      }
+      const item = manyItem({ posts, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: [], tensions: [], mode: 'watch', work: { ...watch, seen: 0, pictures: [] } })
+      if (!validTracks([item])) return jsonResult({ ok: false, error: 'Constructed session failed the Stepwise validTracks check.' }, true)
+      const importJson = { tracks: [item] }
+      const saved = writeJsonFile(output_path, importJson)
+      return jsonResult({
+        ok: true,
+        stats: { keptIdeas: merged.ideas.length, droppedIdeas: ideas.length - merged.ideas.length, droppedQuotes: dropped, scenes: watch.scenes.length, droppedScenes: video.scenes.length - watch.scenes.length, ideasNotInVideo: watch.missing.length },
+        ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
+        ...(saved.warning ? { warnings: [saved.warning] } : {}),
+        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It appears under Reading and opens as the illustrated video.',
         importJson,
       })
     },

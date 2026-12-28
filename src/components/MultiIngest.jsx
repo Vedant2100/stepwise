@@ -3,16 +3,14 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, betScore, byThread, namePosts, postsLabel, sourcesOf, betsPrompt, dueChecks, gradeAttemptPrompt, gradeGuessPrompt, guessPrompt, knownFrom, manyItem, manySessions, mergePrompt,
-  modeStats, normalizeBets, normalizeGrade, normalizeGuessGrade, normalizeGuesses, normalizeMerge, normalizeProblems, pct, pooledClaims, problemsPrompt,
-  familiarity, normalizeWorked, orderChecks, recordCheck, suggestMode, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
+  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, knownFrom, manyItem, manySessions, mergePrompt,
+  modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
 import Diagram from './Diagram.jsx'
 import { speakAloud, stopVoice, unlockAudio, useVoice, warmVoice, retryVoice } from '../lib/voice.js'
-
-const BETS = [['true', true, true, 'True, sure'], ['true?', true, false, 'True, I think'], ['false?', false, false, 'False, I think'], ['false', false, true, 'False, sure']]
+import { drawPicture } from '../lib/pictures.js'
 
 // Every source an idea comes from, one quote per post, so none is lost.
 function Quote({ idea, posts }) {
@@ -42,13 +40,13 @@ function Options({ q, picked, onPick }) {
 }
 
 export function ModeStats({ stats }) {
-  const rows = MODE_KEYS.filter((m) => stats[m].sessions)
+  const rows = [...MODE_KEYS, ...Object.keys(RETIRED)].filter((m) => stats[m]?.sessions)
   if (!rows.length) return null
   return (
     <table className="many-stats">
       <thead><tr><th>Way</th><th>Sessions</th><th>Recalled after a day</th><th>After a week</th></tr></thead>
       <tbody>{rows.map((m) => (
-        <tr key={m}><td>{MODES[m].name}</td><td>{stats[m].sessions}</td><td>{pct(stats[m].day) ?? '–'}{pct(stats[m].day) !== null && '%'}</td><td>{pct(stats[m].week) ?? '–'}{pct(stats[m].week) !== null && '%'}</td></tr>
+        <tr key={m}><td>{modeName(m)}</td><td>{stats[m].sessions}</td><td>{pct(stats[m].day) ?? '–'}{pct(stats[m].day) !== null && '%'}</td><td>{pct(stats[m].week) ?? '–'}{pct(stats[m].week) !== null && '%'}</td></tr>
       ))}</tbody>
     </table>
   )
@@ -56,8 +54,10 @@ export function ModeStats({ stats }) {
 
 // Takes in many posts at once, or runs a saved session's recall check.
 // `pages` are freshly read posts; `saved` is a saved session. Fresh posts are
-// read and merged straight away; then a background check on the terms they
-// assume, then the learner picks a way, suggested by how familiar the topic is.
+// read and merged, then played as an illustrated video. If no video can be
+// made, they come as comic strips, and if those fail too, as the ideas
+// themselves; each switch is said on screen. Whichever way ran, a worked
+// example follows on its own page, then the summary.
 export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onClose }) {
   const sessions = manySessions(tracks)
   const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
@@ -65,19 +65,26 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   const [error, setError] = useState('')
   const [item, setItem] = useState(saved ?? null)
   const [draft, setDraft] = useState(null)
-  const [knew, setKnew] = useState([])
   const [chosen, setChosen] = useState(null)
+  const [instead, setInstead] = useState('')
   const many = item?.reading.many
   const posts = many?.posts ?? pages?.map((p) => ({ title: p.title, url: p.url })) ?? []
   const taught = many ? teachable(many.ideas) : []
   const byId = new Map((many?.ideas ?? []).map((x) => [x.id, x]))
   const started = useRef(false)
+  // The latest session, so work saved while a picture or a reply was on its
+  // way is not lost to an older copy.
+  const latest = useRef(item)
+  latest.current = item
 
   function save(next) {
+    latest.current = next
     setItem(next)
     onUpdate?.(next)
   }
-  const setWork = (work) => save({ ...item, reading: { ...item.reading, many: { ...many, work: { ...many.work, ...work } } } })
+  const patchMany = (patch) => { const cur = latest.current; save({ ...cur, reading: { ...cur.reading, many: { ...cur.reading.many, ...patch(cur.reading.many) } } }) }
+  const setWork = (work) => patchMany((m) => ({ work: { ...m.work, ...work } }))
+  const setAfter = (after) => patchMany((m) => ({ after: { ...m.after, ...after } }))
   const fail = (e) => { if (!e.stopped) setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete. Try again.' : e.message) }
 
   async function read() {
@@ -96,8 +103,8 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
       const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims, posts.length)
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
       setDraft(merged)
-      if (!teachable(merged.ideas).length) return finish(merged, 'cards', {}, [])
-      begin('watch', merged)
+      if (!teachable(merged.ideas).length) return finish(merged, 'cards', {})
+      begin('watch', merged, true)
     } catch (e) {
       fail(e)
     }
@@ -106,64 +113,80 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     if (pages && !saved && !started.current) { started.current = true; read() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function finish(merged, mode, work, answers) {
-    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work, background: merged.assumes.length ? { terms: merged.assumes.map((a) => a.term), knew: answers } : null })
+  function finish(merged, mode, work) {
+    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work })
+    latest.current = next
     setItem(next)
     onSave?.(next)
     setPhase(teachable(merged.ideas).length ? 'run' : 'done')
   }
 
-  // Each start gets a number, so a diagram that comes back after the learner
+  // Each start gets a number, so a reply that comes back after the learner
   // chose another way is dropped.
   const gen = useRef(0)
-  const otherWays = (d = draft) => { gen.current += 1; setError(''); setPhase(d?.assumes.length ? 'background' : 'pick') }
+  const otherWays = () => { gen.current += 1; stopVoice(); setError(''); setInstead(''); setPhase('pick') }
 
-  async function begin(mode, d = draft) {
+  // `auto` is true when Stepwise chose the way: then a failure moves on to the
+  // next way (video, then comics, then the ideas), and the screen says so.
+  async function begin(mode, d = draft, auto = false) {
     const mine = ++gen.current
     setChosen(mode)
     setPhase('gen')
     setError('')
+    if (!auto) setInstead('')
     const ideas = teachable(d.ideas)
     try {
       let work = {}
-      if (mode === 'problem') {
-        setNote('Writing problems these posts solve')
-        work = { problems: normalizeProblems(await ask(system(), problemsPrompt(posts, ideas), { variant: 0, long: true }), ideas), attempts: [], grades: [] }
-        if (!work.problems.length) throw new Error('Couldn’t write problems from these posts. Try another way.')
-      } else if (mode === 'bets') {
-        setNote('Writing your bets')
-        work = { bets: normalizeBets(await ask(system(), betsPrompt(ideas), { variant: 0, long: true }), ideas), picks: [] }
-        if (!work.bets.length) throw new Error('Couldn’t write bets from these posts. Try another way.')
-      } else if (mode === 'guess') {
-        setNote('Finding the question each post answers')
-        work = { guesses: normalizeGuesses(await ask(system(), guessPrompt(posts, ideas), { variant: 0, long: true }), posts, ideas), attempts: [], grades: [] }
-        if (!work.guesses.length) throw new Error('Couldn’t set up guesses from these posts. Try another way.')
-      } else if (mode === 'worked') {
-        setNote('Working through examples from the posts')
-        work = { examples: normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas), picks: [] }
-        if (!work.examples.length) throw new Error('Couldn’t write worked examples from these posts. Try another way.')
-      } else if (mode === 'comic') {
+      if (mode === 'comic') {
         setNote('Drawing a comic strip for each idea')
         work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, d.tensions), { variant: 0, long: true }), posts, ideas, d.tensions), picks: [] }
-        if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts. Try another way.')
+        if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts.')
       } else if (mode === 'watch') {
-        setNote('Drawing a diagram for each group of ideas')
-        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0 }
-        if (!work.scenes.length) throw new Error('Couldn’t draw diagrams from these posts. Try another way.')
+        setNote('Writing the video: a picture and a diagram for each group of ideas')
+        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0, pictures: [] }
+        if (!work.scenes.length) throw new Error('Couldn’t make a video from these posts.')
       }
       if (mine !== gen.current) return
-      finish(d, mode, work, knew)
+      finish(d, mode, work)
     } catch (e) {
-      if (mine === gen.current) fail(e)
+      if (mine !== gen.current || e.stopped) return fail(e)
+      if (auto && mode === 'watch') {
+        setInstead('Couldn’t make a video from these posts, so here they are as comic strips.')
+        return begin('comic', d, true)
+      }
+      if (auto && mode === 'comic') {
+        setInstead('Couldn’t make a video or comics from these posts, so here are the ideas themselves.')
+        return finish(d, 'cards', {})
+      }
+      fail(e)
+    }
+  }
+
+  // After the way itself, a worked example on its own page.
+  async function workedPage() {
+    stopVoice()
+    setPhase('worked')
+    const m = latest.current.reading.many
+    if (m.after?.examples?.length) return
+    setError('')
+    setNote('Working through an example from the posts')
+    try {
+      const ideas = teachable(m.ideas)
+      const examples = normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas)
+      if (!examples.length) throw new Error('Couldn’t write a worked example from these posts.')
+      setAfter({ examples, picks: [] })
+    } catch (e) {
+      fail(e)
     }
   }
 
   const busy = phase === 'prep' || phase === 'gen'
+  const examples = many?.after?.examples
   return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
-        <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick', 'background'].includes(phase) ? 'Close' : 'Stop'}</button>
-        <span className="ingest-phase">{many ? MODES[many.mode].name : postsLabel(posts)}</span>
+        <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}</button>
+        <span className="ingest-phase">{phase === 'worked' ? 'Worked example' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
       </header>
       <div className="ingest-body"><main className="ingest-main">
@@ -179,21 +202,33 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
               </>
             ) : (
               <>
+                {instead && <p className="many-instead">{instead}</p>}
                 <p className="many-note">{note}</p>
                 {phase === 'gen' && chosen === 'watch' && <button className="btn ghost sm" onClick={() => otherWays()}>Choose another way</button>}
               </>
             )}
           </div></div>
         )}
-        {phase === 'background' && <Background terms={draft.assumes} onDone={(answers) => { setKnew(answers); setPhase('pick') }} />}
-        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} known={familiarity(knew)} terms={draft?.assumes.length ?? 0} suggested={suggestMode(sessions, familiarity(knew))} onPick={begin} />}
-        {phase === 'run' && many.mode === 'problem' && <Problems many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'bets' && <Bets many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'guess' && <Guesses many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'worked' && <Worked many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={() => setPhase('done')} />}
-        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={() => setPhase('done')} />}
+        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m)} />}
+        {phase === 'run' && instead && <p className="many-instead" role="status">{instead}</p>}
+        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={workedPage} />}
+        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={workedPage} />}
+        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={workedPage} />}
+        {phase === 'worked' && (examples?.length
+          ? <Worked work={many.after} posts={posts} byId={byId} setWork={setAfter} onDone={() => setPhase('done')} />
+          : (
+            <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
+              {error ? (
+                <>
+                  <p className="bad">{error}</p>
+                  <div className="row">
+                    <button className="btn" onClick={workedPage} autoFocus>Try again</button>
+                    <button className="btn ghost" onClick={() => setPhase('done')}>Skip to the summary</button>
+                  </div>
+                </>
+              ) : <p className="many-note">{note}</p>}
+            </div></div>
+          ))}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
       </main></div>
@@ -201,53 +236,16 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   )
 }
 
-// The terms the posts assume: a quick question on each, and a short primer on
-// any the learner doesn't know, before anything else.
-export function Background({ terms, onDone }) {
-  const [k, setK] = useState(0)
-  const [picked, setPicked] = useState(undefined)
-  const [answers, setAnswers] = useState([])
-  const t = terms[k]
-  const q = { ...t.check, options: [...t.check.options, 'I don’t know this'] }
-  const knewIt = picked === t.check.answer
-  function pick(n) {
-    if (picked !== undefined) return
-    setPicked(n)
-    setAnswers((a) => [...a, n === t.check.answer])
-  }
-  function next() {
-    setPicked(undefined)
-    if (k + 1 < terms.length) setK(k + 1)
-    else onDone(answers)
-  }
-  return (
-    <div className="reps-stage"><div className={`reps-card${picked !== undefined ? (knewIt ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind"><span>Before you start: {k + 1} of {terms.length}</span><span>Terms these posts assume</span></p>
-      <p className="ingest-ask">{t.term}</p>
-      {t.check.setup && <p className="q-setup">{t.check.setup}</p>}
-      <div className="reps-prompt"><Md>{t.check.ask}</Md></div>
-      <Options q={{ ...q, answer: t.check.answer }} picked={picked} onPick={pick} />
-      {picked !== undefined && (
-        <div className="reps-why">
-          {knewIt ? <p>You know this one.</p> : <><p><b>{t.term}.</b> {t.primer}</p></>}
-          <button className="btn" autoFocus onClick={next}>{k + 1 < terms.length ? 'Next term' : 'Choose how to take them in'}</button>
-        </div>
-      )}
-    </div></div>
-  )
-}
-
-export function Pick({ posts, stats, known, terms, suggested, onPick }) {
-  const fit = !terms ? 'These posts don’t assume much background.' : known < 0.5 ? 'This topic looks new to you, so guided ways are suggested: people new to a topic learn more from guidance than from working it out.' : 'You know the background, so ways that make you work it out are suggested: they teach more once you have the basics.'
+export function Pick({ posts, stats, onPick }) {
   return (
     <div className="reps-stage"><div className="reps-card many-pick">
       <p className="reps-kind">{postsLabel(posts)}, read in full</p>
       <h2>How do you want to take these in?</h2>
-      <p className="why">{fit} A day and a week later, Stepwise checks what you kept, so you can see which way works for you.</p>
+      <p className="why">A worked example follows each way. A day and a week later, Stepwise checks what you kept, so you can see which way works for you.</p>
       <div className="reps-options">
-        {MODE_KEYS.map((m) => (
-          <button key={m} className={`reps-option many-mode${m === suggested ? ' suggested' : ''}`} onClick={() => onPick(m)}>
-            <span><b>{MODES[m].name}</b>{m === suggested && <small className="many-tag">Suggested</small>}<br /><small>{MODES[m].line}</small></span>
+        {MODE_KEYS.map((m, i) => (
+          <button key={m} className={`reps-option many-mode${i === 0 ? ' suggested' : ''}`} onClick={() => onPick(m)}>
+            <span><b>{MODES[m].name}</b>{i === 0 && <small className="many-tag">Suggested</small>}<br /><small>{MODES[m].line}</small></span>
           </button>
         ))}
       </div>
@@ -257,147 +255,10 @@ export function Pick({ posts, stats, known, terms, suggested, onPick }) {
   )
 }
 
-export function Problems({ many, posts, byId, setWork, onDone }) {
-  const { problems, attempts = [], grades = [] } = many.work
-  const [k, setK] = useState(Math.min(grades.length, problems.length - 1))
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const p = problems[k]
-  const grade = grades[k]
-  async function check() {
-    setBusy(true)
-    let g
-    try {
-      g = normalizeGrade(await ask(system(), gradeAttemptPrompt(p, text), { model: 'haiku' }), p)
-    } catch (e) {
-      if (e.stopped) return setBusy(false)
-      g = p.points.map((x) => ({ idea: x.idea, hit: false, note: 'Couldn’t grade this one; compare your answer with the point.' }))
-    }
-    const a = [...attempts]; a[k] = text
-    const gs = [...grades]; gs[k] = g
-    setWork({ attempts: a, grades: gs })
-    setBusy(false)
-  }
-  return (
-    <div className="reps-stage"><div className={`reps-card${grade ? ' right' : ''}`}>
-      <p className="reps-kind"><span>Problem {k + 1} of {problems.length}</span><span>Try it before you see anything</span></p>
-      <p className="q-setup">{p.setup}</p>
-      <p className="ingest-ask">{p.ask}</p>
-      {!grade ? (
-        <>
-          <textarea className="many-attempt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer, in a few lines. A rough guess counts." aria-label="Your answer" rows={5} autoFocus />
-          <div className="row"><button className="btn" disabled={!text.trim() || busy} onClick={check}>{busy ? 'Checking' : 'Check my answer'}</button></div>
-        </>
-      ) : (
-        <>
-          <p className="many-score">You had {grade.filter((g) => g.hit).length} of {grade.length} points the posts make.</p>
-          <ol className="many-points">{p.points.map((pt, i) => (
-            <li key={i} className={grade[i].hit ? 'hit' : 'miss'}>
-              <p><b>{grade[i].hit ? 'You had it.' : 'Missed.'}</b> {pt.point}</p>
-              {grade[i].note && <p className="why">{grade[i].note}</p>}
-              {!grade[i].hit && byId.get(pt.idea) && <Quote idea={byId.get(pt.idea)} posts={posts} />}
-            </li>
-          ))}</ol>
-          <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < problems.length ? (setK(k + 1), setText('')) : onDone())}>{k + 1 < problems.length ? 'Next problem' : 'Finish'}</button></div>
-        </>
-      )}
-    </div></div>
-  )
-}
-
-export function Bets({ many, posts, byId, setWork, onDone }) {
-  const { bets, picks = [] } = many.work
-  const [k, setK] = useState(Math.min(picks.length, bets.length - 1))
-  const b = bets[k]
-  const pick = picks[k]
-  const total = picks.reduce((n, x, i) => n + (x ? betScore(bets[i], x.saidTrue, x.sure) : 0), 0)
-  function bet(saidTrue, sure) {
-    if (pick) return
-    const next = [...picks]; next[k] = { saidTrue, sure }
-    setWork({ picks: next })
-  }
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.target.closest?.('input, textarea')) return
-      const n = /^[1-4]$/.test(e.key) ? +e.key - 1 : -1
-      if (!pick && n >= 0) bet(BETS[n][1], BETS[n][2])
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-  const right = pick && pick.saidTrue === b.true
-  return (
-    <div className="reps-stage"><div className={`reps-card${pick ? (right ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind"><span>Bet {k + 1} of {bets.length}</span><span>Score {total}</span></p>
-      <p className="ingest-ask">{b.statement}</p>
-      <div className="reps-options many-bets">
-        {BETS.map(([key, t, sure, label], n) => (
-          <button key={key} className={`reps-option${pick && t === b.true && sure === pick.sure && t === pick.saidTrue ? ' is-answer' : ''}${pick && t === pick.saidTrue && sure === pick.sure && t !== b.true ? ' is-wrong' : ''}`} disabled={Boolean(pick)} onClick={() => bet(t, sure)}>
-            <span className="key">{n + 1}</span><span>{label}</span>
-          </button>
-        ))}
-      </div>
-      {pick && (
-        <div className="reps-why">
-          <p><b>{b.true ? 'True.' : 'False.'}</b> {b.why} {right ? `+${betScore(b, pick.saidTrue, pick.sure)}` : `${betScore(b, pick.saidTrue, pick.sure)}`}</p>
-          {!right && pick.sure && <p className="why">You were sure, so this one comes back first in your recall check.</p>}
-          {byId.get(b.idea) && <Quote idea={byId.get(b.idea)} posts={posts} />}
-          <button className="btn" autoFocus onClick={() => (k + 1 < bets.length ? setK(k + 1) : onDone())}>{k + 1 < bets.length ? 'Next bet' : 'Finish'}</button>
-        </div>
-      )}
-    </div></div>
-  )
-}
-
-export function Guesses({ many, posts, byId, setWork, onDone }) {
-  const { guesses, attempts = [], grades = [] } = many.work
-  const [k, setK] = useState(Math.min(grades.length, guesses.length - 1))
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const g = guesses[k]
-  const grade = grades[k]
-  async function check(e) {
-    e.preventDefault()
-    if (!text.trim() || busy) return
-    setBusy(true)
-    let out
-    try {
-      out = normalizeGuessGrade(await ask(system(), gradeGuessPrompt(g, text), { model: 'haiku' }))
-    } catch (err) {
-      if (err.stopped) return setBusy(false)
-      out = { score: 0, gap: '' }
-    }
-    const a = [...attempts]; a[k] = text
-    const gs = [...grades]; gs[k] = out
-    setWork({ attempts: a, grades: gs })
-    setBusy(false)
-  }
-  return (
-    <div className="reps-stage"><div className={`reps-card${grade ? (grade.score ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind"><span>Post {k + 1} of {guesses.length}</span><span>{posts[g.post]?.title}</span></p>
-      {g.setup && <p className="q-setup">{g.setup}</p>}
-      <p className="ingest-ask">{g.ask}</p>
-      {!grade ? (
-        <form className="row" onSubmit={check}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Your guess, in a line" aria-label="Your guess" style={{ flex: 1 }} autoFocus />
-          <button className="btn" disabled={!text.trim() || busy}>{busy ? 'Checking' : 'Guess'}</button>
-        </form>
-      ) : (
-        <div className="reps-why">
-          <p><b>{['Not this time.', 'Partly.', 'You got it.'][grade.score]}</b> {g.answer}</p>
-          {grade.gap && <p className="why">{grade.gap}</p>}
-          {g.ideas.map((id) => byId.get(id)).filter(Boolean).slice(0, 2).map((x) => <Quote key={x.id} idea={x} posts={posts} />)}
-          <button className="btn" autoFocus onClick={() => (k + 1 < guesses.length ? (setK(k + 1), setText('')) : onDone())}>{k + 1 < guesses.length ? 'Next post' : 'Finish'}</button>
-        </div>
-      )}
-    </div></div>
-  )
-}
-
-// A solved problem, one step at a time; in the later example the learner
-// picks the next steps themselves (faded worked examples).
-export function Worked({ many, posts, byId, setWork, onDone }) {
-  const { examples, picks = [] } = many.work
+// The worked example that follows every way, on a page of its own: the first
+// example solved in full, the second finished by the learner.
+export function Worked({ work, posts, byId, setWork, onDone }) {
+  const { examples, picks = [] } = work
   const [k, setK] = useState(0)
   const [shown, setShown] = useState(1)
   const ex = examples[k]
@@ -411,26 +272,26 @@ export function Worked({ many, posts, byId, setWork, onDone }) {
   }
   const last = shown >= ex.steps.length
   return (
-    <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Example {k + 1} of {examples.length}</span><span>{k === 0 ? 'Watch it worked out' : 'Now you finish it'}</span></p>
-      <p className="q-setup">{ex.setup}</p>
-      <p className="ingest-ask">{ex.ask}</p>
-      <ol className="many-steps">
+    <article className="worked-page" aria-label="Worked example">
+      <p className="worked-kicker">Example {k + 1} of {examples.length} · {k === 0 ? 'Worked out for you' : 'Now you finish it'}</p>
+      <h2 className="worked-ask">{ex.ask}</h2>
+      <p className="worked-setup">{ex.setup}</p>
+      <ol className="worked-steps">
         {ex.steps.slice(0, shown).map((st, i) => (
-          <li key={i}>
+          <li key={i} className={i === shown - 1 ? 'now' : ''}>
             {st.options && pickAt(i) === undefined
-              ? <><p className="why">What’s the next step?</p><Options q={{ options: st.options, answer: st.answer }} picked={undefined} onPick={pick} /></>
+              ? <><p className="worked-q">What’s the next step?</p><Options q={{ options: st.options, answer: st.answer }} picked={undefined} onPick={pick} /></>
               : st.options
                 ? <><Options q={{ options: st.options, answer: st.answer }} picked={pickAt(i)} onPick={() => {}} />{pickAt(i) !== st.answer && <p className="why">{st.text}</p>}</>
                 : <p>{st.text}</p>}
-            {!(st.options && pickAt(i) === undefined) && st.idea && byId.get(st.idea) && i === shown - 1 && <Quote idea={byId.get(st.idea)} posts={posts} />}
+            {!(st.options && pickAt(i) === undefined) && st.idea && byId.get(st.idea) && i === shown - 1 && <details className="comic-src"><summary>Where this comes from</summary><Quote idea={byId.get(st.idea)} posts={posts} /></details>}
           </li>
         ))}
       </ol>
       {!waiting && (last
-        ? <div className="reps-why"><p><b>Result.</b> {ex.result}</p><button className="btn" autoFocus onClick={() => (k + 1 < examples.length ? (setK(k + 1), setShown(1)) : onDone())}>{k + 1 < examples.length ? 'Next example' : 'Finish'}</button></div>
+        ? <div className="worked-result"><p><b>Result.</b> {ex.result}</p><button className="btn" autoFocus onClick={() => (k + 1 < examples.length ? (setK(k + 1), setShown(1)) : onDone())}>{k + 1 < examples.length ? 'Next example' : 'Finish'}</button></div>
         : <div className="row"><button className="btn" autoFocus onClick={() => setShown(shown + 1)}>Next step</button></div>)}
-    </div></div>
+    </article>
   )
 }
 
@@ -498,29 +359,66 @@ const VOICE_KEY = 'stepwise.watch.voice'
 const readTime = (text = '') => Math.max(3200, (text.split(/\s+/).length / 3) * 1000 + 900)
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
-// Each group of ideas as a diagram that draws itself, a step at a time, while
-// the step is read aloud by the voice that runs in the browser. Once started
-// it plays on its own, each step lasting as long as its narration, since
-// pictures narrated at a set pace teach more than ones the learner clicks
-// through (Berney & Bétrancourt 2016). With the voice on, the words stay
-// hidden unless asked for: narration beside the same printed words teaches
-// less than narration alone. Pause, back and next stay in reach.
+// The illustrated video. It opens on what the posts answer between them, then
+// each group of ideas gets a picture that drifts slowly and a diagram that
+// draws itself a step at a time while the step is read aloud by the voice that
+// runs in the browser, and it closes on the one thing to keep. Once started it
+// plays on its own, each step lasting as long as its narration, since pictures
+// narrated at a set pace teach more than ones the learner clicks through
+// (Berney & Bétrancourt 2016). With the voice on, the words stay hidden unless
+// asked for: narration beside the same printed words teaches less than
+// narration alone. Pause, back and next stay in reach.
+// The pictures are drawn as the video plays. If they can't be, the video says
+// so and plays on with its diagrams.
 export function Watch({ many, posts, byId, setWork, onDone }) {
-  const { scenes, missing = [], seen = 0 } = many.work
-  const total = scenes.length + missing.length
+  const { scenes, missing = [], seen = 0, open = '', close = '', pictures = [] } = many.work
+  const parts = [
+    ...(open ? [{ kind: 'open', steps: [{ says: open }], pic: 0 }] : []),
+    ...scenes.map((sc, i) => ({ kind: 'scene', sc, steps: sc.steps, pic: i })),
+    ...missing.map((id) => ({ kind: 'idea', idea: byId.get(id), steps: [{ says: byId.get(id)?.claim ?? '' }] })).filter((p) => p.idea),
+    ...(close ? [{ kind: 'close', steps: [{ says: close }], pic: scenes.length - 1 }] : []),
+  ]
+  const total = parts.length
   const [k, setK] = useState(Math.min(seen, total - 1))
   const [step, setStep] = useState(0)
-  const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off')
+  const [voice, setVoice] = useState(() => typeof localStorage === 'undefined' || localStorage.getItem(VOICE_KEY) !== 'off')
   const [words, setWords] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [picError, setPicError] = useState('')
+  const [tries, setTries] = useState(0)
   const model = useVoice()
-  const sc = scenes[k]
-  const says = sc ? sc.steps[step]?.says : byId.get(missing[k - scenes.length])?.claim
-  const steps = scenes.reduce((n, x) => n + x.steps.length, 0) + missing.length
-  const done = scenes.slice(0, k).reduce((n, x) => n + x.steps.length, 0) + (sc ? step : sc === undefined ? k - scenes.length : 0) + 1
-  const last = !sc || step + 1 >= sc.steps.length
+  const part = parts[k]
+  const sc = part.sc
+  const says = part.steps[step]?.says
+  const steps = parts.reduce((n, x) => n + x.steps.length, 0)
+  const done = parts.slice(0, k).reduce((n, x) => n + x.steps.length, 0) + step + 1
+  const last = step + 1 >= part.steps.length
   useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice(); else stopVoice() }, [voice])
   useEffect(() => () => stopVoice(), [])
+
+  // Draws the scenes' pictures one after another, saving each as it comes.
+  // A failure stops the drawing and is shown; "Try the pictures again" resumes.
+  useEffect(() => {
+    const want = scenes.map((x, i) => (x.picture && !pictures[i] ? i : -1)).filter((i) => i >= 0)
+    if (!want.length) return
+    let off = false
+    setPicError('')
+    ;(async () => {
+      const got = [...pictures]
+      for (const i of want) {
+        try {
+          got[i] = await drawPicture(scenes[i].picture, 11 + i)
+        } catch (e) {
+          if (!off) setPicError(e.message)
+          return
+        }
+        if (off) return
+        setWork({ pictures: [...got] })
+      }
+    })()
+    return () => { off = true }
+  }, [tries]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function go(nk) {
     if (nk >= total) { stopVoice(); setPlaying(false); return onDone() }
     setWork({ seen: Math.max(seen, nk) })
@@ -528,7 +426,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
     setStep(0)
   }
   const next = () => (last ? go(k + 1) : setStep(step + 1))
-  const back = () => (step > 0 ? setStep(step - 1) : k > 0 ? (setK(k - 1), setStep(Math.max(0, (scenes[k - 1]?.steps.length ?? 1) - 1))) : null)
+  const back = () => (step > 0 ? setStep(step - 1) : k > 0 ? (setK(k - 1), setStep(Math.max(0, parts[k - 1].steps.length - 1))) : null)
   // Plays the current step, then moves on when its narration has ended.
   useEffect(() => {
     if (!playing || !says) return
@@ -547,22 +445,31 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
     setPlaying(!playing)
   }
   const showWords = !voice || words || model.status !== 'ready'
-  const covered = sc ? [...new Set([...sc.ideas, ...sc.steps.map((x) => x.idea)].filter(Boolean))].map((id) => byId.get(id)).filter(Boolean) : [byId.get(missing[k - scenes.length])].filter(Boolean)
+  const covered = sc ? [...new Set([...sc.ideas, ...sc.steps.map((x) => x.idea)].filter(Boolean))].map((id) => byId.get(id)).filter(Boolean) : part.idea ? [part.idea] : []
   const thread = many.threads[covered[0]?.thread]?.name
+  const pic = part.pic !== undefined ? pictures[part.pic] : null
+  const pending = part.pic !== undefined && !pic && Boolean(scenes[part.pic]?.picture) && !picError
+  const title = part.kind === 'open' ? (postsLabel(posts)[0].toUpperCase() + postsLabel(posts).slice(1)) : part.kind === 'close' ? 'The one thing to keep' : sc ? sc.title : 'One more idea'
   return (
     <div className="reps-stage"><div className="reps-card watch">
       <div className="watch-bar" role="progressbar" aria-label="How far through" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={done}><i style={{ width: `${(100 * done) / steps}%` }} /></div>
+      {(pic || pending) && (
+        <div className={`watch-pic${pending ? ' pending' : ''}`} aria-hidden="true">
+          {pic && <img key={`${k}-${part.pic}`} src={pic} alt="" className={k % 2 ? 'drift-out' : 'drift-in'} />}
+        </div>
+      )}
       <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span>{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
-      <h2 className="comic-title">{sc ? sc.title : 'One more idea'}</h2>
+      <h2 className="comic-title">{title}</h2>
       <div className="watch-stage">
-        {sc ? <Diagram key={k} scene={sc} step={step} /> : <p className="ingest-ask">{says}</p>}
+        {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask">{says}</p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
         {!playing && (
           <button className="watch-play" onClick={toggle} aria-label={done > 1 ? 'Play' : 'Play from the start'}>
             <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
           </button>
         )}
       </div>
-      {sc && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
+      {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
+      {picError && <p className="why" role="status">Pictures couldn’t be drawn: {picError} The diagrams and the voice carry the ideas. <button className="linkish" onClick={() => setTries(tries + 1)}>Try the pictures again</button></p>}
       {voice && model.status === 'loading' && <p className="why" role="status">Loading the voice{model.total ? ` (${Math.round((100 * model.loaded) / model.total)}%)` : ''}. The words show until it’s ready.</p>}
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
       {voice && model.status === 'error' && <p className="bad" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
@@ -613,12 +520,12 @@ function Summary({ many, posts, stats, onClose }) {
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
-      <p className="reps-kind">{postsLabel(posts)} taken in · {MODES[many.mode].name}</p>
+      <p className="reps-kind">{postsLabel(posts)} taken in · {modeName(many.mode)}</p>
       <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (
         <div className="many-scenes">{many.work.scenes.map((sc, i) => (
-          <figure key={i}><figcaption>{sc.title}</figcaption><Diagram scene={sc} step={sc.steps.length - 1} still /></figure>
+          <figure key={i}>{many.work.pictures?.[i] && <img src={many.work.pictures[i]} alt="" className="many-scene-pic" />}<figcaption>{sc.title}</figcaption><Diagram scene={sc} step={sc.steps.length - 1} still /></figure>
         ))}</div>
       )}
       {many.mode === 'watch' ? <details className="comic-src"><summary>Every idea as a sentence</summary><Ideas many={many} taught={taught} posts={posts} /></details> : <Ideas many={many} taught={taught} posts={posts} />}
