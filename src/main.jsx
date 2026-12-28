@@ -22,6 +22,9 @@ const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
 
 const McpSetup = lazy(() => import('./components/McpSetup.jsx'))
 
+// The Ask panel's glass look; after the base styles so it wins over them.
+import './styles/ask.css'
+
 function Root() {
   if (location.pathname === '/connect') return <OAuthConsent />
   if (/^\/mcp\/?$/.test(location.pathname)) return <McpSetup />

@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors, route_reply, message
+from _env import BASE, LAUNCH, check_errors, route_reply, message, fake_voice
 
 PLAN = {"title": "Binary search interview", "concepts": [{"id": "sorted", "name": "Sorted-input precondition", "type": "interview", "summary": "Why sorted input.", "prereqs": []}]}
 IV = {"role": "Software engineer interviewer", "questions": [{"ask": "Why does binary search need sorted input?", "seconds": 30, "strong": ["halving relies on order"], "followup": ""}]}
@@ -17,21 +17,14 @@ def llm(route):
 BRAVE = """
 Object.defineProperty(navigator, 'brave', { value: { isBrave: () => Promise.resolve(true) } });
 Object.defineProperty(window, 'speechSynthesis', { value: { speak(){}, cancel(){}, getVoices(){ return [] } } });
-window.__stt = { loads: 0, pieces: 0 };
-window.__stepwiseSttWorker = () => {
-  const w = { onmessage: null, postMessage(m) {
-    if (m.type === 'load') { window.__stt.loads++; setTimeout(() => { w.onmessage({ data: { type: 'progress', loaded: 5, total: 10 } }); w.onmessage({ data: { type: 'ready' } }) }, 50) }
-    if (m.type === 'transcribe') { window.__stt.pieces++; const n = window.__stt.pieces; setTimeout(() => w.onmessage({ data: { type: 'text', id: m.id, text: n === 1 ? 'the halving step assumes order' : 'so unsorted input breaks it' } }), 300) }
-  } };
-  return w;
-};
 """
 errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**{**LAUNCH, 'args': LAUNCH['args'] + ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']})
     ctx = b.new_context(viewport={'width': 1280, 'height': 860}, permissions=['microphone'])
     p = ctx.new_page()
-    p.add_init_script(BRAVE); p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
+    p.add_init_script(BRAVE); p.route('**/api/llm', llm); pieces = []
+    fake_voice(p, heard=lambda n: (pieces.append(n), 'the halving step assumes order' if n == 1 else 'so unsorted input breaks it')[1]); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     message(p).fill('Binary search interview'); message(p).press('Enter')
     ws = p.locator('.ws.open')
@@ -41,10 +34,10 @@ with sync_playwright() as pw:
     p.wait_for_timeout(4500)
     ws.get_by_role('button', name='Done answering').click()
     expect(ws.locator('.score')).to_contain_text('82', timeout=20000)
-    stt = p.evaluate('window.__stt')
-    assert stt['loads'] == 1 and stt['pieces'] >= 1, stt
+    assert len(pieces) >= 1, pieces
+    expect(ws.get_by_text('one-time download')).to_have_count(0)
     assert 'the halving step assumes order' in graded[-1], graded[-1][-400:]
-    assert p.evaluate("localStorage.getItem('stepwise.stt')") is None, 'Brave goes straight to the device engine'
-    print(f"dictation on the device: microphone recorded, {stt['pieces']} piece(s) transcribed, the full answer was graded")
+    assert p.evaluate("localStorage.getItem('stepwise.stt')") is None, 'Brave goes straight to the server engine'
+    print(f"dictation on the server: microphone recorded, {len(pieces)} piece(s) transcribed, the full answer was graded")
     b.close()
 check_errors(errors)
