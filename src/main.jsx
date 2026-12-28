@@ -16,6 +16,7 @@ import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import './index.css'
 import './minimal.css'
+import './styles/goal-page.css'
 
 const OAuthConsent = lazy(() => import('./components/OAuthConsent.jsx'))
 
