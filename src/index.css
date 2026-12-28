@@ -2018,12 +2018,7 @@ a.feature { text-decoration: none; }
 .many-posts { margin: 16px 0 0; padding-left: 20px; color: var(--mute); font-size: 14px; }
 .many-pick .link { margin-top: 12px; }
 .many-note { margin: 0; color: var(--mute); }
-.many-attempt { width: 100%; margin: 12px 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 400 16px/1.5 var(--body); resize: vertical; }
 .many-score { font-weight: 600; }
-.many-points { margin: 8px 0 16px; padding-left: 20px; display: grid; gap: 12px; }
-.many-points li.hit::marker { color: var(--leaf); }
-.many-points li.miss::marker { color: var(--brick); }
-.many-points p { margin: 0 0 4px; }
 .many-quote { margin: 8px 0 12px; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--ink); }
 .many-quote p { margin: 0 0 4px; }
 .many-quote cite { font-style: normal; font-size: 13px; color: var(--mute); }
