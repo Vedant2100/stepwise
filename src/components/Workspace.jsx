@@ -55,6 +55,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const [more, setMore] = useState(false)
   const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null)
+  const [switchErr, setSwitchErr] = useState('')
   const seen = useRef(false)
   const idle = useRef(null)
   const stepMenu = useRef(null)
@@ -92,7 +93,8 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     if (env === it.env || busy) return
     setPending({ env })
     setNudge(null)
-    onSwitch(env)
+    setSwitchErr('')
+    Promise.resolve(onSwitch(env)).then((err) => { if (err) { setSwitchErr(err); setPending(null) } })
   }
   function jump(c) {
     if (stepMenu.current) stepMenu.current.open = false
@@ -189,6 +191,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         {phone && rail}
         {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
         <div className="ws-body" ref={body}>
+          {switchErr && !loading && <p className="bad ws-error" role="alert">{switchErr}</p>}
           {loading ? (
             <div className="ws-loading" role="status">
               <LoadingIcon />

@@ -365,7 +365,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) { setAdding('home'); setSource(src) }
+    if (!created) { setAdding(newHome() ? 'new' : 'home'); setSource(src) }
   }
 
   async function planFor(objective, text, context, interview) {
@@ -426,7 +426,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) { setAdding('home'); if (src) setSource(src) }
+    if (!created) { setAdding(newHome() ? 'new' : 'home'); if (src) setSource(src) }
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -554,7 +554,14 @@ export default function App() {
     if (!open) return say('There’s no exercise open to switch.')
     const track = dataRef.current.tracks.find((t) => t.id === open.trackId)
     const concept = track.concepts.find((c) => c.id === open.conceptId)
-    await run('Thinking', () => start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' }))
+    // A failed switch is told inside the open step, where the learner is looking, not in the feed behind it.
+    setBusy('Thinking')
+    try {
+      await start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' })
+    } catch (e) {
+      if (e.status === 401) needCode(() => switchEnv(env))
+      else if (!e.stopped) return e.message
+    } finally { setBusy('') }
   }
 
   function finish(it, score, note = '') {
@@ -951,6 +958,7 @@ export default function App() {
 
   function newObjective() {
     setSideOpen(false)
+    setOpenWs(null)
     mark()
     setAdding('new')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())

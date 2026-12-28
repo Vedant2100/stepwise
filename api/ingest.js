@@ -167,7 +167,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (read.text.length < 200) return { status: 422, data: { error: 'Couldn’t find the article on that page. Open the post itself, wait for it to load, and send it again.' } }
       return { status: 200, data: { title: read.title || (typeof body.title === 'string' ? body.title.slice(0, 300) : '') || base, text: read.text } }
     }
-    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
+    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to an AI yet, so it can’t build exercises.' } }
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }

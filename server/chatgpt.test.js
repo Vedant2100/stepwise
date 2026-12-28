@@ -105,4 +105,10 @@ describe('Sign in with ChatGPT (local)', () => {
     expect(asked).toEqual([{ system: 'S', prompt: 'P', history: [], tier: 'quick' }])
     expect((await callLLM({ ...body, model: 'sonnet' }, '', env, store)).status).toBe(401)
   })
+
+  it('an expired ChatGPT sign-in says so, and is never taken for the access-code prompt', async () => {
+    const expired = { status: async () => ({ signedIn: true }), ask: async () => { throw Object.assign(new Error('Your ChatGPT sign-in has expired. Sign in again in Settings.'), { status: 401 }) } }
+    const r = await callLLM({ system: 'S', prompt: 'P' }, '', { STEPWISE_ACCESS_CODE: 'secret' }, createStore({}), { chatgpt: expired })
+    expect(r).toEqual({ status: 403, data: { error: 'Your ChatGPT sign-in has expired. Sign in again in Settings.', code: 'chatgpt_signin' } })
+  })
 })

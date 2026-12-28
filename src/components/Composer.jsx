@@ -146,7 +146,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           </span>
         </div>
       )}
-      {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="btn ghost sm" onClick={() => setError('')}>Dismiss</button></div>}
+      {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="icon-btn" onClick={() => setError('')} aria-label="Dismiss" title="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>}
       {note && !error && <div className="pkg"><span>{note}</span><button type="button" className="btn ghost sm" onClick={() => setNote('')}>OK</button></div>}
       {menu.length > 0 && (
         <ul className="cmd-menu" role="listbox" aria-label="Commands">

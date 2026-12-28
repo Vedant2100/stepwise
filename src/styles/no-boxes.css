@@ -70,3 +70,6 @@
 .msg.err .body { color: var(--ink-2); }
 p.bad { color: var(--ink-2); }
 p.bad .linkish { color: var(--accent, var(--pine-2)); }
+.pkg.pkg-error { background: none; padding: 0 2px; color: var(--ink-2); }
+.ws-error { margin: 0 0 12px; }
+.shared-card p { color: var(--ink-2); }

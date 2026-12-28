@@ -63,14 +63,15 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       if (own) await store.set(own, text, { ttl: TTL, name: 'stepwise chatgpt reply' }).catch(() => {})
       return { status: 200, data: { text, cached: false } }
     } catch (e) {
-      return { status: e.status ?? 502, data: { error: e.message } }
+      // A ChatGPT sign-in problem is not the access-code prompt, so it never goes back as a 401.
+      return { status: e.status === 401 ? 403 : e.status ?? 502, data: { error: e.message, code: e.status === 401 ? 'chatgpt_signin' : undefined } }
     }
   }
   if (env.STEPWISE_ACCESS_CODE && !(typeof accessCode === 'string' && accessCode.length === env.STEPWISE_ACCESS_CODE.length && timingSafeEqual(Buffer.from(accessCode), Buffer.from(env.STEPWISE_ACCESS_CODE)))) {
     return { status: 401, data: { error: 'Wrong or missing access code.' } }
   }
   if (!env.ANTHROPIC_API_KEY) {
-    return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
+    return { status: 500, data: { error: 'This Stepwise isn’t connected to an AI yet, so it can’t build exercises.' } }
   }
 
   if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
