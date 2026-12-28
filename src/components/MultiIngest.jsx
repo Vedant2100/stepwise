@@ -255,7 +255,7 @@ export function Problems({ many, posts, byId, setWork, onDone }) {
     <div className="reps-stage"><div className={`reps-card${grade ? ' right' : ''}`}>
       <p className="reps-kind"><span>Problem {k + 1} of {problems.length}</span><span>Try it before you see anything</span></p>
       <p className="q-setup">{p.setup}</p>
-      <p className="ingest-ask">{p.ask}</p>
+      <p className="ingest-ask"><Md inline>{p.ask}</Md></p>
       {!grade ? (
         <>
           <textarea className="many-attempt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer, in a few lines. A rough guess counts." aria-label="Your answer" rows={5} autoFocus />
@@ -349,7 +349,7 @@ export function Guesses({ many, posts, byId, setWork, onDone }) {
     <div className="reps-stage"><div className={`reps-card${grade ? (grade.score ? ' right' : ' wrong') : ''}`}>
       <p className="reps-kind"><span>Post {k + 1} of {guesses.length}</span><span>{posts[g.post]?.title}</span></p>
       {g.setup && <p className="q-setup">{g.setup}</p>}
-      <p className="ingest-ask">{g.ask}</p>
+      <p className="ingest-ask"><Md inline>{g.ask}</Md></p>
       {!grade ? (
         <form className="row" onSubmit={check}>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Your guess, in a line" aria-label="Your guess" style={{ flex: 1 }} autoFocus />
@@ -387,7 +387,7 @@ export function Worked({ many, posts, byId, setWork, onDone }) {
     <div className="reps-stage"><div className="reps-card">
       <p className="reps-kind"><span>Example {k + 1} of {examples.length}</span><span>{k === 0 ? 'Watch it worked out' : 'Now you finish it'}</span></p>
       <p className="q-setup">{ex.setup}</p>
-      <p className="ingest-ask">{ex.ask}</p>
+      <p className="ingest-ask"><Md inline>{ex.ask}</Md></p>
       <ol className="many-steps">
         {ex.steps.slice(0, shown).map((st, i) => (
           <li key={i}>

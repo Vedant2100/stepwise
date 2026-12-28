@@ -21,7 +21,7 @@ function Options({ q, picked, onPick }) {
   return (
     <div className="earth-options">
       {q.options.map((o, n) => (
-        <button key={n} className={`earth-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}>{o}</button>
+        <button key={n} className={`earth-option${picked !== undefined && n === q.answer ? ' is-answer' : ''}${picked === n && n !== q.answer ? ' is-wrong' : ''}`} disabled={picked !== undefined} onClick={() => onPick(n)}><Md inline>{o}</Md></button>
       ))}
     </div>
   )
@@ -42,7 +42,7 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
       {stage === 'predict' && (
         <>
           {predict.setup && <p className="earth-links">{predict.setup}</p>}
-          <p className="earth-ask">{predict.ask}</p>
+          <p className="earth-ask"><Md inline>{predict.ask}</Md></p>
           <Options q={predict} picked={guess} onPick={setGuess} />
           {guess !== undefined && <div className="earth-actions"><button className="btn" onClick={() => setStage('read')}>Read the answer</button></div>}
         </>
@@ -58,7 +58,7 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
       {stage === 'recall' && (
         <>
           {recall.setup && <p className="earth-links">{recall.setup}</p>}
-          <p className="earth-ask">{recall.ask}</p>
+          <p className="earth-ask"><Md inline>{recall.ask}</Md></p>
           <Options q={recall} picked={answer} onPick={(n) => { setAnswer(n); onDone({ predicted: guess === predict.answer, recalled: n === recall.answer }) }} />
           {answer !== undefined && (
             <>
