@@ -1,3 +1,5 @@
+import Md from './Md.jsx'
+
 function ReadingOrder({ map }) {
   const into = (doc) => map.links.filter((l) => l.to === doc)
   return (
@@ -12,7 +14,7 @@ function ReadingOrder({ map }) {
                 <a href={doc.url} target="_blank" rel="noreferrer">{doc.title}</a>
                 {s.ideas.length > 0 ? <ul>{s.ideas.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="why">{doc.summary}</p>}
                 {into(s.doc).map((l) => (
-                  <small key={l.from} className="rmap-link">Builds on {map.steps.findIndex((x) => x.doc === l.from) + 1}: {l.why}</small>
+                  <small key={l.from} className="rmap-link">Builds on {map.steps.findIndex((x) => x.doc === l.from) + 1}: <Md inline>{l.why}</Md></small>
                 ))}
               </div>
             </div>
@@ -27,11 +29,11 @@ function Idea({ idea, docs }) {
   return (
     <details className="rmap-idea">
       <summary>
-        <b>{idea.name}</b>
+        <b><Md inline>{idea.name}</Md></b>
         <span className="rmap-count">{idea.split ? 'Posts disagree' : idea.posts > 1 ? `In ${idea.posts} posts` : 'In 1 post'}</span>
-        <span className="rmap-gist">{idea.gist}</span>
+        <span className="rmap-gist"><Md inline>{idea.gist}</Md></span>
       </summary>
-      {idea.split && <p className="rmap-split">{idea.split}</p>}
+      {idea.split && <p className="rmap-split"><Md inline>{idea.split}</Md></p>}
       <ul className="rmap-quotes">
         {idea.from.map((p) => (
           <li key={p.quote}>
@@ -58,7 +60,7 @@ export default function ReadingMap({ map }) {
     <div className="rmap">
       {map.themes.map((t) => (
         <section key={t.name} className="rmap-theme">
-          <h4>{t.name}</h4>
+          <h4><Md inline>{t.name}</Md></h4>
           {t.ideas.map((x) => <Idea key={x.name} idea={x} docs={map.docs} />)}
         </section>
       ))}

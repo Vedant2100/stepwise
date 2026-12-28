@@ -5,6 +5,7 @@ import Brief from '../components/Brief.jsx'
 import { checkCell, resetNotebook, runCell } from '../lib/runner.js'
 import CodeView from './CodeView.jsx'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 let cellSeq = 0
 const newCell = (code = '') => ({ id: ++cellSeq, code, out: null, busy: false })
@@ -83,7 +84,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
           ))}
         </ol>
         <div className="row" style={{ margin: 0 }}>
-          <button className="btn" onClick={checkAll} disabled={checking || !setupOut}>{checking ? 'Checking…' : 'Check my work'}</button>
+          <Check label="Check my work" busy={checking} onClick={checkAll} disabled={checking || !setupOut} />
           {Object.keys(status).length > 0 && <Record className="btn ghost" onClick={() => onDone(score)}>Record {score}/100</Record>}
         </div>
       </section>
@@ -98,7 +99,7 @@ export default function NotebookWorkspace({ exercise, onDone }) {
           <div key={c.id} className="cell">
             <div className="row" style={{ margin: 0 }}>
               <span className="label" style={{ margin: 0 }}>Cell {i + 1}</span>
-              <button className="btn sm" onClick={() => run(c)} disabled={c.busy || !setupOut} title="Run (Shift + Enter)">{c.busy ? 'Running…' : 'Run'}</button>
+              <button className="btn ghost sm" onClick={() => run(c)} disabled={c.busy || !setupOut} title="Run (Shift + Enter)">{c.busy ? 'Running…' : 'Run'}</button>
               {cells.length > 1 && <button className="btn ghost sm" onClick={() => setCells(cells.filter((x) => x.id !== c.id))}>Delete cell</button>}
             </div>
             <CodeView value={c.code} onChange={(code) => patch(c.id, { code })} onRun={() => setupOut && run(c)} />

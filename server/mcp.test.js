@@ -241,6 +241,34 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(reading.stats).toMatchObject({ keptIdeas: 1, keptHighlights: 1 })
     expect(parseData(JSON.stringify(reading.importJson)).tracks[0].kind).toBe('reading')
 
+    const check = { ask: 'What fills up?', options: ['The context', 'The disk'], answer: 0 }
+    const video = parseToolJson(await client.callTool({
+      name: 'build_post_video',
+      arguments: {
+        posts: [{ title: 'Why agents forget', url: 'https://a.example', text: 'An agent only sees what fits. Early turns fall out of the window.' }, { title: 'Editable memory' }],
+        theme: 'agent memory',
+        ideas: [
+          { claim: 'Early turns fall out of the context window.', sources: [{ post: 0, quote: 'Early turns fall out of the window.' }], check },
+          { claim: 'A made-up quote is dropped.', sources: [{ post: 0, quote: 'This line is not in the post at all.' }], check },
+          { claim: 'Editable memory keeps what matters.', sources: [{ post: 1, quote: 'Agents should edit their own memory.' }], check },
+        ],
+        video: {
+          open: 'What should an agent keep?',
+          scenes: [{ title: 'Why early turns vanish', picture: 'A robot drops old pages off a desk.', ideas: ['k2'], kind: 'flow',
+            nodes: [{ id: 'ctx', label: 'Context', row: 0, col: 0 }, { id: 'old', label: 'Old turns', row: 0, col: 1 }], edges: [{ id: 'e', from: 'ctx', to: 'old', label: 'drops' }],
+            steps: [{ says: 'The window fills.', show: ['ctx'], idea: 'k0' }, { says: 'Old turns drop out.', show: ['old', 'e'] }] }],
+        },
+      },
+    }))
+    expect(video.ok).toBe(true)
+    expect(video.stats).toMatchObject({ keptIdeas: 2, droppedIdeas: 1, droppedQuotes: ['idea 1, quote 0'], scenes: 1 })
+    const session = parseData(JSON.stringify(video.importJson)).tracks[0].reading.many
+    expect(session.mode).toBe('watch')
+    expect(session.work.scenes[0].picture).toBe('A robot drops old pages off a desk.')
+    // The caller's k2 is the second idea kept, so it becomes k1.
+    expect(session.work.scenes[0].ideas).toEqual(['k1'])
+    expect(session.work.scenes[0].steps[0].idea).toBe('k0')
+    expect(session.work.open).toBe('What should an agent keep?')
 
     const interview = parseToolJson(await client.callTool({
       name: 'build_interview_climb',
@@ -533,6 +561,18 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp) + account sync + PyTorch 
     }))
     expect(remoteProg.ok).toBe(true)
     expect(remoteProg.tracks[0].title).toBe('Complexity Drill')
+
+    const read = parseToolJson(await client.callTool({ name: 'get_climb_exercises', arguments: { session_cookie: cookie, base_url: baseUrl, track_id: 'Complexity Drill' } }))
+    expect(read.ok).toBe(true)
+    const step = read.steps[0]
+    const cards = step.exercise.cards.map((c) => ({ ...c, front: `**${c.front}**` }))
+    const reformatted = parseToolJson(await client.callTool({
+      name: 'reformat_exercise_text',
+      arguments: { session_cookie: cookie, base_url: baseUrl, track_id: read.trackId, edits: [{ step_id: step.id, exercise: { ...step.exercise, cards } }] },
+    }))
+    expect(reformatted).toMatchObject({ ok: true, version: 2 })
+    const reread = parseToolJson(await client.callTool({ name: 'get_climb_exercises', arguments: { session_cookie: cookie, base_url: baseUrl, track_id: read.trackId } }))
+    expect(reread.steps[0].exercise.cards).toEqual(cards)
 
     await client.close()
   }, 20_000)

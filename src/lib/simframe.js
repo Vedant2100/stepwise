@@ -1,7 +1,12 @@
+import { plain } from './plain.js'
+
 const CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'"
 
+// Slider labels are drawn as text in the sandboxed frame, which has no
+// Markdown renderer, so they go in as the plain words.
 export function simPage(sim, dark) {
-  const config = JSON.stringify({ params: sim.params, compute: sim.compute, dark }).replace(/</g, '\\u003c')
+  const params = sim.params?.map((q) => (typeof q.label === 'string' ? { ...q, label: plain(q.label) } : q))
+  const config = JSON.stringify({ params, compute: sim.compute, dark }).replace(/</g, '\\u003c')
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>
 body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:${dark ? '#14221e' : '#fff'};color:${dark ? '#e4ece8' : '#1a2522'}}

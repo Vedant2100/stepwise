@@ -1,6 +1,5 @@
 import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
-import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -9,7 +8,7 @@ import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
-import { PlayFill } from './components/Icons.jsx'
+import { ShareIcon, PlayFill } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -40,6 +39,8 @@ import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isIntervi
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
+import Md from './components/Md.jsx'
+import { plain } from './lib/plain.js'
 import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
@@ -175,8 +176,9 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else { closeSheets(); setAdding(false) } }
+  // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
+  const newHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
   const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
@@ -521,7 +523,7 @@ export default function App() {
   }
 
   async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
-    setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
+    setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${plain(step.concept.name)}”`)
     const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
@@ -973,7 +975,7 @@ export default function App() {
     }
     const here = location.pathname
     if (here === path) return
-    const quiet = (here === '/read' && path.startsWith('/read/')) || (here === '/' && path.startsWith('/goal/') && !feed.length)
+    const quiet = (here === '/read' && path.startsWith('/read/')) || (here === '/' && path.startsWith('/goal/') && !feed.length) || (here === '/' && path === '/new')
     history[quiet ? 'replaceState' : 'pushState'](null, '', path + location.hash)
   }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
   async function go(p) {
@@ -1030,7 +1032,7 @@ export default function App() {
     if (!booted.current) {
       booted.current = true
       if (location.pathname !== '/') goRef.current(location.pathname)
-      else { routing.current = null; if (mapHome() && !sharedOnBoot.current) setEarthOpen(true) }
+      else { routing.current = null; if (newHome() && !sharedOnBoot.current) setAdding('new') }
     }
     const back = () => goRef.current(location.pathname)
     window.addEventListener('popstate', back)
@@ -1144,7 +1146,8 @@ export default function App() {
         />
       )}
       {prep && <PrepSheet summary={prep.summary} onAdd={addPrep} onClose={closePrep} />}
-      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
+      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth}
+        onSignedIn={() => { closeAuth(); if (matchMedia('(min-width: 900px)').matches) { closeSheets(); setOpenWs(null); setAdding('new') } }} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
@@ -1243,11 +1246,11 @@ export default function App() {
           <>
             <header className="main-head">
               <div>
-                {active && !planning && <h1>{active.title}</h1>}
+                {active && !planning && <h1><Md inline>{active.title}</Md></h1>}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
-                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}>Share</button>}
+                {active && !planning && <button className="btn round share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
               </div>
             </header>
             <div className="wrap now">
@@ -1277,7 +1280,6 @@ export default function App() {
                   busy={Boolean(busy)}
                   onResume={() => { setFolded((f) => { const n = new Set(f); n.delete(openStep.id); return n }); setOpenWs(openStep.id) }}
                   onStart={() => next(pick.track.id)}
-                  onSkip={() => next()}
                   onPick={practice}
                   onReps={(t) => setRepsFor(t.id)}
                 />
@@ -1290,7 +1292,7 @@ export default function App() {
               )}
               {done.length > 0 && (
                 <ol className="ws-done" aria-label="Done this session">
-                  {done.map((x) => <li key={x.id} data-step={x.conceptId}><span className="grow">{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
+                  {done.map((x) => <li key={x.id} data-step={x.conceptId}><span className="grow"><Md inline>{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</Md></span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
                 </ol>
               )}
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
@@ -1308,9 +1310,9 @@ export default function App() {
                         return (
                           <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
-                            <span className="grow">{c.name}</span>
+                            <span className="grow"><Md inline>{c.name}</Md></span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className={`btn ghost sm${m ? '' : ' play-sm'}`} onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}>{m ? verb : <PlayFill size={14} />}</button>
+                            <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                           </li>
                         )
                       })}

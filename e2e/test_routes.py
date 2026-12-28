@@ -36,6 +36,17 @@ with sync_playwright() as pw:
     p.wait_for_timeout(800)
     expect(p.get_by_role('heading', level=1)).to_be_visible()
     print('5. a link to something that is not there falls back to the home screen')
+    p.goto(BASE + '/')
+    expect(p).to_have_url(BASE + '/new')
+    expect(p.get_by_label('Message')).to_be_visible()
+    expect(p.locator('.climb-hero')).to_be_visible()
+    expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
+    p.goto(BASE + goal)
+    p.get_by_role('button', name='Home').click()
+    expect(p).to_have_url(BASE + '/new')
+    p.go_back()
+    assert p.evaluate('location.pathname') == goal
+    print('6. with a goal saved, the site and Home open on New goal (the message bar and climbs), not World')
     b.close()
 print('page errors:', errors or 'none')
 assert not errors
