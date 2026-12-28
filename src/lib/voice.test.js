@@ -39,7 +39,7 @@ test('a failed request says so instead of staying silent', async () => {
   vi.stubGlobal('AudioContext', audioContext())
   const { speakAloud, voiceState } = await import('./voice.js')
   await speakAloud('Why do you want to work here?')
-  expect(voiceState()).toMatchObject({ error: 'Something went wrong on our side. Try again in a moment.', waiting: false })
+  expect(voiceState()).toMatchObject({ error: 'The question couldn’t be read aloud.', waiting: false })
 })
 
 test('questions fetched ahead play without asking the server again', async () => {

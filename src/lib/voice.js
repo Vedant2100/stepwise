@@ -35,7 +35,7 @@ function clip(text) {
   if (clips.has(text)) return clips.get(text)
   const got = queue.then(async () => {
     const res = await fetch('/api/voice?action=speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'The question couldn’t be read aloud.')
+    if (!res.ok) throw new Error((res.status < 500 && (await res.json().catch(() => null))?.error) || 'The question couldn’t be read aloud.')
     return res.arrayBuffer()
   })
   queue = got.catch(() => {})

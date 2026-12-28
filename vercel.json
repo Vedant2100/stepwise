@@ -8,6 +8,7 @@
     },
     "api/voice.js": {
       "maxDuration": 60,
+      "includeFiles": "node_modules/kokoro-js/voices/af_heart.bin",
       "excludeFiles": "{node_modules/onnxruntime-node/bin/napi-v3/{darwin,win32,linux/arm64}/**,node_modules/onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime_providers_{cuda,tensorrt}.so}"
     },
     "api/pytorch.js": {
