@@ -18,28 +18,28 @@ function edgePoint(cx, cy, tx, ty) {
 
 function Flow({ scene, shown, fresh }) {
   const rows = Math.max(...scene.nodes.map((n) => n.row)) + 1
-  const at = Object.fromEntries(scene.nodes.map((n) => [n.id, [COLS[n.col], 36 + n.row * ROW]]))
+  const at = Object.fromEntries(scene.nodes.map((n) => [n.id, [COLS[n.col], 44 + n.row * ROW]]))
   const cls = (id) => `dia-part${fresh.has(id) ? ' new' : ''}`
+  // Labels are drawn after the boxes, so a box never hides one. Between boxes
+  // side by side the gap is too narrow for words, so the label sits above them.
+  const edges = scene.edges.filter((e) => shown.has(e.id) && shown.has(e.from) && shown.has(e.to)).map((e) => {
+    const [ax, ay] = at[e.from]
+    const [bx, by] = at[e.to]
+    const [x1, y1] = edgePoint(ax, ay, bx, by)
+    const [x2, y2] = edgePoint(bx, by, ax, ay)
+    const mx = (x1 + x2) / 2
+    const flat = ay === by
+    const right = !flat && mx > 220
+    return { ...e, x1, y1, x2, y2, lx: flat ? (ax + bx) / 2 : right ? mx - 6 : mx + 6, ly: flat ? ay - H / 2 - 5 : (y1 + y2) / 2, anchor: flat ? 'middle' : right ? 'end' : 'start' }
+  })
   return (
-    <svg className="dia" viewBox={`0 0 320 ${rows * ROW - 8}`} role="img" aria-label={`${scene.title}: ${scene.nodes.filter((n) => shown.has(n.id)).map((n) => n.label).join(', ')}`}>
+    <svg className="dia" viewBox={`0 0 320 ${rows * ROW}`} role="img" aria-label={`${scene.title}: ${scene.nodes.filter((n) => shown.has(n.id)).map((n) => n.label).join(', ')}`}>
       <defs><marker id="dia-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" /></marker></defs>
-      {scene.edges.filter((e) => shown.has(e.id) && shown.has(e.from) && shown.has(e.to)).map((e) => {
-        const [ax, ay] = at[e.from]
-        const [bx, by] = at[e.to]
-        const [x1, y1] = edgePoint(ax, ay, bx, by)
-        const [x2, y2] = edgePoint(bx, by, ax, ay)
-        return (
-          <g key={e.id} className={cls(e.id)}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} className="dia-edge" pathLength="1" markerEnd="url(#dia-arrow)" />
-            {e.label && (() => {
-              const mx = (x1 + x2) / 2
-              const flat = ay === by
-              const right = !flat && mx > 220
-              return <text x={flat ? mx : right ? mx - 6 : mx + 6} y={(y1 + y2) / 2 - (flat ? 6 : 0)} textAnchor={flat ? 'middle' : right ? 'end' : 'start'} className="dia-elabel">{e.label}</text>
-            })()}
-          </g>
-        )
-      })}
+      {edges.map((e) => (
+        <g key={e.id} className={cls(e.id)}>
+          <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} className="dia-edge" pathLength="1" markerEnd="url(#dia-arrow)" />
+        </g>
+      ))}
       {scene.nodes.filter((n) => shown.has(n.id)).map((n) => {
         const [x, y] = at[n.id]
         return (
@@ -49,6 +49,11 @@ function Flow({ scene, shown, fresh }) {
           </g>
         )
       })}
+      {edges.filter((e) => e.label).map((e) => (
+        <g key={`${e.id}-label`} className={cls(e.id)}>
+          <text x={e.lx} y={e.ly} textAnchor={e.anchor} className="dia-elabel">{e.label}</text>
+        </g>
+      ))}
     </svg>
   )
 }
