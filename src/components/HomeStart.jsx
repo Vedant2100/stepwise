@@ -17,7 +17,7 @@ const CARDS = {
   [NEETCODE]: { kind: 'code', about: 'The 150 interview problems in NeetCode’s roadmap order, with tests checked against NeetCode’s solutions.', go: 'Start' },
 }
 
-export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch }) {
+export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
   const rest = starters.filter((s) => s !== DEMO && s !== CS336 && s !== CS336_LECTURES)
@@ -44,6 +44,20 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             })}
           </ol>
         </article>
+      )}
+      {saved.length > 0 && (
+        <div className="climb-cards saved-posts">
+        <article className="climb-card is-read">
+          <div className="card-art" aria-hidden="true">
+            <span className="mini-page"><i /><i /><i className="hl" /><i /><i className="short" /></span>
+          </div>
+          <div className="card-copy">
+            <h3><Md inline>{`**${saved.length} saved posts** to take in`}</Md></h3>
+            <p><Md inline>{saved.slice(0, 2).map((t) => plain(t.title)).join(' · ') + (saved.length > 2 ? ` · and ${saved.length - 2} more` : '')}</Md></p>
+            <button className="card-go play" onClick={onTakeIn} disabled={busy} title="Take them in"><PlayFill size={16} /><span className="sr-only">Take them in</span></button>
+          </div>
+        </article>
+        </div>
       )}
       {rest.length > 0 && (
         <div className="climb-cards">

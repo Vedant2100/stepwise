@@ -5,6 +5,10 @@ import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { buildPack, parseGitHub, untar } from '../server/pack.js'
 import { readable } from '../server/readable.js'
+import { sharedStore } from '../server/store.js'
+import { getSession } from '../server/auth.js'
+import { load as loadAccount, save as saveAccount } from '../server/sync.js'
+import { READING_TEXT_MAX, findPost, isUnread, unreadItem } from '../src/lib/reading.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -228,9 +232,44 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
   }
 }
 
+// Saves a page to the signed-in learner's Reading, unread, from a browser
+// extension (Dock's Send to Stepwise). It reads the page's own HTML when sent,
+// stores at most READING_TEXT_MAX characters of it, and calls no model and
+// fetches nothing: Stepwise reads the post only when the learner takes it in.
+export async function handleSave(body, cookie, db) {
+  const s = await getSession(db, cookie)
+  if (!s) return { status: 401, data: { error: 'Sign in to Stepwise to save pages.' } }
+  const url = typeof body?.url === 'string' && body.url.length <= 2000 ? body.url : ''
+  let ok = false
+  try { ok = /^https?:$/.test(new URL(url).protocol) } catch { ok = false }
+  if (!ok) return { status: 400, data: { error: 'Only web pages can be saved.' } }
+  if (typeof body.html === 'string' && body.html.length > MAX_CAPTURE) return { status: 413, data: { error: 'That page is too big to save.' } }
+  let title = typeof body.title === 'string' ? body.title.trim().slice(0, 300) : ''
+  let text = ''
+  if (typeof body.html === 'string') {
+    const read = readPage(body.html, url)
+    if (read.text.length >= 200) { text = read.text.slice(0, READING_TEXT_MAX); title = title || read.title }
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await loadAccount(db, s.userId)
+    const tracks = cur.tracks ?? []
+    const had = findPost(tracks, url)
+    const waiting = (list) => list.filter(isUnread).length
+    if (had) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
+    const item = unreadItem({ title: title || url, url, text })
+    const next = [item, ...tracks]
+    const r = await saveAccount(db, s.userId, { version: cur.version ?? 0, tracks: next, deleted: cur.deleted ?? [], ...(cur.prefs && { prefs: cur.prefs }) })
+    if (r.status === 200) return { status: 200, data: { saved: true, title: item.title, waiting: waiting(next) } }
+    if (r.status !== 409) return r
+  }
+  return { status: 409, data: { error: 'Your library changed while saving. Send it again.' } }
+}
+
+let accounts
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only.' })
-  const { status, data } = await safely(() => handleIngest(req.body, req.headers['x-access-code']), 'reading a link')
+  const save = req.body?.save === true
+  const { status, data } = await safely(() => (save ? handleSave(req.body, req.headers.cookie ?? '', (accounts ??= sharedStore())) : handleIngest(req.body, req.headers['x-access-code'])), save ? 'saving a page' : 'reading a link')
   res.setHeader('cache-control', 'no-store')
   res.status(status).json(data)
 }

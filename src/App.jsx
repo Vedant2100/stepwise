@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, readingItem, remembered, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, readingItem, remembered, unreadItem } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill } from './components/Icons.jsx'
@@ -69,6 +69,8 @@ const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
 const POST_MAX = 150_000
+// Saved posts waiting to be read: from this many, Home offers to take them in.
+const SAVED_OFFER = 3
 const PASTE_AS_SOURCE = 800
 let seq = 0
 const item = (kind, props) => ({ id: ++seq, kind, ...props })
@@ -239,49 +241,55 @@ export default function App() {
     if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Lets the effects below hand a link to send() as if the learner had pasted it.
-  const sendRef = useRef(null)
-  // A post sent from the learner's own browser by the Send to Stepwise button.
-  // When the page can't be handed over (the site cut the tie between tabs, or
-  // the browser wouldn't let the extension read it), read it from its link
-  // instead, and say so.
+  // Pages sent from the browser (the Send to Stepwise bookmark, the phone's
+  // Share menu, /?add=<link>) are saved under Reading quietly, unread: no model
+  // call and no chat, just a short note. Stepwise reads them when the learner
+  // takes them in, and offers that once a few are waiting.
+  const [toast, setToast] = useState(null)
+  const toastTimer = useRef(null)
+  function notify(text, err = false) {
+    clearTimeout(toastTimer.current)
+    setToast({ text, err })
+    toastTimer.current = setTimeout(() => setToast(null), err ? 6000 : 3000)
+  }
+  function quietSave(page) {
+    const had = findPost(dataRef.current.tracks, page.url)
+    if (had) return notify(`Already in **Reading**: ${had.title}`)
+    changeTracks((ts) => [unreadItem(page), ...ts])
+    const waiting = dataRef.current.tracks.filter(isUnread).length
+    notify(`${page.text ? 'Saved' : 'Saved the link'} to **Reading**${waiting >= SAVED_OFFER ? ` · ${waiting} waiting` : ''}`)
+  }
   const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
     const link = wantsCapture.current
     if (!link) return
     history.replaceState(null, '', location.pathname + location.search)
-    setBusy('Waiting for the page')
     return awaitCapture(async (cap) => {
       wantsCapture.current = null
-      setBusy('Reading the page')
       try {
         const page = await readCaptured(cap)
-        setBusy('')
-        startIngest([{ title: page.title, url: cap.url, text: page.text.slice(0, POST_MAX) }])
+        quietSave({ title: page.title, url: cap.url, text: page.text.slice(0, READING_TEXT_MAX) })
       } catch (e) {
-        setBusy('')
         if (e.status === 401) return needCode(false)
-        say(e.message, { err: true })
+        notify(e.message, true)
       }
     }, {
       onTimeout: () => {
         wantsCapture.current = null
-        setBusy('')
-        if (typeof link !== 'string') return say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true })
-        sendRef.current(link)
-        say('Your browser couldn’t hand that page to Stepwise, so I’m reading it from its link instead.')
+        if (typeof link !== 'string') return notify('The page didn’t arrive. Copy the post’s text and paste it here instead.', true)
+        // The site cut the tie between its tab and this window: keep the link, and read the page when it's taken in.
+        quietSave({ title: link, url: link, text: '' })
       },
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // A page handed over by its address: /?add=<link>, or the phone's Share menu.
   const shared = useRef(incomingLink(location.search))
   useEffect(() => {
     const got = shared.current
     shared.current = null
     if (!got) return
     history.replaceState(null, '', location.pathname + got.search + location.hash)
-    if (!got.url) return say('Nothing to add: what was shared has no link to a page.', { err: true })
-    sendRef.current(got.url)
+    if (!got.url) return notify('Nothing to save: what was shared has no link to a page.', true)
+    quietSave({ title: got.title || got.url, url: got.url, text: '' })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A role package another app handed over (#prep=...). The fragment never
   // reaches a server; packages marked local only open only in the local app.
@@ -705,7 +713,6 @@ export default function App() {
     }
   }
 
-  sendRef.current = (text) => send(text)
   async function send(text, resent, src = source) {
     const again = () => send(text, true, src)
     if (!resent) mark()
@@ -891,9 +898,42 @@ export default function App() {
     ingestRun.current = { ids: items.map((x) => x.id), read: 0, remembered: 0, added: 0 }
     setIngesting({ pages: fresh, at: 0 })
   }
+  // Saved links Stepwise hasn't read yet get their text now, when they're taken in.
+  const asPage = (t) => ({ title: t.title, url: t.reading.url, text: t.source })
+  async function withText(items) {
+    const missing = items.filter((t) => !t.source)
+    if (!missing.length) return { pages: items.map(asPage), failed: [] }
+    setBusy(`Reading ${missing.length} saved link${missing.length > 1 ? 's' : ''}`)
+    const got = await Promise.allSettled(missing.map((t) => readLink(t.reading.url)))
+    setBusy('')
+    if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) { needCode(false); return { pages: [], failed: [] } }
+    const text = new Map(missing.flatMap((t, k) => (got[k].status === 'fulfilled' && got[k].value.text?.trim() ? [[t.id, got[k].value]] : [])))
+    if (text.size) changeTracks((ts) => ts.map((t) => (text.has(t.id) ? { ...t, title: t.title === t.reading.url ? text.get(t.id).title || t.title : t.title, source: text.get(t.id).text.slice(0, READING_TEXT_MAX) } : t)))
+    const ready = items.filter((t) => t.source || text.has(t.id))
+    return {
+      pages: ready.map((t) => (text.has(t.id) ? { title: text.get(t.id).title || t.title, url: t.reading.url, text: text.get(t.id).text.slice(0, POST_MAX) } : asPage(t))),
+      failed: missing.filter((t) => !text.has(t.id)).map((t) => t.reading.url),
+    }
+  }
+  const sayFailed = (failed) => failed.length && say(`Couldn’t open ${failed.length === 1 ? 'one saved link' : `${failed.length} saved links`}, so they stay under Reading: ${failed.join(', ')}. Open ${failed.length === 1 ? 'it' : 'each'} and send it with Dock while it’s on screen.`, { err: true })
+  async function takeInSaved() {
+    const items = dataRef.current.tracks.filter(isUnread)
+    const { pages, failed } = await withText(items)
+    sayFailed(failed)
+    if (pages.length === 1) return startIngest(pages)
+    if (pages.length > 1) setMany({ pages, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
+  }
   function openReading(item) {
     setSideOpen(false)
     if (isMany(item)) return setMany({ saved: item })
+    if (isUnread(item) && !item.source) {
+      return withText([item]).then(({ pages, failed }) => {
+        sayFailed(failed)
+        if (!pages.length) return
+        ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
+        setIngesting({ pages, at: 0 })
+      })
+    }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
     setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && { saved: item.reading }) }], at: 0 })
   }
@@ -1068,6 +1108,7 @@ export default function App() {
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
+  const unread = data.tracks.filter(isUnread)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   // Open steps. Those of the goal on screen live inside the goal page (so they
@@ -1172,12 +1213,13 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
+      {toast && <div className={`saved-note${toast.err ? ' is-err' : ''}`} role={toast.err ? 'alert' : 'status'}><Md inline>{toast.text}</Md></div>}
       {many && (
         <MultiIngest
           pages={many.pages}
           saved={many.saved}
           tracks={data.tracks}
-          onSave={(item) => changeTracks((ts) => [item, ...ts])}
+          onSave={(item) => changeTracks((ts) => [item, ...ts.filter((t) => !many.unreadIds?.includes(t.id))])}
           onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
           onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
           onPractice={practiceClimb}
@@ -1258,7 +1300,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={takeInSaved} />
             {composer}
           </>
         ) : (

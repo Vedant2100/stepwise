@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '93.184.215.14', family: 4 }] }))
-import { handleIngest } from './ingest.js'
+import { handleIngest, handleSave } from './ingest.js'
 import { createStore } from '../server/store.js'
 
 const env = { ANTHROPIC_API_KEY: 'k', STEPWISE_ACCESS_CODE: 'c' }
@@ -156,5 +156,39 @@ describe('link safety', () => {
     expect((await handleIngest({ html: 'x'.repeat(4_000_001), url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(413)
     expect((await handleIngest({ html: '<p>tiny</p>', url: 'https://x.com/a' }, 'c', env, createStore({}))).status).toBe(422)
     expect((await handleIngest({ html, url: 'https://x.com/a' }, 'wrong', env, createStore({}))).status).toBe(401)
+  })
+})
+
+describe('saving a page from Dock', () => {
+  const COOKIE = `sw_session=${'a'.repeat(64)}`
+  const html = `<html><head><title>Agents need memory</title></head><body><article><h1>Agents need memory</h1><p>${'Agents need memory they can edit, and a way to forget. '.repeat(20)}</p></article></body></html>`
+  async function signedIn() {
+    const db = createStore({})
+    await db.set(`session:${'a'.repeat(64)}`, { userId: 'u1', username: 'v' })
+    return db
+  }
+  it('needs a Stepwise sign-in and a web page', async () => {
+    const db = await signedIn()
+    expect((await handleSave({ save: true, url: 'https://a.com/p' }, '', db)).status).toBe(401)
+    expect((await handleSave({ save: true, url: 'javascript:alert(1)' }, COOKIE, db)).status).toBe(400)
+    expect((await handleSave({ save: true, url: 'not a url' }, COOKIE, db)).status).toBe(400)
+  })
+  it('saves the page unread, with its text, without the model, once', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const db = await signedIn()
+    const a = await handleSave({ save: true, url: 'https://blog.example/memory', title: 'Agents need memory', html }, COOKIE, db)
+    expect(a).toEqual({ status: 200, data: { saved: true, title: 'Agents need memory', waiting: 1 } })
+    const data = await db.get('data:u1')
+    expect(data.version).toBe(1)
+    expect(data.tracks[0].reading.status).toBe('unread')
+    expect(data.tracks[0].source).toContain('Agents need memory they can edit')
+    const again = await handleSave({ save: true, url: 'https://www.blog.example/memory/?utm_source=x', html }, COOKIE, db)
+    expect(again.data).toEqual({ saved: false, title: 'Agents need memory', waiting: 1 })
+    expect((await db.get('data:u1')).tracks).toHaveLength(1)
+    const link = await handleSave({ save: true, url: 'https://blog.example/other', title: 'Other' }, COOKIE, db)
+    expect(link.data).toEqual({ saved: true, title: 'Other', waiting: 2 })
+    expect((await db.get('data:u1')).tracks[0].source).toBe('')
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

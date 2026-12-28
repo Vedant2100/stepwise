@@ -40,16 +40,17 @@ export function captureLink(hash) {
 
 // A page handed to Stepwise by its address: /?add=<link>, or the phone's Share
 // menu (share_target in the manifest), which puts the link in share_url or,
-// on Android, inside share_text. Returns the link and the search string with
-// those parameters taken out.
+// on Android, inside share_text. Returns the link, the shared title and the
+// search string with those parameters taken out.
 export const SHARE_PARAMS = ['add', 'share_url', 'share_text', 'share_title']
 export function incomingLink(search) {
   const q = new URLSearchParams(search)
   if (!SHARE_PARAMS.some((k) => q.has(k))) return null
   const found = SHARE_PARAMS.map((k) => q.get(k) ?? '').flatMap((v) => (v.match(/https?:\/\/\S+/g) ?? []).map((u) => u.replace(/[.,!?]+$/, ''))).map(httpUrl).find(Boolean) ?? ''
+  const title = (q.get('share_title') ?? '').trim().slice(0, 300)
   SHARE_PARAMS.forEach((k) => q.delete(k))
   const rest = q.toString()
-  return { url: found, search: rest ? `?${rest}` : '' }
+  return { url: found, title, search: rest ? `?${rest}` : '' }
 }
 
 export function isCapture(data) {
