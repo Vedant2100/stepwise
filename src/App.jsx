@@ -871,7 +871,8 @@ export default function App() {
 
   const ingestRun = useRef(null)
   function startIngest(pages) {
-    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0 }
+    // A new post or batch: when it closes, the reader returns to New goal, where it was started, not to whichever climb was last open.
+    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0, fresh: true }
     setIngesting({ pages, at: 0 })
   }
   function openReading(item) {
@@ -924,6 +925,7 @@ export default function App() {
     const { pages, at } = ingesting
     if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
     setIngesting(null)
+    if (run?.fresh && newHome()) setAdding('new')
     if (!run?.read && !run?.remembered && !run?.added) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
     say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
