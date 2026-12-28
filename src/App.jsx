@@ -265,8 +265,8 @@ export default function App() {
         wantsCapture.current = null
         setBusy('')
         if (typeof link !== 'string') return say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true })
-        say('That site doesn’t let its tab talk to Stepwise, so I’m reading the page from its link instead.')
         sendRef.current(link)
+        say('That site doesn’t let its tab talk to Stepwise, so I’m reading the page from its link instead.')
       },
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
