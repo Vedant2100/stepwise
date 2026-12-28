@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     llm_calls = len(prompts)
     def saved(page):
         return [t for t in json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
-    assert saved(popup)[0]['reading']['url'] == cap['url'] and 'Agents need memory' in saved(popup)[0]['source']
+    assert saved(popup)[0]['reading']['url'] == cap['url'] and sentence(0, 0) in saved(popup)[0]['source']
     popup.close()
     print('5. Send to Stepwise hands over the page you are looking at, scripts stripped, and Stepwise saves it under Reading without reading it yet')
 
