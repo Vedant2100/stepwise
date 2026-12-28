@@ -135,7 +135,7 @@ def markdown(b):
         p.goto(f'{BASE}/goal/tmd/step/{step}')
         ws = p.locator('.ws.open')
         expect(ws).to_have_count(1, timeout=60000)
-        expect(ws.locator('.katex').first).to_be_visible(timeout=20000)
+        expect(ws.locator('.katex >> visible=true').first).to_be_visible(timeout=20000)
         if step == 'md-work':
             expect(ws.locator('.md-mermaid svg')).to_have_count(1, timeout=30000)
             expect(ws.locator('.md-mermaid.failed')).to_have_count(0)
