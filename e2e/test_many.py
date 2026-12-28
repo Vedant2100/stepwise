@@ -220,6 +220,11 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-kind')).to_contain_text('No comic for this one')
     d.get_by_role('button', name='Finish').click()
     expect(ws()).to_have_count(1, timeout=10000)
+    p.evaluate("window.__m = 0; new MutationObserver((l) => { window.__m += l.length }).observe(document.body, { childList: true, subtree: true })")
+    p.wait_for_timeout(3000)
+    print('DEBUG mutations in 3s:', p.evaluate('window.__m'), 'ws:', ws().count(), 'busy:', p.locator('[role=status]').all_inner_texts()[:5])
+    print('DEBUG body:', p.locator('body').inner_text()[:1200].replace('\n', ' | '))
+    print('DEBUG errors:', errors)
     ws().get_by_role('button', name='Back', exact=True).click()
     print('6. when no video can be made, the screen says so and comics come instead, with the practice after')
 
