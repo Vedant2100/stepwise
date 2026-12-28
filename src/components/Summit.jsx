@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import Md from './Md.jsx'
 
 const DAY = 86_400_000
 
@@ -34,7 +35,7 @@ export default function Summit({ track, onShare, onNext, onClose }) {
             </g>
           </g>
         </svg>
-        <h1 id="summit-title">Top of {track.title}</h1>
+        <h1 id="summit-title">Top of <Md inline>{track.title}</Md></h1>
         <p className="summit-stat">{n} steps mastered in {days} {days === 1 ? 'day' : 'days'}{tries ? `, ${tries} ${tries === 1 ? 'try' : 'tries'}` : ''}</p>
         <div className="summit-actions">
           <button className="btn gold" onClick={onNext}>Find your next climb</button>

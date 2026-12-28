@@ -2,6 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { dueChecks } from '../lib/many.js'
 import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
+import { plain } from '../lib/plain.js'
+import Md from './Md.jsx'
 
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
@@ -35,14 +37,14 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   // With many climbs, a search box filters them by name into one flat list.
   const many = tracks.length > 6
   const term = q.trim().toLowerCase()
-  const has = (...xs) => xs.some((x) => (x ?? '').toLowerCase().includes(term))
+  const has = (...xs) => xs.some((x) => plain(x).toLowerCase().includes(term))
   const found = term ? list.flatMap((x) => (x.items ? x.items.filter((i) => has(i.name, i.track.title, x.title)).map((i) => ({ t: i.track, name: i.name })) : has(x.track.title) ? [{ t: x.track, name: x.track.title }] : [])) : null
   const goal = (t, name, inShelf) => {
     const done = t.concepts.filter(isMastered).length
     const twin = !inShelf && tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
     return (
-      <button key={t.id} className={`goal${inShelf ? ' in-grand' : ''}`} aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${t.title}: ${done} of ${t.concepts.length} mastered`}>
-        <span>{name}</span>
+      <button key={t.id} className={`goal${inShelf ? ' in-grand' : ''}`} aria-current={t.id === activeId} onClick={() => setActiveId(t.id)} title={`${plain(t.title)}: ${done} of ${t.concepts.length} mastered`}>
+        <span><Md inline>{name}</Md></span>
         <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
         {done > 0 && <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>}
       </button>
@@ -90,7 +92,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
               return (
                 <Fragment key={x.key}>
                   <button className="side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
-                    <span>{x.title}</span>
+                    <span><Md inline>{x.title}</Md></span>
                     <small>{x.items.length} climbs · {done}/{all}</small>
                   </button>
                   {open && shelfItems(x).map((i) => goal(i.track, i.name, true))}

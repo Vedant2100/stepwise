@@ -1,5 +1,7 @@
 import { isMastered } from '../lib/learner.js'
 import { PlayFill } from './Icons.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
@@ -15,8 +17,8 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
           {shown ? (
             <>
               {(open || shown.mode === 'review') && <p className="now-label">{open ? 'In progress' : 'Review'}</p>}
-              <h2>{shown.concept.name}</h2>
-              {goal && goal !== track && <p className="now-env"><span className="now-goal">{goal.title}</span></p>}
+              <h2><Md inline>{shown.concept.name}</Md></h2>
+              {goal && goal !== track && <p className="now-env"><span className="now-goal"><Md inline>{goal.title}</Md></span></p>}
               <div className="row">
                 {compact ? null : open
                   ? <button className="btn play" onClick={onResume} disabled={busy} aria-label="Resume" title="Resume"><PlayFill size={22} /></button>
@@ -38,7 +40,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
           <div className="now-climb">
             <div className="now-line" role="img" aria-label="Progress up the climb">
               {goal.concepts.map((c) => (
-                <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={c.name} onClick={() => onPick(goal, c)} />
+                <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={plain(c.name)} onClick={() => onPick(goal, c)} />
               ))}
             </div>
             <p>{mastered} of {goal.concepts.length} mastered</p>

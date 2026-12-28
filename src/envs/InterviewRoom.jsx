@@ -7,14 +7,20 @@ import { canDictate, createDictation } from '../lib/dictation.js'
 import { retryVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-const speak = (text, on) => on && speakAloud(text)
+// The screen shows a question with its Markdown; the voice reads it as plain
+// words, so no "asterisk" or "dollar" is ever spoken.
+export const speak = (text, on) => on && speakAloud(plain(text))
 
-const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
+// A follow-up is asked only when it is written out in full: a [placeholder] or
+// {slot} left in its words means it isn't. Markdown links and TeX braces are
+// formatting, not placeholders, so the check reads the plain words.
+export const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(plain(t)) ? t.trim() : '')
 
 // One mark per question: green once it scored a pass, red below it, darker
 // for the question being asked.

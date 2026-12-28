@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { BKT, MASTERED, isMastered } from '../lib/learner.js'
+import { plain } from '../lib/plain.js'
+import Md from './Md.jsx'
 
 export default function Staircase({ concepts, here, onPick, now = Date.now() }) {
   const n = concepts.length
@@ -15,7 +17,7 @@ export default function Staircase({ concepts, here, onPick, now = Date.now() }) 
     {tip && (
       <span className="stair-tip" style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>
         <small>Step {tip.n} of {n}</small>
-        <b>{tip.name}</b>
+        <b><Md inline>{tip.name}</Md></b>
         <span className="stair-tip-bar"><i style={{ width: `${tip.pct}%` }} /></span>
         <small>{tip.state}</small>
       </span>
@@ -26,7 +28,7 @@ export default function Staircase({ concepts, here, onPick, now = Date.now() }) 
         const level = Math.max(0, Math.min(1, (c.pL - BKT.init) / (MASTERED - BKT.init)))
         const fading = c.review && c.review.due <= now
         return (
-          <g key={c.id} className={`step${isMastered(c) ? ' mastered' : ''}${fading ? ' fading' : ''}${i <= reach ? ' lit' : ''}`} style={{ '--i': i, '--r': Math.max(0, reach - i) }} onClick={() => onPick(c)} aria-label={`${c.name}: ${label(c)}`}
+          <g key={c.id} className={`step${isMastered(c) ? ' mastered' : ''}${fading ? ' fading' : ''}${i <= reach ? ' lit' : ''}`} style={{ '--i': i, '--r': Math.max(0, reach - i) }} onClick={() => onPick(c)} aria-label={`${plain(c.name)}: ${label(c)}`}
             onMouseEnter={() => { setReach(i); setTip({ n: i + 1, name: c.name, state: label(c), pct: isMastered(c) ? 100 : Math.round(c.pL * 100), x: ((x + w / 2) / W) * 100, y: ((18 + H - h) / (H + 18)) * 100 }) }}>
             <rect x={x} y={18 + H - h} width={w} height={h} rx="4" className="riser" />
             <rect x={x} y={18 + H - h} width={w} height={h} rx="4" className="glow" />

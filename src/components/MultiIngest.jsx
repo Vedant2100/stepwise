@@ -198,13 +198,13 @@ export function Background({ terms, onDone }) {
   return (
     <div className="reps-stage"><div className={`reps-card${picked !== undefined ? (knewIt ? ' right' : ' wrong') : ''}`}>
       <p className="reps-kind"><span>Before you start: {k + 1} of {terms.length}</span><span>Terms these posts assume</span></p>
-      <p className="ingest-ask">{t.term}</p>
+      <p className="ingest-ask"><Md inline>{t.term}</Md></p>
       {t.check.setup && <p className="q-setup">{t.check.setup}</p>}
       <div className="reps-prompt"><Md>{t.check.ask}</Md></div>
       <Options q={{ ...q, answer: t.check.answer }} picked={picked} onPick={pick} />
       {picked !== undefined && (
         <div className="reps-why">
-          {knewIt ? <p>You know this one.</p> : <><p><b>{t.term}.</b> {t.primer}</p></>}
+          {knewIt ? <p>You know this one.</p> : <><p><b><Md inline>{t.term}</Md>.</b> <Md inline>{t.primer}</Md></p></>}
           <button className="btn" autoFocus onClick={next}>{k + 1 < terms.length ? 'Next term' : 'Choose how to take them in'}</button>
         </div>
       )}
@@ -266,8 +266,8 @@ export function Problems({ many, posts, byId, setWork, onDone }) {
           <p className="many-score">You had {grade.filter((g) => g.hit).length} of {grade.length} points the posts make.</p>
           <ol className="many-points">{p.points.map((pt, i) => (
             <li key={i} className={grade[i].hit ? 'hit' : 'miss'}>
-              <p><b>{grade[i].hit ? 'You had it.' : 'Missed.'}</b> {pt.point}</p>
-              {grade[i].note && <p className="why">{grade[i].note}</p>}
+              <p><b>{grade[i].hit ? 'You had it.' : 'Missed.'}</b> <Md inline>{pt.point}</Md></p>
+              {grade[i].note && <p className="why"><Md inline>{grade[i].note}</Md></p>}
               {!grade[i].hit && byId.get(pt.idea) && <Quote idea={byId.get(pt.idea)} posts={posts} />}
             </li>
           ))}</ol>
@@ -312,7 +312,7 @@ export function Bets({ many, posts, byId, setWork, onDone }) {
       </div>
       {pick && (
         <div className="reps-why">
-          <p><b>{b.true ? 'True.' : 'False.'}</b> {b.why} {right ? `+${betScore(b, pick.saidTrue, pick.sure)}` : `${betScore(b, pick.saidTrue, pick.sure)}`}</p>
+          <p><b>{b.true ? 'True.' : 'False.'}</b> <Md inline>{b.why}</Md> {right ? `+${betScore(b, pick.saidTrue, pick.sure)}` : `${betScore(b, pick.saidTrue, pick.sure)}`}</p>
           {!right && pick.sure && <p className="why">This one comes back first.</p>}
           {byId.get(b.idea) && <Quote idea={byId.get(b.idea)} posts={posts} />}
           <button className="btn" autoFocus onClick={() => (k + 1 < bets.length ? setK(k + 1) : onDone())}>{k + 1 < bets.length ? 'Next bet' : 'Finish'}</button>
@@ -357,7 +357,7 @@ export function Guesses({ many, posts, byId, setWork, onDone }) {
         </form>
       ) : (
         <div className="reps-why">
-          <p><b>{['Not this time.', 'Partly.', 'You got it.'][grade.score]}</b> {g.answer}</p>
+          <p><b>{['Not this time.', 'Partly.', 'You got it.'][grade.score]}</b> <Md inline>{g.answer}</Md></p>
           {grade.gap && <p className="why">{grade.gap}</p>}
           {g.ideas.map((id) => byId.get(id)).filter(Boolean).slice(0, 2).map((x) => <Quote key={x.id} idea={x} posts={posts} />)}
           <button className="btn" autoFocus onClick={() => (k + 1 < guesses.length ? (setK(k + 1), setText('')) : onDone())}>{k + 1 < guesses.length ? 'Next post' : 'Finish'}</button>
@@ -414,9 +414,9 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
   const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread && <> · <Md inline>{thread.name}</Md></>}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
-      <p className="ingest-ask">{x.tension ? namePosts(x.claim, posts) : x.claim}</p>
+      <p className="ingest-ask"><Md inline>{x.tension ? namePosts(x.claim, posts) : x.claim}</Md></p>
       <Quote idea={x} posts={posts} />
       <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
     </div></div>
@@ -435,9 +435,9 @@ function Summary({ many, posts, stats, onClose }) {
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {byThread(taught, many.threads).map((g, i) => (
         <section key={i} className="many-thread">
-          {g.name && <h3>{g.name}</h3>}
+          {g.name && <h3><Md inline>{g.name}</Md></h3>}
           {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-          <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim} <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
+          <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
         </section>
       ))}
       {many.tensions?.length > 0 && (
@@ -478,7 +478,7 @@ function Check({ item, posts, byId, onSave, onDone }) {
       <Options q={q} picked={picked} onPick={pick} />
       {picked !== undefined && (
         <div className="reps-why">
-          {picked !== q.answer && <><p>{idea.claim}</p><Quote idea={idea} posts={posts} /></>}
+          {picked !== q.answer && <><p><Md inline>{idea.claim}</Md></p><Quote idea={idea} posts={posts} /></>}
           <button className="btn" autoFocus onClick={() => { setPicked(undefined); if (k + 1 < due.length) setK(k + 1); else onDone() }}>{k + 1 < due.length ? 'Next' : 'See results'}</button>
         </div>
       )}

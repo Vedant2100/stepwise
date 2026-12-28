@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import Record from '../components/Record.jsx'
+import { plain } from '../lib/plain.js'
 
 function shuffle(list) {
   const a = [...list]
@@ -48,12 +49,12 @@ function Order({ exercise, onDone }) {
                 onDragEnd={() => setDragging(null)}
               >
                 <span className="grip" aria-hidden="true">⋮⋮</span>
-                <span className="grow">{it}</span>
+                <span className="grow"><Md inline>{it}</Md></span>
                 {checked && exercise.items[i] !== it && <small className="why">belongs at {exercise.items.indexOf(it) + 1}</small>}
                 {!checked && (
                   <span className="arrows">
-                    <button className="btn ghost sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${it} up`}>↑</button>
-                    <button className="btn ghost sm" onClick={() => move(i, i + 1)} disabled={i === items.length - 1} aria-label={`Move ${it} down`}>↓</button>
+                    <button className="btn ghost sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${plain(it)} up`}>↑</button>
+                    <button className="btn ghost sm" onClick={() => move(i, i + 1)} disabled={i === items.length - 1} aria-label={`Move ${plain(it)} down`}>↓</button>
                   </span>
                 )}
               </li>
@@ -95,21 +96,21 @@ function Buckets({ exercise, onDone }) {
         <Brief>{exercise.prompt}</Brief>
         <div className="pool">
           {left.map((it) => (
-            <button key={it} className={`pick${picked === it ? ' on' : ''}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', it)} onClick={() => setPicked(it)}>{it}</button>
+            <button key={it} className={`pick${picked === it ? ' on' : ''}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', it)} onClick={() => setPicked(it)}><Md inline>{it}</Md></button>
           ))}
         </div>
         <div className="buckets">
           {exercise.buckets.map((b) => (
             <div key={b.name} className={`bucket${picked ? ' ready' : ''}`} onClick={() => put(picked, b.name)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => put(e.dataTransfer.getData('text/plain'), b.name)}>
-              <b>{b.name}</b>
+              <b><Md inline>{b.name}</Md></b>
               {pool.filter((it) => placed[it] === b.name).map((it) => (
                 <button
                   key={it}
                   className={`pick${checked ? (answer[it] === b.name ? ' right' : ' wrong') : ''}`}
                   onClick={(e) => { e.stopPropagation(); if (!checked) setPlaced({ ...placed, [it]: undefined }) }}
-                  title={checked && answer[it] !== b.name ? `Belongs in ${answer[it]}` : checked ? '' : 'Click to take it back out'}
+                  title={checked && answer[it] !== b.name ? `Belongs in ${plain(answer[it])}` : checked ? '' : 'Click to take it back out'}
                 >
-                  {it}{checked && answer[it] !== b.name && <small> (belongs in {answer[it]})</small>}
+                  <Md inline>{it}</Md>{checked && answer[it] !== b.name && <small> (belongs in <Md inline>{answer[it]}</Md>)</small>}
                 </button>
               ))}
             </div>

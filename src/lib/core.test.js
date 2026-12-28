@@ -153,6 +153,10 @@ describe('simulation sandbox page', async () => {
     expect(page).toContain("default-src 'none'")
     expect(page.match(/<\/script>/g)).toHaveLength(1)
   })
+  it('draws Markdown slider labels as their plain words, since the frame has no Markdown renderer', () => {
+    const page = simPage({ ...sim, params: [{ ...sim.params[0], label: 'Learning rate $\\eta$ (**log**)' }] }, false)
+    expect(page).toContain('"label":"Learning rate η (log)"')
+  })
 })
 
 describe('exercise shape checks', async () => {

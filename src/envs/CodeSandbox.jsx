@@ -160,7 +160,7 @@ export default function CodeWorkspace({ exercise, onDone, active }) {
                 {(result?.tests ?? exercise.tests.map((t) => ({ name: t.name }))).map((t) => (
                   <div key={t.name} className={`tt ${t.ok === undefined ? 'wait' : t.ok ? 'pass' : 'fail'}`}>
                     <b>{t.ok === undefined ? '…' : t.ok ? 'pass' : 'fail'}</b>
-                    {t.name}
+                    <Md inline>{t.name}</Md>
                     {t.ok === false && <pre>{t.err}</pre>}
                   </div>
                 ))}

@@ -2045,6 +2045,14 @@ a.feature { text-decoration: none; }
 .md-fig { display: block; margin: 12px 0; }
 .md-fig img { display: block; max-width: 100%; height: auto; margin: 0 auto; padding: 10px; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md, 10px); }
 .md-cap { display: block; margin-top: 6px; font-size: 13px; color: var(--mute); text-align: center; }
+/* A ```mermaid fence drawn as a diagram, in the theme's colors. Wide ones
+   scroll sideways in narrow columns instead of shrinking past reading. */
+.md-mermaid { margin: 12px 0; overflow-x: auto; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.md-mermaid svg { display: block; height: auto; margin: 0 auto; }
+.md-mermaid.wait { min-height: 64px; display: grid; place-items: center; }
+.md-mermaid.failed { padding: 0; border: 0; background: none; }
+.md-mermaid.failed pre { margin-bottom: 4px; }
+.md-note { margin: 0; font-size: 13px; color: var(--mute); }
 .brief-figure { margin-top: 4px; }
 .brief-figure p { margin: 0; }
 .md-fig-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
