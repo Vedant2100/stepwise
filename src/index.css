@@ -2064,7 +2064,7 @@ a.feature { text-decoration: none; }
 .watch-says { margin: 14px 0 6px; font-size: 18px; line-height: 1.45; font-weight: 500; min-height: 3em; }
 .watch-controls { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
 .watch-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
-.watch-btn.main { width: 52px; height: 52px; background: var(--primary); color: var(--on-primary); border: 0; }
+.watch-btn.watch-main { width: 52px; height: 52px; background: var(--primary); color: var(--on-primary); border: 0; }
 .watch-btn:disabled { opacity: .4; cursor: default; }
 .watch-toggles { margin-left: auto; display: flex; gap: 12px; }
 .many-scenes { display: grid; gap: 14px; margin: 8px 0 14px; }
