@@ -936,7 +936,8 @@ export default function App() {
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
-    setEarthOpen(top === 'earth')
+    // With no goals there is no world to show, so /earth falls back to Home.
+    setEarthOpen(top === 'earth' && dataRef.current.tracks.length > 0)
     setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
