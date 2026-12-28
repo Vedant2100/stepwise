@@ -4,6 +4,8 @@ import { isMastered } from '../lib/learner.js'
 import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
 import { RecordSlot } from './Record.jsx'
+import InteractiveLab from './InteractiveLab.jsx'
+import { interactiveLabFor, labCheckpoint } from '../lib/interactiveLabs.js'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
@@ -34,6 +36,10 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
   const recommended = envForConcept(concept, track)
+  const lab = interactiveLabFor(track, concept)
+  const [checkpoint, setCheckpoint] = useState(() => Boolean(lab && it.env !== recommended))
+  const labView = Boolean(lab && !checkpoint)
+  const exercise = labCheckpoint(it.exercise, lab)
   const suggested = concept.envs?.length ? concept.envs : topEnvs(concept.type, alternativesFor(recommended, [track]))
   const [tip, setTip] = useState(null)
   const showTip = (e, text) => { const r = e.currentTarget.getBoundingClientRect(); setTip(innerWidth > 760 ? { text, x: r.right + 10, y: r.top + r.height / 2 } : null) }
@@ -64,7 +70,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
 
   useEffect(() => {
-    if (!open) return
+    if (!open || labView) return
     const last = track.log.slice(-3)
     const why = concept.misses > 0 ? 'stuck' : last.length === 3 && last.every((l) => l.env === last[0].env && l.score >= 85) ? 'bored' : null
     const t = why && setTimeout(() => show(why), 1500)
@@ -73,10 +79,11 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     window.addEventListener('keydown', reset)
     window.addEventListener('pointerdown', reset)
     return () => { clearTimeout(t); clearTimeout(idle.current); window.removeEventListener('keydown', reset); window.removeEventListener('pointerdown', reset) }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, labView]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(env) {
-    if (env === it.env || busy) return
+    if (busy) return
+    if (env === it.env) { if (lab) setCheckpoint(true); return }
     setPending({ env })
     setNudge(null)
     onSwitch(env)
@@ -94,9 +101,10 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const suggestions = alternativesFor(it.env, [track]).slice(0, 2)
   const railButton = (k) => {
     const Icon = EnvIcon[k]
-    const label = ENVIRONMENTS[k].label
+    const label = lab && k === recommended ? 'Checkpoint' : ENVIRONMENTS[k].label
+    const selected = !labView && k === it.env
     return (
-      <button key={k} className={`tab${k === it.env ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={k === it.env} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)}
+      <button key={k} className={`tab${selected ? ' on' : ''}${loading && pending.env === k && !pending.concept ? ' loading' : ''}`} aria-current={selected} aria-label={label} disabled={busy && k !== it.env} onClick={() => pick(k)}
         onMouseEnter={(e) => showTip(e, label)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, label)} onBlur={() => setTip(null)}>
         <Icon /><span className="tab-label" aria-hidden="true">{label}</span>
       </button>
@@ -152,6 +160,13 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
       </header>
       <div className="ws-main">
         <nav className="ws-rail env-tabs" aria-label="Practice this concept as">
+          {lab && (
+            <button type="button" className={`tab${labView ? ' on' : ''}`} aria-current={labView} aria-label="Interactive lab" disabled={busy} onClick={() => { setCheckpoint(false); setNudge(null) }}
+              onMouseEnter={(e) => showTip(e, 'Interactive lab')} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, 'Interactive lab')} onBlur={() => setTip(null)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 8h18M8 15l3-3-3-3M13 16h4" /></svg>
+              <span className="tab-label" aria-hidden="true">Interactive lab</span>
+            </button>
+          )}
           {shown.map(railButton)}
           {more && <hr />}
           {more && rest.map(railButton)}
@@ -161,7 +176,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           </button>
         </nav>
         {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
-        <div className="ws-body" ref={body}>
+        <div className={`ws-body${labView && !loading ? ' interactive-lab-visible' : ''}`} ref={body}>
           {loading ? (
             <div className="ws-loading" role="status">
               <LoadingIcon />
@@ -169,18 +184,31 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
               <div className="skeleton"><i /><i /><i /></div>
             </div>
           ) : (
-            <Suspense fallback={<p className="why">Loading the editor…</p>}>
-              <RecordSlot.Provider value={slot}>
-                <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
-              </RecordSlot.Provider>
-            </Suspense>
+            <>
+              {lab && <InteractiveLab lab={lab} hidden={!labView} active={open} />}
+              {lab ? (
+                <div className="interactive-lab-checkpoint" hidden={labView}>
+                  <Suspense fallback={<p className="why">Loading the editor…</p>}>
+                    <RecordSlot.Provider value={slot}>
+                      <Env exercise={exercise} track={track} concept={concept} onDone={onDone} active={open && !labView} />
+                    </RecordSlot.Provider>
+                  </Suspense>
+                </div>
+              ) : (
+                <Suspense fallback={<p className="why">Loading the editor…</p>}>
+                  <RecordSlot.Provider value={slot}>
+                    <Env exercise={exercise} track={track} concept={concept} onDone={onDone} active={open} />
+                  </RecordSlot.Provider>
+                </Suspense>
+              )}
+            </>
           )}
         </div>
         {asking && open && (
-          <AskPanel key={it.id} track={track} concept={concept} env={ENVIRONMENTS[it.env].label} exercise={it.exercise} workRoot={body} onClose={() => setAsking(false)} onAsked={onAsked} />
+          <AskPanel key={it.id} track={track} concept={concept} env={ENVIRONMENTS[it.env].label} exercise={exercise} workRoot={body} onClose={() => setAsking(false)} onAsked={onAsked} />
         )}
       </div>
-      {nudge && open && !loading && (
+      {nudge && open && !loading && !labView && (
         <aside className="nudge" role="status">
           <p>{NUDGE[nudge]}</p>
           <div className="row">

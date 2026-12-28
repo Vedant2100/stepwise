@@ -1,0 +1,35 @@
+.ws-body.interactive-lab-visible {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+.interactive-lab-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.interactive-lab-panel[hidden], .interactive-lab-checkpoint[hidden] { display: none !important; }
+.interactive-lab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 8px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 12px;
+}
+.interactive-lab-toolbar .btn { white-space: nowrap; }
+.interactive-lab-frame {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: white;
+}

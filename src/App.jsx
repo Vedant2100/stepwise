@@ -26,6 +26,7 @@ import { BKT, PASS, STUCK, isMastered, recordAttempt } from './lib/learner.js'
 import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
+import { interactiveLabFor } from './lib/interactiveLabs.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
@@ -473,13 +474,15 @@ export default function App() {
   async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${step.concept.name}”`)
     const own = env === envForConcept(step.concept, track)
+    const lab = interactiveLabFor(track, step.concept)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
-    const exercise = seeded && own && (track.pack || !step.concept.attempts)
+    const exercise = seeded && own && (track.pack || lab || !step.concept.attempts)
       ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
       : await makeExercise(env, step.concept, track, step.mode)
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
     if (replaces) patch(replaces.id, { done: replaces.why })
+    if (lab) setWsFull(true)
     setOpenWs(it.id)
   }
 

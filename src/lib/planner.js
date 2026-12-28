@@ -1,4 +1,5 @@
 import { STUCK, isMastered } from './learner.js'
+import { interactiveLabFor } from './interactiveLabs.js'
 
 export const TASK_TYPES = ['concept', 'procedure', 'skill', 'recall', 'intuition', 'reading', 'ordering', 'data', 'algorithm', 'interview', 'absorb']
 
@@ -36,7 +37,7 @@ export const envFor = (type) => Object.keys(ENVIRONMENTS).find((k) => ENVIRONMEN
 
 export const envForConcept = (concept, track) => {
   const seeded = track?.seeded?.[concept?.id]?.env
-  return seeded && seeded in ENVIRONMENTS ? seeded : envFor(concept?.type)
+  return seeded && seeded in ENVIRONMENTS ? seeded : interactiveLabFor(track, concept)?.checkpointEnv ?? envFor(concept?.type)
 }
 
 const priority = (c) => {

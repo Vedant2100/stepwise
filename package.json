@@ -21,6 +21,7 @@
     "src/lib/handoff.js",
     "src/lib/interviews.js",
     "src/lib/planner.js",
+    "src/lib/interactiveLabs.js",
     "src/lib/plan.js",
     "src/lib/learner.js",
     "src/lib/reading.js",
