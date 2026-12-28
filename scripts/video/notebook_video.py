@@ -1,6 +1,7 @@
 """Builds the illustrated, narrated video from plan.json.
 
-Pictures come from FLUX.1 schnell on a free Hugging Face Space, the voice is the
+Pictures come from SDXL-Turbo on this machine's CPU (or FLUX.1 schnell on its
+free Hugging Face Space, PICTURES=flux), the voice is the
 app's Kokoro voice (say*.wav, made beforehand by say.mjs), and every panel is the
 app's own diagram rendered in the browser from scripts/video/frame.html. Each
 picture drifts and zooms slowly while its scene plays, like NotebookLM's videos.
@@ -68,22 +69,32 @@ for s, (data, _) in zip(segments, voice):
 sf.write(work / 'voice.wav', np.clip(track, -1, 1), RATE)
 print(f'voice: {total:.1f}s', flush=True)
 
-# 3. Pictures from FLUX.1 schnell on its free Space. A failure stops the run.
-from gradio_client import Client
-flux = None
-for k, prompt in enumerate(pictures):
-    for attempt in range(3):
-        try:
-            flux = flux or Client('black-forest-labs/FLUX.1-schnell', verbose=False)
-            got = flux.predict(prompt=f'{prompt} {STYLE}', seed=11 + k, randomize_seed=False, width=1024, height=832, num_inference_steps=4, api_name='/infer')
-            path = got[0]['path'] if isinstance(got[0], dict) else got[0]
-            Image.open(path).convert('RGB').save(work / f'pic{k}.png')
-            print(f'picture {k + 1}/{len(pictures)}: {prompt}', flush=True)
-            break
-        except Exception as e:
-            print(f'FLUX try {attempt + 1} failed: {type(e).__name__}: {str(e)[:300]}', flush=True)
-            if attempt == 2: raise
-            time.sleep(75)
+# 3. Pictures. By default SDXL-Turbo draws them on this machine's CPU, which
+# needs no account. PICTURES=flux uses FLUX.1 schnell on its free Hugging Face
+# Space instead; without a token that Space allows about one picture per machine.
+# A failure stops the run: no picture is ever swapped for a placeholder.
+def local_pictures():
+    import torch
+    from diffusers import AutoPipelineForText2Image
+    torch.set_num_threads(os.cpu_count() or 4)
+    pipe = AutoPipelineForText2Image.from_pretrained('stabilityai/sdxl-turbo', torch_dtype=torch.float32, variant='fp16')
+    for k, prompt in enumerate(pictures):
+        t0 = time.time()
+        im = pipe(prompt=f'{prompt} {STYLE}', num_inference_steps=2, guidance_scale=0.0, width=832, height=680,
+                  generator=torch.Generator().manual_seed(11 + k)).images[0]
+        im.save(work / f'pic{k}.png')
+        print(f'picture {k + 1}/{len(pictures)} in {time.time() - t0:.0f}s: {prompt}', flush=True)
+
+def flux_pictures():
+    from gradio_client import Client
+    flux = Client('black-forest-labs/FLUX.1-schnell', verbose=False)
+    for k, prompt in enumerate(pictures):
+        got = flux.predict(prompt=f'{prompt} {STYLE}', seed=11 + k, randomize_seed=False, width=1024, height=832, num_inference_steps=4, api_name='/infer')
+        path = got[0]['path'] if isinstance(got[0], dict) else got[0]
+        Image.open(path).convert('RGB').save(work / f'pic{k}.png')
+        print(f'picture {k + 1}/{len(pictures)}: {prompt}', flush=True)
+
+(flux_pictures if os.environ.get('PICTURES') == 'flux' else local_pictures)()
 
 # 4. Panels: the app's diagram, rendered by the browser over a clear top.
 from playwright.sync_api import sync_playwright

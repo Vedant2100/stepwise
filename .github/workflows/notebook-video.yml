@@ -37,8 +37,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Make room for the picture model
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
       - run: |
-          pip install playwright gradio_client pillow numpy soundfile
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors playwright gradio_client pillow numpy soundfile
           python -m playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg > /dev/null
       - name: Read every line aloud with the app's voice
