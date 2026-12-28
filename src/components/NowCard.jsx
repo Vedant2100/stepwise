@@ -1,4 +1,5 @@
 import { isMastered } from '../lib/learner.js'
+import { PlayFill } from './Icons.jsx'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
@@ -18,8 +19,8 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
               {goal && goal !== track && <p className="now-env"><span className="now-goal">{goal.title}</span></p>}
               <div className="row">
                 {compact ? null : open
-                  ? <button className="btn" onClick={onResume} disabled={busy}>Resume</button>
-                  : <button className="btn" onClick={onStart} disabled={busy}>Start</button>}
+                  ? <button className="btn play" onClick={onResume} disabled={busy} aria-label="Resume" title="Resume"><PlayFill size={22} /></button>
+                  : <button className="btn play" onClick={onStart} disabled={busy} aria-label="Start" title="Start"><PlayFill size={22} /></button>}
                 {open && <button className="btn ghost" onClick={onSkip} disabled={busy}>Skip</button>}
                 {goal && <button className="btn ghost reps-btn" onClick={() => onReps(goal)} disabled={busy}>Quick reps</button>}
               </div>

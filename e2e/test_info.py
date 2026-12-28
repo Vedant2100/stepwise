@@ -20,7 +20,7 @@ with sync_playwright() as pw:
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(**LAUNCH)
-    for saved, bg in [('light', 'rgb(250, 250, 250)'), ('dark', 'rgb(20, 20, 21)'), ('sepia', 'rgb(243, 234, 215)')]:
+    for saved, bg in [('light', 'rgb(250, 250, 250)'), ('dark', 'rgb(20, 20, 21)')]:
         page = browser.new_page(color_scheme='light' if saved == 'dark' else 'dark')
         page.add_init_script(f"localStorage.setItem('stepwise.theme', '{saved}')")
         for path in ('/privacy.html', '/support', '/mcp', '/'):

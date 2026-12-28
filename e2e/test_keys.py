@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     expect(p).to_have_url(BASE + '/earth')
     expect(p.get_by_role('dialog', name='Your world')).to_be_visible()
     p.keyboard.press('e'); expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
-    p.keyboard.press('n'); expect(p).to_have_url(BASE + '/home')
+    p.keyboard.press('n'); expect(p).to_have_url(BASE + '/new')
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()
     expect(p.get_by_role('heading', name='Your goals')).to_have_count(0)
     open_goals(p)

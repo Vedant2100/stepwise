@@ -9,6 +9,7 @@ import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
+import { PlayFill } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -46,7 +47,11 @@ const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
-const SettingsScreen = later(() => import('./components/Settings.jsx'))
+const loadSettings = () => import('./components/Settings.jsx')
+const SettingsScreen = later(loadSettings)
+// Fetch the Settings screen once the page is idle, so opening it (or a /settings link) shows it at once.
+// Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
 const Earth = later(() => import('./components/Earth.jsx'))
@@ -61,11 +66,6 @@ const HEAD_START = 0.3
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 // What the Home box can take in, shown one at a time as its placeholder.
-const HOME_HINTS = {
-  phone: ['Name a goal', 'Paste a blog post link', 'Paste a GitHub repo of exercises', 'Tap + to add a PDF or notes'],
-  computer: ['Name a goal, like “learn how attention works”', 'Paste a link to a blog post or article', 'Paste a GitHub repo of exercises to practice', 'Drop in a PDF or your notes'],
-}
-
 export default function App() {
   const [data, setData] = useState(load)
   const [feed, setFeed] = useState([])
@@ -167,9 +167,10 @@ export default function App() {
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else setAdding('home') }
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else { closeSheets(); setAdding(false) } }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [theme, setTheme] = useState(() => localStorage.getItem('stepwise.theme') ?? '')
+  // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
+  const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
   const dark = theme ? theme === 'dark' : systemDark
   const dataRef = useRef(data)
   const account = useAccount(data, dataRef, setData)
@@ -880,7 +881,7 @@ export default function App() {
   function newObjective() {
     setSideOpen(false)
     mark()
-    setAdding('home')
+    setAdding('new')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
   }
 
@@ -894,6 +895,7 @@ export default function App() {
             : progressOpen ? '/progress'
               : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
+              : adding === 'new' ? '/new'
               : adding ? '/home'
                 : activeId && data.tracks.some((t) => t.id === activeId) ? `/goal/${activeId}` : '/'
   const routing = useRef(location.pathname)
@@ -924,7 +926,7 @@ export default function App() {
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
-    setAdding(top === 'new' || top === 'home' ? 'home' : false)
+    setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
     if (!(top === 'goal' && sub === 'step')) setOpenWs(null)
@@ -1045,7 +1047,7 @@ export default function App() {
       onStarter={startStarter}
       onCancel={adding ? () => setAdding(false) : null}
       starters={[]}
-      placeholder={hero ? HOME_HINTS[phone ? 'phone' : 'computer'] : undefined}
+      placeholder={hero ? 'Name a goal' : undefined}
       cancelButton={false}
       features={hero}
       hasTracks={goals.length > 0}
@@ -1130,7 +1132,7 @@ export default function App() {
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         day={today(goals, Date.now())}
         hasGoals={goals.length > 0}
-        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen || !hero ? 'Goals' : 'Home'}
+        current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen ? 'Goals' : hero && adding ? 'New goal' : 'Home'}
         onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
       <Sidebar
@@ -1152,7 +1154,7 @@ export default function App() {
         {hero ? (
           <>
             <div className="hero">
-              <h1>{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
+              <h1 className="sr-only">{goals.length ? 'What do you want to learn next?' : 'What do you want to learn?'}</h1>
             </div>
             {notice.some((x) => x.err) && (
               <div className="home"><div className="feed notice" aria-live="polite">
@@ -1234,7 +1236,7 @@ export default function App() {
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow">{c.name}</span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className="btn ghost sm" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`}>{verb}</button>
+                            <button className={`btn ghost sm${m ? '' : ' play-sm'}`} onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}>{m ? verb : <PlayFill size={14} />}</button>
                           </li>
                         )
                       })}

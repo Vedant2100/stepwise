@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { STARTER_LABELS } from '../lib/starters.js'
 import { droppedLinks, readFile } from '../lib/ingest.js'
 import { matchCommands } from '../lib/commands.js'
-import { usePhone } from '../lib/usePhone.js'
 
+// What + offers next to the box. The box itself is for naming a goal.
 const FEATURES = [
-  { cmd: 'read', label: 'Read posts', hint: 'Paste links to posts, one per line' },
-  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea' },
-  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn' },
-  { cmd: 'notes', label: 'Your notes', hint: 'Paste your notes, or attach a file with +' },
   { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link' },
+  { cmd: 'read', label: 'Distill a post', hint: 'Paste links to posts, one per line' },
+  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn' },
+  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea' },
+  { cmd: 'notes', label: 'Add your notes', hint: 'Paste your notes, or attach a file' },
 ]
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
@@ -26,17 +26,17 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
   const file = useRef(null)
   const box = useRef(null)
   const [pick, setPick] = useState(0)
-  // The empty box cycles through what it can take, so people learn they can paste a blog link or a GitHub repo, not only type.
-  const hints = Array.isArray(placeholder) ? placeholder : null
-  const [hintAt, setHintAt] = useState(0)
-  useEffect(() => {
-    if (!hints || text) return
-    const t = setInterval(() => setHintAt((i) => (i + 1) % hints.length), 3200)
-    return () => clearInterval(t)
-  }, [hints?.length, text]) // eslint-disable-line react-hooks/exhaustive-deps
-  // On a phone, + opens a menu of what you can add, in place of the row of chips under the bar.
-  const phone = usePhone()
+  // Where the box takes a new goal, + opens a menu of what else you can bring in.
   const [addMenu, setAddMenu] = useState(false)
+  const addRef = useRef(null)
+  useEffect(() => {
+    if (!addMenu) return
+    const off = (e) => { if (!addRef.current?.contains(e.target)) setAddMenu(false) }
+    const esc = (e) => { if (e.key === 'Escape') setAddMenu(false) }
+    document.addEventListener('pointerdown', off)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
+  }, [addMenu])
   // On a computer, away from Home, the box is a command menu: hidden until ⌘K, / or Quick add in the bar opens it.
   const [open, setOpen] = useState(false)
   const showing = !palette || open || Boolean(error || note || reading || source || mode)
@@ -138,6 +138,14 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           ))}
         </div>
       )}
+      {feature && (
+        <div className="files" aria-label="What the box is for">
+          <span className="file-chip mode-chip">
+            <span className="file-name">{feature.label}</span>
+            <button type="button" onClick={() => { setMode(null); box.current?.focus() }} aria-label={`Clear ${feature.label}`}><CrossIcon /></button>
+          </span>
+        </div>
+      )}
       {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="btn ghost sm" onClick={() => setError('')}>Dismiss</button></div>}
       {note && !error && <div className="pkg"><span>{note}</span><button type="button" className="btn ghost sm" onClick={() => setNote('')}>OK</button></div>}
       {menu.length > 0 && (
@@ -152,22 +160,24 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         </ul>
       )}
       <div className="cbar">
-        <button type="button" className="btn ghost att" onClick={() => (phone && features ? setAddMenu((o) => !o) : file.current.click())} aria-expanded={phone && features ? addMenu : undefined} title="Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)" aria-label="Attach notes">+</button>
-        {phone && features && addMenu && (
-          <div className="add-menu" role="menu" aria-label="Add">
-            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}>Attach a file</button>
+        <span className="add-wrap" ref={addRef}>
+        <button type="button" className="btn ghost att" onClick={() => (features ? setAddMenu((o) => !o) : file.current.click())} aria-expanded={features ? addMenu : undefined} aria-haspopup={features ? 'menu' : undefined} title={features ? 'Import' : 'Attach a PDF, Word file, notes, an image, or a list of links (a text file or exported bookmarks)'} aria-label={features ? 'Import' : 'Attach notes'}>+</button>
+        {features && addMenu && (
+          <div className="add-menu" role="menu" aria-label="Import">
             {FEATURES.map((f) => (
-              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}<small>{f.hint}</small></button>
+              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}</button>
             ))}
+            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}>Attach a file</button>
           </div>
         )}
+        </span>
         <input ref={file} type="file" accept=".pdf,.docx,.txt,.md,.csv,.html,.htm,image/*,text/plain,text/markdown,text/html,application/pdf" multiple hidden onChange={async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await attach(f) }} />
         <textarea
           ref={box}
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : hints ? hints[hintAt % hints.length] : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
+          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')
@@ -192,14 +202,6 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))}>{feature ? 'Go' : hasTracks ? 'Add' : 'Start'}</button>
       </div>
-      {features && !phone && (
-        <div className="features" role="group" aria-label="What Stepwise can do">
-          {FEATURES.map((f) => (
-            <button key={f.cmd} type="button" className="feature" aria-pressed={mode === f.cmd} onClick={() => pickMode(f.cmd)} disabled={busy} title={f.hint}>{f.label}</button>
-          ))}
-          <a className="feature agent-link" href="/mcp" title="Use Stepwise from Claude, ChatGPT, Cursor or another agent">Connect your AI</a>
-        </div>
-      )}
       {centered && starters.length > 0 && (
         <div className="examples" aria-label="Ready-made climbs">
           {starters.map((e) => <button key={e} type="button" className="pick" onClick={() => onStarter(e)} disabled={busy} title={e}>{STARTER_LABELS[e]}</button>)}
