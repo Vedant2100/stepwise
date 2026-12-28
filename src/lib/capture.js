@@ -32,7 +32,7 @@ const httpUrl = (s) => {
 export function captureLink(hash) {
   if (!hash.startsWith(`${CAPTURE_HASH}=`)) return ''
   try {
-    return httpUrl(decodeURIComponent(hash.slice(CAPTURE_HASH.length + 1)))
+    return httpUrl(decodeURIComponent(hash.slice(CAPTURE_HASH.length + 1).split('&')[0]))
   } catch {
     return ''
   }
@@ -56,15 +56,30 @@ export function isCapture(data) {
   return data?.type === 'stepwise-capture' && typeof data.html === 'string' && data.html.length <= MAX_CAPTURE && typeof data.url === 'string' && /^https?:\/\//.test(data.url)
 }
 
-// In the window the bookmarklet opened: tell the page we're ready, keep
-// telling it until it answers, and hand its capture to onCapture once.
+// A browser extension (Dock) that opens Stepwise with #capture marks the page
+// with data-stepwise-extension before the app runs, and answers on this
+// window itself: with the page, or with 'stepwise-none' when the browser
+// wouldn't let it read the page.
+export const EXTENSION_ATTR = 'data-stepwise-extension'
+
+// In the window the bookmarklet or the extension opened: say we're ready, keep
+// saying it until the page arrives, and hand its capture to onCapture once.
+// onTimeout('cut') when nothing can send the page, ('silent') when nothing did.
 export function awaitCapture(onCapture, { timeout = 15000, onTimeout } = {}) {
   const opener = window.opener
-  if (!opener) { onTimeout?.('cut'); return () => {} }
+  const extension = document.documentElement.hasAttribute(EXTENSION_ATTR)
+  if (!opener && !extension) { onTimeout?.('cut'); return () => {} }
   let done = false
-  const ping = () => { try { opener.postMessage('stepwise-ready', '*') } catch { /* opener gone */ } }
+  const ping = () => {
+    try { opener?.postMessage('stepwise-ready', '*') } catch { /* opener gone */ }
+    if (extension) window.postMessage('stepwise-ready', location.origin)
+  }
   const onMessage = (e) => {
-    if (done || e.source !== opener || !isCapture(e.data)) return
+    if (done) return
+    const fromExtension = extension && e.source === window && e.origin === location.origin
+    if (!fromExtension && !(opener && e.source === opener)) return
+    if (fromExtension && e.data === 'stepwise-none' && !opener) { done = true; stop(); onTimeout?.('cut'); return }
+    if (!isCapture(e.data)) return
     done = true
     stop()
     onCapture({ html: e.data.html, url: e.data.url, title: typeof e.data.title === 'string' ? e.data.title.slice(0, 300) : '' })

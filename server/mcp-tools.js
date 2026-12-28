@@ -12,6 +12,7 @@ import { mergePlan } from '../src/lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from '../src/lib/planner.js'
 import { isGoal, isReading, readingItem } from '../src/lib/reading.js'
 import { normalizeReps, recallCorrect } from '../src/lib/reps.js'
+import { validateExercise } from '../src/lib/schemas.js'
 import { copyClimb } from '../src/lib/share.js'
 import { sameStep } from '../src/lib/stepcheck.js'
 import { parseData, validTracks } from '../src/lib/storage.js'
@@ -19,6 +20,7 @@ import { normalizeGrading, workScore } from '../src/lib/work.js'
 import { buildPack } from './pack.js'
 import { handleShare, listClimbs } from './share.js'
 import { load as loadAccount, save as saveAccount } from './sync.js'
+import { editableFields, textOnlyChanges } from './textedit.js'
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 'dist', 'build', '.pytest_cache', '.mypy_cache', '.ruff_cache'])
 const TEXT_EXT = /\.(py|md|markdown|json|toml|txt|ya?ml|cfg|ini|sh)$/i
@@ -45,6 +47,117 @@ const READING_Q = z.object({
 
 export function registerExtendedTools(server, ctx) {
   const { allowExec, allowWrite, baseUrl, share, store, user, STEP_INPUT, verifyAndBuild, verifyExercisePayload, packToTrack, jsonResult, writeJsonFile, assertSafeOrigin } = ctx
+
+  const NO_LIBRARY = 'Sign in with Stepwise OAuth, or provide "library_path" (local stdio) or "session_cookie".'
+  const lacksScope = (scope) => Boolean(user?.scope && !user.scope.includes(scope))
+  const LIBRARY_INPUT = {
+    library_path: z.string().optional().describe('Local Stepwise JSON library file (stdio only).'),
+    session_cookie: z.string().optional().describe('Optional Stepwise session cookie ("sw_session=...") to use a synced account via /api/data.'),
+    base_url: z.string().optional().describe('Stepwise server origin when using session_cookie.'),
+  }
+
+  // The climb a tool names: its id, or else its exact title when only one climb has it.
+  const findTrack = (tracks, key) => {
+    const byId = tracks.filter((t) => t.id === key)
+    const found = byId.length ? byId : tracks.filter((t) => t.title === key)
+    if (found.length === 1) return { track: found[0] }
+    return { error: found.length ? `More than one climb is titled "${key}"; pass its id.` : `No climb with id or title "${key}".` }
+  }
+
+  // The learner's saved tracks, from a local library file (stdio), a synced
+  // account via session_cookie, or the connected OAuth account, in that order.
+  // Returns { tracks, account? } or { error, status? }.
+  async function readLibrary({ library_path, session_cookie, base_url }) {
+    if (library_path) {
+      if (!allowWrite) return { error: 'library_path is only available on the local stdio MCP.' }
+      try {
+        return { tracks: parseData(readFileSync(resolve(library_path), 'utf8')).tracks }
+      } catch (e) {
+        return { error: `Could not read Stepwise library file: ${e.message}` }
+      }
+    }
+    if (session_cookie) {
+      const origin = String(base_url || baseUrl).replace(/\/+$/, '')
+      const bad = await assertSafeOrigin(origin)
+      if (bad) return { error: bad }
+      try {
+        const res = await fetch(`${origin}/api/data`, { headers: { cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' }, signal: AbortSignal.timeout(15_000) })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) return { status: res.status, error: data.error || 'Could not load synced Stepwise account.' }
+        if (!validTracks(data.tracks)) return { error: `${origin}/api/data did not return valid Stepwise data.` }
+        return { tracks: data.tracks }
+      } catch (e) {
+        return { error: `Could not reach ${origin}/api/data: ${e.message}` }
+      }
+    }
+    if (user) {
+      if (lacksScope('stepwise:read')) return { error: 'OAuth token lacks stepwise:read scope.' }
+      const saved = await loadAccount(store, user.userId)
+      return { tracks: saved.tracks ?? [], account: { username: user.username, version: saved.version } }
+    }
+    return { error: NO_LIBRARY }
+  }
+
+  // Applies edit(tracks) to the same three places and saves the result. edit
+  // returns { error } to save nothing, or { tracks, ... }. Returns { error,
+  // status? } when the library can't be read or written, else { res, extra }.
+  async function editLibrary({ library_path, session_cookie, base_url }, edit) {
+    if (library_path) {
+      if (!allowWrite) return { error: 'library_path is only supported on the local stdio MCP.' }
+      const abs = resolve(library_path)
+      if (!existsSync(abs)) return { error: `No library file at ${abs}.` }
+      let lib
+      try {
+        const text = readFileSync(abs, 'utf8')
+        parseData(text)
+        lib = JSON.parse(text)
+      } catch (e) {
+        return { error: `library_path is not valid Stepwise JSON: ${e.message}` }
+      }
+      const res = await edit(lib.tracks)
+      if (res.error) return { res }
+      const saved = writeJsonFile(abs, { ...lib, tracks: res.tracks })
+      return { res, extra: { savedTo: saved.savedTo } }
+    }
+    if (session_cookie) {
+      const origin = String(base_url || baseUrl).replace(/\/+$/, '')
+      const bad = await assertSafeOrigin(origin)
+      if (bad) return { error: bad }
+      try {
+        const getRes = await fetch(`${origin}/api/data`, { headers: { cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' }, signal: AbortSignal.timeout(15_000) })
+        const cur = await getRes.json().catch(() => ({}))
+        if (!getRes.ok) return { status: getRes.status, error: cur.error || 'Could not fetch synced account data.' }
+        const res = await edit(cur.tracks ?? [])
+        if (res.error) return { res }
+        const putRes = await fetch(`${origin}/api/data`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' },
+          body: JSON.stringify({ version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) }),
+          signal: AbortSignal.timeout(15_000),
+        })
+        const saved = await putRes.json().catch(() => ({}))
+        if (!putRes.ok) return { status: putRes.status, error: saved.error || 'Could not save synced account data.' }
+        return { res, extra: { version: saved.version } }
+      } catch (e) {
+        return { error: `Could not sync with ${origin}/api/data: ${e.message}` }
+      }
+    }
+    if (user) {
+      if (lacksScope('stepwise:write')) return { error: 'OAuth token lacks stepwise:write scope.' }
+      let cur = await loadAccount(store, user.userId)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await edit(cur.tracks ?? [])
+        if (res.error) return { res }
+        const saved = await saveAccount(store, user.userId, { version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) })
+        if (saved.status === 200) return { res, extra: { account: user.username, version: saved.data.version } }
+        if (saved.status !== 409) return { status: saved.status, error: saved.data?.error || 'Could not save to Stepwise account.' }
+        cur = saved.data
+      }
+      return { status: 409, error: 'Account was updated simultaneously; retry the change.' }
+    }
+    return { error: NO_LIBRARY }
+  }
+  const libraryFailed = (out) => jsonResult({ ok: false, ...(out.status ? { status: out.status } : {}), error: out.error }, true)
 
   server.registerTool(
     'whoami',
@@ -463,32 +576,11 @@ export function registerExtendedTools(server, ctx) {
     async ({ tracks, library_path, session_cookie, base_url, now = Date.now() }) => {
       let list = tracks
       let account = null
-      if (!list && !library_path && !session_cookie && user) {
-        if (user.scope && !user.scope.includes('stepwise:read')) {
-          return jsonResult({ ok: false, error: 'OAuth token lacks stepwise:read scope.' }, true)
-        }
-        const saved = await loadAccount(store, user.userId)
-        list = saved.tracks ?? []
-        account = { username: user.username, version: saved.version }
-      } else if (!list && library_path) {
-        if (!allowWrite) return jsonResult({ ok: false, error: 'library_path is only available on the local stdio MCP.' }, true)
-        try {
-          list = parseData(readFileSync(resolve(library_path), 'utf8')).tracks
-        } catch (e) {
-          return jsonResult({ ok: false, error: `Could not read Stepwise library file: ${e.message}` }, true)
-        }
-      } else if (!list && session_cookie) {
-        const origin = String(base_url || baseUrl).replace(/\/+$/, '')
-        const bad = await assertSafeOrigin(origin)
-        if (bad) return jsonResult({ ok: false, error: bad }, true)
-        try {
-          const res = await fetch(`${origin}/api/data`, { headers: { cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' }, signal: AbortSignal.timeout(15_000) })
-          const data = await res.json().catch(() => ({}))
-          if (!res.ok) return jsonResult({ ok: false, status: res.status, error: data.error || 'Could not load synced Stepwise account.' }, true)
-          list = data.tracks
-        } catch (e) {
-          return jsonResult({ ok: false, error: `Could not reach ${origin}/api/data: ${e.message}` }, true)
-        }
+      if (!list && (library_path || session_cookie || user)) {
+        const got = await readLibrary({ library_path, session_cookie, base_url })
+        if (got.error) return libraryFailed(got)
+        list = got.tracks
+        account = got.account ?? null
       }
 
       if (!Array.isArray(list) || !validTracks(list)) {
@@ -669,18 +761,15 @@ export function registerExtendedTools(server, ctx) {
       },
     },
     async ({ track_id, step_id, exercise_fields, step_fields, verify = true, library_path, session_cookie, base_url }) => {
-      if (!library_path && !session_cookie && !user) {
-        return jsonResult({ ok: false, error: 'Sign in with Stepwise OAuth, or provide "library_path" (local stdio) or "session_cookie".' }, true)
-      }
+      if (!library_path && !session_cookie && !user) return jsonResult({ ok: false, error: NO_LIBRARY }, true)
       const exKeys = Object.keys(exercise_fields ?? {})
       const stepKeys = Object.keys(step_fields ?? {})
       if (!exKeys.length && !stepKeys.length) return jsonResult({ ok: false, error: 'Nothing to change: pass exercise_fields and/or step_fields.' }, true)
 
       const patch = async (tracks) => {
-        const matches = tracks.filter((t) => t.id === track_id)
-        const byTitle = matches.length ? matches : tracks.filter((t) => t.title === track_id)
-        if (byTitle.length !== 1) return { error: byTitle.length ? `More than one climb is titled "${track_id}"; pass its id.` : `No climb with id or title "${track_id}".` }
-        const track = byTitle[0]
+        const found = findTrack(tracks, track_id)
+        if (found.error) return found
+        const { track } = found
         const concept = track.concepts.find((c) => c.id === step_id)
         if (!concept) return { error: `Climb "${track.title}" has no step with id "${step_id}". Steps: ${track.concepts.map((c) => c.id).join(', ')}.` }
 
@@ -727,59 +816,179 @@ export function registerExtendedTools(server, ctx) {
       const done = (res, extra) => jsonResult({ ok: true, trackId: res.trackId, stepId: step_id, changed: res.changed, ...(res.verification ? { verification: res.verification } : {}), ...extra })
       const failed = (res) => jsonResult({ ok: false, error: res.error, ...(res.verification ? { verification: res.verification } : {}) }, true)
 
-      if (!library_path && !session_cookie && user) {
-        if (user.scope && !user.scope.includes('stepwise:write')) return jsonResult({ ok: false, error: 'OAuth token lacks stepwise:write scope.' }, true)
-        let cur = await loadAccount(store, user.userId)
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const res = await patch(cur.tracks ?? [])
-          if (res.error) return failed(res)
-          const saved = await saveAccount(store, user.userId, { version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) })
-          if (saved.status === 200) return done(res, { account: user.username, version: saved.data.version })
-          if (saved.status !== 409) return jsonResult({ ok: false, status: saved.status, error: saved.data?.error || 'Could not save to Stepwise account.' }, true)
-          cur = saved.data
-        }
-        return jsonResult({ ok: false, status: 409, error: 'Account was updated simultaneously; retry the patch.' }, true)
-      }
+      const out = await editLibrary({ library_path, session_cookie, base_url }, patch)
+      if (out.error) return libraryFailed(out)
+      if (out.res.error) return failed(out.res)
+      return done(out.res, out.extra)
+    },
+  )
 
-      if (library_path) {
-        if (!allowWrite) return jsonResult({ ok: false, error: 'library_path is only supported on the local stdio MCP.' }, true)
-        const abs = resolve(library_path)
-        if (!existsSync(abs)) return jsonResult({ ok: false, error: `No library file at ${abs}.` }, true)
-        let lib
-        try {
-          const text = readFileSync(abs, 'utf8')
-          parseData(text)
-          lib = JSON.parse(text)
-        } catch (e) {
-          return jsonResult({ ok: false, error: `library_path is not valid Stepwise JSON: ${e.message}` }, true)
-        }
-        const res = await patch(lib.tracks)
-        if (res.error) return failed(res)
-        const saved = writeJsonFile(abs, { ...lib, tracks: res.tracks })
-        return done(res, { savedTo: saved.savedTo })
-      }
-
-      const origin = String(base_url || baseUrl).replace(/\/+$/, '')
-      const bad = await assertSafeOrigin(origin)
-      if (bad) return jsonResult({ ok: false, error: bad }, true)
-      try {
-        const getRes = await fetch(`${origin}/api/data`, { headers: { cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' }, signal: AbortSignal.timeout(15_000) })
-        const cur = await getRes.json().catch(() => ({}))
-        if (!getRes.ok) return jsonResult({ ok: false, status: getRes.status, error: cur.error || 'Could not fetch synced account data.' }, true)
-        const res = await patch(cur.tracks ?? [])
-        if (res.error) return failed(res)
-        const putRes = await fetch(`${origin}/api/data`, {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json', cookie: session_cookie, 'user-agent': 'StepwiseMCP/1.0' },
-          body: JSON.stringify({ version: cur.version ?? 0, tracks: res.tracks, deleted: cur.deleted ?? [], ...(cur.prefs ? { prefs: cur.prefs } : {}) }),
-          signal: AbortSignal.timeout(15_000),
+  server.registerTool(
+    'get_climb_exercises',
+    {
+      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false },
+      title: 'Read a Saved Climb’s Exercises',
+      description: 'Read the learner’s own saved climbs from their Stepwise library. Without track_id, lists every climb with its id, title and how many steps have a saved exercise. With track_id, returns each step (id, name, type, summary, workspace) with its complete saved exercise payload, exactly as stored, plus which fields of it are text that reformat_exercise_text may change. Long climbs come in pages: pass the returned "next" as from. Reads the connected Stepwise OAuth account, a local library JSON file (stdio), or a synced account via session_cookie.',
+      inputSchema: {
+        track_id: z.string().min(1).optional().describe('The climb to read: its id, or its exact title. Leave out to list the climbs.'),
+        from: z.number().int().min(0).optional().describe('First step to return, 0-based (default 0); use the "next" of the previous page.'),
+        max_chars: z.number().int().min(2_000).max(400_000).optional().describe('Size budget for one page of steps, in characters of JSON (default 120000). A page always holds at least one step.'),
+        ...LIBRARY_INPUT,
+      },
+    },
+    async ({ track_id, from = 0, max_chars = 120_000, library_path, session_cookie, base_url }) => {
+      const got = await readLibrary({ library_path, session_cookie, base_url })
+      if (got.error) return libraryFailed(got)
+      const account = got.account ? { account: got.account } : {}
+      if (!track_id) {
+        return jsonResult({
+          ok: true,
+          ...account,
+          total: got.tracks.length,
+          climbs: got.tracks.map((t) => ({
+            id: t.id,
+            title: t.title,
+            objective: t.objective,
+            kind: isReading(t) ? 'reading' : t.interview ? 'interview' : 'climb',
+            steps: t.concepts.length,
+            savedExercises: t.concepts.filter((c) => t.seeded?.[c.id]).length,
+            ...(t.updatedAt ? { updatedAt: t.updatedAt } : {}),
+          })),
         })
-        const saved = await putRes.json().catch(() => ({}))
-        if (!putRes.ok) return jsonResult({ ok: false, status: putRes.status, error: saved.error || 'Could not save synced account data.' }, true)
-        return done(res, { version: saved.version })
-      } catch (e) {
-        return jsonResult({ ok: false, error: `Could not sync with ${origin}/api/data: ${e.message}` }, true)
       }
+      const found = findTrack(got.tracks, track_id)
+      if (found.error) return jsonResult({ ok: false, error: found.error }, true)
+      const { track } = found
+      if (from > 0 && from >= track.concepts.length) return jsonResult({ ok: false, error: `from is ${from} but "${track.title}" has ${track.concepts.length} steps (0-${track.concepts.length - 1}).` }, true)
+      const steps = []
+      let size = 0
+      for (let i = from; i < track.concepts.length; i++) {
+        const c = track.concepts[i]
+        const env = envForConcept(c, track)
+        const exercise = track.seeded?.[c.id] ?? null
+        const step = {
+          index: i,
+          id: c.id,
+          name: c.name,
+          type: c.type,
+          summary: c.summary ?? '',
+          env,
+          prereqs: c.prereqs,
+          attempts: c.attempts,
+          ...(exercise ? { shownNext: Boolean(track.pack) || !c.attempts } : {}),
+          exercise,
+          ...(exercise ? { editable: editableFields(env) } : { note: 'No saved exercise: Stepwise writes a fresh exercise for this step each time it opens, so there is no stored text to reformat.' }),
+        }
+        const n = JSON.stringify(step).length
+        if (steps.length && size + n > max_chars) break
+        steps.push(step)
+        size += n
+      }
+      const next = from + steps.length < track.concepts.length ? from + steps.length : null
+      return jsonResult({
+        ok: true,
+        ...account,
+        trackId: track.id,
+        title: track.title,
+        objective: track.objective,
+        totalSteps: track.concepts.length,
+        from,
+        next,
+        steps,
+        howToEdit: 'To reformat, send each step back to reformat_exercise_text with the whole exercise as returned here, changing only the strings at the paths in editable.text (GitHub-flavored Markdown with headings, lists, tables, code blocks, ```mermaid diagrams and images, plus $...$ and $$...$$ TeX, renders there). Paths in editable.formatOnly are answers the learner types; only formatting the answer check ignores may change. Every other field must stay exactly as it is. shownNext is false for a step the learner has already practiced: Stepwise writes them a fresh exercise next time, so the saved one is seen again only in shared copies and exports.',
+      })
+    },
+  )
+
+  server.registerTool(
+    'reformat_exercise_text',
+    {
+      annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: true },
+      title: 'Reformat the Text of a Saved Climb’s Exercises',
+      description: 'Rewrite the learner-facing text of one or more steps of a climb in the learner’s Stepwise library, for example to format it in rich Markdown, while guaranteeing the exercises work and score exactly as before. Read the climb first with get_climb_exercises, then send each step’s whole exercise back with only its text fields changed (editable.text: briefs, problems, questions, prompts, hints, rubric points, choices, explanations, interview asks; GitHub-flavored Markdown (headings, lists, tables, code blocks, images) and $...$ TeX render there) and, optionally, the step’s name and summary. Drill card backs and step answers (editable.formatOnly) may change only in formatting the answer check ignores. The edit is refused, naming each field, if anything else differs: code, starters, references, tests and their names, checks, setup, solutions, compute, slider params, answer indexes, sort items, bucket names, recorded outputs, env, runtime, the number or order of list entries, or a figure dropped from the text. All steps are checked and validated for their workspace before anything is saved; if any step fails, nothing is saved. The learner’s progress (mastery, attempts, misses, reviews), the log and every other step and climb stay exactly as they were. Saves to the connected Stepwise OAuth account, a local library JSON file (stdio), or a synced account via session_cookie.',
+      inputSchema: {
+        track_id: z.string().min(1).describe('The climb to change: its id, or its exact title.'),
+        edits: z.array(z.object({
+          step_id: z.string().min(1).describe('The id of the step (concept) to change.'),
+          exercise: z.record(z.string(), z.unknown()).optional().describe('The step’s whole saved exercise as get_climb_exercises returned it, with only text fields changed.'),
+          name: z.string().min(1).optional().describe('New step title.'),
+          summary: z.string().optional().describe('New one-sentence step summary.'),
+        }).strict()).min(1).max(30).describe('One entry per step to change, at most 30 per call.'),
+        ...LIBRARY_INPUT,
+      },
+    },
+    async ({ track_id, edits, library_path, session_cookie, base_url }) => {
+      if (!library_path && !session_cookie && !user) return jsonResult({ ok: false, error: NO_LIBRARY }, true)
+      const ids = edits.map((e) => e.step_id)
+      const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
+      if (twice.length) return jsonResult({ ok: false, error: `Each step may appear once per call; repeated: ${[...new Set(twice)].join(', ')}.` }, true)
+      const empty = edits.filter((e) => !e.exercise && e.name === undefined && e.summary === undefined).map((e) => e.step_id)
+      if (empty.length) return jsonResult({ ok: false, error: `Nothing to change for ${empty.join(', ')}: pass exercise, name and/or summary.` }, true)
+
+      const reformat = (tracks) => {
+        const found = findTrack(tracks, track_id)
+        if (found.error) return found
+        const { track } = found
+        const errors = []
+        const warnings = []
+        const changed = []
+        const seeded = { ...(track.seeded ?? {}) }
+        const steps = new Map()
+        for (const e of edits) {
+          const concept = track.concepts.find((c) => c.id === e.step_id)
+          if (!concept) {
+            errors.push(`Climb "${track.title}" has no step with id "${e.step_id}". Steps: ${track.concepts.map((c) => c.id).join(', ')}.`)
+            continue
+          }
+          const fields = []
+          if (e.exercise) {
+            const current = track.seeded?.[e.step_id]
+            if (!current) {
+              errors.push(`${e.step_id}: has no saved exercise to reformat.`)
+              continue
+            }
+            const env = envForConcept(concept, track)
+            const diff = textOnlyChanges(env, current, e.exercise)
+            if (diff.errors.length) {
+              for (const err of diff.errors) errors.push(`${e.step_id}: ${err}`)
+              continue
+            }
+            const { env: _env, ...body } = e.exercise
+            const checked = validateExercise(env, body)
+            if (!checked.ok) {
+              for (const err of checked.errors) errors.push(`${e.step_id}: ${err}`)
+              continue
+            }
+            warnings.push(...diff.warnings.map((w) => `${e.step_id}: ${w}`))
+            if (diff.changed.length) seeded[e.step_id] = e.exercise
+            fields.push(...diff.changed.map((f) => `exercise.${f}`))
+          }
+          const step = {}
+          if (e.name !== undefined && e.name !== concept.name) step.name = e.name
+          if (e.summary !== undefined && e.summary !== (concept.summary ?? '')) step.summary = e.summary
+          if (Object.keys(step).length) steps.set(e.step_id, step)
+          fields.push(...Object.keys(step))
+          if (fields.length) changed.push({ stepId: e.step_id, fields })
+        }
+        if (errors.length) return { error: `Nothing was saved. ${errors.length === 1 ? 'One problem' : `${errors.length} problems`}: ${errors.join(' ')}`, errors }
+        if (!changed.length) return { error: 'Nothing was saved: every edit matches what is already saved.' }
+        const concepts = track.concepts.map((c) => (steps.has(c.id) ? { ...c, ...steps.get(c.id) } : c))
+        const updated = { ...track, concepts, ...(track.seeded ? { seeded } : {}), updatedAt: Date.now() }
+        if (!validTracks([updated])) return { error: 'The reformatted climb would not be valid Stepwise data; nothing was saved.' }
+        return { tracks: tracks.map((t) => (t === track ? updated : t)), trackId: track.id, changed, warnings }
+      }
+
+      const out = await editLibrary({ library_path, session_cookie, base_url }, reformat)
+      if (out.error) return libraryFailed(out)
+      if (out.res.error) return jsonResult({ ok: false, error: out.res.error, ...(out.res.errors ? { errors: out.res.errors } : {}) }, true)
+      return jsonResult({
+        ok: true,
+        trackId: out.res.trackId,
+        changed: out.res.changed,
+        warnings: out.res.warnings,
+        ...out.extra,
+        note: 'Progress, the log and every other field are unchanged. Stepwise tabs that are already open pick up the new text when reloaded; reload them before practicing this climb there.',
+      })
     },
   )
 

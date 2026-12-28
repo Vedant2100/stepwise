@@ -29,6 +29,7 @@ describe('Send to Stepwise', () => {
     expect(isCaptureHash('#captured')).toBe(false)
     expect(captureLink('#capture=https%3A%2F%2Fhuggingface.co%2Fblog%2Fx')).toBe('https://huggingface.co/blog/x')
     expect(captureLink('#capture')).toBe('')
+    expect(captureLink('#capture=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1&n=k3')).toBe('https://example.com/a?b=1')
     expect(captureLink('#capture=javascript%3Aalert(1)')).toBe('')
     expect(captureLink('#capture=%E0%A4%A')).toBe('')
   })

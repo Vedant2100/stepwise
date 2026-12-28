@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import MultiIngest, { Cards, Pick, Watch } from './MultiIngest.jsx'
+import MultiIngest, { Cards, Pick, Progress, Watch } from './MultiIngest.jsx'
 import { DAY, manyItem } from '../lib/many.js'
 
 const check = { setup: 's', ask: 'Which one?', options: ['a', 'b'], answer: 0 }
@@ -11,6 +11,15 @@ const ideas = [
 const posts = [{ title: 'Post A', url: 'https://a.example' }, { title: 'Post B', url: '' }]
 
 describe('MultiIngest', () => {
+  it('shows each step of making the video, the one under way, and about how long is left', () => {
+    const run = { plan: [{ stage: 'read', units: 2 }, { stage: 'merge', units: 1 }, { stage: 'watch', units: 1 }], at: 1, startedAt: 0, done: 0 }
+    const html = renderToStaticMarkup(<Progress run={run} posts={posts} now={0} />)
+    expect(html).toMatch(/class="done"[^]*Read 2 posts \(2 of 2\)/)
+    expect(html).toMatch(/class="now" aria-current="step"[^]*Merge the ideas/)
+    expect(html).toContain('Write the video')
+    expect(html).toMatch(/About \d+ (seconds|minutes?) left/)
+  })
+
   it('starts reading fresh posts right away, with one post at a time still on offer', () => {
     const html = renderToStaticMarkup(<MultiIngest pages={posts.map((p) => ({ ...p, text: 't' }))} tracks={[]} onOneByOne={() => {}} onClose={() => {}} />)
     expect(html).toContain('One post at a time')

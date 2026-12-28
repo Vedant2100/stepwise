@@ -1,6 +1,7 @@
 import { BKT } from './learner.js'
 import { ENVIRONMENTS, TASK_TYPES, envFor, topEnvs } from './planner.js'
 import { validTracks } from './storage.js'
+import { EXERCISE_RULES, SOURCE_LINK } from './prompts.js'
 
 const nonEmpty = (a) => Array.isArray(a) && a.length > 0
 const isStr = (s) => typeof s === 'string' && s.trim().length > 0
@@ -32,6 +33,8 @@ export const AUTHORING_QUALITY = [
   'Keep each prompt focused on one thing in 1-2 concrete sentences. Avoid unnecessary preamble.',
   'Use specific, concrete values and runnable examples rather than vague placeholders.',
   'For code, readcode, trace, notebook, and sim exercises, ensure code is self-contained (standard library only for browser Python; numpy/pandas/matplotlib for notebook; plain Math/JS only for sim).',
+  ...EXERCISE_RULES,
+  SOURCE_LINK,
 ]
 
 export const VALID = {
