@@ -109,6 +109,7 @@ with sync_playwright() as pw:
     expect(d.locator('.watch-says')).to_have_text('When an agent forgets, what should it keep, and where?')
     p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(1500)
     d.locator('.reps-card.watch').screenshot(path=f'{OUT}/many-open.png')
+    print('DEBUG tall:', p.evaluate("""() => [...document.querySelectorAll('.reps-card.watch *')].map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + (e.getAttribute('class') || '') + (e.getAttribute('aria-label') ? '[' + e.getAttribute('aria-label') + ']' : ''), Math.round(r.width), Math.round(r.height)] }).filter(x => x[2] > 150)"""))
     p.set_viewport_size({'width': 1280, 'height': 860})
     expect(d.locator('.reps-option')).to_have_count(0)
     assert sum('SECTION 1 OF 1' in x for x in prompts) == 3
