@@ -22,6 +22,8 @@ describe('Send to Stepwise', () => {
   it('puts the page’s link in the window it opens, for sites that cut the tie between tabs', () => {
     const code = decodeURIComponent(bookmarklet('https://trystepwise.vercel.app').slice('javascript:'.length))
     expect(code).toContain("'/#capture='+encodeURIComponent(location.href)")
+    // A fresh tab each time: reusing a named window only changes its #hash, which doesn't reload Stepwise.
+    expect(code).toContain(",'_blank')")
     expect(isCaptureHash('#capture')).toBe(true)
     expect(isCaptureHash('#capture=https%3A%2F%2Fhuggingface.co%2Fblog%2Fx')).toBe(true)
     expect(isCaptureHash('#captured')).toBe(false)

@@ -2,7 +2,8 @@
 // at, as their own browser shows it, to Stepwise. It is how posts that need a
 // sign-in or block servers (X articles and threads, paywalled newsletters)
 // get in. The page is sent with postMessage to a Stepwise window it opens, and
-// only to Stepwise's own origin. The window's address carries the page's link
+// only to Stepwise's own origin, in a new tab each time (a reused window only
+// changes its #hash, which doesn't reload Stepwise). The tab's address carries the page's link
 // too (#capture=<link>), because many sites (Hugging Face, GitHub) cut the tie
 // between their tab and the windows it opens; Stepwise then reads the link and
 // says so.
@@ -12,7 +13,7 @@ export const MAX_CAPTURE = 3_900_000
 
 export function bookmarklet(origin) {
   const o = JSON.stringify(origin)
-  const code = `(()=>{const o=${o};const d=document.documentElement.cloneNode(true);d.querySelectorAll('script,style,noscript,svg,iframe,link,video,audio,canvas,template').forEach(e=>e.remove());const html=d.outerHTML.slice(0,${MAX_CAPTURE});const w=window.open(o+'/${CAPTURE_HASH}='+encodeURIComponent(location.href),'stepwise-capture');if(!w){alert('Allow pop-ups for this site to send it to Stepwise.');return}const f=e=>{if(e.origin!==o||e.source!==w||e.data!=='stepwise-ready')return;removeEventListener('message',f);w.postMessage({type:'stepwise-capture',html,url:location.href,title:document.title},o)};addEventListener('message',f)})()`
+  const code = `(()=>{const o=${o};const d=document.documentElement.cloneNode(true);d.querySelectorAll('script,style,noscript,svg,iframe,link,video,audio,canvas,template').forEach(e=>e.remove());const html=d.outerHTML.slice(0,${MAX_CAPTURE});const w=window.open(o+'/${CAPTURE_HASH}='+encodeURIComponent(location.href),'_blank');if(!w){alert('Allow pop-ups for this site to send it to Stepwise.');return}const f=e=>{if(e.origin!==o||e.source!==w||e.data!=='stepwise-ready')return;removeEventListener('message',f);w.postMessage({type:'stepwise-capture',html,url:location.href,title:document.title},o)};addEventListener('message',f)})()`
   return `javascript:${encodeURIComponent(code)}`
 }
 
