@@ -3,6 +3,7 @@ import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import CodeView from './CodeView.jsx'
 import Record from '../components/Record.jsx'
+import { Check, Go } from '../components/Act.jsx'
 
 function parse(text) {
   const t = text.trim().replace(/'/g, '"').replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null').replace(/(^|[^"\w])(-?inf|nan)(?![\w"])/gi, (_, pre, w) => `${pre}"${w.toLowerCase()}"`).replace(/\(/g, '[').replace(/\)/g, ']')
@@ -91,14 +92,14 @@ export default function TracerWorkspace({ exercise, onDone }) {
             ))}
             {verdict?.credit === undefined ? (
               <div className="row" style={{ margin: 0 }}>
-                <button className="btn" onClick={check}>Check step</button>
+                <Check label="Check step" onClick={check} />
                 {verdict && <span className="bad">Not quite: {verdict.wrong.join(', ')}. One more try.</span>}
               </div>
             ) : (
               <div className="res" style={{ marginTop: 0 }}>
                 <p className={verdict.ok ? 'good' : 'bad'}><b>{verdict.ok ? 'Right.' : 'Here’s what actually happened:'}</b></p>
                 <State state={truth} prev={steps[k - 1]} title="Actual state" />
-                <button className="btn" onClick={advance}>{k + 1 < steps.length ? 'Next step' : questions.length ? 'On to the questions' : 'See score'}</button>
+                <Go onClick={advance}>{k + 1 < steps.length ? 'Next step' : questions.length ? 'On to the questions' : 'See score'}</Go>
               </div>
             )}
           </>

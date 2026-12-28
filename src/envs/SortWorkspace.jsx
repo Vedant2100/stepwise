@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Md from '../components/Md.jsx'
 import Brief from '../components/Brief.jsx'
 import Record from '../components/Record.jsx'
+import { Check } from '../components/Act.jsx'
 
 function shuffle(list) {
   const a = [...list]
@@ -61,7 +62,7 @@ function Order({ exercise, onDone }) {
           })}
         </ol>
         {!checked ? (
-          <div className="row" style={{ margin: 0 }}><button className="btn" onClick={() => setChecked(true)}>Check order</button></div>
+          <div className="row" style={{ margin: 0 }}><Check label="Check order" onClick={() => setChecked(true)} /></div>
         ) : (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{items.length}<small> in the right place</small></div>
@@ -116,7 +117,7 @@ function Buckets({ exercise, onDone }) {
           ))}
         </div>
         {!checked ? (
-          <div className="row" style={{ margin: 0 }}><button className="btn" onClick={() => setChecked(true)} disabled={left.length > 0}>Check</button></div>
+          <div className="row" style={{ margin: 0 }}><Check label="Check" onClick={() => setChecked(true)} disabled={left.length > 0} /></div>
         ) : (
           <div className="res" style={{ marginTop: 0 }}>
             <div className="score">{right}/{pool.length}<small> sorted correctly</small></div>

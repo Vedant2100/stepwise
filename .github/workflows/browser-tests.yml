@@ -29,7 +29,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
       - run: e2e/run.sh
-      - if: failure()
+      # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
+      - if: always()
         uses: actions/upload-artifact@v5
         with:
           name: screenshots

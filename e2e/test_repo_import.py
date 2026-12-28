@@ -70,7 +70,7 @@ with sync_playwright() as pw:
     p.unroute('**/api/pytorch'); p.route('**/api/pytorch', colab); p.route('**/api/pytorch/signin', signin)
     run().click()
     expect(ws().get_by_role('link', name='Sign in with Google')).to_have_attribute('href', 'https://accounts.google.com/o/oauth2/auth?x=1')
-    expect(ws().get_by_role('button', name='Solution (caps score at 50)')).to_be_visible()
+    ws().get_by_label('Hint or solution').click(); expect(ws().get_by_role('button', name='Solution (caps score at 50)')).to_be_visible(); ws().get_by_label('Hint or solution').click()
     ws().get_by_label('Google authorization code').fill('4/abc')
     ws().get_by_role('button', name='Continue').click()
     expect(ws().locator('.score')).to_contain_text('1/1')
