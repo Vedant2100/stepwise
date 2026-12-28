@@ -2073,7 +2073,7 @@ a.feature { text-decoration: none; }
 .watch-btn:disabled { opacity: .4; cursor: default; }
 .watch-toggles { margin-left: auto; display: flex; gap: 12px; }
 .many-scenes { display: grid; gap: 14px; margin: 8px 0 14px; }
-.many-scenes figure { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.many-scenes figure { margin: 0; padding: 10px; border-radius: 12px; background: var(--panel, var(--raised)); }
 .many-scenes figcaption { font: 600 15px/1.3 var(--display); margin-bottom: 4px; }
 .many-scene-pic { display: block; width: 100%; aspect-ratio: 13 / 10; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
 /* The illustrated video's picture drifts and zooms slowly while its scene plays. */
@@ -2094,7 +2094,7 @@ a.feature { text-decoration: none; }
 .worked-setup { font-size: 17px; line-height: 1.55; color: var(--ink-2); margin: 0 0 20px; }
 .worked-steps { list-style: none; counter-reset: wstep; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
 .worked-steps > li { counter-increment: wstep; position: relative; padding: 2px 0 2px 44px; font-size: 16.5px; line-height: 1.55; }
-.worked-steps > li::before { content: counter(wstep); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--body); background: var(--raised); color: var(--ink-2); }
+.worked-steps > li::before { content: counter(wstep); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--body); background: var(--fill, var(--raised)); color: var(--ink-2); }
 .worked-steps > li.now::before { background: var(--gold); color: #1b1b1b; }
 .worked-steps > li p { margin: 0 0 6px; }
 .worked-q { font-weight: 600; }
