@@ -52,5 +52,12 @@ with sync_playwright() as pw:
     them.reload(); expect(them.locator('.goal')).to_have_count(1)
     bad = page(b); bad.goto(BASE + '/c/AAAAAAAAAA'); expect(bad.get_by_role('heading', name='Climb not found')).to_be_visible()
     print('5. reload does not duplicate; unknown link shows not found')
+    other = {"tracks": [{**data["tracks"][0], "id": "t9", "title": "Tie sailing knots", "objective": "Tie sailing knots"}], "deleted": []}
+    seasoned = page(b, other); seasoned.goto(url)
+    seasoned.get_by_role('button', name='Start this climb').click()
+    expect(seasoned.locator('.ws.open')).to_have_count(1)
+    expect(seasoned.get_by_role('dialog', name='Your world')).to_have_count(0)
+    assert '/earth' not in seasoned.url, seasoned.url
+    print('6. on a computer with goals already, a started link opens the climb, not your world')
     b.close()
 check_errors(errors)
