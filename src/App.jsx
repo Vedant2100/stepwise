@@ -240,8 +240,9 @@ export default function App() {
   // Lets the effects below hand a link to send() as if the learner had pasted it.
   const sendRef = useRef(null)
   // A post sent from the learner's own browser by the Send to Stepwise button.
-  // When the site won't let its tab talk to this window, read the page from its
-  // link instead, and say so.
+  // When the page can't be handed over (the site cut the tie between tabs, or
+  // the browser wouldn't let the extension read it), read it from its link
+  // instead, and say so.
   const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
     const link = wantsCapture.current
@@ -266,7 +267,7 @@ export default function App() {
         setBusy('')
         if (typeof link !== 'string') return say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true })
         sendRef.current(link)
-        say('That site doesn’t let its tab talk to Stepwise, so I’m reading the page from its link instead.')
+        say('Your browser couldn’t hand that page to Stepwise, so I’m reading it from its link instead.')
       },
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
