@@ -57,6 +57,16 @@ with sync_playwright() as pw:
         try:
             p.get_by_role('button', name='Sign in').first.click(timeout=3000); audit(p, f'{label}-signin')
         except Exception as e: print('signin:', e)
+        # Panels from the bar, and the + menu.
+        try:
+            p.goto(BASE + f'/goal/{goal}'); p.get_by_role('button', name='Goals', exact=True).click(); p.wait_for_timeout(500); audit(p, f'{label}-panel-goals'); p.keyboard.press('Escape')
+        except Exception as e: print('panel-goals', e)
+        for path, name in (('/settings', 'settings'), ('/climbs', 'climbs'), ('/progress', 'progress')):
+            try: p.goto(BASE + path); p.wait_for_timeout(500); audit(p, f'{label}-panel-{name}')
+            except Exception as e: print('panel', name, e)
+        try:
+            p.goto(BASE + '/new'); p.locator('.composer .att').first.click(); p.wait_for_timeout(400); audit(p, f'{label}-plus-menu'); p.keyboard.press('Escape')
+        except Exception as e: print('plus-menu', e)
         # Error states: the AI out of allowance, and a post that can't be read.
         def fail(route):
             route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Stepwise has used up its AI allowance for now. It works again on January 1.', 'code': 'out_of_credit'}))
