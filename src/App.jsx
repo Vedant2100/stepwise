@@ -798,15 +798,15 @@ export default function App() {
   const norm = (s = '') => s.toLowerCase().replace(/\s+/g, ' ').trim()
   const sameGoal = (objective) => dataRef.current.tracks.find((t) => isGoal(t) && norm(t.objective) === norm(objective))
   // The worked examples after taking in many posts, as a climb in the
-  // workspace with the chat beside it. An id opens a practice made before.
+  // workspace with the chat beside it. An id opens a practice made before, on
+  // its next step.
   function practiceClimb(trackOrId) {
     setMany(null)
     mark()
     const have = typeof trackOrId === 'string' ? dataRef.current.tracks.find((t) => t.id === trackOrId) : null
-    if (have) { setActiveId(have.id); return }
-    const track = trackOrId
+    const track = have ?? trackOrId
     return run('Thinking', async () => {
-      changeTracks((ts) => [track, ...ts])
+      if (!have) changeTracks((ts) => [track, ...ts])
       setActiveId(track.id)
       push(item('plan', { trackId: track.id }))
       await start(track, nextStep(track.concepts, Date.now()))
