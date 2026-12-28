@@ -303,7 +303,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
       <div className="comic-strip">{s.panels.map((p, i) => <Panel key={i} p={p} cast={cast} i={i} />)}</div>
       {picked === undefined ? (
         <div className="comic-guess">
-          <p className="ingest-ask">{s.guess.ask}</p>
+          <p className="ingest-ask"><Md inline>{s.guess.ask}</Md></p>
           <Options q={s.guess} picked={picked} onPick={pick} />
         </div>
       ) : (

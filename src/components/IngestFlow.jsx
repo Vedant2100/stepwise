@@ -178,7 +178,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
     <div key={`q${k}`} className={`ingest-gate${guesses[k] !== undefined ? (results[k]?.predicted ? ' right' : ' wrong') : ''}`}>
       <p className="reps-kind"><span>Guess first</span><span>{ideas[k].name}</span></p>
       {ideas[k].predict.setup && <p className="q-setup">{ideas[k].predict.setup}</p>}
-      <p className="ingest-ask">{ideas[k].predict.ask}</p>
+      <p className="ingest-ask"><Md inline>{ideas[k].predict.ask}</Md></p>
       <Options q={ideas[k].predict} picked={guesses[k]} onPick={(n) => guess(k, n)} />
     </div>
   )
