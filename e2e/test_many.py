@@ -107,6 +107,9 @@ with sync_playwright() as pw:
     expect(d.locator('.reps-kind')).to_contain_text('1 of 4')
     expect(d.locator('.comic-title')).to_have_text('3 posts')
     expect(d.locator('.watch-says')).to_have_text('When an agent forgets, what should it keep, and where?')
+    p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(1500)
+    d.locator('.reps-card.watch').screenshot(path=f'{OUT}/many-open.png')
+    p.set_viewport_size({'width': 1280, 'height': 860})
     expect(d.locator('.reps-option')).to_have_count(0)
     assert sum('SECTION 1 OF 1' in x for x in prompts) == 3
     expect(d.locator('.watch-pic img')).to_have_count(1)
@@ -129,6 +132,7 @@ with sync_playwright() as pw:
     expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
     p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(1500)
     p.screenshot(path=f'{OUT}/many-watch.png')
+    d.locator('.reps-card.watch').screenshot(path=f'{OUT}/many-watchcard.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
     d.get_by_role('button', name='Back').click()
     expect(d.locator('.reps-kind')).to_contain_text('Step 2 of 3')
