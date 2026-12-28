@@ -168,8 +168,9 @@ if (CODE || KEY) {
     try {
       const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
       const claims = pooledClaims(per)
-      // A reply that isn't valid JSON is asked again once (the app shows a Try again button instead).
-      const twice = async (f) => { try { return await f() } catch (e) { log(`retrying after: ${e.message.slice(0, 120)}`); return f() } }
+      // A failed call or a reply that isn't valid JSON is asked again, up to
+      // three tries in all (the app shows a Try again button instead).
+      const twice = async (f) => { for (let i = 1; ; i++) { try { return await f() } catch (e) { if (i === 3) throw e; log(`try ${i} failed, asking again: ${e.message.slice(0, 120)}`); await new Promise((r) => setTimeout(r, 15000)) } } }
       const merged = normalizeMerge(await twice(() => ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true })), claims, pages.length)
       const posts = pages.map((p) => ({ title: p.title, url: p.url }))
       const ideas = teachable(merged.ideas)

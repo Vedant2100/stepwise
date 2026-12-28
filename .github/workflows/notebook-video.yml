@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Read and merge the posts, then draw the diagram scenes, as the app does
-        run: node scripts/ingest-audit.mjs > audit.log; tail -60 audit.log
+        run: node scripts/ingest-audit.mjs > audit.log; grep -E 'model|try [0-9]|ERROR|WATCH|^  (server|says|read)' audit.log; tail -40 audit.log
         env:
           URL: https://trystepwise.vercel.app
           LIST: ${{ inputs.list || 'ingest-batch-memory.txt' }}
