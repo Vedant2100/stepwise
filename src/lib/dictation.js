@@ -116,8 +116,9 @@ export function createDictation({ lang, onText, onStatus, onError }) {
     const halt = () => {
       stopped = true
       node?.disconnect()
-      ctx?.close()
+      ctx?.close().catch(() => {})
       stream?.getTracks().forEach((t) => t.stop())
+      node = ctx = stream = null
     }
     let failed = false
     const send = (audio) => {
