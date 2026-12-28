@@ -4,7 +4,7 @@ import { gradeInterviewPrompt, system } from '../lib/prompts.js'
 import { PASS } from '../lib/learner.js'
 import { SpeakerIcon } from '../components/Icons.jsx'
 import { canDictate, createDictation } from '../lib/dictation.js'
-import { retryVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
+import { prefetchVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
 import { Check, Go } from '../components/Act.jsx'
@@ -64,7 +64,8 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const asked = followup ? probeText : q.ask
   const target = Math.max(20, Math.min(240, Number(q.seconds) || 90))
 
-  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice() }, [voice])
+  useEffect(() => { warmVoice() }, [])
+  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) prefetchVoice(exercise.questions.map((x) => x.ask)) }, [voice]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopVoice(); dictation.current?.stop() }, [])
   useEffect(() => {
@@ -126,6 +127,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       if (res.weak) weak.current.push(res.weak)
       setHistory((h) => [...h, { ask: asked, followup, score }])
       if (!followup) setScores((s) => [...s, score])
+      if (voice && !followup && score < PASS) prefetchVoice([spoken(res.followup) || spoken(q.followup)])
       setPhase('graded')
     } catch (e) {
       setError(e.message)
@@ -169,19 +171,16 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         <div className="iv-top">
           <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{exercise.questions.length > 1 && <Dots n={exercise.questions.length} at={i} scores={scores} />}{followup && <span className="iv-tag">Follow-up</span>}</span>
           {window.AudioContext && (
-            <button className="icon-btn" aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
+            <button className={`icon-btn${voice && model.waiting ? ' iv-wait' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />
             </button>
           )}
         </div>
-        {voice && model.status === 'loading' && (
-          <p className="why iv-voice" role="status">Loading the interviewer’s voice{model.total ? ` (${Math.round((model.loaded / model.total) * 100)}% of ${Math.round(model.total / 1e6)} MB)` : '…'}</p>
-        )}
-        {voice && model.blocked && model.status === 'ready' && (
+        {voice && model.blocked && (
           <p className="why iv-voice" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
         )}
-        {voice && model.status === 'error' && (
-          <p className="bad iv-voice" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => { retryVoice(); speak(asked, true) }}>Try again</button></p>
+        {voice && model.error && (
+          <p className="bad iv-voice" role="alert">{model.error} <button className="linkish" onClick={() => speak(asked, true)}>Try again</button></p>
         )}
         <p className="iv-q"><Md inline>{asked}</Md></p>
         {phase === 'ready' && (

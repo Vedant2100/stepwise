@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. ") * 6
@@ -54,6 +54,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     page = b.new_context(viewport={'width': 1100, 'height': 900}).new_page()
     page.route('**/api/llm', llm); page.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
+    fake_voice(page)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     page.goto(BASE + '/')
