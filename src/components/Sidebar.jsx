@@ -10,6 +10,7 @@ const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline, w
 
 export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps, onClimbs }) {
   const [allGoals, setAllGoals] = useState(false)
+  const [q, setQ] = useState('')
   const panel = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -31,6 +32,11 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
     const from = Math.min(at, x.items.length - SHELF)
     return x.items.slice(from, from + SHELF)
   }
+  // With many climbs, a search box filters them by name into one flat list.
+  const many = tracks.length > 6
+  const term = q.trim().toLowerCase()
+  const has = (...xs) => xs.some((x) => (x ?? '').toLowerCase().includes(term))
+  const found = term ? list.flatMap((x) => (x.items ? x.items.filter((i) => has(i.name, i.track.title, x.title)).map((i) => ({ t: i.track, name: i.name })) : has(x.track.title) ? [{ t: x.track, name: x.track.title }] : [])) : null
   const goal = (t, name, inShelf) => {
     const done = t.concepts.filter(isMastered).length
     const twin = !inShelf && tracks.some((o) => o !== t && o.title === t.title) && t.createdAt
@@ -64,7 +70,16 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           {day.streak > 0 && <small>{day.streak}-day streak</small>}
         </div>
       )}
-      {tracks.length > 0 && (
+      {many && (
+        <input className="side-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search climbs" aria-label="Search your climbs"
+          onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ('') } }} />
+      )}
+      {found && (
+        <div className="goals">
+          {found.length ? found.map(({ t, name }) => goal(t, name, false)) : <p className="side-none">No climbs match.</p>}
+        </div>
+      )}
+      {tracks.length > 0 && !found && (
         <div>
           <div className="goals">
             {shown.map((x) => {

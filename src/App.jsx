@@ -53,7 +53,9 @@ const SettingsScreen = later(loadSettings)
 // Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
-const ClimbsSheet = later(() => import('./components/ClimbsPage.jsx'))
+const loadClimbs = () => import('./components/ClimbsPage.jsx')
+const ClimbsSheet = later(loadClimbs)
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadClimbs().catch(() => {}) })
 const Earth = later(() => import('./components/Earth.jsx'))
 const Summit = later(() => import('./components/Summit.jsx'))
 
