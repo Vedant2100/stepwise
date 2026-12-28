@@ -484,7 +484,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
       {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
       {picError && <p className="why" role="status">Pictures couldn’t be drawn: {picError} The diagrams and the voice carry the ideas. <button className="linkish" onClick={() => setTries(tries + 1)}>Try the pictures again</button></p>}
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
-      {voice && model.status === 'error' && <p className="bad" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
+      {voice && model.status === 'error' && <p className="bad" role="alert">{model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
       <div className="watch-controls">
         <button className="watch-btn" onClick={back} disabled={k === 0 && step === 0} aria-label="Back"><Icon d="M15 18l-6-6 6-6" /></button>
         <button className="watch-btn watch-main" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Icon d="M9 5v14M15 5v14" /> : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>}</button>

@@ -57,5 +57,23 @@ with sync_playwright() as pw:
         try:
             p.get_by_role('button', name='Sign in').first.click(timeout=3000); audit(p, f'{label}-signin')
         except Exception as e: print('signin:', e)
+        # Error states: the AI out of allowance, and a post that can't be read.
+        def fail(route):
+            route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Stepwise has used up its AI allowance for now. It works again on January 1.', 'code': 'out_of_credit'}))
+        p.route('**/api/llm', fail); p.route('**/api/ingest*', fail)
+        for path, text, name in (('/new', 'Teach me how B-trees split', 'err-chat'), ('/new', 'https://blog.example/post', 'err-link')):
+            try:
+                p.goto(BASE + path); box = p.get_by_role('textbox').first; box.fill(text); box.press('Enter'); p.wait_for_timeout(3500); audit(p, f'{label}-{name}')
+            except Exception as e: print(name, e)
+        try:
+            p.goto(BASE + f'/goal/{goal}/reps'); p.wait_for_timeout(3000); audit(p, f'{label}-err-reps')
+        except Exception as e: print('err-reps', e)
+        p.unroute('**/api/llm'); p.unroute('**/api/ingest*')
+        p.route('**/api/auth*', lambda r: r.fulfill(status=401, content_type='application/json', body=json.dumps({'error': 'Wrong username or password.'})))
+        try:
+            p.goto(BASE + '/settings'); p.get_by_role('button', name='Sign in').first.click(timeout=3000)
+            d = p.get_by_role('dialog').last; d.get_by_label('Username').fill('someone'); d.get_by_label('Password').fill('not the one')
+            d.get_by_role('button', name='Sign in').last.click(); p.wait_for_timeout(1200); audit(p, f'{label}-err-signin')
+        except Exception as e: print('err-signin', e)
         p.close()
     br.close()

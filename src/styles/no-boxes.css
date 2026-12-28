@@ -63,3 +63,10 @@
 }
 @keyframes sheet-fade { from { opacity: 0; } }
 @keyframes reader-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Errors: one calm pattern everywhere. A plain line in the secondary ink, no bubble, no red, so a failure reads
+   as information with a next step, not an alarm. Program output (pre.bad) and answer marks keep their color. */
+.msg.t.err > .body { background: none; padding: 2px 0; border-radius: 0; color: var(--ink-2); }
+.msg.err .body { color: var(--ink-2); }
+p.bad { color: var(--ink-2); }
+p.bad .linkish { color: var(--accent, var(--pine-2)); }

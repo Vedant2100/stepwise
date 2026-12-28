@@ -42,11 +42,15 @@ export async function ask(system, prompt, share, history) {
   try {
     return await askOnce(system, prompt, share, history)
   } catch (e) {
+    if (e.code === 'out_of_credit') throw e
     if (e.status === 503 || e.status === 502) { await new Promise((r) => setTimeout(r, 2500)); return askOnce(system, prompt, share, history) }
-    if (!(e instanceof SyntaxError) && e.message !== 'The model did not return JSON.') throw e
-    return askOnce(system, prompt, share && { ...share, variant: ((share.variant ?? 0) + 1) % 10 }, history)
+    if (!garbled(e)) throw e
+    return askOnce(system, prompt, share && { ...share, variant: ((share.variant ?? 0) + 1) % 10 }, history).catch((again) => {
+      throw garbled(again) ? new Error('The AI’s reply came back incomplete. Try again.') : again
+    })
   }
 }
+const garbled = (e) => e instanceof SyntaxError || e.message === 'The model did not return JSON.'
 
 async function askOnce(system, prompt, share, history) {
   const stop = new AbortController()
@@ -59,10 +63,10 @@ async function askOnce(system, prompt, share, history) {
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))
-    if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { status: res.status })
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { status: res.status, code: data.code })
     return parseJSON(data.text)
   } catch (e) {
-    if (e.name === 'TimeoutError') throw new Error('The model took too long to answer. Try again.')
+    if (e.name === 'TimeoutError') throw new Error('The AI took too long to answer. Try again.')
     if (e.name === 'AbortError') throw Object.assign(new Error('Stopped.'), { stopped: true })
     if (e instanceof TypeError) throw Object.assign(new Error('You seem to be offline. Check your connection and try again.'), { status: 0 })
     throw e

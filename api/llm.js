@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { clientIp, safely } from '../server/http.js'
 import { sharedStore } from '../server/store.js'
+import { modelFailure } from '../server/model-error.js'
 
 const MAX_CHARS = 60_000
 const TTL = 60 * 60 * 24 * 30
@@ -92,16 +93,12 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     }),
     })
   } catch {
-    return { status: 502, data: { error: 'Couldn’t reach the model. Check your connection and try again.' } }
+    return { status: 502, data: { error: 'Couldn’t reach the AI. Check your connection and try again.' } }
   }
   const data = await res.json().catch(() => null)
-  if (res.status === 429 || res.status === 529 || data?.error?.type === 'overloaded_error') {
-    return { status: 503, data: { error: 'The model is busy right now. Try again in a moment.' } }
-  }
-  if (res.status === 401 || res.status === 403) return { status: 500, data: { error: 'The server’s model key isn’t working. Tell whoever runs this Stepwise.' } }
   if (!res.ok || !Array.isArray(data?.content)) {
-    if (data?.error?.message) console.error('model request failed:', data.error.message)
-    return { status: 502, data: { error: 'The model request failed. Try again.' } }
+    const { status, error, code } = modelFailure(res.status, data)
+    return { status, data: { error, code } }
   }
   const text = data.content.map((c) => c.text ?? '').join('')
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})

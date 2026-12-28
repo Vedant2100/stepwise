@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { safely } from '../server/http.js'
+import { modelFailure } from '../server/model-error.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { buildPack, parseGitHub, untar } from '../server/pack.js'
@@ -30,8 +31,8 @@ async function anthropic(env, body, beta) {
     },
     body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-sonnet-5-5', ...body }),
   })
-  const data = await res.json()
-  if (!res.ok) throw Object.assign(new Error(data.error?.message || 'Model request failed.'), { status: 502 })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) { const f = modelFailure(res.status, data); throw Object.assign(new Error(f.error), { status: f.status, code: f.code }) }
   return data
 }
 

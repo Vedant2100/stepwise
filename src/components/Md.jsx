@@ -70,7 +70,7 @@ function Diagram({ code }) {
     return (
       <div className="md-mermaid failed">
         <pre><code>{code}</code></pre>
-        <p className="md-note">This diagram couldn’t be drawn ({out.error}), so here is its source.</p>
+        <p className="md-note">This diagram couldn’t be drawn, so here is its source.</p>
       </div>
     )
   }
