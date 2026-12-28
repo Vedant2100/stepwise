@@ -14,8 +14,10 @@
     "bin/stepwise-mcp.mjs",
     "api/*.js",
     "!api/*.test.js",
+    "!api/voice.js",
     "server/*.js",
     "!server/*.test.js",
+    "!server/voice.js",
     "src/lib/book.js",
     "src/lib/daily.js",
     "src/lib/handoff.js",
@@ -102,6 +104,7 @@
     "globals": "^17.14.0",
     "jsonrepair": "^3.15.0",
     "katex": "^0.19.1",
+    "kokoro-js": "^1.2.1",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438",
     "pyodide": "^314.0.8",
@@ -120,6 +123,7 @@
     "plist": "^5.0.1",
     "linkedom": {
       "htmlparser2": "^12.0.0"
-    }
+    },
+    "sharp": "^0.35.6"
   }
 }

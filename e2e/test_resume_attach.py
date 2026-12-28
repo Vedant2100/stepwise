@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, check_errors, route_reply, message
+from _env import BASE, LAUNCH, check_errors, route_reply, message, fake_voice
 JD = b'Research Engineer at Engramme. You will run the on-call rotation for our inference fleet and lead incident reviews. ' * 4
 RESUME = b'Jordan Lee. Senior software engineer at Acme, 2019-2025. Led the on-call rotation for the payments API and cut paging by 40%. ' * 4
 PLAN = {"title": "On-call interview", "concepts": [{"id": "incident-response", "name": "Incident response", "type": "interview", "summary": "Walk through an outage you handled.", "prereqs": []}]}
@@ -17,6 +17,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     p = b.new_page(viewport={'width': 1280, 'height': 860})
     p.route('**/api/llm', llm); p.on('pageerror', lambda e: errors.append(str(e)))
+    fake_voice(p)
     p.goto(BASE + '/')
     p.locator('input[type=file]').set_input_files([{'name': 'Engramme JD.txt', 'mimeType': 'text/plain', 'buffer': JD}, {'name': 'resume.txt', 'mimeType': 'text/plain', 'buffer': RESUME}])
     expect(p.locator('.composer .file-chip')).to_have_count(2)

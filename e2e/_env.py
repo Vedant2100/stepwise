@@ -62,3 +62,26 @@ def message(p):
     if (p.viewport_size or {}).get('width', 1280) > 760 and not box.first.is_visible():
         p.keyboard.press('Control+k')
     return box
+
+
+def _wav(seconds=0.1, rate=24000):
+    import struct
+    n = int(seconds * rate)
+    return b'RIFF' + struct.pack('<I', 36 + n * 2) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16) + b'data' + struct.pack('<I', n * 2) + b'\0' * (n * 2)
+
+
+def fake_voice(p, said=None, heard=lambda n: 'the halving step assumes order'):
+    """Stands in for the server's voice: records what is read aloud, returns a short silent WAV, and transcribes speech pieces."""
+    said = [] if said is None else said
+    pieces = [0]
+    def answer(route):
+        r = route.request
+        if 'action=warm' in r.url: return route.fulfill(json={'ready': True})
+        if 'action=speak' in r.url:
+            from urllib.parse import urlparse, parse_qs
+            said.append(parse_qs(urlparse(r.url).query)['text'][0])
+            return route.fulfill(body=_wav(), headers={'content-type': 'audio/wav'})
+        pieces[0] += 1
+        return route.fulfill(json={'text': heard(pieces[0])})
+    p.route('**/api/voice?*', answer)
+    return said

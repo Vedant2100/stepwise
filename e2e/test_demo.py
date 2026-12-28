@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
 
 STEPS = [
     ('Feel the learning rate', 'Simulation'),
@@ -26,6 +26,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
     p.route('**/api/llm', lambda r: (calls.append(r.request.post_data), r.fulfill(status=500, json={"error": "no model calls expected"})))
+    fake_voice(p)
     p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.goto(BASE + '/')
 

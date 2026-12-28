@@ -1,67 +1,69 @@
 import { useSyncExternalStore } from 'react'
 
-let worker = null
-let state = { status: 'idle', loaded: 0, total: 0, error: '', blocked: false }
+// The interviewer's voice is made on the server (see server/voice.js), so the
+// browser only fetches short WAV files and plays them. Nothing downloads or
+// runs a model here.
+// status stays 'ready' (there is nothing to load here) unless a request fails.
+let state = { status: 'ready', error: '', blocked: false, waiting: false }
 let pending = null
 let ctx = null
 let turn = 0
 let playing = []
-let nextId = 0
-const waiting = new Map()
+let warmed = null
+const clips = new Map()
 const listeners = new Set()
-let readyWaiters = []
+const KEEP = 40
 
 function set(next) {
   state = { ...state, ...next }
+  state.status = state.error ? 'error' : 'ready'
   listeners.forEach((f) => f())
-  if (state.status === 'ready' || state.status === 'error') { readyWaiters.forEach((f) => f()); readyWaiters = [] }
-}
-
-function fail(message) {
-  worker?.terminate()
-  worker = null
-  set({ status: 'error', error: message || 'The voice model didn’t load.' })
-  waiting.forEach((done) => done(null))
-  waiting.clear()
-}
-
-export function warmVoice() {
-  if (worker) return
-  if (typeof Worker === 'undefined') return set({ status: 'error', error: 'This browser can’t run the voice model.' })
-  set({ status: 'loading', loaded: 0, total: 0, error: '' })
-  worker = window.__stepwiseTtsWorker?.() ?? new Worker(new URL('./tts.worker.js', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data }) => {
-    if (data.type === 'progress') return set({ loaded: data.loaded, total: data.total })
-    if (data.type === 'ready') return set({ status: 'ready' })
-    if (data.type === 'error' && data.id === undefined) return fail(data.message)
-    const done = waiting.get(data.id)
-    if (!done) return
-    waiting.delete(data.id)
-    done(data)
-  }
-  worker.onerror = (e) => fail(e?.message)
-  worker.postMessage({ type: 'load' })
-}
-
-export function retryVoice() {
-  worker?.terminate()
-  worker = null
-  warmVoice()
 }
 
 export const voiceState = () => state
-export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state)
+export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state, () => state)
 
-const synth = (text) => new Promise((done) => {
-  const id = ++nextId
-  waiting.set(id, done)
-  worker.postMessage({ type: 'speak', id, text })
-})
+// Wakes the server's voice and speech models, so the first question is quick.
+export function warmVoice() {
+  warmed ??= fetch('/api/voice?action=warm').catch(() => {}).finally(() => setTimeout(() => { warmed = null }, 4 * 60_000))
+  return warmed
+}
+
+// Clears a failed read and wakes the server again; the caller speaks again.
+export function retryVoice() {
+  warmed = null
+  set({ error: '' })
+  warmVoice()
+}
+
+export const sentences = (text) => (String(text).match(/[^.!?]+[.!?]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean)
+
+// One request at a time keeps the first sentence first on the server.
+let queue = Promise.resolve()
+function clip(text) {
+  if (clips.has(text)) return clips.get(text)
+  const got = queue.then(async () => {
+    const res = await fetch(`/api/voice?action=speak&text=${encodeURIComponent(text)}`)
+    if (!res.ok) throw new Error((res.status < 500 && (await res.json().catch(() => null))?.error) || 'The question couldn’t be read aloud.')
+    return res.arrayBuffer()
+  })
+  queue = got.catch(() => {})
+  clips.set(text, got)
+  got.catch(() => clips.delete(text))
+  if (clips.size > KEEP) clips.delete(clips.keys().next().value)
+  return got
+}
+
+// Fetches the audio for questions that come later, so they play at once.
+export function prefetchVoice(texts) {
+  for (const t of texts) if (typeof t === 'string' && t.trim()) sentences(t).forEach(clip)
+}
 
 export function stopVoice() {
   turn++
   playing.forEach((s) => s.stop())
   playing = []
+  if (state.waiting) set({ waiting: false })
 }
 
 function audio() {
@@ -92,12 +94,13 @@ export function unlockAudio() {
 
 const settle = (p, ms) => Promise.race([p.catch(() => {}), new Promise((done) => setTimeout(done, ms))])
 
+// Speaks the text; resolves to the seconds of speech still to play once the
+// last sentence is queued, or to nothing when it was stopped, held back or failed.
 export async function speakAloud(text) {
   stopVoice()
   const mine = turn
-  warmVoice()
-  if (state.status === 'loading') await new Promise((done) => readyWaiters.push(done))
-  if (mine !== turn || state.status !== 'ready') return
+  const parts = sentences(text)
+  parts.forEach(clip)
   const c = audio()
   if (c.resume) await settle(c.resume(), 400)
   if (mine !== turn) return
@@ -105,15 +108,18 @@ export async function speakAloud(text) {
     pending = text
     return set({ blocked: true })
   }
-  if (state.blocked) set({ blocked: false })
+  set({ blocked: false, error: '', waiting: true })
   let at = c.currentTime
-  const sentences = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean)
-  for (const sentence of sentences) {
-    const out = await synth(sentence)
+  for (const part of parts) {
+    let buffer
+    try {
+      buffer = await c.decodeAudioData((await clip(part)).slice(0))
+    } catch (e) {
+      if (mine === turn) set({ waiting: false, error: e.message || 'The question couldn’t be read aloud.' })
+      return
+    }
     if (mine !== turn) return
-    if (out?.type !== 'audio') return fail(out?.message)
-    const buffer = c.createBuffer(1, out.samples.length, out.rate)
-    buffer.copyToChannel(out.samples, 0)
+    if (state.waiting) set({ waiting: false })
     const source = c.createBufferSource()
     source.buffer = buffer
     source.connect(c.destination)
@@ -122,4 +128,5 @@ export async function speakAloud(text) {
     at += buffer.duration
     playing.push(source)
   }
+  return Math.max(0, at - c.currentTime)
 }
