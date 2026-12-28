@@ -66,8 +66,8 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
 
   return (
     <div className="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
       <div className="auth-card">
+        <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
         {account.username && reset ? (
           <>
             <h1 id="auth-title">Signed in as {account.username}</h1>
