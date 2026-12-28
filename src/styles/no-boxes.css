@@ -1,0 +1,37 @@
+/* No boxes, anywhere. Loaded last, it takes the fills and outlines off the containers an audit of every screen
+   still found boxed: the featured climb, the climb lists, Settings' groups on computer screens and the Quick reps
+   card. Rows keep only the thin lines that separate them; a dialog is still a sheet. */
+
+/* The featured climb is not a card: its title, play button and Watch link sit on the page beside the staircase. */
+.climb-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0; padding-right: 0; color: var(--ink); }
+.climb-copy h2 { color: var(--ink); }
+.climb-copy p { color: var(--ink-2); }
+.climb-watch, .climb-watch:hover { background: none !important; border: 0 !important; padding: 8px 4px; color: var(--accent); }
+.climb-watch:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Climb lists are rows split by a line, not a gray group. */
+.climbs-list { border: 0; border-radius: 0; background: none !important; box-shadow: none; overflow: visible; }
+.climbs-list li, .climbs-list button { background: none; }
+.climbs-list li + li { border-top: 1px solid var(--edge); }
+.climbs-list button { padding-left: 2px; padding-right: 2px; border-radius: 8px; }
+.climbs-list button:hover:not(:disabled) { background: var(--hover); }
+@media (max-width: 760px) {
+  .climb-cards { background: none; box-shadow: none; border-radius: 0; }
+  .climb-card { padding-left: 0; }
+}
+
+/* Settings on a computer: rows sit on the sheet, not in white groups. Phones keep the iOS grouped list. */
+@media (min-width: 761px) {
+  .settings-card .list { background: none; box-shadow: none; border: 0; border-radius: 0; }
+  .settings-card .list .li { padding-left: 0; padding-right: 0; }
+  .settings-card .list .li + .li::before, .settings-card .list .li-group + .li::before { left: 0; }
+}
+/* The editor colors row: its label stays on one line beside the menu. */
+.settings-card label.li > span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-card label.li select { flex: 0 1 auto; min-width: 0; max-width: 50%; }
+.settings-card .li-group + label.li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+
+/* Quick reps: the question sits on the sheet; right and wrong show as a tint, not an outline. */
+.reps-card { border-color: transparent !important; background: none; box-shadow: none; }
+.reps-card.right { background: color-mix(in srgb, var(--leaf) 9%, transparent); }
+.reps-card.wrong { background: color-mix(in srgb, var(--brick) 7%, transparent); }
