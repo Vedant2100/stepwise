@@ -205,7 +205,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
-        <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}</button>
+        <button className="icon-btn x-btn" onClick={onClose} aria-label={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'} title={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <span className="ingest-phase">{phase === 'worked' ? 'Practice' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
       </header>

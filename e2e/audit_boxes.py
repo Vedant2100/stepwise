@@ -8,7 +8,7 @@ JS = r"""
 () => {
   const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
   const bgOf = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.05) return c } return rgba(getComputedStyle(document.body).backgroundColor) }
-  const diff = (a, b) => a && b && (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b)) > 12
+  const diff = (a, b) => a && b && (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b)) > 5
   const out = []
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect()

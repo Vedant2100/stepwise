@@ -33,8 +33,7 @@
 
 /* Quick reps: the question sits on the sheet; right and wrong show as a tint, not an outline. */
 .reps-card { border-color: transparent !important; background: none; box-shadow: none; }
-.reps-card.right { background: color-mix(in srgb, var(--leaf) 9%, transparent); }
-.reps-card.wrong { background: color-mix(in srgb, var(--brick) 7%, transparent); }
+.reps-card.right, .reps-card.wrong { background: none; }
 
 /* Reading a post fills the screen on a computer too, so nothing half-hidden shows behind it. */
 @media (min-width: 761px) {
@@ -42,14 +41,14 @@
 }
 /* Quotes and highlights in posts: a soft tint, no bar down the side. */
 .ingest-quote, .ingest-reader > p.ingest-mark-all, .many-quote { border-left: 0; border-radius: 8px; }
-.many-quote { background: var(--fill); }
+.many-quote { background: none; padding: 0; margin: 10px 0 14px; }
 
 /* A batch of posts: the way-to-take-them-in rows sit on the sheet, the note above them is plain text, the video
    scenes are pictures without a gray frame, and the player's round buttons match the round white button. */
 .many-pick .reps-options { background: none; border: 0; border-radius: 0; }
 .many-pick .reps-option.many-mode + .reps-option.many-mode::before { left: 0; }
 .many-pick .reps-option.many-mode { padding: 0 2px; }
-.many-instead { background: none; padding: 0; color: var(--ink-2); }
+.many-instead { background: none; padding: 0 20px; color: var(--ink-2); }
 .many-scenes figure { background: none; padding: 0; }
 .watch-btn { border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
 
@@ -73,3 +72,22 @@ p.bad .linkish { color: var(--accent, var(--pine-2)); }
 .pkg.pkg-error { background: none; padding: 0 2px; color: var(--ink-2); }
 .ws-error { margin: 0 0 12px; }
 .shared-card p { color: var(--ink-2); }
+
+/* Ready-made climbs: rows with their picture, not gray cards. */
+.climb-card { background: none !important; box-shadow: none; border-color: transparent; }
+.climb-card .card-art { border-radius: 10px; overflow: hidden; }
+@media (hover: hover) { .climb-card:hover { background: var(--hover) !important; } }
+
+/* Post screens: close is an icon, the comic is figures with speech bubbles (no frame around each panel),
+   the video stage sits on the page, and the sources open from a row with a chevron. */
+.reps-head .x-btn { margin-left: -6px; }
+.watch-stage { background: none; padding: 0; }
+.comic-panel { border: 0; background: none; padding: 4px 0; }
+.comic-fig figcaption { overflow-wrap: normal; word-break: keep-all; font-size: 10px; letter-spacing: .02em; max-width: 84px; }
+.comic-panel { grid-template-columns: 84px 1fr; }
+.comic-panel.flip { grid-template-columns: 1fr 84px; }
+.comic-src summary { list-style: none; color: var(--ink-2); justify-content: space-between; }
+.comic-src summary::-webkit-details-marker { display: none; }
+.comic-src summary::after { content: ''; width: 7px; height: 7px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .6; }
+.comic-src[open] summary::after { transform: rotate(225deg); }
+.reps-head { background: none; }
