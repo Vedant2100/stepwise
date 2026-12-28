@@ -852,3 +852,15 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .climbs-search:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .climbs-list em.play::after { content: none; }
 .climbs-list em.play { color: var(--mute); }
+
+/* Fewer outlines everywhere: panels are a soft fill instead of a bordered box, secondary controls and
+   answer fields are gray fills. Lines stay only where they separate rows inside a panel. */
+:root { --panel: color-mix(in srgb, var(--ink) 3.5%, var(--bg)); --fill: color-mix(in srgb, var(--ink) 6%, transparent); --fill-2: color-mix(in srgb, var(--ink) 11%, transparent); }
+.head-actions .btn, .head-actions .btn.ghost { background: var(--fill); box-shadow: none; }
+.head-actions .btn:hover:not(:disabled) { background: var(--fill-2); }
+.climb-watch { border: 0 !important; background: var(--fill); }
+.reps-option, .earth-option, .point-row, .choice { border-color: transparent; background: var(--fill); }
+:is(.ws-ahead ol, .ws-done, .climb-hero, .climb-card, .res, .sim, .climbs-list, .ws.inline) { border-color: transparent; background: var(--panel); box-shadow: none; }
+@media (min-width: 761px) { .now-card { border-color: transparent; background: var(--panel); } }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { border-color: transparent; background: var(--fill); box-shadow: none; }
+.ws :is(textarea, input[type="text"], input:not([type])):focus { box-shadow: 0 0 0 2px var(--focus); outline: none; }
