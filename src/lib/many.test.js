@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, MODE_KEYS, modeName, byThread, namePosts, postsLabel, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeMerge, orderChecks, pooledClaims, recordCheck, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
+import { DAY, MODE_KEYS, modeName, practiceTrack, byThread, namePosts, postsLabel, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeMerge, orderChecks, pooledClaims, recordCheck, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -77,6 +77,24 @@ describe('the ways', () => {
     expect(modeName('watch')).toBe('Illustrated video')
     expect(modeName('bets')).toBe('Confidence bets')
     expect(modeName('worked')).toBe('Worked example')
+  })
+})
+
+describe('practice after any way', () => {
+  it('turns worked examples into a climb of guided steps, hinted by their ideas and grounded in the session', () => {
+    const ideas = [{ id: 'k0', claim: 'Context fills and early turns drop.' }]
+    const examples = [
+      { setup: 'An agent forgets names.', ask: 'How do you fix it?', result: 'It remembers.', steps: [{ text: 'See the context filled.', idea: 'k0' }, { text: 'Give it notes.', idea: null }] },
+      { setup: 'A coder forgets the guide.', ask: 'Keep the guide?', result: 'It follows it.', steps: [{ text: 'Check the guide fell out.', idea: 'k0' }, { text: 'Save it in memory.', idea: 'k0', options: ['a', 'b'], answer: 0 }] },
+    ]
+    const t = practiceTrack({ examples, ideas, title: '3 posts: agent memory', source: '- Context fills\n  > quote' }, 5)
+    expect(validTracks([t])).toBe(true)
+    expect(t.title).toBe('Practice: 3 posts: agent memory')
+    expect(t.concepts.map((c) => [c.id, c.name, c.prereqs])).toEqual([['example-1', 'How do you fix it?', []], ['example-2', 'Keep the guide?', ['example-1']]])
+    expect(t.seeded['example-1'].env ?? 'steps').toBe('steps')
+    expect(t.seeded['example-1'].problem).toBe('An agent forgets names.\n\n**How do you fix it?**')
+    expect(t.seeded['example-1'].steps).toEqual([{ expected: 'See the context filled.', hint: 'The idea behind this step: Context fills and early turns drop.' }, { expected: 'Give it notes.', hint: '' }])
+    expect(t.source).toContain('Context fills')
   })
 })
 

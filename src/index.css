@@ -2087,20 +2087,6 @@ a.feature { text-decoration: none; }
 @keyframes pic-wait { to { background-position: -300% 0; } }
 @media (prefers-reduced-motion: reduce) { .watch-pic img.drift-in, .watch-pic img.drift-out, .watch-pic.pending { animation: none; } }
 .many-instead { margin: 0 auto 10px; max-width: 640px; padding: 10px 14px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); font-size: 14.5px; }
-/* The worked example's own page: reads like an article, one step at a time. */
-.worked-page { max-width: 640px; margin: 0 auto; padding: 8px 4px 32px; }
-.worked-kicker { margin: 0 0 6px; font: 600 12.5px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
-.worked-ask { font: 600 26px/1.22 var(--display); margin: 0 0 10px; }
-.worked-setup { font-size: 17px; line-height: 1.55; color: var(--ink-2); margin: 0 0 20px; }
-.worked-steps { list-style: none; counter-reset: wstep; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
-.worked-steps > li { counter-increment: wstep; position: relative; padding: 2px 0 2px 44px; font-size: 16.5px; line-height: 1.55; }
-.worked-steps > li::before { content: counter(wstep); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--body); background: var(--fill, var(--raised)); color: var(--ink-2); }
-.worked-steps > li.now::before { background: var(--gold); color: #1b1b1b; }
-.worked-steps > li p { margin: 0 0 6px; }
-.worked-q { font-weight: 600; }
-.worked-result { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 12px; justify-items: start; font-size: 16.5px; }
-.worked-result p { margin: 0; }
-@media (max-width: 560px) { .worked-ask { font-size: 22px; } .worked-setup { font-size: 16px; } }
 @keyframes dia-draw { from { stroke-dashoffset: 1; } }
 @keyframes dia-pop { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dia-part.new .dia-edge, .dia-part.new .dia-line, .dia-part.new .dia-node, .dia-part.new foreignObject, .dia-cross.new, .dia-part.new text { animation: none; } }

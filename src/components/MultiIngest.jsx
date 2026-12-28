@@ -4,7 +4,7 @@ import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
   MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, knownFrom, manyItem, manySessions, mergePrompt,
-  modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
+  modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, practiceTrack, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
@@ -56,9 +56,9 @@ export function ModeStats({ stats }) {
 // `pages` are freshly read posts; `saved` is a saved session. Fresh posts are
 // read and merged, then played as an illustrated video. If no video can be
 // made, they come as comic strips, and if those fail too, as the ideas
-// themselves; each switch is said on screen. Whichever way ran, a worked
-// example follows on its own page, then the summary.
-export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onClose }) {
+// themselves; each switch is said on screen. Whichever way ran, worked
+// examples follow as a practice climb in the workspace, with the chat beside.
+export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
   const sessions = manySessions(tracks)
   const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
   const [note, setNote] = useState('')
@@ -162,31 +162,36 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     }
   }
 
-  // After the way itself, a worked example on its own page.
-  async function workedPage() {
+  // After the way itself, the worked examples open as a practice climb in the
+  // workspace. A climb made before is opened again rather than made twice.
+  async function practice() {
     stopVoice()
+    const cur = latest.current
+    const m = cur.reading.many
+    const made = m.after?.practice
+    if (made && tracks.some((t) => t.id === made)) return onPractice(made)
     setPhase('worked')
-    const m = latest.current.reading.many
-    if (m.after?.examples?.length) return
     setError('')
-    setNote('Working through an example from the posts')
+    setNote('Writing worked examples to practice in the workspace')
     try {
       const ideas = teachable(m.ideas)
       const examples = normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas)
       if (!examples.length) throw new Error('Couldn’t write a worked example from these posts.')
-      setAfter({ examples, picks: [] })
+      const track = practiceTrack({ examples, ideas, title: cur.title, source: cur.source })
+      setAfter({ practice: track.id })
+      onPractice(track)
     } catch (e) {
       fail(e)
     }
   }
+  const afterWay = () => (onPractice ? practice() : setPhase('done'))
 
   const busy = phase === 'prep' || phase === 'gen'
-  const examples = many?.after?.examples
-  return (
+    return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}</button>
-        <span className="ingest-phase">{phase === 'worked' ? 'Worked example' : many ? modeName(many.mode) : postsLabel(posts)}</span>
+        <span className="ingest-phase">{phase === 'worked' ? 'Practice' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
       </header>
       <div className="ingest-body"><main className="ingest-main">
@@ -211,25 +216,23 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         )}
         {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m)} />}
         {phase === 'run' && instead && <p className="many-instead" role="status">{instead}</p>}
-        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={workedPage} />}
-        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={workedPage} />}
-        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={workedPage} />}
-        {phase === 'worked' && (examples?.length
-          ? <Worked work={many.after} posts={posts} byId={byId} setWork={setAfter} onDone={() => setPhase('done')} />
-          : (
-            <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
-              {error ? (
-                <>
-                  <p className="bad">{error}</p>
-                  <div className="row">
-                    <button className="btn" onClick={workedPage} autoFocus>Try again</button>
-                    <button className="btn ghost" onClick={() => setPhase('done')}>Skip to the summary</button>
-                  </div>
-                </>
-              ) : <p className="many-note">{note}</p>}
-            </div></div>
-          ))}
-        {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onClose={onClose} />}
+        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
+        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
+        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={afterWay} />}
+        {phase === 'worked' && (
+          <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
+            {error ? (
+              <>
+                <p className="bad">{error}</p>
+                <div className="row">
+                  <button className="btn" onClick={practice} autoFocus>Try again</button>
+                  <button className="btn ghost" onClick={() => setPhase('done')}>Skip to the summary</button>
+                </div>
+              </>
+            ) : <p className="many-note">{note}</p>}
+          </div></div>
+        )}
+        {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onPractice={onPractice && taught.length ? practice : null} onClose={onClose} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
       </main></div>
     </div>
@@ -252,46 +255,6 @@ export function Pick({ posts, stats, onPick }) {
       <ModeStats stats={stats} />
       <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>
     </div></div>
-  )
-}
-
-// The worked example that follows every way, on a page of its own: the first
-// example solved in full, the second finished by the learner.
-export function Worked({ work, posts, byId, setWork, onDone }) {
-  const { examples, picks = [] } = work
-  const [k, setK] = useState(0)
-  const [shown, setShown] = useState(1)
-  const ex = examples[k]
-  const base = examples.slice(0, k).reduce((n, e) => n + e.steps.length, 0)
-  const step = ex.steps[shown - 1]
-  const pickAt = (i) => picks[base + i]
-  const waiting = step?.options && pickAt(shown - 1) === undefined
-  function pick(n) {
-    const next = [...picks]; next[base + shown - 1] = n
-    setWork({ picks: next })
-  }
-  const last = shown >= ex.steps.length
-  return (
-    <article className="worked-page" aria-label="Worked example">
-      <p className="worked-kicker">Example {k + 1} of {examples.length} · {k === 0 ? 'Worked out for you' : 'Now you finish it'}</p>
-      <h2 className="worked-ask">{ex.ask}</h2>
-      <p className="worked-setup">{ex.setup}</p>
-      <ol className="worked-steps">
-        {ex.steps.slice(0, shown).map((st, i) => (
-          <li key={i} className={i === shown - 1 ? 'now' : ''}>
-            {st.options && pickAt(i) === undefined
-              ? <><p className="worked-q">What’s the next step?</p><Options q={{ options: st.options, answer: st.answer }} picked={undefined} onPick={pick} /></>
-              : st.options
-                ? <><Options q={{ options: st.options, answer: st.answer }} picked={pickAt(i)} onPick={() => {}} />{pickAt(i) !== st.answer && <p className="why">{st.text}</p>}</>
-                : <p>{st.text}</p>}
-            {!(st.options && pickAt(i) === undefined) && st.idea && byId.get(st.idea) && i === shown - 1 && <details className="comic-src"><summary>Where this comes from</summary><Quote idea={byId.get(st.idea)} posts={posts} /></details>}
-          </li>
-        ))}
-      </ol>
-      {!waiting && (last
-        ? <div className="worked-result"><p><b>Result.</b> {ex.result}</p><button className="btn" autoFocus onClick={() => (k + 1 < examples.length ? (setK(k + 1), setShown(1)) : onDone())}>{k + 1 < examples.length ? 'Next example' : 'Finish'}</button></div>
-        : <div className="row"><button className="btn" autoFocus onClick={() => setShown(shown + 1)}>Next step</button></div>)}
-    </article>
   )
 }
 
@@ -513,7 +476,7 @@ function Ideas({ many, taught, posts }) {
   ))
 }
 
-function Summary({ many, posts, stats, onClose }) {
+function Summary({ many, posts, stats, onPractice, onClose }) {
   const known = many.ideas.filter((x) => x.status === 'known')
   const taught = teachable(many.ideas)
   const next = many.checks.map((c) => c.due[c.results.length]).filter(Boolean).sort((a, b) => a - b)[0]
@@ -538,7 +501,10 @@ function Summary({ many, posts, stats, onClose }) {
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
       {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Reading then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />
-      <div className="row"><button className="btn" onClick={onClose} autoFocus>Done</button></div>
+      <div className="row">
+        {onPractice && <button className="btn" onClick={onPractice} autoFocus>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}
+        <button className={`btn${onPractice ? ' ghost' : ''}`} onClick={onClose} autoFocus={!onPractice}>Done</button>
+      </div>
     </div></div>
   )
 }

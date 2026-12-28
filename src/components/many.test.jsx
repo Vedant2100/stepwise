@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import MultiIngest, { Cards, Pick, Watch, Worked } from './MultiIngest.jsx'
+import MultiIngest, { Cards, Pick, Watch } from './MultiIngest.jsx'
 import { DAY, manyItem } from '../lib/many.js'
 
 const check = { setup: 's', ask: 'Which one?', options: ['a', 'b'], answer: 0 }
@@ -37,15 +37,14 @@ describe('MultiIngest', () => {
     expect(sum).toContain('1 new idea')
     expect(sum).toContain('Skipped 1 you already knew.')
     expect(sum).toContain('Just the ideas')
+    expect(sum).not.toContain('Practice with worked examples')
+    const withPractice = renderToStaticMarkup(<MultiIngest saved={fresh} tracks={[fresh]} onPractice={() => {}} onClose={() => {}} />)
+    expect(withPractice).toContain('Practice with worked examples')
   })
 
-  it('draws the ideas, the worked example page and the video with its picture and opening', () => {
+  it('draws the ideas and the video with its picture and opening', () => {
     const byId = new Map(ideas.map((x) => [x.id, x]))
     expect(renderToStaticMarkup(<Cards ideas={[ideas[0]]} posts={posts} onDone={() => {}} />)).toContain('New to you')
-    const ex = { setup: 'An agent forgets names.', ask: 'Fix it?', result: 'It remembers.', steps: [{ text: 'Notice the context fills.', idea: 'k0' }, { text: 'Write notes.', idea: 'k0', options: ['Write notes.', 'Buy more GPUs.'], answer: 0 }] }
-    const page = renderToStaticMarkup(<Worked work={{ examples: [ex] }} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
-    expect(page).toContain('class="worked-page"')
-    expect(page).toContain('Worked out for you')
     const scene = { title: 'Why early turns vanish', picture: 'A robot drops old pages.', kind: 'flow', nodes: [{ id: 'a', label: 'Context', row: 0, col: 0 }, { id: 'b', label: 'Old turns', row: 0, col: 1 }], edges: [], lines: [], steps: [{ says: 'It fills.', show: ['a'] }, { says: 'Old ones drop.', show: ['b'] }], ideas: ['k0'] }
     const many = { threads: [], work: { open: 'What should an agent keep?', close: 'Keep what you need.', scenes: [scene], missing: [], seen: 0, pictures: ['data:image/jpeg;base64,AAAA'] } }
     const video = renderToStaticMarkup(<Watch many={many} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)

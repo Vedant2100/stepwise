@@ -1,4 +1,5 @@
 import { fitClaims } from './distill.js'
+import { buildTrackFromSteps } from './schemas.js'
 
 // Taking in many posts at once, without reading them. Every session starts the
 // same way: claims are pulled from each whole post, merged across posts into a
@@ -151,6 +152,32 @@ export function normalizeWorked(raw, ideas) {
     }))
     .filter((e) => e.ask && e.steps.length >= 2)
     .slice(0, 2)
+}
+
+// The worked examples as a practice climb, opened in the workspace with the
+// chat beside it: each example is a guided step-by-step problem, each step
+// checked on its own, with the idea it applies as its hint. The session's
+// ideas and quotes are the climb's source, so the chat stays grounded in them.
+export function practiceTrack({ examples, ideas, title, source }, now = Date.now()) {
+  const byId = new Map(ideas.map((x) => [x.id, x]))
+  const built = buildTrackFromSteps({
+    title: `Practice: ${title}`.slice(0, 200),
+    objective: `Practice: ${title}`.slice(0, 500),
+    source,
+    steps: examples.map((ex, i) => ({
+      id: `example-${i + 1}`,
+      name: ex.ask,
+      env: 'steps',
+      summary: ex.result,
+      prereqs: i ? [`example-${i}`] : [],
+      exercise: {
+        problem: `${ex.setup}\n\n**${ex.ask}**`,
+        steps: ex.steps.map((st) => ({ expected: st.text, hint: byId.get(st.idea) ? `The idea behind this step: ${byId.get(st.idea).claim}` : '' })),
+      },
+    })),
+  }, now)
+  if (!built.ok) throw new Error(`Couldn’t set up the practice: ${built.errors[0]}`)
+  return built.track
 }
 
 // Comic strips. The posts are the characters, each drawn from a fixed cast so

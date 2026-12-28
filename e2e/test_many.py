@@ -62,7 +62,8 @@ def llm(route):
                        {"says": "As the chat grows, the window fills.", "show": ["full", "e1"]},
                        {"says": "Then the oldest turns are dropped first.", "show": ["drop", "e2"]}]}]}
     else:
-        raise AssertionError(p[:300])
+        print('other model call:', p[:120].replace('\n', ' '))
+        out = {}
     route.fulfill(json={'text': json.dumps(out)})
 
 # The free picture service, answered here: a call, its event stream, the file.
@@ -141,22 +142,23 @@ with sync_playwright() as pw:
     print('2. the video plays on its own and can be paused, stepped and rewound; it ends on the one thing to keep')
 
     d.get_by_role('button', name='Finish').click()
-    w = p.locator('.worked-page')
-    expect(p.locator('.ingest-phase')).to_have_text('Worked example')
-    expect(w.locator('.worked-kicker')).to_contain_text('Worked out for you')
-    expect(w.locator('.worked-ask')).to_have_text('How do you fix it?')
+    ws = lambda: p.locator('.ws.open')
+    expect(ws()).to_have_count(1, timeout=10000)
+    expect(ws()).to_contain_text("A chat agent forgets the user's name after 50 turns.")
+    expect(ws().get_by_label('Current step')).to_be_visible()
+    expect(p.locator('.many')).to_have_count(0)
     p.set_viewport_size({'width': 390, 'height': 844})
-    p.screenshot(path=f'{OUT}/many-worked.png')
+    p.screenshot(path=f'{OUT}/many-practice.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
-    w.get_by_role('button', name='Next step').click()
-    w.get_by_role('button', name='Next example').click()
-    w.get_by_role('button', name='Next step').click()
-    expect(w.get_by_text('What’s the next step?')).to_be_visible()
-    w.locator('.reps-option', has_text='Restart the agent every hour.').click()
-    expect(w.locator('.worked-steps .why', has_text='Save the guide in editable memory.')).to_be_visible()
-    w.get_by_role('button', name='Finish').click()
-    print('3. then a worked example on its own page: one solved, then one you finish')
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    climb = next(t for t in data['tracks'] if t['title'] == 'Practice: 3 posts: agent memory')
+    assert [c['id'] for c in climb['concepts']] == ['example-1', 'example-2'] and climb['seeded']['example-1']['steps'][0]['hint'].startswith('The idea behind this step:'), climb
+    print('3. then the worked examples open as a practice climb in the workspace, with the chat beside it')
 
+    ws().get_by_role('button', name='Back', exact=True).click()
+    side = p.locator('.side-read', has_text='3 posts: agent memory')
+    if not side.is_visible(): p.get_by_role('button', name='Goals', exact=True).click()
+    side.locator('.side-read-open').click()
     d = p.locator('.many')
     expect(d.locator('.reps-score')).to_have_text('2 new ideas')
     expect(d.get_by_text('Skipped 1 you already knew.')).to_be_visible()
@@ -165,8 +167,12 @@ with sync_playwright() as pw:
     expect(d.locator('.many-scenes .dia-node')).to_have_count(3)
     expect(d.get_by_text('Your recall check on these is due in 1 day.')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-done.png')
-    d.get_by_role('button', name='Done').click()
-    print('4. the summary is the pictures and finished diagrams, with every idea as a sentence one tap away')
+    d.get_by_role('button', name='Open the practice').click()
+    expect(ws()).to_have_count(1)
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    assert sum(t['title'].startswith('Practice: ') for t in data['tracks']) == 1, 'the practice opens again rather than being made twice'
+    ws().get_by_role('button', name='Back', exact=True).click()
+    print('4. the summary is the pictures and finished diagrams; the practice opens again from it')
 
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     s = next(t for t in data['tracks'] if t.get('reading', {}).get('many'))
@@ -212,9 +218,9 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Next').click()
     expect(d.locator('.reps-kind')).to_contain_text('No comic for this one')
     d.get_by_role('button', name='Finish').click()
-    expect(p.locator('.worked-page .worked-ask')).to_have_text('How do you fix it?')
-    print('6. when no video can be made, the screen says so and comics come instead, with the worked example after')
-    p.get_by_role('button', name='Stop').click()
+    expect(ws()).to_have_count(1, timeout=10000)
+    ws().get_by_role('button', name='Back', exact=True).click()
+    print('6. when no video can be made, the screen says so and comics come instead, with the practice after')
 
     mode['comic'] = False; mode['worked'] = False
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
