@@ -63,6 +63,7 @@ with sync_playwright() as pw:
     p.keyboard.press('Control+e')
     pop = p.get_by_role('dialog', name='Ask about this exercise')
     expect(pop).to_be_visible(); expect(pop).to_have_css('position', 'fixed')
+    expect(pop).to_have_css('right', '12px'); p.wait_for_timeout(300)  # it slides in from the right edge
     box = pop.bounding_box(); assert abs(box['x'] + box['width'] - (p.viewport_size['width'] - 12)) < 2 and box['height'] > p.viewport_size['height'] - 40, box
     sep = pop.get_by_role('separator', name='Resize'); sb = sep.bounding_box()
     p.mouse.move(sb['x'] + 4, sb['y'] + sb['height'] / 2); p.mouse.down(); p.mouse.move(sb['x'] - 96, sb['y'] + sb['height'] / 2); p.mouse.up()
