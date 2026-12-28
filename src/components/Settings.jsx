@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { bookmarklet } from '../lib/capture.js'
+import { canShareTo, install, useInstall } from '../lib/install.js'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { usePhone } from '../lib/usePhone.js'
@@ -13,6 +14,7 @@ const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
   const phone = usePhone()
+  const installState = useInstall()
   const [code, setCode] = useState(localStorage.getItem(ACCESS_KEY) ?? '')
   const [saved, setSaved] = useState(false)
   const [message, setMessage] = useState('')
@@ -168,15 +170,21 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           </section>
         )}
 
-        {!phone && (
+        {(!phone || canShareTo()) && (
           <section>
             <h2>Send pages to Stepwise</h2>
             <div className="list">
-              <div className="li">
-                <span>Drag to your bookmarks bar</span>
-                <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar">Send to Stepwise</a>
-              </div>
+              {!phone && (
+                <div className="li">
+                  <span>Drag to your bookmarks bar</span>
+                  <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar">Send to Stepwise</a>
+                </div>
+              )}
+              {phone && installState === 'installed' && <div className="li"><span>In your browser, tap Share, then Stepwise</span></div>}
+              {phone && installState === 'offer' && <button className="li go" onClick={() => install()}>Add Stepwise to your Share menu<Chevron /></button>}
+              {phone && installState === 'menu' && <div className="li"><span>Install Stepwise from your browser’s menu, then pick it under Share</span></div>}
             </div>
+            {!phone && <p className="foot">Click it on any page you’re reading to add that page.</p>}
           </section>
         )}
 

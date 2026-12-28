@@ -6,6 +6,7 @@ import { handleAuth } from './api/auth.js'
 import { handleData } from './api/data.js'
 import { handleMcpHttp } from './api/mcp.js'
 import { handleOAuthHttp } from './api/oauth.js'
+import { AUDIO_CACHE, handleVoice } from './api/voice.js'
 import { respond } from './server/http.js'
 import { handleShare } from './server/share.js'
 import { sharedStore } from './server/store.js'
@@ -37,6 +38,14 @@ function devApi(env) {
       server.middlewares.use('/api/llm', async (req, res) => {
         const { status, data } = await callLLM(await readJSON(req), req.headers['x-access-code'], env)
         respond(res, { status, data })
+      })
+      server.middlewares.use('/api/voice', async (req, res) => {
+        const query = new URL(req.url, 'http://dev').searchParams
+        const body = async () => { const parts = []; for await (const part of req) parts.push(part); return Buffer.concat(parts) }
+        const out = await handleVoice({ method: req.method, action: query.get('action') ?? '', body, text: query.get('text') ?? '' }).catch((e) => ({ status: 500, data: { error: e.message } }))
+        if (!out.audio) return respond(res, out, false)
+        res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': AUDIO_CACHE })
+        res.end(out.audio)
       })
       server.middlewares.use('/api/ingest', async (req, res) => {
         respond(res, await handleIngest(await readJSON(req), req.headers['x-access-code'], env, sharedStore()), false)

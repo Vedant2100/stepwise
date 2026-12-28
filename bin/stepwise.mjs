@@ -131,6 +131,15 @@ function start(port) {
         return hosted && hosted.status < 500 ? hosted : runOnColab(body, HARNESS)
       })
     }
+    if (url.pathname === '/api/voice') {
+      // The voice models run on the hosted site, so the local app installs none.
+      const parts = []
+      for await (const part of req) parts.push(part)
+      const hosted = await fetch(`${SITE}/api/voice${url.search}`, { method: req.method, headers: { 'content-type': req.headers['content-type'] || 'application/json' }, body: req.method === 'GET' ? undefined : Buffer.concat(parts), signal: AbortSignal.timeout(60_000) }).catch(() => null)
+      if (!hosted) return respond(res, { status: 502, data: { error: 'The voice service didn’t answer. Check your connection and try again.' } }, false)
+      res.writeHead(hosted.status, { 'content-type': hosted.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' })
+      return res.end(Buffer.from(await hosted.arrayBuffer()))
+    }
     if (url.pathname === '/api/mcp') return handleMcpHttp(req, res, { store, allowExec: true, baseUrl: origin })
     if (url.pathname === '/api/oauth' || url.pathname.startsWith('/oauth/') || url.pathname.startsWith('/.well-known/oauth-')) {
       return handleOAuthHttp(req, res, { store, baseUrl: origin, secure: false })
