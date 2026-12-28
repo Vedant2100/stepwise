@@ -864,3 +864,21 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 @media (min-width: 761px) { .now-card { border-color: transparent; background: var(--panel); } }
 .ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { border-color: transparent; background: var(--fill); box-shadow: none; }
 .ws :is(textarea, input[type="text"], input:not([type])):focus { box-shadow: 0 0 0 2px var(--focus); outline: none; }
+
+/* World: map labels are plain text with a soft halo, not boxed tags. Long names are cut short so they
+   never run off the screen. The panel clears the left bar, and its secondary actions are plain text. */
+.earth-label { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; color: var(--ink); font-weight: 600;
+  text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg); max-width: min(32ch, calc(100vw - 32px)); overflow: hidden; text-overflow: ellipsis; }
+.earth-label.region { padding: 0; font-size: 16px; }
+.earth-label.idea { font-weight: 500; }
+.earth-label.idea.on { background: none; border: 0; color: var(--pine-2); text-decoration: underline; text-underline-offset: 3px; }
+.earth-actions .btn.ghost { background: none; padding: 0 8px; color: var(--ink-2); }
+.earth-actions .btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
+.earth-hint { border: 0; background: none; box-shadow: none; text-shadow: 0 0 6px var(--bg); }
+:is(.earth-hint, .earth-walk) kbd { border: 0; background: var(--fill); }
+.earth-card, .earth-learn::after { border-color: transparent; }
+@media (min-width: 761px) { .earth-head { left: 88px; } }
+@media (max-width: 760px) {
+  /* Phone: an idea is still a dot until tapped; a tapped idea's name shows as plain text. */
+  .earth-label.idea:not(.on) { text-shadow: none; }
+}
