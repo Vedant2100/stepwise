@@ -623,7 +623,7 @@ export function createStepwiseMcpServer(options = {}) {
             preferred_env
               ? `1. Call get_environment_schema with env="${preferred_env}" to inspect the exact schema and quality guidelines.`
               : '1. Call recommend_environment on the exercise to pick the best-fitting Stepwise environment (preferring basic environments: code, explain, work, steps, drill, sort, readcode unless a specialized workspace fits better).',
-            '2. Author the exercise faithfully in that exact schema, following senior-practitioner quality (concrete values, clear edge cases, self-contained tests/rubrics).',
+            '2. Author the exercise faithfully in that exact schema, following its authoringQuality: senior-practitioner quality, self-contained context, a worked example distinct from the task, a precise task and a verifiable answer.',
             '3. Call verify_exercise to validate the schema and run automated Python/JS verification where applicable. Fix any errors and re-verify until ok=true.',
             '4. Call build_stepwise_import to produce a ready-to-import Stepwise Track JSON (and optionally share_stepwise_climb for a one-click Stepwise link).',
             '',
@@ -656,7 +656,7 @@ export function createStepwiseMcpServer(options = {}) {
             '1. Call list_environments to review the Stepwise workspaces (prefer basic defaults: code, explain, work, steps, drill, sort, readcode; use sim, notebook, trace, interview, absorb where genuinely best).',
             '2. Map each exercise/concept to the best-fitting workspace and order steps so prerequisites always come earlier.',
             '3. Call get_environment_schema for each workspace type you plan to use.',
-            '4. Author each step and verify every step via verify_exercise (fixing any failed tests, snippets, traces, or simulations).',
+            '4. Author each step following the schema\'s authoringQuality (self-contained context, a worked example distinct from the task, a precise task, a verifiable answer) and verify every step via verify_exercise (fixing any failed tests, snippets, traces, or simulations).',
             '5. Call build_stepwise_import to generate the complete Stepwise import JSON, and call share_stepwise_climb if the user wants a direct clickable Stepwise URL.',
             '',
             'SOURCE MATERIAL:',
