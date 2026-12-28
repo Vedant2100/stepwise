@@ -218,7 +218,11 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width': 1280, 'height': 860})
     d.get_by_role('button', name='Next').click()
     expect(d.locator('.reps-kind')).to_contain_text('No comic for this one')
+    print('DEBUG before finish:', p.evaluate('location.pathname'), 'earth:', p.locator('.earth').count())
     d.get_by_role('button', name='Finish').click()
+    for _ in range(30):
+        print('DEBUG t:', p.evaluate('location.pathname'), 'ws:', ws().count(), 'wsany:', p.locator('.ws').count(), 'earth:', p.locator('.earth').count(), 'many:', p.locator('.many').count())
+        p.wait_for_timeout(100)
     expect(ws()).to_have_count(1, timeout=10000)
     p.evaluate("window.__m = 0; new MutationObserver((l) => { window.__m += l.length }).observe(document.body, { childList: true, subtree: true })")
     p.wait_for_timeout(3000)
