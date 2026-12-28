@@ -122,6 +122,7 @@ with sync_playwright() as pw:
     expect(steps.nth(2)).to_have_text('Write the video: a picture and a diagram for each group of ideas')
     expect(d.locator('.many-eta')).to_have_text(re.compile(r'^About \d+ (seconds|minutes?) left$'))
     p.set_viewport_size({'width': 390, 'height': 844})
+    p.wait_for_timeout(400)  # the dialog fades in again when the layout switches to the phone's
     p.screenshot(path=f'{OUT}/many-progress.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
     route, out = held.pop()
@@ -154,6 +155,7 @@ with sync_playwright() as pw:
     d.get_by_text('Where this comes from').click()
     expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
     p.set_viewport_size({'width': 390, 'height': 844})
+    p.wait_for_timeout(400)  # the dialog fades in again when the layout switches to the phone's
     p.screenshot(path=f'{OUT}/many-watch.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
     d.get_by_role('button', name='Back').click()
