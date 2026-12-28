@@ -2037,6 +2037,7 @@ a.feature { text-decoration: none; }
 .dia-label { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 11.5px/1.12 var(--body); color: var(--ink); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
 .dia-edge { stroke: currentColor; stroke-width: 2; }
 .dia-elabel, .dia-alabel { font: 500 11px var(--body); fill: var(--mute); }
+.dia-elabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .dia-axis { stroke: var(--mute); stroke-width: 1.5; }
 .dia-line { fill: none; stroke-width: 4; stroke-linecap: round; }
 .dia-llabel { font: 700 12px var(--body); }
