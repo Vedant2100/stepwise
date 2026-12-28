@@ -562,6 +562,18 @@ describe('Stepwise MCP over Streamable HTTP (/api/mcp) + account sync + PyTorch 
     expect(remoteProg.ok).toBe(true)
     expect(remoteProg.tracks[0].title).toBe('Complexity Drill')
 
+    const read = parseToolJson(await client.callTool({ name: 'get_climb_exercises', arguments: { session_cookie: cookie, base_url: baseUrl, track_id: 'Complexity Drill' } }))
+    expect(read.ok).toBe(true)
+    const step = read.steps[0]
+    const cards = step.exercise.cards.map((c) => ({ ...c, front: `**${c.front}**` }))
+    const reformatted = parseToolJson(await client.callTool({
+      name: 'reformat_exercise_text',
+      arguments: { session_cookie: cookie, base_url: baseUrl, track_id: read.trackId, edits: [{ step_id: step.id, exercise: { ...step.exercise, cards } }] },
+    }))
+    expect(reformatted).toMatchObject({ ok: true, version: 2 })
+    const reread = parseToolJson(await client.callTool({ name: 'get_climb_exercises', arguments: { session_cookie: cookie, base_url: baseUrl, track_id: read.trackId } }))
+    expect(reread.steps[0].exercise.cards).toEqual(cards)
+
     await client.close()
   }, 20_000)
 
