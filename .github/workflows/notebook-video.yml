@@ -48,7 +48,7 @@ jobs:
           node say.mjs $GITHUB_WORKSPACE/work/lines.json $GITHUB_WORKSPACE/work
       - name: Serve the app's components for the panels
         run: |
-          npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          npx vite --host 127.0.0.1 --port 5173 --strictPort > vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173/scripts/video/frame.html > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
       - name: Draw the pictures, render the panels and put the video together
