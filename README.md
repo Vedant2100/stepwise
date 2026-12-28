@@ -36,6 +36,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 - A GitHub link to a repo of coding exercises (a problem, solution and test file per folder) imports them as they are: each becomes a Code sandbox step, its own pytest file runs against your code, and exercises that need PyTorch run their tests on a Vercel Sandbox with PyTorch installed.
 - The NeetCode repo link (`https://github.com/neetcode-gh/leetcode`) imports the NeetCode 150 in roadmap order. Stepwise writes each problem's description and tests in its own words and keeps only the tests NeetCode's MIT-licensed Python solution passes, with NeetCode's hints and a link to the problem on LeetCode.
 - A message that's mostly links is read as a reading list: each post is digested with checked quotes and mapped as a reading order.
+- Pages come in without copying links: the Send to Stepwise bookmark (Settings) on a computer, Stepwise in the Share menu once it's installed on Android, or `/?add=<link>` from anywhere.
 - Three ready-made climbs open instantly from the shared cache: *Gradient descent, from scratch* (hand-written, eight steps in eight workspaces), a robotics recruiter screen, and a long blog post.
 - Change a climb by asking; steps that stay keep their progress.
 

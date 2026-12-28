@@ -29,7 +29,7 @@ import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
 import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
-import { CAPTURE_HASH, awaitCapture } from './lib/capture.js'
+import { awaitCapture, captureLink, incomingLink, isCaptureHash } from './lib/capture.js'
 import { buildPrep, decodeHandoff, describePrep, isHandoffHash } from './lib/handoff.js'
 import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
@@ -40,6 +40,7 @@ import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isIntervi
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
+import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
@@ -236,14 +237,19 @@ export default function App() {
     if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Lets the effects below hand a link to send() as if the learner had pasted it.
+  const sendRef = useRef(null)
   // A post sent from the learner's own browser by the Send to Stepwise button.
-  const wantsCapture = useRef(location.hash === CAPTURE_HASH)
+  // When the site won't let its tab talk to this window, read the page from its
+  // link instead, and say so.
+  const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
-    if (!wantsCapture.current) return
-    if (location.hash === CAPTURE_HASH) history.replaceState(null, '', location.pathname + location.search)
+    const link = wantsCapture.current
+    if (!link) return
+    history.replaceState(null, '', location.pathname + location.search)
     setBusy('Waiting for the page')
     return awaitCapture(async (cap) => {
-      wantsCapture.current = false
+      wantsCapture.current = null
       setBusy('Reading the page')
       try {
         const page = await readCaptured(cap)
@@ -255,8 +261,24 @@ export default function App() {
         say(e.message, { err: true })
       }
     }, {
-      onTimeout: () => { setBusy(''); say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true }) },
+      onTimeout: () => {
+        wantsCapture.current = null
+        setBusy('')
+        if (typeof link !== 'string') return say('The page didn’t arrive. Some sites stop other windows from talking to them; copy the post’s text and paste it here instead.', { err: true })
+        say('That site doesn’t let its tab talk to Stepwise, so I’m reading the page from its link instead.')
+        sendRef.current(link)
+      },
     })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A page handed over by its address: /?add=<link>, or the phone's Share menu.
+  const shared = useRef(incomingLink(location.search))
+  useEffect(() => {
+    const got = shared.current
+    shared.current = null
+    if (!got) return
+    history.replaceState(null, '', location.pathname + got.search + location.hash)
+    if (!got.url) return say('Nothing to add: what was shared has no link to a page.', { err: true })
+    sendRef.current(got.url)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A role package another app handed over (#prep=...). The fragment never
   // reaches a server; packages marked local only open only in the local app.
@@ -680,6 +702,7 @@ export default function App() {
     }
   }
 
+  sendRef.current = (text) => send(text)
   async function send(text, resent, src = source) {
     const again = () => send(text, true, src)
     if (!resent) mark()
