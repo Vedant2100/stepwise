@@ -932,12 +932,17 @@ export default function App() {
       return
     }
     const tracks = dataRef.current.tracks
+    // With no goals there is no world to show, so /earth falls back to Home.
+    if (top === 'earth' && !tracks.length) {
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
     setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
-    // With no goals there is no world to show, so /earth falls back to Home.
-    setEarthOpen(top === 'earth' && dataRef.current.tracks.length > 0)
+    setEarthOpen(top === 'earth')
     setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
     if (top !== 'read' && ingesting) setIngesting(null)
     if (!(top === 'goal' && sub === 'reps')) setRepsFor(null)
