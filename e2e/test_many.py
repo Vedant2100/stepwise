@@ -152,7 +152,8 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width': 1280, 'height': 860})
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     climb = next(t for t in data['tracks'] if t['title'] == 'Practice: 3 posts: agent memory')
-    assert [c['id'] for c in climb['concepts']] == ['example-1', 'example-2'] and climb['seeded']['example-1']['steps'][0]['hint'].startswith('The idea behind this step:'), climb
+    ids = [c['id'] for c in climb['concepts']]
+    assert len(ids) == 2 and all(re.fullmatch(r'[a-z0-9]{8}-example-\d', i) for i in ids) and climb['seeded'][ids[0]]['steps'][0]['hint'].startswith('The idea behind this step:'), climb
     print('3. then the worked examples open as a practice climb in the workspace, with the chat beside it')
 
     ws().get_by_role('button', name='Back', exact=True).click()

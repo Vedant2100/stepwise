@@ -158,18 +158,20 @@ export function normalizeWorked(raw, ideas) {
 // chat beside it: each example is a guided step-by-step problem, each step
 // checked on its own, with the idea it applies as its hint. The session's
 // ideas and quotes are the climb's source, so the chat stays grounded in them.
-export function practiceTrack({ examples, ideas, title, source }, now = Date.now()) {
+export function practiceTrack({ examples, ideas, title, source, key = '' }, now = Date.now()) {
+  // Step ids carry the session's key, so two practices never share an id.
+  const sid = (i) => `${key ? `${key}-` : ''}example-${i}`
   const byId = new Map(ideas.map((x) => [x.id, x]))
   const built = buildTrackFromSteps({
     title: `Practice: ${title}`.slice(0, 200),
     objective: `Practice: ${title}`.slice(0, 500),
     source,
     steps: examples.map((ex, i) => ({
-      id: `example-${i + 1}`,
+      id: sid(i + 1),
       name: ex.ask,
       env: 'steps',
       summary: ex.result,
-      prereqs: i ? [`example-${i}`] : [],
+      prereqs: i ? [sid(i)] : [],
       exercise: {
         problem: `${ex.setup}\n\n**${ex.ask}**`,
         steps: ex.steps.map((st) => ({ expected: st.text, hint: byId.get(st.idea) ? `The idea behind this step: ${byId.get(st.idea).claim}` : '' })),

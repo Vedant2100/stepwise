@@ -177,7 +177,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
       const ideas = teachable(m.ideas)
       const examples = normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas)
       if (!examples.length) throw new Error('Couldn’t write a worked example from these posts.')
-      const track = practiceTrack({ examples, ideas, title: cur.title, source: cur.source })
+      const track = practiceTrack({ examples, ideas, title: cur.title, source: cur.source, key: cur.id.slice(0, 8) })
       setAfter({ practice: track.id })
       onPractice(track)
     } catch (e) {
