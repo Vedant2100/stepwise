@@ -38,7 +38,8 @@ errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
-    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
+    # Seeded once for the whole browser, so the tabs opened below share what earlier ones saved.
+    ctx.add_init_script("try { if (!localStorage.getItem('e2e.seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); localStorage.setItem('e2e.seeded', '1') } } catch {}")
     ctx.route('**/api/llm', llm)
     sent = []
     def ingest(route):
