@@ -17,7 +17,7 @@ import soundfile as sf
 from PIL import Image
 
 W, H, FPS = 1080, 1920, 30
-TOP = 880                      # height of the picture area behind the panel
+TOP = 820                      # height of the picture area behind the panel
 PAPER = (251, 248, 241)
 STYLE = ('Papercraft diorama made of layered cut paper, soft warm studio light, gentle muted colors, '
          'clean simple composition, shallow depth. No text, no letters, no numbers, no signs, no labels.')
@@ -36,7 +36,7 @@ span = 0
 for part in plan['parts']:
     pic = picture(part['picture'])
     if part['kind'] == 'open':
-        segments.append(dict(pic=pic, span=span, says=part['says'], props=dict(kicker=f"{len(plan['posts'])} posts", title=(plan['theme'][:1].upper() + plan['theme'][1:]) or 'What these posts say', posts=plan['posts'], says=part['says'])))
+        segments.append(dict(pic=pic, span=span, says=part['says'], props=dict(kicker=f"{len(plan['posts'])} posts", title=(plan['theme'][:1].upper() + plan['theme'][1:]) or 'What these posts say', says=part['says'])))
     elif part['kind'] == 'close':
         segments.append(dict(pic=pic, span=span, says=part['says'], props=dict(kicker='The one thing to keep', title='Where they land', posts=plan['posts'], says=part['says'])))
     else:
