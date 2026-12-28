@@ -1,0 +1,64 @@
+name: Illustrated video of a batch of posts
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: Batch file in scripts/
+        default: ingest-batch-memory.txt
+  push:
+    branches: [video/notebook]
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read and merge the posts, then draw the diagram scenes, as the app does
+        run: node scripts/ingest-audit.mjs > audit.log; tail -60 audit.log
+        env:
+          URL: https://trystepwise.vercel.app
+          LIST: ${{ inputs.list || 'ingest-batch-memory.txt' }}
+          MODES: watch
+          CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STEPWISE_MODEL: ${{ secrets.STEPWISE_MODEL }}
+      - name: Write the opening, the closing and one picture brief per scene
+        run: node scripts/video/make-plan.mjs ingest-audit.json plan.json
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STEPWISE_MODEL: ${{ secrets.STEPWISE_MODEL }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright gradio_client pillow numpy soundfile
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg > /dev/null
+      - name: Read every line aloud with the app's voice
+        run: |
+          python3 scripts/video/notebook_video.py plan.json work --lines
+          mkdir -p /tmp/tts && cp scripts/video/say.mjs /tmp/tts/ && cd /tmp/tts && npm init -y > /dev/null && npm i kokoro-js@1.2.1 > /dev/null
+          node say.mjs $GITHUB_WORKSPACE/work/lines.json $GITHUB_WORKSPACE/work
+      - name: Serve the app's components for the panels
+        run: |
+          npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173/scripts/video/frame.html > /dev/null && exit 0; sleep 1; done
+          cat vite.log; exit 1
+      - name: Draw the pictures, render the panels and put the video together
+        run: python3 scripts/video/notebook_video.py plan.json work
+        env:
+          BASE: http://127.0.0.1:5173
+      - name: Print the video, a contact sheet and the plan
+        if: always()
+        run: |
+          cat plan.json || true
+          cat work/timeline.json || true
+          test -f work/notebook-video.mp4 || exit 1
+          base64 -w0 work/notebook-video.mp4 | fold -w 400000 | nl -w4 -s' ' | sed 's/^/VIDEO /'

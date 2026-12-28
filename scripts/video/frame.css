@@ -1,0 +1,17 @@
+:root { --body: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; --display: var(--body); }
+html, body { margin: 0; background: transparent; height: auto; }
+.vf { width: 1080px; height: 1920px; position: relative; overflow: hidden; }
+.vf-panel { position: absolute; left: 0; right: 0; top: 840px; bottom: 0; background: #fbf8f1; border-radius: 56px 56px 0 0;
+  box-shadow: 0 -18px 40px rgb(0 0 0 / 0.18); padding: 56px 64px 0; display: flex; flex-direction: column; }
+.vf-kicker { margin: 0 0 10px; font: 600 30px var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: #9a7a2c; }
+.vf-title { margin: 0 0 24px; font: 700 58px/1.12 var(--body); color: #1b1b1b; letter-spacing: -0.01em; }
+.vf-title.big { font-size: 76px; margin-top: 40px; }
+.vf-dia { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.vf-dia .dia { width: 100%; max-height: 640px; height: 100%; margin: 0; color: #1b1b1b; }
+.vf-dia .dia-node { fill: #ffffff; }
+.vf-dia .dia-part.new .dia-node { stroke: #e09a12; stroke-width: 3; fill: #fff6df; }
+.vf-dia .dia-part.new .dia-edge { stroke: #e09a12; }
+.vf-posts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.vf-posts li { font: 600 28px var(--body); color: #3d3d3d; background: #efe8d8; border-radius: 999px; padding: 10px 22px; }
+.vf-says { margin: auto 0 0; padding: 28px 0 64px; border-top: 2px solid #e8e0cf; font: 500 38px/1.35 var(--body); color: #3a3a3a; }
+.vf *, .vf *::before { animation: none !important; transition: none !important; }
