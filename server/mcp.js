@@ -40,6 +40,8 @@ export const MCP_TOOLS = [
   'get_learner_progress',
   'save_climb_to_library',
   'patch_exercise',
+  'get_climb_exercises',
+  'reformat_exercise_text',
   'chunk_document',
   'extract_passages',
   'score_practice_attempt',

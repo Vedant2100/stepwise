@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
 import { splitSource } from '../lib/brief.js'
-
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+import { sameBack } from '../lib/stepcheck.js'
 
 export default function DrillWorkspace({ exercise, onDone, active }) {
   const [k, setK] = useState(0)
@@ -24,7 +23,7 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
   }
 
   function reveal() {
-    if (norm(input) && norm(input) === norm(cards[k].back)) mark(true)
+    if (sameBack(input, cards[k].back)) mark(true)
     else setShown(true)
   }
 
