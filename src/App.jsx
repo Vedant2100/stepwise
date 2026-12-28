@@ -1,6 +1,5 @@
 import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
-import { canDrawMap } from './lib/webgl.js'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
@@ -175,8 +174,9 @@ export default function App() {
 
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
-  const mapHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches && canDrawMap()
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); if (mapHome()) { closeSheets(); setEarthOpen(true) } else { closeSheets(); setAdding(false) } }
+  // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
+  const newHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
   const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
@@ -972,7 +972,7 @@ export default function App() {
     }
     const here = location.pathname
     if (here === path) return
-    const quiet = (here === '/read' && path.startsWith('/read/')) || (here === '/' && path.startsWith('/goal/') && !feed.length)
+    const quiet = (here === '/read' && path.startsWith('/read/')) || (here === '/' && path.startsWith('/goal/') && !feed.length) || (here === '/' && path === '/new')
     history[quiet ? 'replaceState' : 'pushState'](null, '', path + location.hash)
   }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
   async function go(p) {
@@ -1029,7 +1029,7 @@ export default function App() {
     if (!booted.current) {
       booted.current = true
       if (location.pathname !== '/') goRef.current(location.pathname)
-      else { routing.current = null; if (mapHome() && !sharedOnBoot.current) setEarthOpen(true) }
+      else { routing.current = null; if (newHome() && !sharedOnBoot.current) setAdding('new') }
     }
     const back = () => goRef.current(location.pathname)
     window.addEventListener('popstate', back)
@@ -1143,7 +1143,8 @@ export default function App() {
         />
       )}
       {prep && <PrepSheet summary={prep.summary} onAdd={addPrep} onClose={closePrep} />}
-      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth} />}
+      {authOpen && <AccountScreen account={account} mode={authOpen === true ? 'login' : authOpen} resetToken={resetToken} onClose={closeAuth}
+        onSignedIn={() => { closeAuth(); if (matchMedia('(min-width: 900px)').matches) { closeSheets(); setOpenWs(null); setAdding('new') } }} />}
       {sharing && <ShareDialog track={sharing} onClose={closeShare} />}
       {repsFor && data.tracks.some((t) => t.id === repsFor) && (
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
