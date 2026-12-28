@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { isMastered } from '../lib/learner.js'
+import { warmVoice } from '../lib/voice.js'
 import { PlayFill } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
@@ -10,6 +12,9 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
   const goal = shown?.track ?? track
   const current = shown?.concept.id
   const mastered = goal ? goal.concepts.filter(isMastered).length : 0
+  // An interview is next, so wake the server's voice before the room opens.
+  const interview = shown?.concept.type === 'interview'
+  useEffect(() => { if (interview) warmVoice() }, [interview])
   return (
     <>
       <section className={`now-card${compact ? ' compact' : ''}`} aria-label="Next step">

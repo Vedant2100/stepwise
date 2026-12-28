@@ -31,6 +31,10 @@ with sync_playwright() as pw:
     expect(p.get_by_role('group', name='What Stepwise can do')).to_have_count(0)
     expect(p.get_by_role('link', name='Connect your AI')).to_have_count(0)
     add = p.get_by_role('button', name='Import', exact=True)
+    if p.viewport_size['width'] > 760:  # New goal is the rounded message bar, with + on its left, not a bare underline
+        bar = p.locator('.composer.centered .cbar')
+        assert float(bar.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)")) >= 20, 'the New goal field should be a rounded bar'
+        assert add.bounding_box()['x'] < box.bounding_box()['x'], 'the + sits on the left of the field'
     add.click()
     menu = p.get_by_role('menu', name='Import')
     expect(menu.get_by_role('menuitem')).to_have_text(['Import from GitHub', 'Distill a post', 'Climb from posts', 'Big picture', 'Add your notes', 'Attach a file'])
@@ -39,7 +43,7 @@ with sync_playwright() as pw:
     chip = p.locator('.mode-chip')
     expect(chip).to_contain_text('Distill a post')
     expect(box).to_have_attribute('placeholder', 'Paste links to posts, one per line'); expect(box).to_be_focused()
-    expect(p.locator('.cbar > .btn').last).to_have_text('Go')
+    expect(p.locator('.cbar > .btn').last).to_have_accessible_name('Go')
     box.press('Escape'); expect(chip).to_have_count(0)
     add.click(); menu.get_by_role('menuitem', name='Distill a post').click()
     chip.get_by_role('button', name='Clear Distill a post').click(); expect(chip).to_have_count(0)
