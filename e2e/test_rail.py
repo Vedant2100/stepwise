@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Start', exact=True).click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Explain it back')
-    ws.get_by_label('Ways to practice').click(); ws.get_by_role('button', name='Retrieval drill').click()
+    ws.get_by_label('Ways to practice', exact=True).click(); ws.get_by_role('button', name='Retrieval drill').click()
     expect(ws.locator('.ws-loading')).to_contain_text('Building retrieval drill for “Weighted sums”')
     expect(p.locator('.ws.open')).to_have_count(1)
     p.screenshot(path=f'{OUT}/rail-loading.png')

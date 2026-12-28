@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     expect(ws().locator('.score')).to_contain_text('78')
     assert 'sum: 1 + 3 = 4' in grades[-1], 'the shown step is part of the accepted route'
     shot('work-done')
-    ws().get_by_label('Ways to practice').click(); ws().get_by_role('button', name='Step workspace').click()
+    ws().get_by_label('Ways to practice', exact=True).click(); ws().get_by_role('button', name='Step workspace').click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Step workspace')
     n0 = len(calls)
     ws().get_by_label('Current step').fill('$e^{0} = 1$'.replace('{0}', '0'))
