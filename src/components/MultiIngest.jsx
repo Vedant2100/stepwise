@@ -433,7 +433,6 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
       </div>
       {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
       {picError && <p className="why" role="status">Pictures couldn’t be drawn: {picError} The diagrams and the voice carry the ideas. <button className="linkish" onClick={() => setTries(tries + 1)}>Try the pictures again</button></p>}
-      {voice && model.status === 'loading' && <p className="why" role="status">Loading the voice{model.total ? ` (${Math.round((100 * model.loaded) / model.total)}%)` : ''}. The words show until it’s ready.</p>}
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
       {voice && model.status === 'error' && <p className="bad" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
       <div className="watch-controls">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { askHistory, askPrompt, workOnScreen } from '../lib/ask.js'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
@@ -6,6 +7,10 @@ import Md from './Md.jsx'
 
 const SUGGESTED = ['Give me a hint', 'What am I missing?', 'Why is this right?']
 export const ASK_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘E' : 'Ctrl+E'
+
+// On wider screens the panel sits against the right edge and its left edge drags to resize, like Dia's chat.
+const WIDTH_KEY = 'stepwise.askWidth'
+const clampWidth = (w) => Math.round(Math.min(Math.max(w, 320), Math.min(760, window.innerWidth - 120)))
 
 export function useAskShortcut(on, toggle) {
   useEffect(() => {
@@ -25,8 +30,21 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [width, setWidth] = useState(() => clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || 420))
   const input = useRef(null)
   const end = useRef(null)
+
+  function drag(e) {
+    e.preventDefault()
+    const move = (ev) => setWidth(clampWidth(window.innerWidth - ev.clientX - 12))
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setWidth((w) => { localStorage.setItem(WIDTH_KEY, String(w)); return w })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   useEffect(() => { input.current?.focus() }, [])
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [thread.length, busy])
@@ -55,8 +73,11 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
     setBusy(false)
   }
 
-  return (
-    <aside className="ask-panel" role="dialog" aria-label="Ask about this exercise">
+  // Rendered at the page root so the workspace's rounded clip never cuts the panel off.
+  return createPortal(
+    <aside className="ask-panel" role="dialog" aria-label="Ask about this exercise" style={{ '--ask-w': `${width}px` }}>
+      <div className="ask-resize" role="separator" aria-orientation="vertical" aria-label="Resize" onPointerDown={drag}
+        onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const w = clampWidth(width + (e.key === 'ArrowLeft' ? 24 : -24)); setWidth(w); localStorage.setItem(WIDTH_KEY, String(w)) } }} tabIndex={0} />
       <header>
         <b>Ask</b>
         <button className="icon-btn" onClick={onClose} aria-label="Close Ask" title="Close (Esc)">
@@ -81,8 +102,11 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
       </div>
       <form className="ask-input" onSubmit={(e) => { e.preventDefault(); send(q) }}>
         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label="Your question" />
-        <button className="btn sm" disabled={!q.trim() || busy}>Ask</button>
+        <button className="ask-send" disabled={!q.trim() || busy} aria-label="Send" title="Send (Enter)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+        </button>
       </form>
-    </aside>
+    </aside>,
+    document.body,
   )
 }
