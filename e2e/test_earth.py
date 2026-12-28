@@ -58,11 +58,17 @@ with sync_playwright() as pw:
         bubble = w.locator('.earth-label.region.isle-bubble').first
         expect(bubble.locator('.isle-name')).not_to_be_empty()
         assert bubble.locator('.isle-dots .lv').count() >= 1
-        w.get_by_role('button', name='Key').click()
+        w.get_by_role('button', name='Key', exact=True).click()
         expect(w.get_by_role('list', name='Key').get_by_role('listitem')).to_have_text(['Fog', 'Outline', 'Gist', 'Detail', 'Summit'])
         p.screenshot(path=f'{OUT}/earth-key.png')
         w.get_by_role('button', name='Hide the key').click()
         expect(w.get_by_role('list', name='Key')).to_have_count(0)
+        p.mouse.move(640, 400)
+        for _ in range(6): p.mouse.wheel(0, 900); p.wait_for_timeout(120)
+        p.wait_for_timeout(1200)
+        p.screenshot(path=f'{OUT}/earth-bubbles.png')
+        for _ in range(6): p.mouse.wheel(0, -900); p.wait_for_timeout(120)
+        p.wait_for_timeout(800)
         print('1a. no boxed panel: each island wears a speech bubble with its name and a dot per idea, and the key is a bubble of the five levels')
 
         w.get_by_role('button', name='See it mastered').click()
