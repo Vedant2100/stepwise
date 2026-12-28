@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react'
 // The interviewer's voice is made on the server (see server/voice.js), so the
 // browser only fetches short WAV files and plays them. Nothing downloads or
 // runs a model here.
-let state = { error: '', blocked: false, waiting: false }
+// status stays 'ready' (there is nothing to load here) unless a request fails.
+let state = { status: 'ready', error: '', blocked: false, waiting: false }
 let pending = null
 let ctx = null
 let turn = 0
@@ -15,16 +16,24 @@ const KEEP = 40
 
 function set(next) {
   state = { ...state, ...next }
+  state.status = state.error ? 'error' : 'ready'
   listeners.forEach((f) => f())
 }
 
 export const voiceState = () => state
-export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state)
+export const useVoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state, () => state)
 
 // Wakes the server's voice and speech models, so the first question is quick.
 export function warmVoice() {
   warmed ??= fetch('/api/voice?action=warm').catch(() => {}).finally(() => setTimeout(() => { warmed = null }, 4 * 60_000))
   return warmed
+}
+
+// Clears a failed read and wakes the server again; the caller speaks again.
+export function retryVoice() {
+  warmed = null
+  set({ error: '' })
+  warmVoice()
 }
 
 export const sentences = (text) => (String(text).match(/[^.!?]+[.!?]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean)
@@ -85,6 +94,8 @@ export function unlockAudio() {
 
 const settle = (p, ms) => Promise.race([p.catch(() => {}), new Promise((done) => setTimeout(done, ms))])
 
+// Speaks the text; resolves to the seconds of speech still to play once the
+// last sentence is queued, or to nothing when it was stopped, held back or failed.
 export async function speakAloud(text) {
   stopVoice()
   const mine = turn
@@ -117,4 +128,5 @@ export async function speakAloud(text) {
     at += buffer.duration
     playing.push(source)
   }
+  return Math.max(0, at - c.currentTime)
 }

@@ -28,9 +28,9 @@ test('a question is read by the server, one sentence at a time, never by the bro
   vi.stubGlobal('speechSynthesis', { speak })
   vi.stubGlobal('AudioContext', audioContext())
   const { speakAloud, voiceState } = await import('./voice.js')
-  await speakAloud('First sentence. Second one?')
+  expect(await speakAloud('First sentence. Second one?')).toBeCloseTo(0.2)
   expect(spoken).toEqual(['First sentence.', 'Second one?'])
-  expect(voiceState()).toMatchObject({ error: '', waiting: false, blocked: false })
+  expect(voiceState()).toMatchObject({ status: 'ready', error: '', waiting: false, blocked: false })
   expect(speak).not.toHaveBeenCalled()
 })
 
@@ -39,7 +39,10 @@ test('a failed request says so instead of staying silent', async () => {
   vi.stubGlobal('AudioContext', audioContext())
   const { speakAloud, voiceState } = await import('./voice.js')
   await speakAloud('Why do you want to work here?')
-  expect(voiceState()).toMatchObject({ error: 'The question couldn’t be read aloud.', waiting: false })
+  expect(voiceState()).toMatchObject({ status: 'error', error: 'The question couldn’t be read aloud.', waiting: false })
+  const { retryVoice } = await import('./voice.js')
+  retryVoice()
+  expect(voiceState()).toMatchObject({ status: 'ready', error: '' })
 })
 
 test('questions fetched ahead play without asking the server again', async () => {
