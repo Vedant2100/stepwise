@@ -56,7 +56,12 @@ const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const loadClimbs = () => import('./components/ClimbsPage.jsx')
 const ClimbsSheet = later(loadClimbs)
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadClimbs().catch(() => {}) })
-const Earth = later(() => import('./components/Earth.jsx'))
+// World's code is fetched while the page is idle, and until it arrives its empty backdrop covers the page,
+// so /earth never shows the page underneath with its box and address out of step.
+const loadEarth = () => import('./components/Earth.jsx')
+const EarthLazy = lazy(loadEarth)
+const Earth = (props) => <Suspense fallback={<div className="earth" role="dialog" aria-modal="true" aria-label="Your world" />}><EarthLazy {...props} /></Suspense>
+;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadEarth().catch(() => {}) })
 const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
@@ -400,9 +405,11 @@ export default function App() {
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sharedOnBoot = useRef(false)
   useEffect(() => {
     const raw = localStorage.getItem(PENDING_KEY)
     if (!raw) return
+    sharedOnBoot.current = true
     localStorage.removeItem(PENDING_KEY)
     let snap
     try { snap = JSON.parse(raw) } catch { return }
@@ -410,6 +417,8 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function startShared(snap) {
+    closeSheets()
+    setAdding(false)
     const have = dataRef.current.tracks.find((t) => t.objective === snap.objective && t.title === snap.title)
     if (have) {
       setActiveId(have.id)
@@ -959,7 +968,7 @@ export default function App() {
     if (!booted.current) {
       booted.current = true
       if (location.pathname !== '/') goRef.current(location.pathname)
-      else { routing.current = null; if (mapHome()) setEarthOpen(true) }
+      else { routing.current = null; if (mapHome() && !sharedOnBoot.current) setEarthOpen(true) }
     }
     const back = () => goRef.current(location.pathname)
     window.addEventListener('popstate', back)
