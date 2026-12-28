@@ -9,7 +9,7 @@ import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
-import { PlayFill } from './components/Icons.jsx'
+import { ShareIcon, PlayFill } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -1206,7 +1206,7 @@ export default function App() {
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
-                {active && !planning && <button className="btn ghost sm" onClick={() => setSharing(active)}>Share</button>}
+                {active && !planning && <button className="btn round share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
               </div>
             </header>
             <div className="wrap now">
@@ -1236,7 +1236,6 @@ export default function App() {
                   busy={Boolean(busy)}
                   onResume={() => { setFolded((f) => { const n = new Set(f); n.delete(openStep.id); return n }); setOpenWs(openStep.id) }}
                   onStart={() => next(pick.track.id)}
-                  onSkip={() => next()}
                   onPick={practice}
                   onReps={(t) => setRepsFor(t.id)}
                 />
@@ -1269,7 +1268,7 @@ export default function App() {
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow">{c.name}</span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className={`btn ghost sm${m ? '' : ' play-sm'}`} onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}>{m ? verb : <PlayFill size={14} />}</button>
+                            <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${c.name}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                           </li>
                         )
                       })}
