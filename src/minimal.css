@@ -567,7 +567,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .palette-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
 }
 
-/* Home on computer screens: one large text line under the question, then the climbs. No pill. */
+/* New goal on computer screens: the same rounded message bar as everywhere else, with + on its left for imports, then the climbs. */
 @media (min-width: 761px) {
   .main:has(> .hero) > .hero { order: 0; }
   .main:has(> .hero) > .composer.centered { order: 1; }
@@ -575,12 +575,14 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .main > .composer.centered { position: static; margin: 0 auto 36px; padding: 0 24px; width: 100%; max-width: 720px; box-sizing: border-box; }
   .main > .composer.centered::before { content: none; }
   .main > .composer.centered > * { max-width: none; }
-  .composer.centered .cbar { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 4px 0 6px; gap: 6px; }
-  .composer.centered .cbar:focus-within { border-bottom-color: var(--ink); }
-  .composer.centered .cbar textarea { flex: 1; min-width: 0; font: 400 22px/1.35 var(--display); padding: 6px 0; min-height: 42px; overflow-y: hidden; letter-spacing: -0.01em; }
-  .composer.centered .cbar .att { order: 3; color: var(--mute); }
-  .composer.centered .cbar .btn:not(.att) { border-radius: 8px; }
-  .composer.centered .cbar .btn:not(.att):disabled { visibility: hidden; }
+  .composer.centered .cbar { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--edge); border-radius: 999px;
+    background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .06), 0 6px 20px rgb(0 0 0 / .05); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .composer.centered .cbar:focus-within { border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+  .composer.centered .cbar textarea { flex: 1; min-width: 0; font: 400 17px/1.4 var(--body); padding: 8px 4px; min-height: 40px; overflow-y: hidden; border: 0; background: none; box-shadow: none; }
+  .composer.centered .cbar textarea:focus { outline: none; }
+  .composer.centered .cbar .att { color: var(--ink-2); }
+  .composer.centered .cbar > .btn:not(.att) { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; justify-content: center; }
+  .composer.centered .cbar > .btn:not(.att):disabled { background: var(--fill-2); color: var(--mute); border-color: transparent; visibility: visible; }
   .composer.centered .features { justify-content: flex-start; gap: 2px 14px; margin-top: 12px; }
   .composer.centered .feature { padding: 2px 0; border: 0; background: none; border-radius: 0; font-size: 13px; color: var(--mute); }
   .composer.centered .feature:hover, .composer.centered .feature[aria-pressed='true'] { color: var(--ink); background: none; text-decoration: underline; text-underline-offset: 3px; }
@@ -791,8 +793,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .add-wrap { position: relative; display: flex; align-self: center; }
 @media (max-width: 760px) { .cbar .add-wrap { align-self: flex-end; } }
 @media (min-width: 761px) {
-  .composer.centered .cbar .add-wrap { order: 3; }
-  .add-menu { display: grid; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 220px;
+  .composer.centered .cbar .add-wrap { order: 0; }
+  .composer.centered .cbar .add-wrap .att { width: 36px; height: 36px; border-radius: 50%; background: var(--fill); font-size: 22px; }
+  .add-menu { display: grid; position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; min-width: 220px;
     background: var(--surface); border-radius: 12px; box-shadow: 0 12px 36px rgb(0 0 0 / .14), 0 0 0 .5px var(--edge); overflow: hidden; padding: 4px 0; }
   .add-menu > button { all: unset; box-sizing: border-box; min-height: 38px; padding: 9px 16px; font: 400 14.5px/1.3 var(--body); color: var(--ink); cursor: pointer; }
   .add-menu > button:hover, .add-menu > button:focus-visible { background: var(--hover); }
