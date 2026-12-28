@@ -26,6 +26,7 @@ export default function useAccount(data, dataRef, setData) {
   const [status, setStatus] = useState(data.sync.username ? 'saving' : 'off')
   const [syncError, setSyncError] = useState('')
   const pushed = useRef(null)
+  const refused = useRef(null)
   const busy = useRef(false)
 
   const apply = useCallback((next) => {
@@ -61,7 +62,14 @@ export default function useAccount(data, dataRef, setData) {
           setStatus('off')
           return
         }
-        setSyncError(r.data?.error ?? '')
+        // A refusal (too big, malformed) won't pass on retry: say why once, and try again only after the data changes.
+        if (r.status >= 400 && r.status < 500) {
+          refused.current = content(local)
+          setSyncError(r.data?.error ?? 'Your account refused this save.')
+          setStatus('refused')
+          return
+        }
+        setSyncError('')
         setStatus('error')
         return
       }
@@ -97,6 +105,7 @@ export default function useAccount(data, dataRef, setData) {
   useEffect(() => {
     if (!username) return
     const changed = content(data) !== pushed.current
+    if (status === 'refused' && content(data) === refused.current) return
     if (!changed && status !== 'offline' && status !== 'error') return
     const t = setTimeout(push, changed ? PUSH_DELAY : RETRY_DELAY)
     return () => clearTimeout(t)

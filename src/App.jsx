@@ -689,8 +689,13 @@ export default function App() {
     }
     if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
     if (name === 'import') {
-      if (!REPO_RE.test(urls[0] ?? '')) return say('Paste a GitHub repository link after /import.')
-      return (await importRepo(urls[0], again)) === false ? say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.') : undefined
+      // A link typed without https:// still counts; a failure keeps you on New goal with the reason.
+      const repo = urls[0] ?? (/^(?:www\.)?github\.com\/\S+$/i.test(rest.trim()) ? `https://${rest.trim()}` : '')
+      const stay = () => { if (adding === 'new') setAdding('new') }
+      if (!REPO_RE.test(repo)) { stay(); return say('That isn’t a GitHub repository link. Paste one like github.com/owner/repo.', { err: true }) }
+      if ((await importRepo(repo, again)) !== false) return
+      stay()
+      return say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.', { err: true })
     }
     if (name === 'notes') {
       if (!rest && source) return say(`Got ${source.name} as your notes. What do you want to be able to do with it?`)

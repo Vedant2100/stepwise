@@ -22,6 +22,15 @@ export function escapeStrays(body) {
   return out
 }
 
+// A spent AI allowance says when it comes back, in the learner's own time zone, when the server knows.
+export function failureText(data) {
+  if (!data?.error) return ''
+  if (!data.resetAt) return data.error
+  const at = new Date(data.resetAt)
+  if (isNaN(at)) return data.error
+  return `${data.error} It works again ${at.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`
+}
+
 export function parseJSON(text) {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
@@ -63,7 +72,7 @@ async function askOnce(system, prompt, share, history) {
       signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))
-    if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { status: res.status, code: data.code })
+    if (!res.ok) throw Object.assign(new Error(failureText(data) || 'Something went wrong. Try again.'), { status: res.status, code: data.code })
     return parseJSON(data.text)
   } catch (e) {
     if (e.name === 'TimeoutError') throw new Error('The AI took too long to answer. Try again.')

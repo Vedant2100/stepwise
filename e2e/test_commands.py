@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         assert add.bounding_box()['x'] < box.bounding_box()['x'], 'the + sits on the left of the field'
     add.click()
     menu = p.get_by_role('menu', name='Import')
-    expect(menu.get_by_role('menuitem')).to_have_text(['Import from GitHub', 'Distill a post', 'Climb from posts', 'Big picture', 'Add your notes', 'Attach a file'])
+    expect(menu.get_by_role('menuitem').locator('b')).to_have_text(['Import from GitHub', 'Distill a post', 'Climb from posts', 'Big picture', 'Add your notes', 'Attach a file'])
     menu.get_by_role('menuitem', name='Distill a post').click()
     expect(menu).to_have_count(0)
     chip = p.locator('.mode-chip')

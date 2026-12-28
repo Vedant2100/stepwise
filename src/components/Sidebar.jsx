@@ -8,7 +8,7 @@ import Md from './Md.jsx'
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
 const LONG_SHELF = 8
-const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline', error: 'Not saved yet' }
+const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline', error: 'Not saved yet', refused: 'Not saved' }
 
 const Chevron = ({ down }) => (
   <svg className={`chev${down ? ' down' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
@@ -125,7 +125,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                 {open && (
                   <div className="list goals">
                     {shelfItems(x).map((i) => goal(i.track, i.name, true))}
-                    {x.items.length > LONG_SHELF && <button className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer' : `Show all ${x.items.length}`}</button>}
+                    {x.items.length > LONG_SHELF && <button className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer climbs' : `Show all ${x.items.length} climbs`}</button>}
                   </div>
                 )}
               </section>

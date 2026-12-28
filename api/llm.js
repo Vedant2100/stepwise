@@ -98,8 +98,8 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   }
   const data = await res.json().catch(() => null)
   if (!res.ok || !Array.isArray(data?.content)) {
-    const { status, error, code } = modelFailure(res.status, data)
-    return { status, data: { error, code } }
+    const { status, ...failure } = modelFailure(res.status, data)
+    return { status, data: failure }
   }
   const text = data.content.map((c) => c.text ?? '').join('')
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})

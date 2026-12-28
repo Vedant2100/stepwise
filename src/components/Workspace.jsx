@@ -157,7 +157,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
-                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
+                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span>{isMastered(c) ? <small>Mastered</small> : c.attempts > 0 ? <small>{Math.round(c.pL * 100)}%</small> : null}
                   </button>
                 </li>
               )

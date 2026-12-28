@@ -32,7 +32,7 @@ async function anthropic(env, body, beta) {
     body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-sonnet-5-5', ...body }),
   })
   const data = await res.json().catch(() => null)
-  if (!res.ok) { const f = modelFailure(res.status, data); throw Object.assign(new Error(f.error), { status: f.status, code: f.code }) }
+  if (!res.ok) { const f = modelFailure(res.status, data); throw Object.assign(new Error(f.error), { status: f.status, code: f.code, resetAt: f.resetAt }) }
   return data
 }
 
@@ -225,7 +225,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {
-    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }) } }
+    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }), ...(e.resetAt && { resetAt: e.resetAt }) } }
   }
 }
 

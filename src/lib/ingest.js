@@ -1,4 +1,4 @@
-import { ACCESS_KEY } from './llm.js'
+import { ACCESS_KEY, failureText } from './llm.js'
 import { packFigure } from './packfigures.js'
 
 const MAX_FILE = 200_000_000
@@ -11,7 +11,7 @@ async function post(body) {
     body: JSON.stringify(body),
   }).catch(() => { throw Object.assign(new Error('You seem to be offline. Check your connection and try again.'), { status: 0 }) })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Couldn’t read that.'), { status: res.status, code: data.code })
+  if (!res.ok) throw Object.assign(new Error(failureText(data) || 'Couldn’t read that.'), { status: res.status, code: data.code })
   return data
 }
 

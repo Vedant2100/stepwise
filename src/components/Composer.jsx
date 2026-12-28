@@ -7,12 +7,13 @@ import { matchCommands } from '../lib/commands.js'
 
 // What + offers next to the box. The box itself is for naming a goal.
 const FEATURES = [
-  { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link' },
-  { cmd: 'read', label: 'Distill a post', hint: 'Paste links to posts, one per line' },
-  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn' },
-  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea' },
-  { cmd: 'notes', label: 'Add your notes', hint: 'Paste your notes, or attach a file' },
+  { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link', about: 'Exercises from a repository', icon: 'M8 17l-5-5 5-5M16 7l5 5-5 5' },
+  { cmd: 'read', label: 'Distill a post', hint: 'Paste links to posts, one per line', about: 'Key ideas, then quick checks', icon: 'M5 4h10l4 4v12H5zM9 12h6M9 16h4' },
+  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn', about: 'A practice climb built from posts', icon: 'M4 18h4v-4h4v-4h4V6h4' },
+  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea', about: 'One map across several posts', icon: 'M12 4v4M12 16v4M4 12h4M16 12h4M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+  { cmd: 'notes', label: 'Add your notes', hint: 'Paste your notes, or attach a file', about: 'Practice from what you wrote', icon: 'M4 20h4L18 10l-4-4L4 16zM13 7l4 4' },
 ]
+const MenuIcon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false, palette = false }) {
@@ -165,9 +166,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         {features && addMenu && (
           <div className="add-menu" role="menu" aria-label="Import">
             {FEATURES.map((f) => (
-              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}</button>
+              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}><MenuIcon d={f.icon} /><span><b>{f.label}</b><small>{f.about}</small></span></button>
             ))}
-            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}>Attach a file</button>
+            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}><MenuIcon d="M20 12l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" /><span><b>Attach a file</b><small>PDF, Word, text or an image</small></span></button>
           </div>
         )}
         </span>

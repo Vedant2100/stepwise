@@ -120,7 +120,7 @@ it('never shows the provider’s own error text, and says when a spent allowance
   const raw = 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { type: 'invalid_request_error', message: raw } }) })))
   const r = await callLLM({ system: 's', prompt: 'p' }, '', env)
-  expect(r.data).toEqual({ error: 'Stepwise has used up its AI allowance for now. It works again on January 1.', code: 'out_of_credit' })
+  expect(r.data).toEqual({ error: 'Stepwise has used up its AI allowance for now.', code: 'out_of_credit', resetAt: '2027-01-01T00:00:00.000Z' })
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { type: 'invalid_request_error', message: 'messages.0: weird internal detail' } }) })))
   const other = await callLLM({ system: 's', prompt: 'p' }, '', env)
   expect(other.data.error).toBe('The AI didn’t answer. Try again.')
