@@ -19,8 +19,10 @@ IDEAS = {"title": "Attention, briefly", "ideas": [
 ], "flow": [{"from": 0, "to": 1, "label": "needs"}, {"from": 1, "to": 3, "label": "enables"}, {"from": 2, "to": 3, "label": "dropped"}],
    "highlights": ["Positional encodings tell the model where each token sits in the sequence.", "Not a sentence from the post at all, made up."]}
 calls = []
+held = []
 def llm(route):
     p = json.loads(route.request.post_data)["prompt"]; calls.append(p)
+    if held and held[0] is None: held[0] = route; return
     if route_reply(p): return route.fulfill(json={"text": json.dumps(route_reply(p))})
     route.fulfill(json={"text": json.dumps(IDEAS)})
 
@@ -117,5 +119,33 @@ with sync_playwright() as pw:
     expect(p.locator('.side-read')).to_have_count(3)
     p.screenshot(path=f'{OUT}/reading-sidebar.png')
     print('6. two links: scroll past the first into the second; adding to a goal puts its ideas there; both stay under Reading')
+
+    n = len(calls)
+    message(p).fill('https://www.blog.example/a/?utm_source=newsletter'); message(p).press('Enter')
+    expect(p.locator('.skim-dot')).to_have_count(3)
+    expect(p.get_by_text('You already have this post in Reading, so I opened it.')).to_have_count(1)
+    assert len(calls) == n, 'a post already in Reading was read again'
+    p.get_by_role('button', name='Stop').click()
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    assert len([t for t in data['tracks'] if t.get('reading')]) == 3
+    print('7. sending a post you already have opens the saved one: no model call, no second entry')
+
+    held.append(None)
+    message(p).fill('https://blog.example/c'); message(p).press('Enter')
+    expect(p.locator('.ingest')).to_be_visible()
+    p.wait_for_function("() => JSON.parse(localStorage.getItem('stepwise.v1')).tracks.some((t) => t.reading?.status === 'unread')")
+    p.get_by_role('button', name='Stop').click()
+    expect(p.get_by_text('1 saved under Reading to read later.')).to_have_count(1)
+    open_goals(p)
+    expect(p.locator('.side-read', has_text='Post c')).to_contain_text('Not read yet')
+    try: held[0].abort()
+    except Exception: pass
+    held.clear()
+    p.locator('.side-read-open', has_text='Post c').click()
+    expect(p.locator('.skim-dot')).to_have_count(3)
+    data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    reads = [t for t in data['tracks'] if t.get('reading')]
+    assert len(reads) == 4 and not [t for t in reads if t['reading']['status'] == 'unread'], [(t['title'], t['reading']['status']) for t in reads]
+    print('8. a post is saved the moment it arrives; closed mid-read it waits under Reading, and opening it reads it into the same entry')
     b.close()
 check_errors(errors)

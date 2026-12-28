@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { addedTo, dropDuplicateGoals, isGoal, isReading, readingItem, remembered } from './lib/reading.js'
+import { addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, readingItem, remembered, unreadItem } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill } from './components/Icons.jsx'
@@ -870,24 +870,42 @@ export default function App() {
   }
 
   const ingestRun = useRef(null)
+  // Each post is saved under Reading the moment it arrives, so closing Stepwise
+  // mid-read keeps it. A post already read opens as saved: no model calls and
+  // no second entry.
   function startIngest(pages) {
-    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages, at: 0 })
+    const tracks = dataRef.current.tracks
+    const read = (pg) => { const had = findPost(tracks, pg.url); return had && !isUnread(had) ? had : null }
+    if (pages.length === 1 && read(pages[0])) {
+      say('You already have this post in Reading, so I opened it.')
+      return openReading(read(pages[0]))
+    }
+    const fresh = pages.filter((pg) => !read(pg))
+    if (fresh.length < pages.length) say(fresh.length ? `Skipped ${pages.length - fresh.length} you already have in Reading.` : 'You already have all of these in Reading.')
+    if (!fresh.length) return
+    const items = fresh.map((pg) => {
+      const had = findPost(tracks, pg.url)
+      return had ? { ...had, title: pg.title || had.title, source: pg.text } : unreadItem(pg)
+    })
+    changeTracks((ts) => [...items.filter((x) => !ts.some((t) => t.id === x.id)), ...ts.map((t) => items.find((x) => x.id === t.id) ?? t)])
+    ingestRun.current = { ids: items.map((x) => x.id), read: 0, remembered: 0, added: 0 }
+    setIngesting({ pages: fresh, at: 0 })
   }
   function openReading(item) {
     setSideOpen(false)
     if (isMany(item)) return setMany({ saved: item })
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, saved: item.reading }], at: 0 })
+    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && { saved: item.reading }) }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
     const run = ingestRun.current
-    if (run.ids[ingesting.at]) return
-    const item = readingItem(post)
+    const had = dataRef.current.tracks.find((t) => t.id === run.ids[ingesting.at])
+    if (had && !isUnread(had)) return
+    const item = had ? { ...readingItem(post), id: had.id, createdAt: had.createdAt } : readingItem(post)
     run.ids[ingesting.at] = item.id
     run.read += 1
-    changeTracks((ts) => [item, ...ts])
+    changeTracks((ts) => (had ? ts.map((t) => (t.id === item.id ? item : t)) : [item, ...ts]))
   }
   function saveGlosses(ideas, glosses) {
     const id = ingestId()
@@ -924,8 +942,9 @@ export default function App() {
     const { pages, at } = ingesting
     if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
     setIngesting(null)
-    if (!run?.read && !run?.remembered && !run?.added) return
-    const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
+    const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
+    if (!run?.read && !run?.remembered && !run?.added && !later) return
+    const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
     say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 

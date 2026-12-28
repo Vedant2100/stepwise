@@ -21,7 +21,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   }, [open])
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
-  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal' }
+  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', unread: 'Not read yet' }
   const list = shelves(tracks)
   const [openShelf, setOpenShelf] = useState(() => new Set())
   const [fullShelf, setFullShelf] = useState(() => new Set())
@@ -113,7 +113,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                 <span>{r.title}</span>
                 {r.reading.many
                   ? <small className="side-read-meta"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
-                  : <small className="side-read-meta"><span>{r.reading.ideas.length} ideas</span><span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
+                  : <small className="side-read-meta">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
               </button>
               <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">×</button>
             </div>
