@@ -837,3 +837,5 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .auth-card .info-links { gap: 6px 16px; font-size: 13px; }
 .auth-card .info-links a { color: var(--mute); text-decoration: none; }
 .auth-card .info-links a:hover { color: var(--ink); }
+.auth > .btn.auth-close { border: 0; background: none; box-shadow: none; color: var(--ink-2); font-weight: 500; }
+.auth > .btn.auth-close:hover { background: var(--hover); }
