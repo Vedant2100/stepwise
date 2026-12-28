@@ -168,7 +168,9 @@ if (CODE || KEY) {
     try {
       const per = (await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }))).map((r) => (r.status === 'fulfilled' ? r.value : []))
       const claims = pooledClaims(per)
-      const merged = normalizeMerge(await ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true }), claims, pages.length)
+      // A reply that isn't valid JSON is asked again once, as the app's retry does.
+      const twice = async (f) => { try { return await f() } catch (e) { log(`retrying after: ${e.message.slice(0, 120)}`); return f() } }
+      const merged = normalizeMerge(await twice(() => ask(system(), mergePrompt(pages.map((p) => ({ title: p.title, url: p.url })), claims, knownFrom([])), { variant: 0, long: true })), claims, pages.length)
       const posts = pages.map((p) => ({ title: p.title, url: p.url }))
       const ideas = teachable(merged.ideas)
       out.push({ posts })
@@ -177,7 +179,7 @@ if (CODE || KEY) {
       if (modes.includes('comic')) try { comic = normalizeComic(await ask(system(), comicPrompt(posts, ideas, merged.tensions), { variant: 0, long: true }), posts, ideas, merged.tensions) } catch (e) { comic = { error: e.message } }
       if (comic) out.push({ comic })
       let watch = null
-      if (modes.includes('watch')) try { watch = normalizeWatch(await ask(system(), watchPrompt(posts, ideas, merged.threads, merged.assumes), { variant: 0, long: true }), ideas) } catch (e) { watch = { error: e.message } }
+      if (modes.includes('watch')) try { watch = normalizeWatch(await twice(() => ask(system(), watchPrompt(posts, ideas, merged.threads, merged.assumes), { variant: 0, long: true })), ideas) } catch (e) { watch = { error: e.message } }
       if (watch) out.push({ watch })
       out.push({ many: { ms: Date.now() - t0, posts: pages.length, claims: claims.length, perPost: per.map((c) => c.length), theme: merged.theme, threads: merged.threads, aside: merged.aside, tensions: merged.tensions.map((t) => `${t.on} [P${[...new Set(t.sources.map((x) => x.post))].join(' vs P')}]`), ideas: merged.ideas.map((x) => ({ claim: x.claim, thread: x.thread, words: x.claim.split(/\s+/).length, check: x.check, posts: [...new Set(x.sources.map((s) => s.post))], status: x.status })), assumes: merged.assumes.map((a) => a.term) } })
     } catch (e) { out.push({ manyError: e.message, ms: Date.now() - t0 }) }
