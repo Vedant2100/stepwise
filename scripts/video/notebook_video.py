@@ -77,6 +77,7 @@ def local_pictures():
     import torch
     from diffusers import AutoPipelineForText2Image
     torch.set_num_threads(os.cpu_count() or 4)
+    print('loading SDXL-Turbo', flush=True)
     pipe = AutoPipelineForText2Image.from_pretrained('stabilityai/sdxl-turbo', torch_dtype=torch.float32, variant='fp16')
     for k, prompt in enumerate(pictures):
         t0 = time.time()
@@ -101,6 +102,8 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={'width': W, 'height': H}, device_scale_factor=1)
+    print('opening the panel page', flush=True)
+    page.on('console', lambda m: print('page:', m.text[:200], flush=True) if m.type == 'error' else None)
     page.goto(f'{BASE}/scripts/video/frame.html')
     page.wait_for_function('window.frameReady === true', timeout=60000)
     for k, s in enumerate(segments):

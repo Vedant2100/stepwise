@@ -60,7 +60,8 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173/scripts/video/frame.html > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
       - name: Draw the pictures, render the panels and put the video together
-        run: python3 scripts/video/notebook_video.py plan.json work
+        timeout-minutes: 25
+        run: python3 -u scripts/video/notebook_video.py plan.json work
         env:
           BASE: http://127.0.0.1:5173
       - name: Print the video, a contact sheet and the plan
