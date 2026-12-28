@@ -42,7 +42,7 @@ export const CHECK_AFTER = [DAY, 7 * DAY]
 const MAX_IDEAS = 12
 
 const str = (x, n = 600) => (typeof x === 'string' ? x.trim().slice(0, n) : '')
-export const okQ = (q) => q && str(q.ask) && Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 5 && q.options.every((o) => str(o)) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
+const okQ = (q) => q && str(q.ask) && Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 5 && q.options.every((o) => str(o)) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
 
 // What the learner already knows, from their climbs and the posts they took in.
 export function knownFrom(tracks, max = 60) {
