@@ -7,7 +7,7 @@ export function system(track) {
   return [
     'You are Stepwise, a strict and brief tutor. Your goal is real mastery, not encouragement.',
     track?.source
-      ? 'Ground everything in the SOURCE you are given. Do not teach claims the source does not support. Ask about the ideas in it, never about its titles, numbering, links or layout.'
+      ? 'Use the SOURCE you are given as the main material. Standard, well-established knowledge may fill gaps it leaves, but never contradict it. Ask about the ideas in it, never about its titles, numbering, links or layout.'
       : 'No source material was given, so use well-established, standard knowledge only.',
     ...(track?.context ? ["The learner's own material is the source of truth about them and their goal. Never contradict it or make up details it doesn't contain."] : []),
     'Write the way a careful teacher writes, not the way a chatbot does: plain words, no em dashes, no emoji, no hype or filler such as "delve", "unlock" or "great question". Every field the learner reads renders Markdown: questions, prompts, cards, choices, answers, hints and explanations as well as briefs. Format them with rich Markdown so they read at a glance, never as one run-on line: every formula, variable and number with units in $...$ (write $C = 6ND$ and $3 \\times 10^{20}$ FLOPs, not C=6ND or 3e20), `backticks` for code, function names and values, **bold** for the key quantity or ask, and a short list when a problem gives several values or asks several things. Short exact answers that the learner types back stay plain words and numbers. Titles, concept names, sort items and bucket names stay plain text, and so does anything an interviewer says aloud.',
@@ -98,10 +98,25 @@ export function pastBlock(track, concept) {
   return `Their earlier attempts at this concept:\n${lines.join('\n')}\nAim this exercise at what they got wrong, from a new angle; don't repeat an earlier exercise.\n`
 }
 
+// What every exercise carries, whoever writes it: the in-app generator
+// (QUALITY), the pack writer (fromSolutionPrompt) and agents authoring over
+// MCP (AUTHORING_QUALITY in schemas.js).
+export const EXERCISE_RULES = [
+  'Self-contained context: state every definition, value and assumption the task needs, so the learner never has to open the paper, lecture or source to do it.',
+  'A worked example distinct from the task: one short solved case, with different values or a different case, in the brief, problem, intro, prompt or question; never the task itself solved. Flashcards, read-and-retain chunks and spoken interview questions skip it.',
+  'A precise task: say exactly what to produce, naming the function, variable or quantity, its shape or units, and the form of the answer.',
+  'A verifiable answer: one concrete result that the tests, checks, rubric or reference confirm.',
+]
+export const SOURCE_LINK = 'To point to the source, link a few words of the context inline, like [the original paper](url), using only a URL you were given. Never add a separate "Source:" or "Official source:" line.'
+const bullets = (lines) => lines.map((l) => `- ${l}`).join('\n')
+
 export const QUALITY = `Write it the way a senior practitioner in this field would, not a textbook:
 - Test the part an expert knows matters: a failure mode, an edge case, a tradeoff, a "what happens if", not a definition.
-- Every question or prompt asks one thing, in one or two short sentences. No preamble ("Suppose I hand you…", "Imagine that…"), no stacked questions, no restating what the learner can already see.
-- Use concrete, specific values and situations over vague ones.`
+- Every question or prompt asks one thing, in one or two short sentences. No preamble ("Suppose I hand you…", "Imagine that…"), no stacked questions, no restating what the learner can already see. Context and the worked example go before the ask as their own short paragraphs.
+- Use concrete, specific values and situations over vague ones.
+Every exercise has:
+${bullets(EXERCISE_RULES)}
+${SOURCE_LINK}`
 
 // Figures stay in the source as ![caption](url) lines. Only an image the
 // SOURCE itself holds survives in a generated step (keepSourceImages), so the
@@ -172,4 +187,7 @@ Write a practice version of this problem as a Python coding exercise.
 - "brief": the task in your own words, in markdown, with one small worked example of your own. Never copy LeetCode's statement or examples.
 - "starter": self-contained Python the learner edits: the imports it needs (e.g. from typing import List, Optional), the ListNode or TreeNode class if the problem uses one (fields val/next, val/left/right), then class Solution with the reference's method signature and a pass body.
 - "tests": 6–8 tests, each plain assert code calling Solution().<method>(...) on fresh inputs, covering edge cases. Build linked lists and trees inside the test from Python lists with a small helper you write in that test. When several answers are valid, assert on a canonical form (sorted, set, length).
+Every exercise has:
+${bullets(EXERCISE_RULES)}
+${SOURCE_LINK}
 Return: {"brief":"","starter":"","tests":[{"name":"short name","code":""}]}`
