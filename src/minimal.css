@@ -52,16 +52,16 @@ body { font-feature-settings: normal; }
 .btn.sm { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
 .btn.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
 .btn:active:not(:disabled) { transform: none; }
-/* Secondary: outlined. */
+/* Secondary: a soft gray fill, no outline (like iOS gray buttons). */
 .btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature) {
   display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
-  min-height: 34px; padding: 0 14px; border: 1px solid var(--edge);
-  background: var(--surface); color: var(--ink); font: 500 14px var(--body);
+  min-height: 34px; padding: 0 14px; border: 1px solid transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 500 14px var(--body);
   text-decoration: none; cursor: pointer; box-shadow: none;
 }
 .btn.ghost.sm, .working-stop, .skim-toggle { min-height: 30px; padding: 0 12px; font-size: 13.5px; }
 .btn.ghost.xs { min-height: 28px; padding: 0 10px; font-size: 13px; }
-:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--ink); }
 /* Tertiary: plain text with a hover tint. */
 .linkish, .side-link {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 0; background: none;
@@ -840,3 +840,15 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* Back sits inside the window, top left, as plain text, like Cancel on an iOS sheet. */
 .auth .auth-card > .btn.auth-close { position: static; display: inline-flex; width: fit-content; align-self: flex-start; margin: -6px 0 6px -8px; padding: 4px 8px; border: 0; background: none; box-shadow: none; color: var(--pine-2); font-weight: 500; }
 .auth .auth-card > .btn.auth-close:hover { background: var(--hover); }
+
+/* Goals: search your climbs once there are many. A soft gray field, no outline. */
+.side-search { all: unset; box-sizing: border-box; display: block; width: calc(100% - 16px); margin: 2px 8px 10px; height: 36px; padding: 0 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); font: 400 15px var(--body); color: var(--ink); }
+.side-search::placeholder { color: var(--mute); }
+.side-search:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+.side-none { margin: 6px 12px; color: var(--mute); font-size: 14px; }
+/* Climbs: the search field is a soft gray fill too, and a row shows the play triangle without a second arrow. */
+.climbs-search { border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 10px; box-shadow: none; }
+.climbs-search:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.climbs-list em.play::after { content: none; }
+.climbs-list em.play { color: var(--mute); }
