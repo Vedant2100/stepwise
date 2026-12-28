@@ -42,16 +42,25 @@ export function downsample(input, fromRate) {
   return out
 }
 
-// 16 kHz float samples as 16-bit, the format the server's speech model takes.
-export function toPcm16(samples) {
-  const out = new Int16Array(samples.length)
-  for (let i = 0; i < samples.length; i++) out[i] = Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767)
+// 16 kHz float samples as 8-bit mu-law (G.711), half the bytes of 16-bit
+// samples; the server's speech model hears no difference.
+export function toMulaw(samples) {
+  const out = new Uint8Array(samples.length)
+  for (let i = 0; i < samples.length; i++) {
+    let x = Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767)
+    const sign = x < 0 ? 0x80 : 0
+    if (sign) x = -x
+    x = Math.min(x, 32635) + 0x84
+    let exp = 7
+    for (let mask = 0x4000; (x & mask) === 0 && exp > 0; mask >>= 1) exp--
+    out[i] = ~(sign | (exp << 4) | ((x >> (exp + 3)) & 0x0f)) & 0xff
+  }
   return out
 }
 
 // Pieces go to the server one at a time, so the words come back in order.
 async function transcribe(samples) {
-  const res = await fetch('/api/voice?action=listen', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: toPcm16(samples).buffer })
+  const res = await fetch('/api/voice?action=listen', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: toMulaw(samples).buffer })
   const data = await res.json().catch(() => null)
   if (!res.ok || typeof data?.text !== 'string') throw new Error(data?.error || 'Voice input stopped working.')
   return data.text

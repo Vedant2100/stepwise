@@ -72,14 +72,14 @@ def _wav(seconds=0.1, rate=24000):
 
 def fake_voice(p, said=None, heard=lambda n: 'the halving step assumes order'):
     """Stands in for the server's voice: records what is read aloud, returns a short silent WAV, and transcribes speech pieces."""
-    import json as _json
     said = [] if said is None else said
     pieces = [0]
     def answer(route):
         r = route.request
         if 'action=warm' in r.url: return route.fulfill(json={'ready': True})
         if 'action=speak' in r.url:
-            said.append(_json.loads(r.post_data)['text'])
+            from urllib.parse import urlparse, parse_qs
+            said.append(parse_qs(urlparse(r.url).query)['text'][0])
             return route.fulfill(body=_wav(), headers={'content-type': 'audio/wav'})
         pieces[0] += 1
         return route.fulfill(json={'text': heard(pieces[0])})

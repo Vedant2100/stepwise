@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LISTEN_RATE, MAX_SPEAK_CHARS, listen, pcm16, speak, wav } from './voice.js'
-import { handleVoice } from '../api/voice.js'
+import { LISTEN_RATE, MAX_SPEAK_CHARS, listen, mulaw, speak, wav } from './voice.js'
+import { AUDIO_CACHE, handleVoice } from '../api/voice.js'
+import { toMulaw } from '../src/lib/dictation.js'
 
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, set: async (k, v) => { m.set(k, v) }, size: () => m.size } }
 const engine = (heard = 'the halving step assumes order') => ({
@@ -20,9 +21,11 @@ describe('voice on the server', () => {
     expect([out.readInt16LE(44), out.readInt16LE(46), out.readInt16LE(48), out.readInt16LE(50)]).toEqual([0, 32767, -32767, 32767])
   })
 
-  it('reads 16-bit samples back as floats', () => {
-    const b = Buffer.alloc(4); b.writeInt16LE(16384, 0); b.writeInt16LE(-32768, 2)
-    expect(Array.from(pcm16(b))).toEqual([0.5, -1])
+  it('reads the browser’s mu-law speech back within a few percent', () => {
+    const x = Float32Array.from({ length: 200 }, (_, i) => 0.8 * Math.sin(i / 9))
+    const back = mulaw(Buffer.from(toMulaw(x)))
+    expect(back).toHaveLength(200)
+    expect(Math.max(...back.map((v, i) => Math.abs(v - x[i])))).toBeLessThan(0.03)
   })
 
   it('reads a question aloud once, then answers from the cache', async () => {
@@ -43,9 +46,9 @@ describe('voice on the server', () => {
 
   it('transcribes speech and refuses pieces that are too long', async () => {
     const e = engine()
-    expect(await listen(Buffer.alloc(LISTEN_RATE * 2), { engine: e })).toEqual({ status: 200, data: { text: 'the halving step assumes order' } })
+    expect(await listen(Buffer.alloc(LISTEN_RATE), { engine: e })).toEqual({ status: 200, data: { text: 'the halving step assumes order' } })
     expect(e.listen.mock.calls[0][0]).toHaveLength(LISTEN_RATE)
-    expect((await listen(Buffer.alloc(LISTEN_RATE * 2 * 31), { engine: e })).status).toBe(413)
+    expect((await listen(Buffer.alloc(LISTEN_RATE * 31), { engine: e })).status).toBe(413)
     expect((await listen(null, { engine: e })).status).toBe(400)
   })
 
@@ -53,10 +56,12 @@ describe('voice on the server', () => {
     const e = engine()
     expect(await handleVoice({ method: 'GET', action: 'warm' }, { engine: e })).toEqual({ status: 200, data: { ready: true } })
     expect(e.warm).toHaveBeenCalled()
-    expect((await handleVoice({ method: 'POST', action: 'speak', json: { text: 'Hello.' } }, { engine: e })).audio).toBeInstanceOf(Buffer)
+    expect((await handleVoice({ method: 'GET', action: 'speak', text: 'Hello.' }, { engine: e })).audio).toBeInstanceOf(Buffer)
     expect((await handleVoice({ method: 'POST', action: 'listen', body: async () => Buffer.alloc(32) }, { engine: e })).data.text).toBe('the halving step assumes order')
-    expect((await handleVoice({ method: 'GET', action: 'speak' }, { engine: e })).status).toBe(405)
-    const busy = await handleVoice({ method: 'POST', action: 'speak', ip: '1.2.3.4', json: { text: 'Hi.' } }, { engine: e, rate: async () => 601 })
+    expect((await handleVoice({ method: 'POST', action: 'speak', text: 'Hello.' }, { engine: e })).status).toBe(405)
+    expect((await handleVoice({ method: 'GET', action: 'listen' }, { engine: e })).status).toBe(405)
+    expect(AUDIO_CACHE).toMatch(/public.*s-maxage=\d+.*immutable/)
+    const busy = await handleVoice({ method: 'GET', action: 'speak', ip: '1.2.3.4', text: 'Hi.' }, { engine: e, rate: async () => 601 })
     expect(busy.status).toBe(429)
   })
 })

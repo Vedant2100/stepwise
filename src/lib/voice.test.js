@@ -16,7 +16,8 @@ function server(spoken, { fail = false } = {}) {
   return vi.fn(async (url, init) => {
     if (url.includes('action=warm')) return new Response('{"ready":true}')
     if (fail) return new Response(JSON.stringify({ error: 'Something went wrong on our side. Try again in a moment.' }), { status: 500 })
-    spoken.push(JSON.parse(init.body).text)
+    expect(init?.method ?? 'GET').toBe('GET')
+    spoken.push(new URL(url, 'http://app').searchParams.get('text'))
     return new Response(new Uint8Array(64))
   })
 }

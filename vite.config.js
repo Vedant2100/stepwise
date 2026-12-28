@@ -6,7 +6,7 @@ import { handleAuth } from './api/auth.js'
 import { handleData } from './api/data.js'
 import { handleMcpHttp } from './api/mcp.js'
 import { handleOAuthHttp } from './api/oauth.js'
-import { handleVoice } from './api/voice.js'
+import { AUDIO_CACHE, handleVoice } from './api/voice.js'
 import { respond } from './server/http.js'
 import { handleShare } from './server/share.js'
 import { sharedStore } from './server/store.js'
@@ -40,11 +40,11 @@ function devApi(env) {
         respond(res, { status, data })
       })
       server.middlewares.use('/api/voice', async (req, res) => {
-        const action = new URL(req.url, 'http://dev').searchParams.get('action') ?? ''
+        const query = new URL(req.url, 'http://dev').searchParams
         const body = async () => { const parts = []; for await (const part of req) parts.push(part); return Buffer.concat(parts) }
-        const out = await handleVoice({ method: req.method, action, body, json: action === 'speak' ? await readJSON(req) : null }).catch((e) => ({ status: 500, data: { error: e.message } }))
+        const out = await handleVoice({ method: req.method, action: query.get('action') ?? '', body, text: query.get('text') ?? '' }).catch((e) => ({ status: 500, data: { error: e.message } }))
         if (!out.audio) return respond(res, out, false)
-        res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'no-store' })
+        res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': AUDIO_CACHE })
         res.end(out.audio)
       })
       server.middlewares.use('/api/ingest', async (req, res) => {

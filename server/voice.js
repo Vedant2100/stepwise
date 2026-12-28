@@ -59,11 +59,15 @@ export function wav(samples, rate) {
   return out
 }
 
-// The browser sends 16 kHz mono speech as 16-bit samples.
-export function pcm16(buffer) {
-  const n = Math.floor(buffer.length / 2)
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) out[i] = buffer.readInt16LE(i * 2) / 32768
+// The browser sends 16 kHz mono speech as 8-bit mu-law (G.711), half the
+// bytes of 16-bit samples, which keeps Vercel's transfer use low.
+export function mulaw(buffer) {
+  const out = new Float32Array(buffer.length)
+  for (let i = 0; i < buffer.length; i++) {
+    const u = ~buffer[i] & 0xff
+    const t = (((u & 0x0f) << 3) + 0x84) << ((u & 0x70) >> 4)
+    out[i] = ((u & 0x80) ? 0x84 - t : t - 0x84) / 32768
+  }
   return out
 }
 
@@ -83,7 +87,7 @@ export async function speak(text, { engine = engines, cache = null } = {}) {
 }
 
 export async function listen(buffer, { engine = engines } = {}) {
-  if (!Buffer.isBuffer(buffer) || buffer.length < 2) return { status: 400, data: { error: 'Send 16 kHz speech as 16-bit samples.' } }
-  if (buffer.length > MAX_LISTEN_SECONDS * LISTEN_RATE * 2) return { status: 413, data: { error: `Speech too long (max ${MAX_LISTEN_SECONDS} seconds a piece).` } }
-  return { status: 200, data: { text: await engine.listen(pcm16(buffer)) } }
+  if (!Buffer.isBuffer(buffer) || buffer.length < 2) return { status: 400, data: { error: 'Send 16 kHz speech as 8-bit mu-law samples.' } }
+  if (buffer.length > MAX_LISTEN_SECONDS * LISTEN_RATE) return { status: 413, data: { error: `Speech too long (max ${MAX_LISTEN_SECONDS} seconds a piece).` } }
+  return { status: 200, data: { text: await engine.listen(mulaw(buffer)) } }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeGrading, splitSteps, workScore } from './work.js'
-import { RATE, downsample, makeSegmenter, toPcm16 } from './dictation.js'
+import { RATE, downsample, makeSegmenter, toMulaw } from './dictation.js'
 import { normalizeReps, recallCorrect, repsConcepts, updateQuick } from './reps.js'
 import { askHistory } from './ask.js'
 import { BKT, MASTERED, recordAttempt, schedule, updateMastery } from './learner.js'
@@ -568,8 +568,10 @@ describe('dictation on the device', () => {
     expect(feed(seg, silence(14))).toEqual([])
     expect(seg.flush()).toBeNull()
   })
-  it('packs speech as 16-bit samples for the server, clipping out-of-range values', () => {
-    expect(Array.from(toPcm16(new Float32Array([0, 0.5, -1, 2])))).toEqual([0, 16384, -32767, 32767])
+  it('packs speech as one mu-law byte a sample for the server', () => {
+    const out = toMulaw(new Float32Array([0, 0.5, -0.5, 1, -1, 2]))
+    expect(out).toBeInstanceOf(Uint8Array)
+    expect(Array.from(out)).toEqual([0xff, 0x8f, 0x0f, 0x80, 0x00, 0x80])
   })
   it('downsamples 48 kHz audio to 16 kHz', () => {
     const out = downsample(new Float32Array(48000).fill(0.5), 48000)
