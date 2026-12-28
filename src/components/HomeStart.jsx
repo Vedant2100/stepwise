@@ -2,6 +2,8 @@ import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, CS336_LECTURES, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
 import { EnvIcon, PlayFill, PlayIcon } from './Icons.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const DEMO = 'Gradient descent, from scratch'
 const VERB = { sim: 'Play', work: 'Derive', drill: 'Recall', code: 'Code', trace: 'Trace', readcode: 'Debug', sort: 'Order', interview: 'Speak', explain: 'Explain', notebook: 'Analyse' }
@@ -38,7 +40,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             {demo.concepts.map((c, i) => {
               const env = envFor(c.type)
               const Icon = EnvIcon[env]
-              return <li key={c.id} style={{ '--i': i }} title={c.name}><Icon /><span>{VERB[env] || c.name}</span></li>
+              return <li key={c.id} style={{ '--i': i }} title={plain(c.name)}><Icon /><span>{VERB[env] || <Md inline>{c.name}</Md>}</span></li>
             })}
           </ol>
         </article>

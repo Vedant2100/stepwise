@@ -4,6 +4,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { SET_SIZE, normalizeReps, recallCorrect, repsConcepts, repsPrompt, repsVariant } from '../lib/reps.js'
 import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 import { Check, Go } from './Act.jsx'
 
 const KIND = { predict: 'Predict', why: 'Why', bug: 'Spot the bug', next: 'Next step', recall: 'Recall' }
@@ -100,7 +101,7 @@ export default function QuickReps({ track, onClose, onDone }) {
   const right = results.filter((r) => r.correct).length
   const cardSwipe = useCardSwipe(advance, answered)
   return (
-    <div className="reps" role="dialog" aria-label={`Quick reps: ${track.title}`}
+    <div className="reps" role="dialog" aria-label={`Quick reps: ${plain(track.title)}`}
 >
       <header className="reps-head">
         <button className="btn ghost sm" onClick={onClose}>Done</button>

@@ -4,6 +4,8 @@ import { grandGroups } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 import { ENVIRONMENTS, envForConcept } from '../lib/planner.js'
 import { EnvIcon } from './Icons.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
@@ -12,7 +14,7 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
   return (
     <details className="pg-climb" data-climb={t.id} open={open} onToggle={(e) => onToggle && e.currentTarget.open !== open && onToggle(e.currentTarget.open)}>
       <summary>
-        <span className="pg-title">{t.title}</span>
+        <span className="pg-title"><Md inline>{t.title}</Md></span>
         <span className="pg-count">{done}/{t.concepts.length}</span>
         <span className="pg-bar" aria-hidden="true"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></span>
       </summary>
@@ -24,8 +26,8 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
           const state = isMastered(c) ? (c.review ? `Review ${fmtDate(c.review.due)}` : 'Mastered') : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`
           return (
             <li key={c.id} className={isMastered(c) ? 'is-done' : locked ? 'is-locked' : ''}>
-              <button className="pg-step" disabled={busy || !onPick} onClick={() => { onClose(); onPick(t, c) }} title={`Practice ${c.name}`}>
-                <span className="pg-name">{c.name}</span>
+              <button className="pg-step" disabled={busy || !onPick} onClick={() => { onClose(); onPick(t, c) }} title={`Practice ${plain(c.name)}`}>
+                <span className="pg-name"><Md inline>{c.name}</Md></span>
                 <span className="pg-env">{Icon && <Icon />}{ENVIRONMENTS[env].label}</span>
                 <span className="pg-state">{state}</span>
               </button>
@@ -35,8 +37,8 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
       </ol>
       <div className="pg-actions">
         <button className="btn sm" onClick={() => { onClose(); actions.next(t.id) }} disabled={busy}>Practice this</button>
-        <button className="btn ghost sm" onClick={() => confirm(`Reset your progress on "${t.title}"? Every step starts over.`) && actions.reset(t.id)}>Reset progress</button>
-        <button className="btn ghost sm danger" onClick={() => confirm(`Delete "${t.title}" and its progress?`) && actions.remove(t.id)}>Delete</button>
+        <button className="btn ghost sm" onClick={() => confirm(`Reset your progress on "${plain(t.title)}"? Every step starts over.`) && actions.reset(t.id)}>Reset progress</button>
+        <button className="btn ghost sm danger" onClick={() => confirm(`Delete "${plain(t.title)}" and its progress?`) && actions.remove(t.id)}>Delete</button>
       </div>
     </details>
   )
@@ -55,13 +57,13 @@ function GrandClimb({ title = 'Grand climb', tracks, inOrder, actions, busy, onC
       <div className="grand-stairs">
         {g.climbs.map((c, i) => (
           <button key={c.id} className={`grand-step${c.topped ? ' topped' : ''}${c.id === g.next?.id ? ' here' : ''}`} style={{ '--h': (i + 1) / n, '--f': c.done / c.total }}
-            onClick={() => onOpen(c.id)} aria-label={`${c.title}: ${c.done} of ${c.total} steps`} title={`${c.title}: ${c.done}/${c.total}`}>
+            onClick={() => onOpen(c.id)} aria-label={`${plain(c.title)}: ${c.done} of ${c.total} steps`} title={`${plain(c.title)}: ${c.done}/${c.total}`}>
             <i aria-hidden="true" />
           </button>
         ))}
       </div>
       {g.next
-        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next on {inOrder ? title : 'the grand climb'}: {g.next.title}</button>
+        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next on {inOrder ? title : 'the grand climb'}: <Md inline>{g.next.title}</Md></button>
         : <p className="why">Every climb topped.</p>}
     </section>
   )

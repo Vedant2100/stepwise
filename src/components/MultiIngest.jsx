@@ -262,7 +262,7 @@ function Panel({ p, cast, i }) {
   return (
     <div className={`comic-panel${i % 2 ? ' flip' : ''}`}>
       <ComicFigure who={p.who} name={p.who === 'you' ? 'You' : cast[p.who]} face={p.face} prop={p.prop} />
-      <p className="comic-bubble">{p.says}</p>
+      <p className="comic-bubble"><Md inline>{p.says}</Md></p>
     </div>
   )
 }
@@ -280,7 +280,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
     return (
       <div className="reps-stage"><div className="reps-card">
         <p className="reps-kind"><span>{k + 1} of {total}</span><span>No comic for this one</span></p>
-        <p className="ingest-ask">{x.claim}</p>
+        <p className="ingest-ask"><Md inline>{x.claim}</Md></p>
         <Quote idea={x} posts={posts} />
         <div className="row"><button className="btn" autoFocus onClick={next}>{label}</button></div>
       </div></div>
@@ -299,7 +299,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
   return (
     <div className="reps-stage"><div className={`reps-card comic${picked === undefined ? '' : picked === s.guess.answer ? ' right' : ' wrong'}`}>
       <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span></p>
-      <h2 className="comic-title">{s.title}</h2>
+      <h2 className="comic-title"><Md inline>{s.title}</Md></h2>
       <div className="comic-strip">{s.panels.map((p, i) => <Panel key={i} p={p} cast={cast} i={i} />)}</div>
       {picked === undefined ? (
         <div className="comic-guess">
@@ -309,7 +309,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
       ) : (
         <>
           <div className="comic-strip"><Panel p={s.last} cast={cast} i={s.panels.length} /></div>
-          <p className="many-score">{picked === s.guess.answer ? 'You called it.' : `Not quite: ${s.guess.options[s.guess.answer]}.`}</p>
+          <p className="many-score">{picked === s.guess.answer ? 'You called it.' : <>Not quite: <Md inline>{s.guess.options[s.guess.answer]}</Md>.</>}</p>
           {idea && <details className="comic-src"><summary>Where this comes from</summary><Quote idea={idea} posts={posts} /></details>}
           <div className="row"><button className="btn" autoFocus onClick={next}>{label}</button></div>
         </>
@@ -424,7 +424,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
       <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span>{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
       <h2 className="comic-title">{title}</h2>
       <div className="watch-stage">
-        {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask">{says}</p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
+        {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask"><Md inline>{says}</Md></p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
         {!playing && (
           <button className="watch-play" onClick={toggle} aria-label={done > 1 ? 'Play' : 'Play from the start'}>
             <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
@@ -456,9 +456,9 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
   const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread ? ` · ${thread.name}` : ''}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread && <> · <Md inline>{thread.name}</Md></>}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
-      <p className="ingest-ask">{x.tension ? namePosts(x.claim, posts) : x.claim}</p>
+      <p className="ingest-ask"><Md inline>{x.tension ? namePosts(x.claim, posts) : x.claim}</Md></p>
       <Quote idea={x} posts={posts} />
       <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
     </div></div>
@@ -468,9 +468,9 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
 function Ideas({ many, taught, posts }) {
   return byThread(taught, many.threads).map((g, i) => (
     <section key={i} className="many-thread">
-      {g.name && <h3>{g.name}</h3>}
+      {g.name && <h3><Md inline>{g.name}</Md></h3>}
       {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}>{x.claim} <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
+      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
     </section>
   ))
 }
@@ -487,7 +487,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (
         <div className="many-scenes">{many.work.scenes.map((sc, i) => (
-          <figure key={i}>{many.work.pictures?.[i] && <img src={many.work.pictures[i]} alt="" className="many-scene-pic" />}<figcaption>{sc.title}</figcaption><Diagram scene={sc} step={sc.steps.length - 1} still /></figure>
+          <figure key={i}>{many.work.pictures?.[i] && <img src={many.work.pictures[i]} alt="" className="many-scene-pic" />}<figcaption><Md inline>{sc.title}</Md></figcaption><Diagram scene={sc} step={sc.steps.length - 1} still /></figure>
         ))}</div>
       )}
       {many.mode === 'watch' ? <details className="comic-src"><summary>Every idea as a sentence</summary><Ideas many={many} taught={taught} posts={posts} /></details> : <Ideas many={many} taught={taught} posts={posts} />}
@@ -532,7 +532,7 @@ function Check({ item, posts, byId, onSave, onDone }) {
       <Options q={q} picked={picked} onPick={pick} />
       {picked !== undefined && (
         <div className="reps-why">
-          {picked !== q.answer && <><p>{idea.claim}</p><Quote idea={idea} posts={posts} /></>}
+          {picked !== q.answer && <><p><Md inline>{idea.claim}</Md></p><Quote idea={idea} posts={posts} /></>}
           <button className="btn" autoFocus onClick={() => { setPicked(undefined); if (k + 1 < due.length) setK(k + 1); else onDone() }}>{k + 1 < due.length ? 'Next' : 'See results'}</button>
         </div>
       )}

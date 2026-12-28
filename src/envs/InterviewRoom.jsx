@@ -7,15 +7,21 @@ import { canDictate, createDictation } from '../lib/dictation.js'
 import { prefetchVoice, speakAloud, stopVoice, unlockAudio, useVoice, warmVoice } from '../lib/voice.js'
 import Record from '../components/Record.jsx'
 import Md from '../components/Md.jsx'
+import { plain } from '../lib/plain.js'
 import { Check, Go } from '../components/Act.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-const speak = (text, on) => on && speakAloud(text)
+// The screen shows a question with its Markdown; the voice reads it as plain
+// words, so no "asterisk" or "dollar" is ever spoken.
+export const speak = (text, on) => on && speakAloud(plain(text))
 
-const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(t) ? t.trim() : '')
+// A follow-up is asked only when it is written out in full: a [placeholder] or
+// {slot} left in its words means it isn't. Markdown links and TeX braces are
+// formatting, not placeholders, so the check reads the plain words.
+export const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(plain(t)) ? t.trim() : '')
 
 // One mark per question: green once it scored a pass, red below it, darker
 // for the question being asked.
@@ -65,7 +71,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
   const target = Math.max(20, Math.min(240, Number(q.seconds) || 90))
 
   useEffect(() => { warmVoice() }, [])
-  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) prefetchVoice(exercise.questions.map((x) => x.ask)) }, [voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) prefetchVoice(exercise.questions.map((x) => plain(x.ask))) }, [voice]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!done && phase === 'ready') speak(asked, voice) }, [i, followup]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopVoice(); dictation.current?.stop() }, [])
   useEffect(() => {
@@ -127,7 +133,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       if (res.weak) weak.current.push(res.weak)
       setHistory((h) => [...h, { ask: asked, followup, score }])
       if (!followup) setScores((s) => [...s, score])
-      if (voice && !followup && score < PASS) prefetchVoice([spoken(res.followup) || spoken(q.followup)])
+      if (voice && !followup && score < PASS) prefetchVoice([plain(spoken(res.followup) || spoken(q.followup))])
       setPhase('graded')
     } catch (e) {
       setError(e.message)

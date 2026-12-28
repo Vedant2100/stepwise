@@ -5,6 +5,8 @@ import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
 import { usePhone } from '../lib/usePhone.js'
 import { RecordSlot } from './Record.jsx'
+import Md from './Md.jsx'
+import { plain } from '../lib/plain.js'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
 import StepWorkspace from '../envs/StepWorkspace.jsx'
@@ -125,7 +127,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     </nav>
   )
   return (
-    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${concept.name}`}>
+    <div ref={root} data-step={inline ? it.conceptId : undefined} className={`ws${open ? ' open' : ''}${inline ? ' inline' : ''}${it.swap ? ' instant' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-label={`${ENVIRONMENTS[it.env].label}: ${plain(concept.name)}`}>
       <header className="ws-head">
         <button className="btn ghost sm icon-only back-btn" onClick={onClose} aria-label="Back" title="Back">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -144,7 +146,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             items[to].focus()
           }}>
           <summary aria-label="Jump to another step">
-            <span className="title"><b>{concept.name}</b>{it.mode === 'review' && <small>Review</small>}</span>
+            <span className="title"><b><Md inline>{concept.name}</Md></b>{it.mode === 'review' && <small>Review</small>}</span>
             <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           <ol className="step-list">
@@ -153,7 +155,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
-                    <span className="n">{n + 1}</span><Icon /><span className="grow">{c.name}</span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
+                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
                   </button>
                 </li>
               )
@@ -190,7 +192,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           {loading ? (
             <div className="ws-loading" role="status">
               <LoadingIcon />
-              <p>Building {ENVIRONMENTS[pending.env].label.toLowerCase()} for “{(pending.concept ?? concept).name}”</p>
+              <p>Building {ENVIRONMENTS[pending.env].label.toLowerCase()} for “<Md inline>{(pending.concept ?? concept).name}</Md>”</p>
               <div className="skeleton"><i /><i /><i /></div>
             </div>
           ) : (
