@@ -1,6 +1,6 @@
 import base64, json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors
+from _env import BASE, LAUNCH, OUT, check_errors, fake_voice
 
 PKG = {
     'v': 1,
@@ -25,6 +25,7 @@ def page(b, local):
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
     p.route('**/api/llm', lambda r: r.fulfill(status=500, json={'error': 'no model calls expected'}))
+    fake_voice(p)
     p.route('**/api/chatgpt', lambda r: r.fulfill(json={'local': True, 'signedIn': False}) if local else r.fulfill(status=404, json={'error': 'Not found'}))
     return p
 

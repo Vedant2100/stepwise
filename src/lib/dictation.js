@@ -42,7 +42,20 @@ export function downsample(input, fromRate) {
   return out
 }
 
-let worker = null
+// 16 kHz float samples as 16-bit, the format the server's speech model takes.
+export function toPcm16(samples) {
+  const out = new Int16Array(samples.length)
+  for (let i = 0; i < samples.length; i++) out[i] = Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767)
+  return out
+}
+
+// Pieces go to the server one at a time, so the words come back in order.
+async function transcribe(samples) {
+  const res = await fetch('/api/voice?action=listen', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: toPcm16(samples).buffer })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || typeof data?.text !== 'string') throw new Error(data?.error || 'Voice input stopped working.')
+  return data.text
+}
 
 export function createDictation({ lang, onText, onStatus, onError }) {
   let engine = null
@@ -64,7 +77,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
       }
       rec.onerror = (e) => {
         if (e.error === 'not-allowed') { want = false; onError('The microphone is blocked, so type your answer instead.') }
-        else if (['network', 'service-not-allowed', 'language-not-supported'].includes(e.error) && !heard) { want = false; switchToDevice() }
+        else if (['network', 'service-not-allowed', 'language-not-supported'].includes(e.error) && !heard) { want = false; switchToServer() }
         else if (e.error !== 'no-speech' && e.error !== 'aborted') fails++
       }
       rec.onend = () => {
@@ -72,7 +85,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
         session = ''
         if (engine !== self) return
         if (want && fails < 3) return begin()
-        if (want) { want = false; switchToDevice() }
+        if (want) { want = false; switchToServer() }
         onStatus('')
         done?.(said)
       }
@@ -86,29 +99,34 @@ export function createDictation({ lang, onText, onStatus, onError }) {
         setTimeout(() => resolve(join(said, session)), 1500)
       }),
     }
-    function switchToDevice() {
-      localStorage.setItem(PREF, 'local')
-      engine = deviceEngine(join(said, session))
+    function switchToServer() {
+      localStorage.setItem(PREF, 'server')
+      engine = serverEngine(join(said, session))
     }
     onStatus('Listening')
     begin()
     return self
   }
 
-  function deviceEngine(prefix = '') {
-    let text = prefix, stopped = false, pending = 0, id = 0, settle = null
+  function serverEngine(prefix = '') {
+    let text = prefix, stopped = false, pending = 0, settle = null, chain = Promise.resolve()
     let stream = null, ctx = null, node = null
     const seg = makeSegmenter()
-    const w = (worker ??= window.__stepwiseSttWorker?.() ?? new Worker(new URL('./stt.worker.js', import.meta.url), { type: 'module' }))
-    const send = (audio) => { pending++; w.postMessage({ type: 'transcribe', id: ++id, audio }, [audio.buffer]) }
     const settled = () => { if (stopped && pending === 0) { onStatus(''); settle?.(text) } }
-    w.onmessage = ({ data }) => {
-      if (data.type === 'progress') onStatus(`Getting speech recognition ready (one-time download, ${Math.round((data.loaded / data.total) * 100)}%)`)
-      else if (data.type === 'ready') onStatus(stopped ? 'Writing down your answer…' : 'Listening')
-      else if (data.type === 'text') { pending--; text = join(text, data.text); onText(text); settled() }
-      else if (data.type === 'error') { pending = Math.max(0, pending - 1); onError('Voice input couldn’t start. Type your answer instead.'); settled() }
+    const halt = () => {
+      stopped = true
+      node?.disconnect()
+      ctx?.close()
+      stream?.getTracks().forEach((t) => t.stop())
     }
-    w.postMessage({ type: 'load' })
+    let failed = false
+    const send = (audio) => {
+      pending++
+      chain = chain.then(() => (failed ? null : transcribe(audio))).then(
+        (heard) => { if (heard) { text = join(text, heard); onText(text) } },
+        () => { failed = true; halt(); onError('Voice input stopped working. Type the rest of your answer.') },
+      ).finally(() => { pending--; settled() })
+    }
     onStatus('Listening')
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((s) => {
       if (stopped) return s.getTracks().forEach((t) => t.stop())
@@ -129,9 +147,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
         settle = resolve
         const rest = seg.flush()
         if (rest) send(rest)
-        node?.disconnect()
-        ctx?.close()
-        stream?.getTracks().forEach((t) => t.stop())
+        halt()
         if (pending) onStatus('Writing down your answer…')
         settled()
         setTimeout(() => resolve(text), 60000)
@@ -140,7 +156,7 @@ export function createDictation({ lang, onText, onStatus, onError }) {
   }
 
   return {
-    start() { engine = !SR || navigator.brave || localStorage.getItem(PREF) === 'local' ? deviceEngine() : browserEngine() },
+    start() { engine = !SR || navigator.brave || localStorage.getItem(PREF) ? serverEngine() : browserEngine() },
     stop: () => (engine ? engine.stop() : Promise.resolve('')),
   }
 }
