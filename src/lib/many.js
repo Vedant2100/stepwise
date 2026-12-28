@@ -164,7 +164,8 @@ export function practiceTrack({ examples, ideas, title, source, key = '' }, now 
   const byId = new Map(ideas.map((x) => [x.id, x]))
   const built = buildTrackFromSteps({
     title: `Practice: ${title}`.slice(0, 200),
-    objective: `Practice: ${title}`.slice(0, 500),
+    // Goals with the same objective count as one, so each session's practice has its own.
+    objective: `Practice: ${title}${key ? ` (${key})` : ''}`.slice(0, 500),
     source,
     steps: examples.map((ex, i) => ({
       id: sid(i + 1),
