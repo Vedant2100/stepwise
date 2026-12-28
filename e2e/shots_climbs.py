@@ -11,6 +11,7 @@ GRAND = [
     ('Stanford CS336', 0, 'bpe-merge', 'cs336-1-bpe-merge'),
     ('Stanford CS336', 1, 'arithmetic-intensity', 'cs336-2-roofline'),
     ('Stanford CS336', 2, 'isoflop-frontier', 'cs336-3-isoflop'),
+    ('Stanford CS336', 2, 'budget', 'cs336-3-budget'),
     ('Stanford CS336', 4, 'group-advantages', 'cs336-5-grpo'),
     ('Stanford CS336', 5, 'prefill-decode', 'cs336-6-prefill-decode'),
     ('CS336 lectures', 0, 'l1-train-bpe', 'lec-01-bpe'),

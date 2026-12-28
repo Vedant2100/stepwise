@@ -15,6 +15,7 @@ import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
+import { refreshTrack, refreshable, shippedClimb } from './lib/refresh.js'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar, { KeysSheet } from './components/TopBar.jsx'
 import { usePhone } from './lib/usePhone.js'
@@ -404,6 +405,21 @@ export default function App() {
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Started grand climbs and the demo follow their shipped steps; progress stays.
+  const refreshing = useRef(false)
+  useEffect(() => {
+    const mine = data.tracks.filter(refreshable)
+    if (!mine.length || refreshing.current) return
+    refreshing.current = true
+    ;(async () => {
+      const shipped = new Map()
+      for (const t of mine) {
+        const c = await shippedClimb(t).catch(() => null)
+        if (c && refreshTrack(t, c) !== t) shipped.set(t.id, c)
+      }
+      if (shipped.size) changeTracks((ts) => ts.map((t) => (shipped.has(t.id) ? refreshTrack(t, shipped.get(t.id)) : t)))
+    })().finally(() => { refreshing.current = false })
+  }, [data.tracks])
 
   const sharedOnBoot = useRef(false)
   useEffect(() => {

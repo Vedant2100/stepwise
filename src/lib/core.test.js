@@ -437,6 +437,13 @@ describe('island terrain', async () => {
     expect(done.fuzzy).toHaveLength(0)
     expect(buildWorld(tracks, places).ideas[1].level).toBe(low.level)
   })
+
+  it('draws the map without a goal added while it was open, until that goal is placed', () => {
+    const added = { id: 'n', title: 'New', createdAt: 1, log: [], concepts: [c('one', 0.1), { ...c('two', 0.1), prereqs: ['one'] }] }
+    const w = buildWorld([...tracks, added], { 'g:top': { x: 0, z: 0 }, 'g:low': { x: 6, z: 0 }, 'g:mid': { x: 3, z: 3 } })
+    expect(w.ideas.map((x) => x.id)).toEqual(['g:top', 'g:low', 'g:mid'])
+    expect(w.roads.every((r) => r.from && r.to)).toBe(true)
+  })
 })
 
 describe('placing ideas by meaning', async () => {
