@@ -46,18 +46,10 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
         </article>
       )}
       {saved.length > 0 && (
-        <div className="climb-cards saved-posts">
-        <article className="climb-card is-read">
-          <div className="card-art" aria-hidden="true">
-            <span className="mini-page"><i /><i /><i className="hl" /><i /><i className="short" /></span>
-          </div>
-          <div className="card-copy">
-            <h3><Md inline>{`**${saved.length} saved posts** to take in`}</Md></h3>
-            <p><Md inline>{saved.slice(0, 2).map((t) => plain(t.title)).join(' · ') + (saved.length > 2 ? ` · and ${saved.length - 2} more` : '')}</Md></p>
-            <button className="card-go play" onClick={onTakeIn} disabled={busy} title="Take them in"><PlayFill size={16} /><span className="sr-only">Take them in</span></button>
-          </div>
-        </article>
-        </div>
+        <p className="saved-posts">
+          <span><Md inline>{`**${saved.length} saved posts** waiting in Reading`}</Md></span>
+          <button className="linkish" onClick={onTakeIn} disabled={busy}>Take them in</button>
+        </p>
       )}
       {rest.length > 0 && (
         <div className="climb-cards">

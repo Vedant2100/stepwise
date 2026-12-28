@@ -888,9 +888,9 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .earth-label.idea:not(.on) { text-shadow: none; }
 }
 
-/* A short note for pages saved from the browser, in the top bar's glass. */
-.saved-note { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1000; max-width: min(92vw, 520px); padding: 9px 18px; border: 1px solid var(--bar-border); border-radius: 999px; background: var(--bar-bg); -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur); box-shadow: var(--bar-shadow); color: var(--ink); font: 500 14px/1.35 var(--body); text-align: center; animation: saved-note-in .18s ease-out; }
-.saved-note.is-err { color: var(--brick); }
-.saved-note p { margin: 0; }
-@keyframes saved-note-in { from { opacity: 0; transform: translate(-50%, 6px); } }
-@media (prefers-reduced-motion: reduce) { .saved-note { animation: none; } }
+/* The note for a page saved from the browser is the floating nudge (aside.nudge), set short and centred. */
+aside.nudge.saved-note { left: 50%; right: auto; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; max-width: min(92vw, 520px); padding: 10px 16px; color: var(--ink-2); font-size: 14px; text-align: center; }
+aside.nudge.saved-note p { margin: 0; font-weight: 400; }
+/* Saved posts on Home: a line of text with its action, not a card. */
+.saved-posts { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 14px 2px 0; color: var(--ink-2); }
+.saved-posts .linkish { margin-left: 0; }

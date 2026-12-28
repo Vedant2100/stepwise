@@ -139,7 +139,7 @@ with sync_playwright() as pw:
     expect(card).to_contain_text('5 saved posts')
     n.screenshot(path=f'{OUT}/saved-posts.png')
     before = len(sent)
-    card.locator('.card-go').click()
+    card.get_by_role('button', name='Take them in').click()
     expect(n.locator('.many[role="dialog"]')).to_be_visible(timeout=15000)
     fetched = {s.get('url') for s in sent[before:]}
     assert {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'} <= fetched, fetched

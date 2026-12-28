@@ -915,7 +915,7 @@ export default function App() {
       failed: missing.filter((t) => !text.has(t.id)).map((t) => t.reading.url),
     }
   }
-  const sayFailed = (failed) => failed.length && say(`Couldn’t open ${failed.length === 1 ? 'one saved link' : `${failed.length} saved links`}, so they stay under Reading: ${failed.join(', ')}. Open ${failed.length === 1 ? 'it' : 'each'} and send it with Dock while it’s on screen.`, { err: true })
+  const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Reading.`, { err: true })
   async function takeInSaved() {
     const items = dataRef.current.tracks.filter(isUnread)
     const { pages, failed } = await withText(items)
@@ -1213,7 +1213,7 @@ export default function App() {
         <QuickReps track={data.tracks.find((t) => t.id === repsFor)} onClose={() => setRepsFor(null)} onDone={(results) => finishReps(repsFor, results)} />
       )}
       {watching && <DemoVideo onClose={closeVideo} />}
-      {toast && <div className={`saved-note${toast.err ? ' is-err' : ''}`} role={toast.err ? 'alert' : 'status'}><Md inline>{toast.text}</Md></div>}
+      {toast && <aside className="nudge saved-note" role="status"><Md inline>{toast.text}</Md></aside>}
       {many && (
         <MultiIngest
           pages={many.pages}
