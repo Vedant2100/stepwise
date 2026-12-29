@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     p.wait_for_timeout(600); p.screenshot(path=f'{OUT}/progress-sheet.png')
     sheet.get_by_role('button', name='Reset progress').click()
     expect(sheet.locator('.pg-count')).to_have_text('0/8')
-    expect(sheet.locator('.pg-state').first).to_have_text('10%')
+    expect(sheet.locator('.pg-state').first).to_have_text('Not started')
     p.keyboard.press('Escape')
     expect(sheet).to_have_count(0)
     print('4. All progress opens a sheet; Reset progress starts a climb over')

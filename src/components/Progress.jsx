@@ -23,7 +23,7 @@ function Climb({ t, actions, busy, onClose, open, onToggle, onPick }) {
           const env = envForConcept(c, t)
           const Icon = EnvIcon[env]
           const locked = !c.prereqs.every((id) => isMastered(t.concepts.find((x) => x.id === id)))
-          const state = isMastered(c) ? (c.review ? `Review ${fmtDate(c.review.due)}` : 'Mastered') : locked ? 'Locked' : `${Math.round(c.pL * 100)}%`
+          const state = isMastered(c) ? (c.review ? `Review ${fmtDate(c.review.due)}` : 'Mastered') : locked ? 'Locked' : c.attempts > 0 ? `${Math.round(c.pL * 100)}%` : 'Not started'
           return (
             <li key={c.id} className={isMastered(c) ? 'is-done' : locked ? 'is-locked' : ''}>
               <button className="pg-step" disabled={busy || !onPick} onClick={() => { onClose(); onPick(t, c) }} title={`Practice ${plain(c.name)}`}>

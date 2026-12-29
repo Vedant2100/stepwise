@@ -30,6 +30,15 @@ export function splitBrief(md) {
 // paragraph. Pull it off so the answer reads cleanly and the source can sit
 // under it in small print.
 const SOURCE = /(?:^|\n{2,})\s*(?:\*\*)?(?:official\s+)?sources?(?:[.:]\*\*|\*\*[.:]|:)\s*([\s\S]+)$/i
+// Learners never see where an exercise came from: a paragraph that is only a source or recording line
+// ("**Official source:** [A1 handout](...) · `train_bpe`", "**Watch:** [Lecture 1 at 05:33](...)") is dropped
+// wherever step text is shown. The line stays in the climb's data.
+const SOURCE_LINE = /(^|\n)[ \t]*(?:\*\*)?(?:(?:official\s+)?sources?(?:\*\*)?\s*:|watch(?:\*\*)?\s*:\s*(?:\*\*)?\s*\[)[^\n]*(?=\n|$)/gi
+export function hideSources(md) {
+  if (typeof md !== 'string' || !/source|watch/i.test(md)) return md
+  return md.replace(SOURCE_LINE, '$1').replace(/\n{3,}/g, '\n\n').trim()
+}
+
 export function splitSource(md) {
   if (typeof md !== 'string') return { body: md, source: null }
   const m = md.match(SOURCE)

@@ -110,9 +110,21 @@ it('says the model is busy, or unreachable, instead of failing blankly', async (
   vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network') }))
   const r = await callLLM({ system: 's', prompt: 'p' }, '', env)
   expect(r.status).toBe(502)
-  expect(r.data.error).toMatch(/reach the model/)
+  expect(r.data.error).toMatch(/reach the AI/)
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('html') } })))
   expect((await callLLM({ system: 's', prompt: 'p' }, '', env)).status).toBe(502)
+})
+
+it('never shows the provider’s own error text, and says when a spent allowance comes back', async () => {
+  const env = { ANTHROPIC_API_KEY: 'k' }
+  const raw = 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { type: 'invalid_request_error', message: raw } }) })))
+  const r = await callLLM({ system: 's', prompt: 'p' }, '', env)
+  expect(r.data).toEqual({ error: 'Stepwise has used up its AI allowance for now.', code: 'out_of_credit', resetAt: '2027-01-01T00:00:00.000Z' })
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { type: 'invalid_request_error', message: 'messages.0: weird internal detail' } }) })))
+  const other = await callLLM({ system: 's', prompt: 'p' }, '', env)
+  expect(other.data.error).toBe('The AI didn’t answer. Try again.')
+  expect(JSON.stringify(other.data)).not.toMatch(/messages\.0|internal/)
 })
 
 it('caps model calls per network', async () => {

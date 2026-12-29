@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { safely } from '../server/http.js'
+import { modelFailure } from '../server/model-error.js'
 import { createHash } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { buildPack, parseGitHub, untar } from '../server/pack.js'
@@ -30,8 +31,8 @@ async function anthropic(env, body, beta) {
     },
     body: JSON.stringify({ model: env.STEPWISE_MODEL || 'claude-sonnet-5-5', ...body }),
   })
-  const data = await res.json()
-  if (!res.ok) throw Object.assign(new Error(data.error?.message || 'Model request failed.'), { status: 502 })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) { const f = modelFailure(res.status, data); throw Object.assign(new Error(f.error), { status: f.status, code: f.code, resetAt: f.resetAt }) }
   return data
 }
 
@@ -166,7 +167,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
       if (read.text.length < 200) return { status: 422, data: { error: 'Couldn’t find the article on that page. Open the post itself, wait for it to load, and send it again.' } }
       return { status: 200, data: { title: read.title || (typeof body.title === 'string' ? body.title.slice(0, 300) : '') || base, text: read.text } }
     }
-    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
+    if (!env.ANTHROPIC_API_KEY) return { status: 500, data: { error: 'This Stepwise isn’t connected to an AI yet, so it can’t build exercises.' } }
     if (typeof body?.url === 'string') {
       const url = new URL(body.url)
       if (!['http:', 'https:'].includes(url.protocol) || body.url.length > 2000) return { status: 400, data: { error: 'Only http and https links can be fetched.' } }
@@ -224,7 +225,7 @@ export async function handleIngest(body, accessCode, env = process.env, store = 
     }
     return { status: 400, data: { error: 'Send a url, or an image as { mediaType, data }.' } }
   } catch (e) {
-    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }) } }
+    return { status: e.status || 400, data: { error: e instanceof TypeError ? 'That doesn’t look like a valid link.' : e.message, ...(e.code && { code: e.code }), ...(e.resetAt && { resetAt: e.resetAt }) } }
   }
 }
 

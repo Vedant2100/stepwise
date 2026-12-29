@@ -5,7 +5,7 @@ import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
 import { usePhone } from '../lib/usePhone.js'
 import { RecordSlot } from './Record.jsx'
-import Md from './Md.jsx'
+import Md, { StepText } from './Md.jsx'
 import { plain } from '../lib/plain.js'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
@@ -55,6 +55,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const [more, setMore] = useState(false)
   const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null)
+  const [switchErr, setSwitchErr] = useState('')
   const seen = useRef(false)
   const idle = useRef(null)
   const stepMenu = useRef(null)
@@ -92,7 +93,8 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     if (env === it.env || busy) return
     setPending({ env })
     setNudge(null)
-    onSwitch(env)
+    setSwitchErr('')
+    Promise.resolve(onSwitch(env)).then((err) => { if (err) { setSwitchErr(err); setPending(null) } })
   }
   function jump(c) {
     if (stepMenu.current) stepMenu.current.open = false
@@ -155,7 +157,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
               return (
                 <li key={c.id}>
                   <button disabled={busy} aria-current={c.id === concept.id} onClick={() => jump(c)}>
-                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span><small>{isMastered(c) ? 'Mastered' : `${Math.round(c.pL * 100)}%`}</small>
+                    <span className="n">{n + 1}</span><Icon /><span className="grow"><Md inline>{c.name}</Md></span>{isMastered(c) ? <small>Mastered</small> : c.attempts > 0 ? <small>{Math.round(c.pL * 100)}%</small> : null}
                   </button>
                 </li>
               )
@@ -189,6 +191,7 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         {phone && rail}
         {tip && <span className="rail-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
         <div className="ws-body" ref={body}>
+          {switchErr && !loading && <p className="bad ws-error" role="alert">{switchErr}</p>}
           {loading ? (
             <div className="ws-loading" role="status">
               <LoadingIcon />
@@ -198,7 +201,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           ) : (
             <Suspense fallback={<p className="why">Loading the editor…</p>}>
               <RecordSlot.Provider value={slot}>
-                <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+                <StepText.Provider value={true}>
+                  <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+                </StepText.Provider>
               </RecordSlot.Provider>
             </Suspense>
           )}

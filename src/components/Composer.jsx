@@ -7,12 +7,13 @@ import { matchCommands } from '../lib/commands.js'
 
 // What + offers next to the box. The box itself is for naming a goal.
 const FEATURES = [
-  { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link' },
-  { cmd: 'read', label: 'Distill a post', hint: 'Paste links to posts, one per line' },
-  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn' },
-  { cmd: 'overview', label: 'Big picture', hint: 'Paste links to several posts to merge them by idea' },
-  { cmd: 'notes', label: 'Add your notes', hint: 'Paste your notes, or attach a file' },
+  { cmd: 'import', label: 'Import from GitHub', hint: 'Paste a GitHub repository link', icon: 'M8 17l-5-5 5-5M16 7l5 5-5 5' },
+  { cmd: 'read', label: 'Key ideas from a post', hint: 'Paste links to posts, one per line', icon: 'M5 4h10l4 4v12H5zM9 12h6M9 16h4' },
+  { cmd: 'climb', label: 'Climb from posts', hint: 'Paste links, then say what you want to learn', icon: 'M4 18h4v-4h4v-4h4V6h4' },
+  { cmd: 'overview', label: 'Merge several posts', hint: 'Paste links to several posts to merge them by idea', icon: 'M12 4v4M12 16v4M4 12h4M16 12h4M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+  { cmd: 'notes', label: 'Practice from your notes', hint: 'Paste your notes, or attach a file', icon: 'M4 20h4L18 10l-4-4L4 16zM13 7l4 4' },
 ]
+const MenuIcon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
 export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false, palette = false }) {
@@ -146,7 +147,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           </span>
         </div>
       )}
-      {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="btn ghost sm" onClick={() => setError('')}>Dismiss</button></div>}
+      {error && <div className="pkg pkg-error" role="alert"><span>{error}</span><button type="button" className="icon-btn" onClick={() => setError('')} aria-label="Dismiss" title="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>}
       {note && !error && <div className="pkg"><span>{note}</span><button type="button" className="btn ghost sm" onClick={() => setNote('')}>OK</button></div>}
       {menu.length > 0 && (
         <ul className="cmd-menu" role="listbox" aria-label="Commands">
@@ -165,9 +166,9 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         {features && addMenu && (
           <div className="add-menu" role="menu" aria-label="Import">
             {FEATURES.map((f) => (
-              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}>{f.label}</button>
+              <button key={f.cmd} type="button" role="menuitem" aria-pressed={mode === f.cmd} disabled={busy} onClick={() => { setAddMenu(false); pickMode(f.cmd) }}><MenuIcon d={f.icon} /><b>{f.label}</b></button>
             ))}
-            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}>Attach a file</button>
+            <button type="button" role="menuitem" onClick={() => { setAddMenu(false); file.current.click() }}><MenuIcon d="M20 12l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" /><b>Attach a file</b></button>
           </div>
         )}
         </span>

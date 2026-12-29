@@ -65,7 +65,11 @@ with sync_playwright() as pw:
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     p.goto(BASE + '/' + link(PKG))
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_be_visible()
-    p.keyboard.press('Escape')
+    # The sheet listens for Escape once it has mounted; press until it closes so a key sent a frame early doesn't fail the run.
+    for _ in range(10):
+        p.keyboard.press('Escape')
+        if p.get_by_role('dialog', name='Controls Engineer at Northwind Systems').count() == 0: break
+        p.wait_for_timeout(100)
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
     print('2. Not now and Escape add nothing')
