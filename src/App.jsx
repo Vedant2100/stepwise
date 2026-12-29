@@ -257,7 +257,7 @@ export default function App() {
     if (had) return notify(`Already in **Reading**: ${had.title}`)
     changeTracks((ts) => [unreadItem(page), ...ts])
     const waiting = dataRef.current.tracks.filter(isUnread).length
-    notify(`${page.text ? 'Saved' : 'Saved the link'} to **Reading**${waiting >= SAVED_OFFER ? ` · ${waiting} waiting` : ''}`)
+    notify(`${page.text ? 'Saved' : 'Saved the link'} to **Reading**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
   }
   const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
