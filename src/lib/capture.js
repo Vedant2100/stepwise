@@ -13,7 +13,7 @@ export const MAX_CAPTURE = 3_900_000
 
 export function bookmarklet(origin) {
   const o = JSON.stringify(origin)
-  const code = `(()=>{const o=${o};const d=document.documentElement.cloneNode(true);d.querySelectorAll('script,style,noscript,svg,iframe,link,video,audio,canvas,template').forEach(e=>e.remove());const html=d.outerHTML.slice(0,${MAX_CAPTURE});const w=window.open(o+'/${CAPTURE_HASH}='+encodeURIComponent(location.href),'_blank');if(!w){alert('Allow pop-ups for this site to send it to Stepwise.');return}const f=e=>{if(e.origin!==o||e.source!==w||e.data!=='stepwise-ready')return;removeEventListener('message',f);w.postMessage({type:'stepwise-capture',html,url:location.href,title:document.title},o)};addEventListener('message',f)})()`
+  const code = `(()=>{const o=${o};const d=document.documentElement.cloneNode(true);d.querySelectorAll('script,style,noscript,svg,iframe,link,video,audio,canvas,template').forEach(e=>e.remove());const html=d.outerHTML.slice(0,${MAX_CAPTURE});const w=window.open(o+'/${CAPTURE_HASH}='+encodeURIComponent(location.href),'_blank');if(!w){const n=document.createElement('div');n.textContent='Stepwise: allow pop-ups for this site, then click the bookmark again.';n.style.cssText='position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);padding:9px 18px;border-radius:999px;background:#1f2723;color:#fff;font:500 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.append(n);setTimeout(()=>n.remove(),5000);return}const f=e=>{if(e.origin!==o||e.source!==w||e.data!=='stepwise-ready')return;removeEventListener('message',f);w.postMessage({type:'stepwise-capture',html,url:location.href,title:document.title},o)};addEventListener('message',f)})()`
   return `javascript:${encodeURIComponent(code)}`
 }
 
@@ -40,16 +40,17 @@ export function captureLink(hash) {
 
 // A page handed to Stepwise by its address: /?add=<link>, or the phone's Share
 // menu (share_target in the manifest), which puts the link in share_url or,
-// on Android, inside share_text. Returns the link and the search string with
-// those parameters taken out.
+// on Android, inside share_text. Returns the link, the shared title and the
+// search string with those parameters taken out.
 export const SHARE_PARAMS = ['add', 'share_url', 'share_text', 'share_title']
 export function incomingLink(search) {
   const q = new URLSearchParams(search)
   if (!SHARE_PARAMS.some((k) => q.has(k))) return null
   const found = SHARE_PARAMS.map((k) => q.get(k) ?? '').flatMap((v) => (v.match(/https?:\/\/\S+/g) ?? []).map((u) => u.replace(/[.,!?]+$/, ''))).map(httpUrl).find(Boolean) ?? ''
+  const title = (q.get('share_title') ?? '').trim().slice(0, 300)
   SHARE_PARAMS.forEach((k) => q.delete(k))
   const rest = q.toString()
-  return { url: found, search: rest ? `?${rest}` : '' }
+  return { url: found, title, search: rest ? `?${rest}` : '' }
 }
 
 export function isCapture(data) {

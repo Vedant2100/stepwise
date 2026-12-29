@@ -26,7 +26,7 @@ def llm(route):
         out = {"claims": [{"claim": f"Claim from part {part}", "quote": sentence(part, 0), "kind": "mechanism", "weight": 3, "scope": ""} for part in parts]
                          + [{"claim": "Invented", "quote": "A sentence that is nowhere in the post at all.", "kind": "result", "weight": 3, "scope": ""}]}
         return route.fulfill(json={'text': json.dumps(out)})
-    assert 'has been read in full' in p, p[:200]
+    if 'has been read in full' not in p: return route.fulfill(status=503, json={'error': 'Not mocked in this test.'})
     ids = re.findall(r'\[(c\d+\.\d+)\] \(mechanism, weight 3\) Claim from part (\d+)', p)
     pick = [ids[0], ids[len(ids) // 2], ids[-1]]
     out = {"title": "Memory agents, end to end", "ideas": [
@@ -38,7 +38,8 @@ errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
-    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
+    # Seeded once for the whole browser, so the tabs opened below share what earlier ones saved.
+    ctx.add_init_script("try { if (!localStorage.getItem('e2e.seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); localStorage.setItem('e2e.seeded', '1') } } catch {}")
     ctx.route('**/api/llm', llm)
     sent = []
     def ingest(route):
@@ -82,30 +83,40 @@ with sync_playwright() as pw:
         p.evaluate(code)
     popup = popup_info.value
     popup.on('pageerror', lambda e: errors.append(str(e)))
-    expect(popup.locator('.ingest')).to_be_visible(timeout=15000)
+    expect(popup.locator('.saved-note')).to_contain_text('Saved to Reading', timeout=15000)
+    expect(popup.locator('.ingest')).to_have_count(0)
     cap = next(s for s in sent if 'html' in s)
     assert 'Agents need memory they can edit.' in cap['html'], 'the page text is sent'
     assert '<script' not in cap['html'].lower(), 'scripts are stripped'
     assert cap['url'].startswith(BASE), cap['url']
-    print('5. Send to Stepwise hands the page you are looking at, scripts stripped, to a Stepwise window that takes it in')
+    llm_calls = len(prompts)
+    def saved(page):
+        return [t for t in json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
+    assert saved(popup)[0]['reading']['url'] == cap['url'] and sentence(0, 0) in saved(popup)[0]['source']
+    popup.close()
+    print('5. Send to Stepwise hands over the page you are looking at, scripts stripped, and Stepwise saves it under Reading without reading it yet')
 
-    def opens(path, link, said=None):
+    def saves(path, link, said='Saved the link to Reading'):
         n = ctx.new_page()
         n.on('pageerror', lambda e: errors.append(str(e)))
+        before = len(sent)
         n.goto(BASE + path)
-        if said: expect(n.get_by_text(said)).to_have_count(1)
-        expect(n.locator('.ingest')).to_be_visible(timeout=15000)
-        assert any(s.get('url') == link for s in sent), (link, [s.get('url') for s in sent])
+        expect(n.locator('.saved-note')).to_contain_text(said, timeout=15000)
+        expect(n.locator('.ingest')).to_have_count(0)
+        assert any(t['reading']['url'] == link for t in saved(n)), (link, [t['reading']['url'] for t in saved(n)])
         assert '#capture' not in n.url and 'add=' not in n.url and 'share_' not in n.url, n.url
         n.close()
-    opens('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut', 'couldn’t hand that page to Stepwise')
-    print('6. when a site cuts the tie between its tab and Stepwise’s window (Hugging Face, GitHub), Stepwise says so and reads the page from its link')
-    opens('/?add=' + quote('https://blog.example/added', safe=''), 'https://blog.example/added')
-    print('7. /?add=<link> takes in the page at that link')
-    opens('/?share_title=A+post&share_text=' + quote('Worth reading https://blog.example/shared', safe='') + '&share_url=', 'https://blog.example/shared')
-    print('8. the phone’s Share menu hands over the link, even inside the shared text as Android does')
+        return sent[before:]
+    assert saves('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut') == []
+    print('6. when a site cuts the tie between its tab and Stepwise’s window (Hugging Face, GitHub), Stepwise keeps the link to read later and opens nothing')
+    assert saves('/?add=' + quote('https://blog.example/added', safe=''), 'https://blog.example/added') == []
+    print('7. /?add=<link> saves the link under Reading')
+    assert saves('/?share_title=A+post&share_text=' + quote('Worth reading https://blog.example/shared', safe='') + '&share_url=', 'https://blog.example/shared') == []
+    print('8. the phone’s Share menu hands over the link, even inside the shared text as Android does, and it is saved')
+    saves('/?add=' + quote('https://www.blog.example/added/?utm_source=x', safe=''), 'https://blog.example/added', 'Already in Reading')
+    print('9. the same post sent twice is kept once')
 
-    # The Dock extension's content script, as the page sees it: it marks the page before the app runs and answers on the window itself.
+    # An older Dock's content script, as the page sees it: it marks the page before the app runs and answers on the window itself.
     def extension(answer):
         return ("const mark = () => document.documentElement?.setAttribute('data-stepwise-extension', '');"
                 "if (document.documentElement) mark(); else new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect() } }).observe(document, { childList: true });"
@@ -114,19 +125,25 @@ with sync_playwright() as pw:
     n.on('pageerror', lambda e: errors.append(str(e)))
     n.add_init_script(extension("{ type: 'stepwise-capture', title: 'From Dock', url: 'https://blog.example/dock', html: '<article><h1>From Dock</h1><p>' + 'Agents need memory they can edit. '.repeat(40) + '</p></article>' }"))
     n.goto(BASE + '/#capture=' + quote('https://blog.example/dock', safe='') + '&n=abc')
-    expect(n.locator('.ingest')).to_be_visible(timeout=15000)
+    expect(n.locator('.saved-note')).to_contain_text('Saved to Reading', timeout=15000)
     cap = [s for s in sent if s.get('url') == 'https://blog.example/dock']
     assert cap and 'html' in cap[-1] and 'Agents need memory they can edit.' in cap[-1]['html'], cap
     n.close()
-    print('9. the Dock extension hands over the page it read in your browser')
+    print('10. a page an older Dock hands over is saved the same way')
+    assert len(prompts) == llm_calls, 'saving a page calls no model'
+
     n = ctx.new_page()
     n.on('pageerror', lambda e: errors.append(str(e)))
-    n.add_init_script(extension("'stepwise-none'"))
-    n.goto(BASE + '/#capture=' + quote('https://blog.example/locked', safe='') + '&n=def')
-    expect(n.get_by_text('couldn’t hand that page to Stepwise')).to_have_count(1)
-    expect(n.locator('.ingest')).to_be_visible(timeout=15000)
-    assert any(s.get('url') == 'https://blog.example/locked' and 'html' not in s for s in sent)
+    n.goto(BASE + '/')
+    card = n.locator('.saved-posts')
+    expect(card).to_contain_text('5 saved posts')
+    n.screenshot(path=f'{OUT}/saved-posts.png')
+    before = len(sent)
+    card.get_by_role('button', name='Take them in').click()
+    expect(n.locator('.many[role="dialog"]')).to_be_visible(timeout=15000)
+    fetched = {s.get('url') for s in sent[before:]}
+    assert {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'} <= fetched, fetched
     n.close()
-    print('10. when the browser wouldn’t let Dock read the page, Stepwise says so and reads it from its link')
+    print('11. with a few saved, Home offers to take them in, and reads the saved links only then')
     check_errors(errors)
     b.close()

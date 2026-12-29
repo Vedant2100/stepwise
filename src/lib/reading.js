@@ -45,6 +45,44 @@ export function readingItem({ title, url, text, ideas, flow = [], highlights = [
   }
 }
 
+// The same post: the same address apart from its #fragment, a trailing slash,
+// www. and tracking parameters.
+const TRACKING = /^(utm_\w+|ref|ref_src|ref_url|fbclid|gclid|mc_cid|mc_eid|s|t)$/i
+export function postKey(url = '') {
+  try {
+    const u = new URL(url)
+    if (!/^https?:$/.test(u.protocol)) return ''
+    for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k)
+    u.searchParams.sort()
+    const q = u.searchParams.toString()
+    return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}${q ? `?${q}` : ''}`
+  } catch {
+    return ''
+  }
+}
+// A post already under Reading, whether read, made a climb or added to a goal.
+export const findPost = (tracks, url) => {
+  const k = postKey(url)
+  return k ? tracks.find((t) => t.reading && !t.reading.many && postKey(t.reading.url) === k) ?? null : null
+}
+
+// A post saved the moment it arrives, before Stepwise has read it, so closing
+// Stepwise mid-read keeps it. Reading it fills in this same item.
+export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
+export function unreadItem({ title, url, text }, now = Date.now()) {
+  return {
+    id: crypto.randomUUID(),
+    kind: 'reading',
+    objective: url || title || 'A post',
+    title: title || url || 'A post',
+    source: text,
+    concepts: [],
+    log: [],
+    createdAt: now,
+    reading: { url: url || '', ideas: [], flow: [], highlights: [], glosses: {}, claims: [], status: 'unread', goalId: null },
+  }
+}
+
 const post = (item) => ({ title: item.title, url: item.reading.url, text: item.source, ideas: item.reading.ideas })
 
 export function remembered(item, results = [], now = Date.now()) {
