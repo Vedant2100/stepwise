@@ -102,3 +102,25 @@
 .ws .flash, .flash { background: none; border: 0; box-shadow: none; padding: 4px 0 8px; min-height: 0; font: 500 20px/1.45 var(--body); }
 .flash.long { font-size: 18px; }
 .flash .flash-front :is(ul, ol) { margin: 8px 0 0; padding-left: 22px; font-weight: 400; font-size: 17px; }
+
+/* Goals rows line up on one left edge with the title and the section names, like Settings on a computer. */
+.side.settings-card .side-today { flex-direction: row; align-items: center; gap: 8px 10px; padding-left: 16px; padding-right: 16px; }
+.side.settings-card .side-today > span { flex: 1; font-size: 15.5px; color: var(--ink); }
+.side.settings-card .side-today small { font-size: 14px; color: var(--mute); }
+.side.settings-card .goal[aria-current="true"] > span::before { content: none; }
+.side.settings-card .goal[aria-current="true"] { color: var(--accent); font-weight: 500; }
+@media (min-width: 761px) {
+  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
+  .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; }
+  .side.settings-card .goal, .side.settings-card .side-today { padding-right: 0; }
+  .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
+  .side.settings-card .goal .meter { left: 0; right: 0; }
+  .settings-card .li-group + label.li::before { left: 0; }
+}
+
+/* Steps and progress in the side sheet: the step's practice icon, its full name, and its state. */
+.history-card .pg-step { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; }
+.history-card .pg-env { order: -1; font-size: 0; color: var(--mute); display: inline-flex; }
+.history-card .pg-env svg { width: 16px; height: 16px; }
+.history-card .pg-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.history-card .pg-state { color: var(--mute); font-size: 13.5px; text-align: right; }
