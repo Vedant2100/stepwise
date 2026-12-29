@@ -23,10 +23,14 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
           const courseNote = "Built for CS205 at UC Riverside (Fall 2026). How AI tools were used is in [AI_USAGE.md](AI_USAGE.md). ";
-          const readme = readFileSync('README.md', 'utf8').replace(courseNote, '');
+          const readme = readFileSync('README.md', 'utf8')
+            .replace(courseNote, '')
+            .replace(/^How AI tools were used is in \[AI_USAGE\.md\]\(AI_USAGE\.md\)\.\r?\n/m, '');
           if (/CS\s*205|UC Riverside|bonus: deployed|AI_USAGE\.md/i.test(readme)) {
             throw new Error('Course wording remains in the npm README');
           }
           writeFileSync('README.md', readme);
           NODE
+      - name: Smoke-test the packed CLI
+        run: bash scripts/check-cli-package.sh
       - run: npm publish
