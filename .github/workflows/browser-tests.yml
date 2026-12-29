@@ -35,10 +35,7 @@ jobs:
       - name: TEMP record the demo video
         run: |
           cd e2e && python3 record_demo.py
-          ffmpeg -loglevel error -y -ss 0.8 -i out/demo-raw.webm -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -movflags +faststart -an out/demo.mp4
-          ffmpeg -loglevel error -y -ss 3 -i out/demo.mp4 -frames:v 1 -q:v 4 out/demo-poster.jpg
-          ffprobe -v error -show_entries format=duration -of csv=p=0 out/demo.mp4; ls -l out/demo.mp4 out/demo-poster.jpg
-          for f in demo.mp4 demo-poster.jpg; do echo "IMG-BEGIN $f"; base64 -w 4000 out/$f; echo "IMG-END"; done
+          ls -l out/demo-raw.webm; echo "IMG-BEGIN demo-raw.webm"; base64 -w 4000 out/demo-raw.webm; echo "IMG-END"
       - run: e2e/run.sh
       # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
       - if: always()
