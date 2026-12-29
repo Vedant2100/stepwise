@@ -172,3 +172,10 @@
   .ws-ahead .row-go::after { content: ''; position: absolute; inset: 0; }
   .app.bar-app .side.settings-card .goal { padding-inline: 0; }
 }
+/* Final alignment: Goals and Settings share the same sheet padding and every hairline starts at the row edge. */
+.settings-card .li-group + label.li::before { left: 0; }
+@media (max-width: 760px) {
+  .app.bar-app .side.settings-card { padding-left: 16px; padding-right: 16px; }
+  .side.settings-card .goals { padding: 0; }
+  .app.bar-app .side.settings-card .goal { margin: 0; padding-inline: 0; }
+}
