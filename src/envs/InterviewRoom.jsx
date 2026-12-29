@@ -180,7 +180,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
           <>
             <div className="row">
               <button className="btn iv-start" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
-              {voice && <button className="btn ghost iv-replay" onClick={() => (model.blocked ? unlockAudio() : speak(asked, true))}>{model.blocked ? 'Play the question' : 'Replay'}</button>}
+              {voice && <button className="btn ghost iv-replay" onClick={() => (model.blocked ? unlockAudio() : speak(asked, true))}>Play the question</button>}
             </div>
           </>
         )}

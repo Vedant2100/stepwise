@@ -49,8 +49,6 @@ with sync_playwright() as pw:
     expect(p.locator('.iv-voice')).to_have_count(0)
     assert not p.evaluate('window.__browserSpoke'), 'fell back to the browser voice'
     print('2b. the question is read aloud by the server voice as the room opens, with no download shown; never by the browser voice')
-    p.screenshot(path=f'{OUT}/step-iv-pc.png'); p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(500)
-    p.screenshot(path=f'{OUT}/step-iv-phone.png'); p.set_viewport_size({'width': 1280, 'height': 860}); p.wait_for_timeout(300)
     p.get_by_role('button', name='Start answering').click()
     expect(p.get_by_label('Your answer')).to_have_value('I like robots that work in real warehouses')
     expect(p.get_by_text('Listening')).to_be_visible()
