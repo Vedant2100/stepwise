@@ -2,31 +2,70 @@ name: Publish CLI
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
 permissions:
   contents: read
   id-token: write
+concurrency:
+  group: publish-cli
+  cancel-in-progress: false
 jobs:
   publish:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install -g npm@latest
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      - name: Check whether this version needs publishing
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then version="${RELEASE_TAG#v}"; fi
+          npm view getstepwise versions --json > "$RUNNER_TEMP/stepwise-versions.json"
+          node --input-type=module - "$version" <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs'
+          const version = process.argv[2]
+          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error('Invalid release version')
+          const versions = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/stepwise-versions.json', 'utf8'))
+          if (!Array.isArray(versions)) throw new Error('Unexpected npm registry response')
+          const published = versions.includes(version)
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\npublish=${!published}\n`)
+          console.log(published ? `getstepwise@${version} is already published; skipping.` : `Preparing getstepwise@${version}.`)
+          NODE
+      - if: steps.version.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.version.outputs.publish == 'true'
+        run: npm test
+      - if: steps.version.outputs.publish == 'true'
+        run: npm run build
+      - if: steps.version.outputs.publish == 'true'
+        env:
+          CLI_VERSION: ${{ steps.version.outputs.version }}
+        run: npm version --no-git-tag-version --allow-same-version "$CLI_VERSION"
       - name: Prepare npm README
+        if: steps.version.outputs.publish == 'true'
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
           const courseNote = "Built for CS205 at UC Riverside (Fall 2026). How AI tools were used is in [AI_USAGE.md](AI_USAGE.md). ";
-          const readme = readFileSync('README.md', 'utf8').replace(courseNote, '');
+          const readme = readFileSync('README.md', 'utf8')
+            .replace(courseNote, '')
+            .replace(/^How AI tools were used is in \[AI_USAGE\.md\]\(AI_USAGE\.md\)\.[ \t]*/m, '');
           if (/CS\s*205|UC Riverside|bonus: deployed|AI_USAGE\.md/i.test(readme)) {
             throw new Error('Course wording remains in the npm README');
           }
           writeFileSync('README.md', readme);
           NODE
-      - run: npm publish
+      - name: Smoke-test the packed CLI
+        if: steps.version.outputs.publish == 'true'
+        run: bash scripts/check-cli-package.sh
+      - if: steps.version.outputs.publish == 'true'
+        run: npm publish
