@@ -27,7 +27,8 @@ function IsleDots({ ideas }) {
 const icon = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 const NEXT = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 const FLAG = icon(<><path d="M3 20 9.5 9l3.5 5.5 2.5-3.5L21 20z" /><path d="M9.5 9V4l4 1.6-4 1.6" /></>)
-const KEY = icon(<><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></>)
+// A legend: a dot and a line for each row of the key.
+const KEY = icon(<><circle cx="5.5" cy="7" r="1.6" /><circle cx="5.5" cy="12" r="1.6" /><circle cx="5.5" cy="17" r="1.6" /><path d="M10 7h9M10 12h9M10 17h9" /></>)
 const NEAR = 34
 const MAX_LABELS = 10
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
@@ -512,16 +513,16 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
         {world.ideas.map((x) => (
           <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}><Md inline>{x.name}</Md></button>
         ))}
-        {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
+        {!ready && !glError && <p className="earth-loading" role="status">Loading the map</p>}
       </div>
 
       {!street && <section className={`earth-head${idea || lesson ? ' is-compact' : ''}`} aria-label="Where you are">
         <div className="earth-title">
           <h1>{here || 'Open sea'}</h1>
-          <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close">×</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </div>
         {!(idea || lesson) && <>
-        <p className="earth-meta">{preview ? `Every idea at the summit: how this world looks once you master it all` : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
+        <p className="earth-meta">{preview ? 'Every idea mastered' : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
         <div className="earth-tools">
           {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
           <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>

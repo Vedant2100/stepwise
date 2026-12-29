@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         print('1a. no boxed panel: each island wears a speech bubble with its name and a dot per idea, and the key is a bubble of the five levels')
 
         w.get_by_role('button', name='See it mastered').click()
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea at the summit'))
+        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea mastered'))
         expect(w.get_by_role('button', name='Next stop')).to_have_count(0)
         expect(w.locator('.earth-idea')).to_have_count(0)
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-mastered.png')
