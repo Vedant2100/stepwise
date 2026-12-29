@@ -25,3 +25,7 @@
 .outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
 .outline-part > ol { margin: 0 0 8px !important; }
 .outline-part > ol > li:first-child { border-top: 1px solid var(--edge); }
+
+/* The passing note: one line where it fits, and above the phone's tab bar, never behind it. */
+aside.nudge.saved-note { width: max-content; z-index: 60; }
+@media (max-width: 760px) { aside.nudge.saved-note { bottom: calc(88px + env(safe-area-inset-bottom)); } }
