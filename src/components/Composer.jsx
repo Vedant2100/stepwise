@@ -16,7 +16,7 @@ const FEATURES = [
 const MenuIcon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 import { CrossIcon, FileIcon } from './Icons.jsx'
 
-export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false, palette = false }) {
+export default function Composer({ busy, source, setSource, onSend, onStarter, onCancel, starters, hasTracks, placeholder, sourceMax, centered, cancelButton = true, features = false, palette = false, round = false }) {
   const [text, setText] = useState('')
   const [mode, setMode] = useState(null)
   const feature = FEATURES.find((f) => f.cmd === mode)
@@ -203,10 +203,10 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
         {onCancel && cancelButton && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         {(() => {
           const label = feature ? 'Go' : hasTracks ? 'Add' : 'Start'
-          // On New goal the bar ends in a round send arrow; elsewhere the button keeps its word.
+          // On New goal and on World the bar ends in a round send arrow; elsewhere the button keeps its word.
           return (
-            <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))} aria-label={centered ? label : undefined} title={centered ? label : undefined}>
-              {centered ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg> : label}
+            <button className="btn" disabled={Boolean(busy || reading) || !(text.trim() || (mode === 'notes' && source))} aria-label={centered || round ? label : undefined} title={centered || round ? label : undefined}>
+              {centered || round ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg> : label}
             </button>
           )
         })()}

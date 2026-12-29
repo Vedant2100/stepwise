@@ -53,9 +53,26 @@ with sync_playwright() as pw:
         p.screenshot(path=f'{OUT}/earth-home{"-dark" if dark else ""}.png')
         if dark: p.close(); continue
         print('1. with goals saved, the app opens on New goal; the World icon opens the map: plain counts, the island under you as the title')
+        expect(w.locator('.earth-head')).not_to_have_class(re.compile('earth-card'))
+        expect(w.get_by_role('list', name='Next stops')).to_have_count(0)
+        bubble = w.locator('.earth-label.region.isle-bubble').first
+        expect(bubble.locator('.isle-name')).not_to_be_empty()
+        assert bubble.locator('.isle-dots .lv').count() >= 1
+        w.get_by_role('button', name='Key', exact=True).click()
+        expect(w.get_by_role('list', name='Key').get_by_role('listitem')).to_have_text(['Fog', 'Outline', 'Gist', 'Detail', 'Summit'])
+        p.screenshot(path=f'{OUT}/earth-key.png')
+        w.get_by_role('button', name='Hide the key').click()
+        expect(w.get_by_role('list', name='Key')).to_have_count(0)
+        p.mouse.move(640, 400)
+        for _ in range(6): p.mouse.wheel(0, 900); p.wait_for_timeout(120)
+        p.wait_for_timeout(1200)
+        p.screenshot(path=f'{OUT}/earth-bubbles.png')
+        for _ in range(6): p.mouse.wheel(0, -900); p.wait_for_timeout(120)
+        p.wait_for_timeout(800)
+        print('1a. no boxed panel: each island wears a speech bubble with its name and a dot per idea, and the key is a bubble of the five levels')
 
         w.get_by_role('button', name='See it mastered').click()
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea at the summit'))
+        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea mastered'))
         expect(w.get_by_role('button', name='Next stop')).to_have_count(0)
         expect(w.locator('.earth-idea')).to_have_count(0)
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-mastered.png')
@@ -78,7 +95,7 @@ with sync_playwright() as pw:
         assert visible <= 10, visible
         print('2b. with an idea open, the world card shrinks to its title, and at most 10 idea labels show')
         card.get_by_role('button', name='Close this idea').click()
-        w.get_by_role('list', name='Next stops').get_by_role('button', name='Write vs forget').click()
+        w.locator('.earth-label.idea', has_text='Write vs forget').dispatch_event('click')
         expect(card.locator('.now-label')).to_have_text('Fog')
         card.get_by_role('button', name='Learn it here').click()
         learn = w.get_by_role('region', name='Learn Write vs forget')
@@ -111,7 +128,7 @@ with sync_playwright() as pw:
         expect(p.get_by_role('dialog', name='Take in: Agent memory')).to_have_count(0)
         print('5. the whole post is still a click away in the reader, above the map')
 
-        w.get_by_role('list', name='Next stops').get_by_role('button', name='Causal masking').click()
+        w.locator('.earth-label.idea', has_text='Causal masking').dispatch_event('click')
         expect(card.locator('.now-label')).to_have_text('Outline')
         expect(card).not_to_contain_text('Causal masking in one line.')
         expect(card).to_contain_text('To reach Gist: answer the recall questions.')

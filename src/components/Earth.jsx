@@ -11,6 +11,24 @@ import { plain } from '../lib/plain.js'
 
 const PLACES = 'stepwise.places.v3'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
+
+// An island's bubble shows one dot per idea, coloured by how well it is known, most known first. Big islands
+// show the first twelve and a count of the rest, so the bubble stays small.
+const DOTS = 12
+function IsleDots({ ideas }) {
+  const shown = [...ideas].sort((a, b) => b.level - a.level).slice(0, DOTS)
+  return (
+    <span className="isle-dots" aria-hidden="true">
+      {shown.map((x) => <i key={x.id} className={`lv lv${x.level}${x.fading ? ' fading' : ''}`} />)}
+      {ideas.length > DOTS && <b>+{ideas.length - DOTS}</b>}
+    </span>
+  )
+}
+const icon = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+const NEXT = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
+const FLAG = icon(<><path d="M3 20 9.5 9l3.5 5.5 2.5-3.5L21 20z" /><path d="M9.5 9V4l4 1.6-4 1.6" /></>)
+// A legend: a dot and a line for each row of the key.
+const KEY = icon(<><circle cx="5.5" cy="7" r="1.6" /><circle cx="5.5" cy="12" r="1.6" /><circle cx="5.5" cy="17" r="1.6" /><path d="M10 7h9M10 12h9M10 17h9" /></>)
 const NEAR = 34
 const MAX_LABELS = 10
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
@@ -18,7 +36,6 @@ const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', d
 const readPlaces = () => JSON.parse(localStorage.getItem(PLACES) || '{}')
 // Idea names are Markdown; a run of them reads as a comma list.
 const joined = (names) => names.map((n, k) => <span key={k}>{k > 0 && ', '}<Md inline>{n}</Md></span>)
-const status = (x) => (x.fading ? 'Fading' : x.revealed ? 'Head start' : LEVELS[x.level].name)
 
 function Options({ q, picked, onPick }) {
   return (
@@ -488,36 +505,32 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" aria-hidden={covered || undefined} onKeyDown={(e) => { if (e.key !== 'Escape') return; if (lesson) setLearning(null); else if (street) mode.current?.leave(); else if (idea) setPicked(null); else onClose() }}>
       <div className="earth-stage" ref={host}>
         {world.regions.map((r) => (
-          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); fly.current?.(r.x, r.z, false) }}><Md inline>{r.name}</Md></button>
+          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region isle-bubble" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); fly.current?.(r.x, r.z, false) }}>
+            <span className="isle-name"><Md inline>{r.name}</Md></span>
+            <IsleDots ideas={r.ideas} />
+          </button>
         ))}
         {world.ideas.map((x) => (
           <button key={x.id} ref={label(x.id, 'idea')} className={`earth-label idea${x.level === FOG && !x.revealed ? ' is-fog' : ''}${picked === x.id ? ' on' : ''}`} style={{ visibility: 'hidden' }} tabIndex={-1} onClick={() => choose(x.id)}><Md inline>{x.name}</Md></button>
         ))}
-        {!ready && !glError && <p className="earth-loading" role="status">Raising the islands</p>}
+        {!ready && !glError && <p className="earth-loading" role="status">Loading the map</p>}
       </div>
 
-      {!street && <section className={`earth-card earth-head${idea || lesson ? ' is-compact' : ''}`} aria-label="Where you are">
-        <div className="earth-card-head">
-          <p className="now-label">Your world</p>
-          <button className="icon-btn" onClick={onClose} aria-label="Close your world">×</button>
+      {!street && <section className={`earth-head${idea || lesson ? ' is-compact' : ''}`} aria-label="Where you are">
+        <div className="earth-title">
+          <h1>{here || 'Open sea'}</h1>
+          <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </div>
-        <h1>{here || 'Open sea'}</h1>
         {!(idea || lesson) && <>
-        <p className="earth-meta">{preview ? `Every idea at the summit: how this world looks once you master it all` : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
-        <div className="earth-actions">
-          {stop && !preview && <button className="btn" onClick={() => choose(stop.id)}>Next stop</button>}
-          <button className="btn ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }}>{preview ? 'Back to now' : 'See it mastered'}</button>
-          <button className="btn ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)}>{keyOpen ? 'Hide the key' : 'Key'}</button>
+        <p className="earth-meta">{preview ? 'Every idea mastered' : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
+        <div className="earth-tools">
+          {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
+          <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>
+          <button className="btn round ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)} aria-label={keyOpen ? 'Hide the key' : 'Key'} title={keyOpen ? 'Hide the key' : 'Key'}>{KEY}</button>
         </div>
-        {keyOpen ? (
-          <dl className="earth-rows earth-key">
-            {LEVELS.map((l, k) => <div key={l.name}><dt>{l.name}</dt><dd>{LOOK[k]}. {l.earn}.</dd></div>)}
-          </dl>
-        ) : !preview && world.fuzzy.length > 0 && (
-          <ul className="earth-rows" aria-label="Next stops">
-            {world.fuzzy.slice(0, 5).map((x) => (
-              <li key={x.id}><button onClick={() => choose(x.id)}><span><Md inline>{x.name}</Md></span><span className="earth-meta">{status(x)}</span></button></li>
-            ))}
+        {keyOpen && (
+          <ul className="earth-key-bubble" aria-label="Key">
+            {LEVELS.map((l, k) => <li key={l.name} title={`${LOOK[k]}. ${l.earn}.`}><i className={`lv lv${k}`} />{l.name}</li>)}
           </ul>
         )}
         </>}
