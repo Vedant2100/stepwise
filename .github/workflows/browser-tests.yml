@@ -33,6 +33,9 @@ jobs:
           cd e2e && python3 shots_step.py
           for f in out/step-*.png; do echo "IMG-BEGIN $(basename $f .png)"; base64 -w 4000 $f; echo "IMG-END"; done
       - run: e2e/run.sh
+      - name: TEMP interview pictures
+        if: always()
+        run: for f in e2e/out/step-iv-*.png; do echo "IMG-BEGIN $(basename $f .png)"; base64 -w 4000 $f; echo "IMG-END"; done
       # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
       - if: always()
         uses: actions/upload-artifact@v5
