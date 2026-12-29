@@ -160,3 +160,15 @@
 @media (max-width: 760px) { .ws .sim, .ws iframe.sim { background: none; box-shadow: none; border: 0; border-radius: 0; } .ws .pane { background: none; } }
 .ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { background: none; border: 1px solid var(--edge); box-shadow: none; }
 .ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *):focus { border-color: color-mix(in srgb, var(--ink) 30%, transparent); outline: none; }
+@media (max-width: 760px) {
+  .ws-ahead { margin-bottom: 24px; }
+  .ws-ahead ol { list-style: none; margin: 0; padding: 0; }
+  .ws-ahead li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; }
+  .ws-ahead li + li { border-top: 1px solid var(--edge); }
+  .ws-ahead .grow { flex: 1; min-width: 0; }
+  .ws-ahead small { color: var(--mute); font-size: 13px; }
+  .ws-ahead-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 500 11px var(--body); color: var(--mute); }
+  .ws-ahead .row-go { flex: none; border: 0; background: none; color: var(--mute); padding: 8px 2px 8px 8px; }
+  .ws-ahead .row-go::after { content: ''; position: absolute; inset: 0; }
+  .app.bar-app .side.settings-card .goal { padding-inline: 0; }
+}

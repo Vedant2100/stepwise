@@ -1,5 +1,6 @@
 # Records the one-minute tour shown by "Watch 1 min": the ready-made climb, its workspaces, the panels and New goal.
-# It makes no model calls, so the video matches what a new learner sees. Output: out/demo-raw.webm
+# It makes no model calls, so the video matches what a new learner sees. Output: out/demo-raw.webm. To update the
+# site's video: ffmpeg -ss 0.8 -i out/demo-raw.webm -c:v libx264 -crf 28 -pix_fmt yuv420p -movflags +faststart -an ../public/demo.mp4
 import os
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, PYO, fake_voice
