@@ -348,7 +348,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
   }
   return (
     <div className="reps-stage"><div className={`reps-card comic${picked === undefined ? '' : picked === s.guess.answer ? ' right' : ' wrong'}`}>
-      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span></p>
+      <p className="reps-kind"><span>{k + 1} of {total}</span>{thread && <span>{thread}</span>}</p>
       <h2 className="comic-title"><Md inline>{s.title}</Md></h2>
       <div className="comic-strip">{s.panels.map((p, i) => <Panel key={i} p={p} cast={cast} i={i} />)}</div>
       {picked === undefined ? (
@@ -471,7 +471,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
           {pic && <img key={`${k}-${part.pic}`} src={pic} alt="" className={k % 2 ? 'drift-out' : 'drift-in'} />}
         </div>
       )}
-      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span>{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
+      <p className="reps-kind"><span>{k + 1} of {total}</span>{thread && <span>{thread}</span>}{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
       <h2 className="comic-title">{title}</h2>
       <div className="watch-stage">
         {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask"><Md inline>{says}</Md></p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
@@ -506,7 +506,7 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
   const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread && <> · <Md inline>{thread.name}</Md></>}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}</span>{thread && <span><Md inline>{thread.name}</Md></span>}<span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
       <p className="ingest-ask"><Md inline>{x.tension ? namePosts(x.claim, posts) : x.claim}</Md></p>
       <Quote idea={x} posts={posts} />
@@ -532,7 +532,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
-      <p className="reps-kind">{postsLabel(posts)} taken in · {modeName(many.mode)}</p>
+      <p className="reps-kind"><span>{postsLabel(posts)} taken in</span><span>{modeName(many.mode)}</span></p>
       <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (

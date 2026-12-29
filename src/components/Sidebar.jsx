@@ -58,7 +58,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const shelfHead = (x, open, done, all) => (
     <button className="side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
       <span><Md inline>{x.title}</Md></span>
-      <small>{x.items.length} climbs · {done}/{all}</small>
+      <small className="pair"><span>{x.items.length} climbs</span><span>{done}/{all}</span></small>
       <Chevron down={open} />
     </button>
   )
@@ -87,7 +87,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <div className="list">
             <div className="li side-today" aria-label={`Today: ${today} of ${day.goal} steps`}>
               <span>Steps today</span>
-              <small>{today} of {day.goal}{day.streak > 0 ? ` · ${day.streak}-day streak` : ''}</small>
+              <small className="pair">{day.streak > 0 && <span>{day.streak}-day streak</span>}<span>{today} of {day.goal}</span></small>
               <div className="side-today-bar"><i style={{ width: `${(today / day.goal) * 100}%` }} /></div>
             </div>
             {many && (
@@ -144,8 +144,8 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                 <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
                   <span>{r.title}</span>
                   {r.reading.many
-                    ? <small className="side-read-meta">{r.reading.many.ideas.length} ideas · {dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</small>
-                    : <small className="side-read-meta">{r.reading.ideas.length} ideas · {STATUS[r.reading.status] ?? 'Read'}</small>}
+                    ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
+                    : <small className="side-read-meta pair"><span>{r.reading.ideas.length} ideas</span><span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
                 </button>
                 <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

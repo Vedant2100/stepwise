@@ -179,3 +179,4 @@
   .side.settings-card .goals { padding: 0; }
   .app.bar-app .side.settings-card .goal { margin: 0; padding-inline: 0; }
 }
+.side.settings-card small.pair { display: inline-flex; gap: 14px; }
