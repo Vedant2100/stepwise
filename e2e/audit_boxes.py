@@ -76,6 +76,11 @@ with sync_playwright() as pw:
                 p.goto(BASE + path); box = p.get_by_role('textbox').first; box.fill(text); box.press('Enter'); p.wait_for_timeout(3500); audit(p, f'{label}-{name}')
             except Exception as e: print(name, e)
         try:
+            p.goto(BASE + f'/goal/{goal}'); p.wait_for_timeout(500)
+            p.locator('.bar-new').first.click(); p.wait_for_timeout(400)
+            box = p.get_by_role('textbox').first; box.fill('github.com/acme/drills'); box.press('Enter'); p.wait_for_timeout(3500); audit(p, f'{label}-err-from-climb')
+        except Exception as e: print('err-from-climb', e)
+        try:
             p.goto(BASE + f'/goal/{goal}/reps'); p.wait_for_timeout(3000); audit(p, f'{label}-err-reps')
         except Exception as e: print('err-reps', e)
         p.unroute('**/api/llm'); p.unroute('**/api/ingest*')
