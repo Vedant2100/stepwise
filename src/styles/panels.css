@@ -142,5 +142,21 @@
 @media (max-width: 760px) {
   .settings-card .list, .side.settings-card .goals { background: none; box-shadow: none; border-radius: 0; }
   .auth-card.settings-card section { background: none; padding: 0; }
-  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 16px; }
+  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
+  .settings-card .list .li, .app.bar-app .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; padding-right: 0; }
+  .settings-card .list .li + .li::before, .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
+  .side.settings-card .goal .meter { left: 0; right: 0; }
 }
+/* A row's label stays on one line; a long value gives way first. */
+.settings-card .li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-card .li > small { max-width: 40%; flex: none; }
+.stairs.built li { animation: none; }
+
+/* The step list under the card shows on phones too, as plain rows. */
+.ws-ahead ol { border: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+@media (max-width: 760px) { .ws-ahead { margin-top: 18px; } .ws-ahead li .btn { opacity: 1; } }
+
+/* Phone step workspace: the simulation sits on the page, not in a white card. */
+@media (max-width: 760px) { .ws .sim, .ws iframe.sim { background: none; box-shadow: none; border: 0; border-radius: 0; } .ws .pane { background: none; } }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { background: none; border: 1px solid var(--edge); box-shadow: none; }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *):focus { border-color: color-mix(in srgb, var(--ink) 30%, transparent); outline: none; }

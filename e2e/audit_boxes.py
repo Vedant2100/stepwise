@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         except Exception as e: print('plus-menu', e)
         # Error states: the AI out of allowance, and a post that can't be read.
         def fail(route):
-            route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Stepwise has used up its AI allowance for now. It works again on January 1.', 'code': 'out_of_credit'}))
+            route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Stepwise has used up its AI allowance for now.', 'code': 'out_of_credit', 'resetAt': '2027-01-01T00:00:00.000Z'}))
         p.route('**/api/llm', fail); p.route('**/api/ingest*', fail)
         for path, text, name in (('/new', 'Teach me how B-trees split', 'err-chat'), ('/new', 'https://blog.example/post', 'err-link')):
             try:

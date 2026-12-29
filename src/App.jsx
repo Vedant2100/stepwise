@@ -44,20 +44,23 @@ import { plain } from './lib/plain.js'
 import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
-const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
+// A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
+const SHEET = <div className="auth settings" aria-hidden="true"><div className="auth-card settings-card" /></div>
+const laterSheet = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={SHEET}><C {...props} /></Suspense> } }
+const HistorySheet = laterSheet(() => import('./components/HistorySheet.jsx'))
 const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
 const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
 const loadSettings = () => import('./components/Settings.jsx')
-const SettingsScreen = later(loadSettings)
+const SettingsScreen = laterSheet(loadSettings)
 // Fetch the Settings screen once the page is idle, so opening it (or a /settings link) shows it at once.
 // Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const loadClimbs = () => import('./components/ClimbsPage.jsx')
-const ClimbsSheet = later(loadClimbs)
+const ClimbsSheet = laterSheet(loadClimbs)
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadClimbs().catch(() => {}) })
 // World's code is fetched while the page is idle, and until it arrives its empty backdrop covers the page,
 // so /earth never shows the page underneath with its box and address out of step.
@@ -1317,7 +1320,7 @@ export default function App() {
                 </ol>
               )}
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
-              {!phone && active && !busy && (() => {
+              {active && !busy && (() => {
                 // The goal page reads as a course outline: every step, in order, under the card.
                 const here = new Set(shownInPage.map((x) => x.conceptId))
                 const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)
