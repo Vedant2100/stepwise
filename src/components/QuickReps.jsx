@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { SET_SIZE, normalizeReps, recallCorrect, repsConcepts, repsPrompt, repsVariant } from '../lib/reps.js'
-import Md from './Md.jsx'
+import Md, { StepText } from './Md.jsx'
 import { plain } from '../lib/plain.js'
 import { Check, Go } from './Act.jsx'
 
@@ -129,8 +129,10 @@ export default function QuickReps({ track, onClose, onDone }) {
         {item && (
           <div key={i} className={`reps-card${answered ? (correct ? ' right' : ' wrong') : ''}`} style={cardSwipe.style}>
             <p className="reps-kind">{KIND[item.kind]}</p>
-            {item.setup && <p className="q-setup"><Md inline>{item.setup}</Md></p>}
-            <div className="reps-prompt"><Md>{item.prompt}</Md></div>
+            <StepText.Provider value={true}>
+              {item.setup && <p className="q-setup"><Md inline>{item.setup}</Md></p>}
+              <div className="reps-prompt"><Md>{item.prompt}</Md></div>
+            </StepText.Provider>
             {item.kind === 'recall' ? (
               <form className="reps-recall" onSubmit={(e) => { e.preventDefault(); if (answered) advance(); else if (typed.trim()) answer(typed) }}>
                 <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} disabled={answered} placeholder="Your answer" aria-label="Your answer" autoComplete="off" />

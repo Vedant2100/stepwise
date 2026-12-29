@@ -5,7 +5,7 @@ import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
 import { EnvIcon } from './Icons.jsx'
 import { usePhone } from '../lib/usePhone.js'
 import { RecordSlot } from './Record.jsx'
-import Md from './Md.jsx'
+import Md, { StepText } from './Md.jsx'
 import { plain } from '../lib/plain.js'
 import ExplainWorkspace from '../envs/ExplainBack.jsx'
 import DrillWorkspace from '../envs/RetrievalDrill.jsx'
@@ -201,7 +201,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           ) : (
             <Suspense fallback={<p className="why">Loading the editor…</p>}>
               <RecordSlot.Provider value={slot}>
-                <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+                <StepText.Provider value={true}>
+                  <Env exercise={it.exercise} track={track} concept={concept} onDone={onDone} active={open} />
+                </StepText.Provider>
               </RecordSlot.Provider>
             </Suspense>
           )}

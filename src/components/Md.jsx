@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -93,8 +93,12 @@ const unwrap = { p: ({ children }) => children, img, pre }
 // paragraph for spots inside a sentence, a label or a list item. Text with TeX
 // stays hidden for the moment the math renderer takes to load, so raw $x_0$
 // never flashes; if the renderer fails to load, the text shows as written.
+// Step text (a workspace's exercise, a Quick reps card) hides its source and recording lines. Chat messages,
+// Ask answers and posts are shown exactly as written, so only text inside a StepText provider is filtered.
+export const StepText = createContext(false)
 export default function Md({ children: raw, inline = false }) {
-  const children = hideSources(raw)
+  const step = useContext(StepText)
+  const children = step ? hideSources(raw) : raw
   const [plugins, setPlugins] = useState(null)
   const needs = typeof children === 'string' && MATH.test(children)
   useEffect(() => {
