@@ -1015,7 +1015,8 @@ export default function App() {
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
-    say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
+    // A short note that passes, so the climb's landing doesn't open on a chat bubble.
+    notify(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 
   function finishReps(trackId, results) {
@@ -1200,10 +1201,10 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
-  // The request that made this climb is already its title and source line, so it isn't echoed back once the climb is ready.
+  // The request that made this climb is already its title and source line, so it isn't echoed back once the climb is ready (files sent with it still show).
   const asked = notice.findLast((x) => x.kind === 'me')
   const madeThis = (text) => active && [active.objective, active.pack?.url, active.reading?.url, ...(active.pages ?? []).map((pg) => pg.url)].some((x) => x && text?.trim().replace(/^\/import\s+/, '') === x)
-  const echo = asked && !(busy === '' && madeThis(asked.text)) ? asked : null
+  const echo = asked && !(busy === '' && !asked.files?.length && madeThis(asked.text)) ? asked : null
 
   const composer = (
     <Composer
