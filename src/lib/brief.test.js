@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { hideSources, describe, expect, it } from 'vitest'
 import { keepSourceImages, sourceImages, splitBrief, splitSource, withoutImages } from './brief.js'
 
 describe('splitBrief', () => {
@@ -61,4 +61,12 @@ describe('images in generated steps', () => {
   it('matches an excerpt against the source without its figure line', () => {
     expect(withoutImages('More text.\n\n![Overview](https://blog.example/posts/agent/overview.png)')).toBe('More text.')
   })
+})
+
+it('hides source and recording lines from what the learner sees, and leaves other text alone', () => {
+  const step = '**Your task.** Do it.\n\n**Official source:** [A1 handout](https://example.com/a1) · `train_bpe`'
+  expect(hideSources(step)).toBe('**Your task.** Do it.')
+  expect(hideSources('The back.\n\n**Watch:** [Lecture 1 at 05:33](https://example.com/v)')).toBe('The back.')
+  expect(hideSources('Open source software matters: it is free.')).toBe('Open source software matters: it is free.')
+  expect(hideSources('Watch: the loss falls.')).toBe('Watch: the loss falls.')
 })

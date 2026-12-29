@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
+import { hideSources } from '../lib/brief.js'
 
 let math = null
 const MATH = /\$[^$\n]+\$|\$\$|\\\(|\\\[/
@@ -92,7 +93,8 @@ const unwrap = { p: ({ children }) => children, img, pre }
 // paragraph for spots inside a sentence, a label or a list item. Text with TeX
 // stays hidden for the moment the math renderer takes to load, so raw $x_0$
 // never flashes; if the renderer fails to load, the text shows as written.
-export default function Md({ children, inline = false }) {
+export default function Md({ children: raw, inline = false }) {
+  const children = hideSources(raw)
   const [plugins, setPlugins] = useState(null)
   const needs = typeof children === 'string' && MATH.test(children)
   useEffect(() => {
