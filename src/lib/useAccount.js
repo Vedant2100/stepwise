@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, merge } from './sync.js'
 
+// A started ready-made climb's steps and exercises ship with the app and are reloaded from it, so only the
+// learner's own progress is saved to their account. This keeps big climbs (CS336 is megabytes) under the limit.
+export const slim = (t) => { if (!t.grand?.id) return t; const { seeded, seededReps, seededRev, ...rest } = t; return rest } // eslint-disable-line no-unused-vars
+
 const PUSH_DELAY = 1500
 const RETRY_DELAY = 15_000
 
@@ -20,7 +24,9 @@ export default function useAccount(data, dataRef, setData) {
   const [username, setUsername] = useState(data.sync.username)
   const [email, setEmail] = useState(null)
   const [status, setStatus] = useState(data.sync.username ? 'saving' : 'off')
+  const [syncError, setSyncError] = useState('')
   const pushed = useRef(null)
+  const refused = useRef(null)
   const busy = useRef(false)
 
   const apply = useCallback((next) => {
@@ -37,9 +43,10 @@ export default function useAccount(data, dataRef, setData) {
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
         const local = dataRef.current
-        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks, deleted: local.deleted, prefs: local.prefs })
+        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks.map(slim), deleted: local.deleted, prefs: local.prefs })
         if (r.status === 200) {
           pushed.current = content(local)
+          setSyncError('')
           apply({ ...dataRef.current, sync: { ...dataRef.current.sync, version: r.data.version } })
           setStatus(content(dataRef.current) === pushed.current ? 'synced' : 'saving')
           return
@@ -55,9 +62,18 @@ export default function useAccount(data, dataRef, setData) {
           setStatus('off')
           return
         }
+        // A refusal (too big, malformed) won't pass on retry: say why once, and try again only after the data changes.
+        if (r.status >= 400 && r.status < 500) {
+          refused.current = content(local)
+          setSyncError(r.data?.error ?? 'Your account refused this save.')
+          setStatus('refused')
+          return
+        }
+        setSyncError('')
         setStatus('error')
         return
       }
+      setSyncError('')
       setStatus('error')
     } catch {
       setStatus('offline')
@@ -109,6 +125,7 @@ export default function useAccount(data, dataRef, setData) {
   useEffect(() => {
     if (!username) return
     const changed = content(data) !== pushed.current
+    if (status === 'refused' && content(data) === refused.current) return
     if (!changed && status !== 'offline' && status !== 'error') return
     const t = setTimeout(push, changed ? PUSH_DELAY : RETRY_DELAY)
     return () => clearTimeout(t)
@@ -165,5 +182,5 @@ export default function useAccount(data, dataRef, setData) {
   }
 
   const shown = status === 'synced' && username && content(data) !== pushed.current ? 'saving' : status
-  return { username, email, status: shown, signIn, signOut, changePassword, updateEmail, requestReset, resetPassword, deleteAccount }
+  return { username, email, status: shown, syncError, signIn, signOut, changePassword, updateEmail, requestReset, resetPassword, deleteAccount }
 }

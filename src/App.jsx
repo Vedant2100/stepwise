@@ -44,20 +44,23 @@ import { plain } from './lib/plain.js'
 import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
-const HistorySheet = later(() => import('./components/HistorySheet.jsx'))
+// A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
+const SHEET = <div className="auth settings" aria-hidden="true"><div className="auth-card settings-card" /></div>
+const laterSheet = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={SHEET}><C {...props} /></Suspense> } }
+const HistorySheet = laterSheet(() => import('./components/HistorySheet.jsx'))
 const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
 const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
 const AccountScreen = later(() => import('./components/AccountScreen.jsx'))
 const loadSettings = () => import('./components/Settings.jsx')
-const SettingsScreen = later(loadSettings)
+const SettingsScreen = laterSheet(loadSettings)
 // Fetch the Settings screen once the page is idle, so opening it (or a /settings link) shows it at once.
 // Only a head start: if this fetch fails, opening Settings loads it again and shows any error there.
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadSettings().catch(() => {}) })
 const ShareDialog = later(() => import('./components/ShareDialog.jsx'))
 const loadClimbs = () => import('./components/ClimbsPage.jsx')
-const ClimbsSheet = later(loadClimbs)
+const ClimbsSheet = laterSheet(loadClimbs)
 ;(window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => { loadClimbs().catch(() => {}) })
 // World's code is fetched while the page is idle, and until it arrives its empty backdrop covers the page,
 // so /earth never shows the page underneath with its box and address out of step.
@@ -110,7 +113,6 @@ export default function App() {
   // Steps folded away with Back; on a wider screen any other open step shows in the goal page.
   const [folded, setFolded] = useState(() => new Set())
   const shownRef = useRef([])
-  const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
@@ -230,7 +232,14 @@ export default function App() {
   }, [theme])
 
   const push = (...items) => setFeed((f) => [...f, ...items])
-  const say = (text, extra) => push(item('t', { text, ...extra }))
+  // Where the learner started what they just sent. A failure before anything opens takes them back there
+  // (New goal), with the reason, instead of leaving them on whichever climb was open before.
+  const startedFrom = useRef(null)
+  useEffect(() => { startedFrom.current = null }, [activeId])
+  const say = (text, extra) => {
+    if (extra?.err && startedFrom.current === 'new') setAdding('new')
+    push(item('t', { text, ...extra }))
+  }
 
   // A recall check on posts taken in together is due: say so once on load.
   const nudged = useRef(false)
@@ -373,7 +382,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) { setAdding('home'); setSource(src) }
+    if (!created) { setAdding(adding === 'new' ? 'new' : 'home'); setSource(src) }
   }
 
   async function planFor(objective, text, context, interview) {
@@ -434,7 +443,7 @@ export default function App() {
       await start(track, nextStep(track.concepts, Date.now()))
     })
     setPlanning(false)
-    if (!created) { setAdding('home'); if (src) setSource(src) }
+    if (!created) { setAdding(adding === 'new' ? 'new' : 'home'); if (src) setSource(src) }
   }
 
   useEffect(() => { loadBooks(data.tracks.filter((t) => t.book).map((t) => t.id)) }, [data.tracks.length]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -531,6 +540,7 @@ export default function App() {
   }
 
   async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
+    startedFrom.current = null
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${plain(step.concept.name)}”`)
     const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
@@ -562,7 +572,14 @@ export default function App() {
     if (!open) return say('There’s no exercise open to switch.')
     const track = dataRef.current.tracks.find((t) => t.id === open.trackId)
     const concept = track.concepts.find((c) => c.id === open.conceptId)
-    await run('Thinking', () => start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' }))
+    // A failed switch is told inside the open step, where the learner is looking, not in the feed behind it.
+    setBusy('Thinking')
+    try {
+      await start(track, { concept, mode: open.mode }, env, { id: open.id, why: 'switched' })
+    } catch (e) {
+      if (e.status === 401) needCode(() => switchEnv(env))
+      else if (!e.stopped) return e.message
+    } finally { setBusy('') }
   }
 
   function finish(it, score, note = '') {
@@ -690,8 +707,13 @@ export default function App() {
     }
     if (name === 'goal') return rest ? learn(rest, source ?? null) : say('Say what you want to learn after /goal.')
     if (name === 'import') {
-      if (!REPO_RE.test(urls[0] ?? '')) return say('Paste a GitHub repository link after /import.')
-      return (await importRepo(urls[0], again)) === false ? say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.') : undefined
+      // A link typed without https:// still counts; a failure keeps you on New goal with the reason.
+      const repo = urls[0] ?? (/^(?:www\.)?github\.com\/\S+$/i.test(rest.trim()) ? `https://${rest.trim()}` : '')
+      const stay = () => { if (adding === 'new') setAdding('new') }
+      if (!REPO_RE.test(repo)) { stay(); return say('That isn’t a GitHub repository link. Paste one like github.com/owner/repo.', { err: true }) }
+      if ((await importRepo(repo, again)) !== false) return
+      stay()
+      return say('That repository has no exercises Stepwise can import. It needs a problem, solution and test file per folder, single-file assignments with tests, or NeetCode’s problem list.', { err: true })
     }
     if (name === 'notes') {
       if (!rest && source) return say(`Got ${source.name} as your notes. What do you want to be able to do with it?`)
@@ -719,7 +741,10 @@ export default function App() {
     const cmd = parseCommand(text)
     if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) {
-      push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
+      startedFrom.current = adding
+      // The learner sees what they typed, not the command a + menu choice wraps it in.
+      const typed = cmd?.rest ? cmd.rest : text
+      push(item('me', { text: typed.length > 400 ? `${typed.slice(0, 400)}… (${typed.length.toLocaleString()} characters)` : typed, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
       if (src && !cmd) setSource(null)
     }
     if (cmd) { pending.current = null; return runCommand(cmd, again) }
@@ -758,7 +783,8 @@ export default function App() {
         page = await readLink(link[0])
       } catch (e) {
         setBusy('')
-        return e.status === 401 ? needCode(again) : say(e.message, { err: !e.code })
+        if (adding === 'new') setAdding('new')
+        return e.status === 401 ? needCode(again) : say(e.message, { err: !e.code || ['out_of_credit', 'busy', 'key', 'too_long', 'failed'].includes(e.code) })
       }
       setBusy('')
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
@@ -872,6 +898,7 @@ export default function App() {
       })
     }
     if (isLinkStarter(s)) return send(s)
+    startedFrom.current = adding
     push(item('me', { text: s }))
     learn(s)
   }
@@ -881,6 +908,7 @@ export default function App() {
   // mid-read keeps it. A post already read opens as saved: no model calls and
   // no second entry.
   function startIngest(pages) {
+    startedFrom.current = null
     const tracks = dataRef.current.tracks
     const read = (pg) => { const had = findPost(tracks, pg.url); return had && !isUnread(had) ? had : null }
     if (pages.length === 1 && read(pages[0])) {
@@ -895,7 +923,8 @@ export default function App() {
       return had ? { ...had, title: pg.title || had.title, source: pg.text } : unreadItem(pg)
     })
     changeTracks((ts) => [...items.filter((x) => !ts.some((t) => t.id === x.id)), ...ts.map((t) => items.find((x) => x.id === t.id) ?? t)])
-    ingestRun.current = { ids: items.map((x) => x.id), read: 0, remembered: 0, added: 0 }
+    // A post or batch started from New goal returns there when it closes, not to whichever climb was last open.
+    ingestRun.current = { ids: items.map((x) => x.id), read: 0, remembered: 0, added: 0, fresh: adding === 'new' }
     setIngesting({ pages: fresh, at: 0 })
   }
   // Saved links Stepwise hasn't read yet get their text now, when they're taken in.
@@ -982,6 +1011,7 @@ export default function App() {
     const { pages, at } = ingesting
     if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
     setIngesting(null)
+    if (run?.fresh) setAdding('new')
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
@@ -1008,6 +1038,7 @@ export default function App() {
 
   function newObjective() {
     setSideOpen(false)
+    setOpenWs(null)
     mark()
     setAdding('new')
     setTimeout(() => document.querySelector('.composer textarea')?.focus())
@@ -1169,7 +1200,6 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
-  const earlier = feed.filter((x) => x.id <= since && !x.err)
   const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
@@ -1345,19 +1375,13 @@ export default function App() {
                   onReps={(t) => setRepsFor(t.id)}
                 />
               )}
-              {earlier.length > 0 && (
-                <details className="earlier" onToggle={(e) => setEarlierOpen(e.currentTarget.open)}>
-                  <summary>Earlier this session</summary>
-                  {earlierOpen && <div className="feed">{earlier.map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />)}</div>}
-                </details>
-              )}
               {done.length > 0 && (
                 <ol className="ws-done" aria-label="Done this session">
                   {done.map((x) => <li key={x.id} data-step={x.conceptId}><span className="grow"><Md inline>{data.tracks.find((t) => t.id === x.trackId)?.concepts.find((c) => c.id === x.conceptId)?.name}</Md></span><span className="why">{x.score != null ? `${x.score}%` : 'Done'}</span></li>)}
                 </ol>
               )}
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
-              {!phone && active && !busy && (() => {
+              {active && !busy && (() => {
                 // The goal page reads as a course outline: every step, in order, under the card.
                 const here = new Set(shownInPage.map((x) => x.conceptId))
                 const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)

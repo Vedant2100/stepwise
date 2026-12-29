@@ -21,7 +21,7 @@ export async function vectorsFor(texts, onProgress) {
         if (data.type === 'progress') return onProgress?.(data.loaded / data.total)
         if (data.id !== id) return
         worker.removeEventListener('message', on)
-        if (data.error) return reject(new Error(`The map’s language model couldn’t run: ${data.error}`))
+        if (data.error) { console.error('map model failed:', data.error); return reject(new Error('This device couldn’t run the model that places your ideas.')) }
         resolve(batch.map((_, i) => data.data.slice(i * data.dim, (i + 1) * data.dim)))
       }
       worker.addEventListener('message', on)

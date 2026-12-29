@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, CS336_LECTURES, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
@@ -17,8 +18,12 @@ const CARDS = {
   [NEETCODE]: { kind: 'code', about: 'The 150 interview problems in NeetCode’s roadmap order, with tests checked against NeetCode’s solutions.', go: 'Start' },
 }
 
+// The staircase builds itself the first time it appears, not again each time the page redraws.
+let stairsShown = false
+
 export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
+  const [built] = useState(() => { const was = stairsShown; stairsShown = true; return was })
   // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
   const rest = starters.filter((s) => s !== DEMO && s !== CS336 && s !== CS336_LECTURES)
   const go = (s) => (started[s] ? onContinue(started[s]) : onStarter(s))
@@ -36,7 +41,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
               <button className="climb-watch" onClick={onWatch}><PlayIcon /> Watch 1 min</button>
             </div>
           </div>
-          <ol className="stairs" aria-label="Its eight steps">
+          <ol className={`stairs${built ? ' built' : ''}`} aria-label="Its eight steps">
             {demo.concepts.map((c, i) => {
               const env = envFor(c.type)
               const Icon = EnvIcon[env]

@@ -9,7 +9,7 @@ export function simPage(sim, dark) {
   const config = JSON.stringify({ params, compute: sim.compute, dark }).replace(/</g, '\\u003c')
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>
-body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:${dark ? '#14221e' : '#fff'};color:${dark ? '#e4ece8' : '#1a2522'}}
+body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:transparent;color-scheme:${dark ? 'dark' : 'light'};color:${dark ? '#e4ece8' : '#1a2522'}}
 label{display:grid;grid-template-columns:9em 1fr 4em;gap:10px;align-items:center;margin:6px 0}
 input{width:100%;accent-color:#f0a81c}output{font-family:ui-monospace,monospace;text-align:right}
 svg{width:100%;height:auto;margin-top:12px}.err{color:#c62d1f;font-family:ui-monospace,monospace;white-space:pre-wrap}

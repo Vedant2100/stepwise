@@ -1,0 +1,93 @@
+/* No boxes, anywhere. Loaded last, it takes the fills and outlines off the containers an audit of every screen
+   still found boxed: the featured climb, the climb lists, Settings' groups on computer screens and the Quick reps
+   card. Rows keep only the thin lines that separate them; a dialog is still a sheet. */
+
+/* The featured climb is not a card: its title, play button and Watch link sit on the page beside the staircase. */
+.climb-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0; padding-right: 0; color: var(--ink); }
+.climb-copy h2 { color: var(--ink); }
+.climb-copy p { color: var(--ink-2); }
+.climb-watch, .climb-watch:hover { background: none !important; border: 0 !important; padding: 8px 4px; color: var(--accent); }
+.climb-watch:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Climb lists are rows split by a line, not a gray group. */
+.climbs-list { border: 0; border-radius: 0; background: none !important; box-shadow: none; overflow: visible; }
+.climbs-list li, .climbs-list button { background: none; }
+.climbs-list li + li { border-top: 1px solid var(--edge); }
+.climbs-list button { padding-left: 2px; padding-right: 2px; border-radius: 8px; }
+.climbs-list button:hover:not(:disabled) { background: var(--hover); }
+@media (max-width: 760px) {
+  .climb-cards { background: none; box-shadow: none; border-radius: 0; }
+  .climb-card { padding-left: 0; }
+}
+
+/* Settings on a computer: rows sit on the sheet, not in white groups. Phones keep the iOS grouped list. */
+@media (min-width: 761px) {
+  .settings-card .list { background: none; box-shadow: none; border: 0; border-radius: 0; }
+  .settings-card .list .li { padding-left: 0; padding-right: 0; }
+  .settings-card .list .li + .li::before, .settings-card .list .li-group + .li::before { left: 0; }
+}
+/* The editor colors row: its label stays on one line beside the menu. */
+.settings-card label.li > span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-card label.li select { flex: 0 1 auto; min-width: 0; max-width: 50%; }
+.settings-card .li-group + label.li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+
+/* Quick reps: the question sits on the sheet; right and wrong show as a tint, not an outline. */
+.reps-card { border-color: transparent !important; background: none; box-shadow: none; }
+.reps-card.right, .reps-card.wrong { background: none; }
+
+/* Reading a post fills the screen on a computer too, so nothing half-hidden shows behind it. */
+@media (min-width: 761px) {
+  .reps.ingest { top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; transform: none; border-radius: 0; border: 0; box-shadow: none; }
+}
+/* Quotes and highlights in posts: a soft tint, no bar down the side. */
+.ingest-quote, .ingest-reader > p.ingest-mark-all, .many-quote { border-left: 0; border-radius: 8px; }
+.many-quote { background: none; padding: 0; margin: 10px 0 14px; }
+
+/* A batch of posts: the way-to-take-them-in rows sit on the sheet, the note above them is plain text, the video
+   scenes are pictures without a gray frame, and the player's round buttons match the round white button. */
+.many-pick .reps-options { background: none; border: 0; border-radius: 0; }
+.many-pick .reps-option.many-mode + .reps-option.many-mode::before { left: 0; }
+.many-pick .reps-option.many-mode { padding: 0 2px; }
+.many-instead { background: none; padding: 0 20px; color: var(--ink-2); }
+.many-scenes figure { background: none; padding: 0; }
+.watch-btn { border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* Motion: sheets, windows, the reader and World fade in instead of popping. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth { animation: sheet-fade .18s ease-out; }
+  .reps { animation: sheet-fade .2s ease-out; }
+  .reps.ingest { animation: reader-in .26s cubic-bezier(.2, .8, .2, 1); }
+  .earth { animation: sheet-fade .3s ease-out; }
+  .summit { animation-duration: .35s; }
+}
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes reader-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Errors: one calm pattern everywhere. A plain line in the secondary ink, no bubble, no red, so a failure reads
+   as information with a next step, not an alarm. Program output (pre.bad) and answer marks keep their color. */
+.msg.t.err > .body { background: none; padding: 2px 0; border-radius: 0; color: var(--ink-2); }
+.msg.err .body { color: var(--ink-2); }
+p.bad { color: var(--ink-2); }
+p.bad .linkish { color: var(--accent, var(--pine-2)); }
+.pkg.pkg-error { background: none; padding: 0 2px; color: var(--ink-2); }
+.ws-error { margin: 0 0 12px; }
+.shared-card p { color: var(--ink-2); }
+
+/* Ready-made climbs: rows with their picture, not gray cards. */
+.climb-card { background: none !important; box-shadow: none; border-color: transparent; }
+.climb-card .card-art { border-radius: 10px; overflow: hidden; }
+@media (hover: hover) { .climb-card:hover { background: var(--hover) !important; } }
+
+/* Post screens: close is an icon, the comic is figures with speech bubbles (no frame around each panel),
+   the video stage sits on the page, and the sources open from a row with a chevron. */
+.reps-head .x-btn { margin-left: -6px; }
+.watch-stage { background: none; padding: 0; }
+.comic-panel { border: 0; background: none; padding: 4px 0; }
+.comic-fig figcaption { overflow-wrap: normal; word-break: keep-all; font-size: 10px; letter-spacing: .02em; max-width: 84px; }
+.comic-panel { grid-template-columns: 84px 1fr; }
+.comic-panel.flip { grid-template-columns: 1fr 84px; }
+.comic-src summary { list-style: none; color: var(--ink-2); justify-content: space-between; }
+.comic-src summary::-webkit-details-marker { display: none; }
+.comic-src summary::after { content: ''; width: 7px; height: 7px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .6; }
+.comic-src[open] summary::after { transform: rotate(225deg); }
+.reps-head { background: none; }

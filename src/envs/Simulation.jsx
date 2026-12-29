@@ -31,8 +31,7 @@ export default function SimWorkspace({ exercise, onDone }) {
     <div className="panes two">
       <section className="pane">
         <Brief>{exercise.intro}</Brief>
-        {exercise.chart && <p className="why">The chart shows <Md inline>{exercise.chart}</Md></p>}
-        <iframe className="grow sim" title="Simulation" sandbox="allow-scripts" srcDoc={page} />
+        <iframe className="grow sim" title={exercise.chart ? `Simulation: ${exercise.chart}` : 'Simulation'} sandbox="allow-scripts" srcDoc={page} />
       </section>
       <section className="pane">
         <p className="label">Predict, then check ({Math.min(k + 1, qs.length)} of {qs.length})</p>

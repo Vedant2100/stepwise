@@ -142,10 +142,13 @@ export function createDictation({ lang, onText, onStatus, onError }) {
       if (stopped) return s.getTracks().forEach((t) => t.stop())
       stream = s
       ctx = new AudioContext()
+      const rate = ctx.sampleRate
       const source = ctx.createMediaStreamSource(s)
       node = ctx.createScriptProcessor(4096, 1, 1)
+      // Read the rate once: a last audio chunk can arrive just after stopping clears the context.
       node.onaudioprocess = (e) => {
-        const piece = seg.push(downsample(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate))
+        if (stopped) return
+        const piece = seg.push(downsample(new Float32Array(e.inputBuffer.getChannelData(0)), rate))
         if (piece) send(piece)
       }
       source.connect(node)

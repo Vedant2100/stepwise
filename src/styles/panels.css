@@ -1,0 +1,182 @@
+/* One panel look: Goals uses the Settings rows, and every panel opens the same way. */
+
+/* Colors that read as active in both themes (pine-2 is dim on dark). */
+.settings-card .li.accent, .settings-card .link-btn:not(:disabled), .settings-card .li .tick, .settings-card .drag-chip { color: var(--accent); }
+.settings-card .drag-chip { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* Every row label stays on one line, phone included. */
+.settings-card label.li > span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-card label.li select { max-width: 50%; }
+.settings-card .li-group + label.li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+
+/* On a computer every panel (Goals, Settings, Climbs, Progress, History) is the same full-height sheet that slides
+   out from the bar on the left, over a light dim. Sign-in and short dialogs stay centered. On a phone they are all
+   bottom sheets already. */
+@media (min-width: 761px) {
+  .app.bar-app .side.settings-card {
+    top: 12px; bottom: 12px; left: 72px; width: 420px; height: auto; max-height: none; box-sizing: border-box;
+    padding: 22px 22px 18px; gap: 0; border-radius: var(--r-float); border: 1px solid var(--edge); background: var(--bg); box-shadow: var(--float-shadow);
+    -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 61;
+    transform: translateX(-12px); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .2s ease-out, transform .2s ease-out, visibility .2s;
+  }
+  .app.bar-app .side.settings-card.open { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
+  .app.bar-app.bar-hidden .side.settings-card { left: 12px; }
+  .app.bar-app .scrim { display: block; position: fixed; inset: 0; z-index: 60; background: rgb(10 10 10 / .3); animation: sheet-fade .2s ease-out; }
+  .auth.settings:not(:has(.demo-card)) { place-items: stretch start; padding: 12px 12px 12px 72px; background: rgb(10 10 10 / .3); overflow: hidden; }
+  .app.bar-hidden .auth.settings:not(:has(.demo-card)) { padding-left: 12px; }
+  .auth.settings:not(:has(.demo-card)) > .auth-card { width: 420px; max-width: 420px; height: 100%; max-height: none; box-sizing: border-box; overflow-y: auto;
+    padding: 22px 22px 18px; animation: sheet-slide .2s ease-out; }
+}
+@keyframes sheet-slide { from { opacity: 0; transform: translateX(-12px); } }
+@media (prefers-reduced-motion: reduce) { .app.bar-app .side.settings-card { transition: none; } .auth.settings > .auth-card { animation: none; } }
+
+/* Goals in the Settings layout. */
+.side.settings-card { display: flex; flex-direction: column; overflow-y: auto; }
+.side.settings-card .side-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+.side.settings-card .side-title { margin: 0; font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; color: var(--ink); }
+.side.settings-card .goal { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; width: 100%; box-sizing: border-box;
+  border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15.5px/1.3 var(--body); text-align: left; cursor: pointer; }
+.side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
+.side.settings-card .goal > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side.settings-card .goal > small { margin-left: auto; color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; flex: none; }
+.side.settings-card .goal[aria-current="true"] { font-weight: 600; }
+.side.settings-card .goal[aria-current="true"] > span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.side.settings-card .goal .meter { position: absolute; left: 16px; right: 16px; bottom: 6px; height: 2px; border-radius: 1px; background: var(--edge); }
+.side.settings-card .goal .meter i { display: block; height: 100%; border-radius: 1px; background: var(--accent); }
+@media (hover: hover) { .side.settings-card .goal:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
+.side.settings-card .twin-date { margin-right: 6px; }
+
+/* A shelf header is the section heading, with its count and a chevron that opens it. */
+.side.settings-card section h2:has(.side-grand) { margin: 0 0 6px; }
+.side.settings-card .side-grand { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 16px; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; text-align: left; border-radius: 8px; }
+.side.settings-card .side-grand > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; font: inherit; }
+.side.settings-card .side-grand > small { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.side.settings-card .side-grand .chev { flex: none; opacity: .7; transition: transform .15s; }
+.side.settings-card .side-grand .chev.down { transform: rotate(90deg); }
+@media (hover: hover) { .side.settings-card .side-grand:hover { color: var(--ink-2); } }
+.side.settings-card section.side-shelf:has(.side-grand[aria-expanded="false"]) { margin-bottom: 8px; }
+
+/* Today: the count on the right, a thin line under the row. */
+.side.settings-card .side-today { flex-wrap: wrap; padding-top: 8px; padding-bottom: 10px; }
+.side.settings-card .side-today small { max-width: none; }
+.side.settings-card .side-today-bar { flex: 1 0 100%; height: 3px; margin: 2px 0 0; border-radius: 2px; background: var(--edge); overflow: hidden; }
+.side.settings-card .side-today-bar i { display: block; height: 100%; background: var(--accent); }
+
+/* Search: a row with a magnifier, no field box. */
+.side.settings-card .side-search-row { gap: 10px; color: var(--mute); cursor: text; flex-direction: row; margin: 0; }
+.side.settings-card .side-search { flex: 1; min-width: 0; height: 44px; border: 0; background: none; box-shadow: none; padding: 0; outline: none; font: inherit; color: var(--ink); }
+.side.settings-card .side-search::-webkit-search-cancel-button { opacity: .5; }
+.side.settings-card .side-none { color: var(--mute); }
+
+/* Reading rows: title, then its count and state on the right; remove shows on hover or focus. */
+.side.settings-card .side-read { padding: 0 6px 0 0; }
+.side.settings-card .side-read-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 0 0 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.side.settings-card .side-read-open > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side.settings-card .side-read-meta { flex: none; margin-left: auto; color: var(--mute); font-size: 14px; max-width: none; }
+.side.settings-card .side-read-x { width: 30px; height: 30px; opacity: 0; color: var(--mute); }
+.side.settings-card .side-read:hover .side-read-x, .side.settings-card .side-read-x:focus-visible { opacity: 1; }
+@media (hover: none) { .side.settings-card .side-read-x { opacity: .6; } }
+.side.settings-card .side-empty { color: var(--mute); margin: 4px 16px 20px; }
+.side.settings-card .sync-error, .side.settings-card .sync-offline { color: var(--ink-2); }
+.side.settings-card .side-links { margin-top: 0; }
+.side.settings-card section:last-child { margin-bottom: 0; }
+.settings-card .li-note { margin: 0; padding: 0 16px 12px; font-size: 14px; }
+
+/* The + menu: a glass popover; each entry has an icon, its name and a few words on what it makes. */
+.add-menu { width: min(320px, calc(100vw - 20px)); padding: 6px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--float-shadow); }
+.add-menu > button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 7px 10px !important; border-radius: 9px; }
+.add-menu > button + button { border-top: 0 !important; }
+.add-menu > button > svg { color: var(--ink-2); justify-self: center; }
+.add-menu > button > span { display: grid; gap: 1px; }
+.add-menu > button b { font-weight: 500; font-size: 15px; color: var(--ink); }
+.add-menu > button small { font-size: 13px; color: var(--mute); }
+.add-menu > button[aria-pressed='true'] b, .add-menu > button[aria-pressed='true'] svg { color: var(--accent); }
+@media (hover: hover) { .add-menu > button:hover { background: var(--hover); } }
+
+/* Climbs list: each climb starts from the same round white play button as the ready-made rows. */
+.climbs-list em.play { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+/* Flashcards: the question is the page's text, not a gray card. */
+.ws .flash, .flash { background: none; border: 0; box-shadow: none; padding: 4px 0 8px; min-height: 0; font: 500 20px/1.45 var(--body); }
+.flash.long { font-size: 18px; }
+.flash .flash-front :is(ul, ol) { margin: 8px 0 0; padding-left: 22px; font-weight: 400; font-size: 17px; }
+
+/* Goals rows line up on one left edge with the title and the section names, like Settings on a computer. */
+.side.settings-card .side-today { flex-direction: row; align-items: center; gap: 8px 10px; padding-left: 16px; padding-right: 16px; }
+.side.settings-card .side-today > span { flex: 1; font-size: 15.5px; color: var(--ink); }
+.side.settings-card .side-today small { font-size: 14px; color: var(--mute); }
+.side.settings-card .goal[aria-current="true"] > span::before { content: none; }
+.side.settings-card .goal[aria-current="true"] { color: var(--accent); font-weight: 500; }
+@media (min-width: 761px) {
+  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
+  .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; }
+  .side.settings-card .goal, .side.settings-card .side-today { padding-right: 0; }
+  .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
+  .side.settings-card .goal .meter { left: 0; right: 0; }
+  .settings-card .li-group + label.li::before { left: 0; }
+}
+
+/* Steps and progress in the side sheet: the step's practice icon, its full name, and its state. */
+.history-card .pg-step { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; }
+.history-card .pg-env { order: -1; font-size: 0; color: var(--mute); display: inline-flex; }
+.history-card .pg-env svg { width: 16px; height: 16px; }
+.history-card .pg-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.history-card .pg-state { color: var(--mute); font-size: 13.5px; text-align: right; }
+
+/* Goals: every row, goals included, sits on the panel's left edge and carries a chevron. */
+.app.bar-app .side.settings-card .goal { padding-inline: 16px; border-radius: 0; }
+.app.bar-app .side.settings-card .goal .chev { flex: none; color: var(--mute); opacity: .7; }
+@media (min-width: 761px) { .app.bar-app .side.settings-card .goal { padding-inline: 0; } }
+
+/* What a + choice set the box to: plain accent text with a clear button, not a tag. */
+.file-chip.mode-chip { border: 0; background: none; box-shadow: none; padding: 0 2px; gap: 4px; color: var(--accent); }
+.file-chip.mode-chip button { color: var(--mute); }
+
+/* Answer fields in a step: an open field with a hairline, no gray fill and no resize handle; it grows as you type. */
+.ws textarea:not(.cm-content) { background: none; border: 1px solid var(--edge); box-shadow: none; resize: none; field-sizing: content; min-height: 5.5em; }
+.ws textarea:not(.cm-content):focus { border-color: color-mix(in srgb, var(--ink) 30%, transparent); outline: none; }
+
+/* Phones: Settings and Goals rows sit on the sheet with hairlines, no white groups. */
+@media (max-width: 760px) {
+  .settings-card .list, .side.settings-card .goals { background: none; box-shadow: none; border-radius: 0; }
+  .auth-card.settings-card section { background: none; padding: 0; }
+  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
+  .settings-card .list .li, .app.bar-app .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; padding-right: 0; }
+  .settings-card .list .li + .li::before, .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
+  .side.settings-card .goal .meter { left: 0; right: 0; }
+}
+/* A row's label stays on one line; a long value gives way first. */
+.settings-card .li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-card .li > small { max-width: 40%; flex: none; }
+.stairs.built li { animation: none; }
+
+/* The step list under the card shows on phones too, as plain rows. */
+.ws-ahead ol { border: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+@media (max-width: 760px) { .ws-ahead { margin-top: 18px; } .ws-ahead li .btn { opacity: 1; } }
+
+/* Phone step workspace: the simulation sits on the page, not in a white card. */
+@media (max-width: 760px) { .ws .sim, .ws iframe.sim { background: none; box-shadow: none; border: 0; border-radius: 0; } .ws .pane { background: none; } }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { background: none; border: 1px solid var(--edge); box-shadow: none; }
+.ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *):focus { border-color: color-mix(in srgb, var(--ink) 30%, transparent); outline: none; }
+@media (max-width: 760px) {
+  .ws-ahead { margin-bottom: 24px; }
+  .ws-ahead ol { list-style: none; margin: 0; padding: 0; }
+  .ws-ahead li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; }
+  .ws-ahead li + li { border-top: 1px solid var(--edge); }
+  .ws-ahead .grow { flex: 1; min-width: 0; }
+  .ws-ahead small { color: var(--mute); font-size: 13px; }
+  .ws-ahead-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 500 11px var(--body); color: var(--mute); }
+  .ws-ahead .row-go { flex: none; border: 0; background: none; color: var(--mute); padding: 8px 2px 8px 8px; }
+  .ws-ahead .row-go::after { content: ''; position: absolute; inset: 0; }
+  .app.bar-app .side.settings-card .goal { padding-inline: 0; }
+}
+/* Final alignment: Goals and Settings share the same sheet padding and every hairline starts at the row edge. */
+.settings-card .li-group + label.li::before { left: 0; }
+@media (max-width: 760px) {
+  .app.bar-app .side.settings-card { padding-left: 16px; padding-right: 16px; }
+  .side.settings-card .goals { padding: 0; }
+  .app.bar-app .side.settings-card .goal { margin: 0; padding-inline: 0; }
+}
+.side.settings-card small.pair { display: inline-flex; gap: 14px; }

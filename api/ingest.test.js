@@ -169,7 +169,7 @@ describe('what a failed read says', () => {
     expect(r.data.error).not.toMatch(/valid link/)
     vi.stubGlobal('fetch', vi.fn(async (u) => (String(u).includes('anthropic') ? new Response(JSON.stringify({ error: { message: 'overloaded_error: internal detail' } }), { status: 529 }) : new Response('', { status: 404 }))))
     const m = await handleIngest({ url: 'https://supermemory.ai/blog/other' }, 'c', env, createStore({}))
-    expect(m).toEqual({ status: 502, data: { error: 'Stepwise couldn’t reach its model just now. Try again in a moment.' } })
+    expect(m).toEqual({ status: 503, data: { error: 'The AI is busy right now. Try again in a moment.', code: 'busy' } })
     expect((await handleIngest({ url: 'https://' }, 'c', env, createStore({}))).data.error).toBe('That doesn’t look like a valid link.')
   })
 })
