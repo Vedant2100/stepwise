@@ -1,5 +1,5 @@
-import { hideSources, describe, expect, it } from 'vitest'
-import { keepSourceImages, sourceImages, splitBrief, splitSource, withoutImages } from './brief.js'
+import { describe, expect, it } from 'vitest'
+import { hideSources, keepSourceImages, sourceImages, splitBrief, splitSource, withoutImages } from './brief.js'
 
 describe('splitBrief', () => {
   const md = '**Context.** Bytes, not characters.\n\n**Worked example.** "é" is two bytes.\n\n**Your task.** Implement `f(x)`.\nKeep order.\n\n**Think about / verify.** Empty text.\n\n**Official source:** [A1 handout](https://example.com/a1.pdf) · `run_x`'
