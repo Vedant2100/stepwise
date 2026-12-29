@@ -4,7 +4,9 @@ import { warmVoice } from '../lib/voice.js'
 import { BoltIcon, PlayFill } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
+import { sectionOf, sectionsOf } from '../lib/sections.js'
 
+const SEGMENTS_MAX = 30
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export default function NowCard({ open, pick, track, nextReview, busy, onResume, onStart, onPick, onReps, compact = false, here = null }) {
@@ -21,7 +23,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         <div className="now-main">
           {shown ? (
             <>
-              {!open && shown.mode === 'review' && <p className="now-label">Review</p>}
+              {!open && shown.mode === 'review' ? <p className="now-label">Review</p> : sectionsOf(shown.track) && <p className="now-label"><Md inline>{sectionOf(shown.concept, shown.track)}</Md></p>}
               <h2><Md inline>{shown.concept.name}</Md></h2>
               {goal && goal !== track && <p className="now-env"><span className="now-goal"><Md inline>{goal.title}</Md></span></p>}
               <div className="row">
@@ -42,11 +44,18 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         </div>
         {goal && (
           <div className="now-climb">
-            <div className={`now-line${goal.concepts.length > 12 ? ' many' : ''}`} role="img" aria-label="Progress up the climb">
-              {goal.concepts.map((c) => (
-                <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={plain(c.name)} onClick={() => onPick(goal, c)} />
-              ))}
-            </div>
+            {goal.concepts.length > SEGMENTS_MAX ? (
+              // Past a few dozen steps, segments read as a barcode: one solid bar shows how far up you are.
+              <div className="now-line solid" role="progressbar" aria-label="Progress up the climb" aria-valuemin={0} aria-valuemax={goal.concepts.length} aria-valuenow={mastered}>
+                <i className="done" style={{ width: `${(mastered / goal.concepts.length) * 100}%` }} />
+              </div>
+            ) : (
+              <div className={`now-line${goal.concepts.length > 12 ? ' many' : ''}`} role="img" aria-label="Progress up the climb">
+                {goal.concepts.map((c) => (
+                  <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={plain(c.name)} onClick={() => onPick(goal, c)} />
+                ))}
+              </div>
+            )}
             <p>{mastered} of {goal.concepts.length} mastered</p>
           </div>
         )}

@@ -1,0 +1,27 @@
+/* A climb's landing: title, one quiet source line, one progress bar, where to start, and what's inside. */
+.main-head .land-source { margin: 6px 0 0; font: 400 15px/1.4 var(--body); color: var(--ink-2); }
+.main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
+.main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); }
+
+/* Past a few dozen steps the climb bar is one solid track with a fill. */
+.now-line.solid { display: block; position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.now-line.solid i { display: block; height: 100%; border-radius: 3px; background: var(--accent); cursor: default; }
+.now-line.solid i:hover { background: var(--accent); }
+
+/* The section of the step offered next sits above its name. */
+.now-card:not(.compact) .now-label { margin: 0 0 6px; font: 500 14px var(--body); color: var(--ink-2); letter-spacing: 0; text-transform: none; }
+
+/* A climb with sections reads as a table of contents. */
+.ws-ahead.outline { margin-top: 36px; }
+.outline-part { border-top: 1px solid var(--edge); }
+.outline-part:last-child { border-bottom: 1px solid var(--edge); }
+.outline-part > summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 0; list-style: none; cursor: pointer; font: 500 17px var(--body); color: var(--ink); }
+.outline-part > summary::-webkit-details-marker { display: none; }
+.outline-part > summary .grow { flex: 1; min-width: 0; }
+.outline-part > summary small { font: 400 14px var(--body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.outline-part > summary .outline-chev { flex: none; color: var(--mute); transition: transform .15s; margin-right: 2px; }
+.outline-part[open] > summary .outline-chev { transform: rotate(180deg); }
+.outline-part > summary:hover .grow { color: var(--ink); }
+.outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.outline-part > ol { margin: 0 0 8px !important; }
+.outline-part > ol > li:first-child { border-top: 1px solid var(--edge); }
