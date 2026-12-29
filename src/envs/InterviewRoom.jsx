@@ -172,9 +172,6 @@ export default function InterviewRoom({ exercise, track, onDone }) {
             </button>
           )}
         </div>
-        {voice && model.blocked && (
-          <p className="why iv-voice" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
-        )}
         {voice && model.error && (
           <p className="bad iv-voice" role="alert">{model.error} <button className="linkish" onClick={() => speak(asked, true)}>Try again</button></p>
         )}
@@ -182,8 +179,8 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         {phase === 'ready' && (
           <>
             <div className="row">
-              <Go onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</Go>
-              {voice && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
+              <button className="btn iv-start" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
+              {voice && <button className="btn ghost iv-replay" onClick={() => (model.blocked ? unlockAudio() : speak(asked, true))}>{model.blocked ? 'Play the question' : 'Replay'}</button>}
             </div>
           </>
         )}

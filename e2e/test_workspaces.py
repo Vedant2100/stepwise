@@ -141,9 +141,11 @@ with sync_playwright() as pw:
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Retrieval drill')
     ws().get_by_label('Your answer').fill('1/sqrt(d_k)'); ws().get_by_label('Your answer').press('Enter')
     ws().get_by_label('Your answer').press('Enter')
+    expect(ws().locator('.flash .back')).to_have_count(0)
+    ws().get_by_role('button', name='Show answer').click()
     expect(ws().locator('.flash .back')).to_have_text('softmax'); shot('drill')
     page.keyboard.press('2'); expect(ws().locator('.score')).to_have_text('2/2'); record().click()
-    print('drill: exact answer auto-counted, blank Enter flips, key 2 = had it')
+    print('drill: exact answer auto-counted, blank Enter does nothing, Show answer flips, key 2 = had it')
 
     page.get_by_role('button', name='Start', exact=True).click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Simulation')

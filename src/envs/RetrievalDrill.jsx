@@ -69,11 +69,13 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
                 </div>
               </>
             ) : (
-              <div className="row flash-marks" style={{ margin: 0 }}>
-                {input && <span className="why">You said: “{input}”</span>}
-                <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
-                <button className="btn ghost" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
-              </div>
+              <>
+                {input && <p className="why flash-said">You said: “{input}”</p>}
+                <div className="row flash-marks" style={{ margin: 0 }}>
+                  <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
+                  <button className="btn ghost" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
+                </div>
+              </>
             )}
           </>
         )}

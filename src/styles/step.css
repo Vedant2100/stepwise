@@ -54,11 +54,25 @@
 :not(pre) > code { white-space: nowrap; }
 
 /* Flashcards: prompt and answer share one left edge; the answer is the clearest text once shown. */
+.flash { display: block; place-items: normal; }
 .flash, .flash .flash-front { text-align: left; }
-.flash .back { margin-left: 0; padding-left: 0; color: var(--ink); font-size: 17px; }
+.flash .back { display: block; width: auto; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--edge); color: var(--ink); font-size: 17px; }
 
 /* Tracer: variable names read as labels, not code. */
 .var > :first-child { font-family: var(--body); font-weight: 500; }
 
 /* Phones: a sheet replacing another slides its card in over a steady backdrop, so text never overlaps. */
 @media (max-width: 760px) { .auth { animation: none; } }
+
+/* Flashcard actions: Show answer sits right beside Check; "You said" gets its own line above the choices. */
+.flash-act { justify-content: flex-start; }
+.flash-act .linkish { margin: 0; padding: 0; font: 500 15px var(--body); color: var(--accent); background: none; }
+.flash-said { margin: 0 0 10px; }
+
+/* The climb bar is one joined bar everywhere it shows, phone and compact card included. */
+.now-card .now-line { height: 6px !important; }
+.now-card .now-line.many { gap: 2px !important; }
+
+/* Interview: Start answering is the main action; Replay is the quiet one beside it. */
+.btn.iv-start { min-height: 42px; padding: 0 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary); border: 0; font: 500 15px var(--body); }
+.btn.iv-replay { min-height: 42px; padding: 0 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); color: var(--ink); font: 500 15px var(--body); }
