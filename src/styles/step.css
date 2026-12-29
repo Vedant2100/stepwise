@@ -23,7 +23,7 @@
 .flash-marks { gap: 12px; flex-wrap: wrap; align-items: center; }
 .flash-marks .btn.ghost { min-width: 128px; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 500 15px var(--body); color: var(--ink);
   background: var(--surface); border: 1px solid var(--edge); box-shadow: 0 1px 2px rgb(0 0 0 / .06); text-decoration: none; justify-content: center; }
-.flash-marks .btn.ghost:hover { background: var(--hover); text-decoration: none; }
+@media (hover: hover) { .flash-marks .btn.ghost:hover { background: var(--hover); text-decoration: none; } }
 
 /* The goal page's step list: plain numbers, readable rows; only the hovered row is tinted. */
 .ws-ahead li { font-size: 16px; min-height: 50px; }
@@ -66,7 +66,7 @@
 
 /* Flashcard actions: Show answer sits right beside Check; "You said" gets its own line above the choices. */
 .flash-act { justify-content: flex-start; }
-.flash-act .linkish { margin: 0; padding: 0; font: 500 15px var(--body); color: var(--accent); background: none; }
+.flash-act .linkish { margin: 0; padding: 0; line-height: 40px; font: 500 15px var(--body); color: var(--accent); background: none; }
 .flash-said { margin: 0 0 10px; }
 
 /* The climb bar is one joined bar everywhere it shows, phone and compact card included. */
