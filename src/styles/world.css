@@ -58,3 +58,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .earth-key-bubble { animation: none; } }
 @media (max-width: 760px) { .earth-head .btn.round { width: 36px; height: 36px; min-height: 36px; padding: 0; } }
+
+/* Status and error states on World: plain text on the page with accent-text actions, no card. */
+.earth-status .earth-card { background: none; border: 0; box-shadow: none; padding: 0; text-align: center; }
+.earth-status .earth-card p { color: var(--ink-2); }
+.earth-status .earth-actions { justify-content: center; gap: 20px; margin-top: 14px; }
+.earth-status .earth-actions .btn { border: 0; background: none; box-shadow: none; padding: 0; min-height: 32px; color: var(--accent); font-weight: 500; }
+.earth-status .earth-actions .btn.ghost { color: var(--ink-2); }
