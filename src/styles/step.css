@@ -66,7 +66,8 @@
 
 /* Flashcard actions: Show answer sits right beside Check; "You said" gets its own line above the choices. */
 .flash-act { justify-content: flex-start; }
-.flash-act .linkish { margin: 0; padding: 0; line-height: 40px; font: 500 15px var(--body); color: var(--accent); background: none; }
+.ws .row.flash-act { align-items: center; }
+.flash-act .linkish { display: inline-flex; align-items: center; height: 40px; margin: 0; padding: 0; line-height: 1; font: 500 15px var(--body); color: var(--accent); background: none; }
 .flash-said { margin: 0 0 10px; }
 
 /* The climb bar is one joined bar everywhere it shows, phone and compact card included. */
