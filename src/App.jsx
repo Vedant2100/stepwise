@@ -108,7 +108,6 @@ export default function App() {
   // Steps folded away with Back; on a wider screen any other open step shows in the goal page.
   const [folded, setFolded] = useState(() => new Set())
   const shownRef = useRef([])
-  const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => { if (!openWs) setWsFull(false) }, [openWs])
   const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(null)
@@ -228,7 +227,14 @@ export default function App() {
   }, [theme])
 
   const push = (...items) => setFeed((f) => [...f, ...items])
-  const say = (text, extra) => push(item('t', { text, ...extra }))
+  // Where the learner started what they just sent. A failure before anything opens takes them back there
+  // (New goal), with the reason, instead of leaving them on whichever climb was open before.
+  const startedFrom = useRef(null)
+  useEffect(() => { startedFrom.current = null }, [activeId])
+  const say = (text, extra) => {
+    if (extra?.err && startedFrom.current === 'new') setAdding('new')
+    push(item('t', { text, ...extra }))
+  }
 
   // A recall check on posts taken in together is due: say so once on load.
   const nudged = useRef(false)
@@ -523,6 +529,7 @@ export default function App() {
   }
 
   async function start(track, step, env = envForConcept(step.concept, track), replaces = null) {
+    startedFrom.current = null
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${plain(step.concept.name)}”`)
     const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
@@ -724,7 +731,10 @@ export default function App() {
     const cmd = parseCommand(text)
     if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) {
-      push(item('me', { text: text.length > 400 ? `${text.slice(0, 400)}… (${text.length.toLocaleString()} characters)` : text, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
+      startedFrom.current = adding
+      // The learner sees what they typed, not the command a + menu choice wraps it in.
+      const typed = cmd?.rest ? cmd.rest : text
+      push(item('me', { text: typed.length > 400 ? `${typed.slice(0, 400)}… (${typed.length.toLocaleString()} characters)` : typed, ...(src && { files: (src.parts ?? [src]).map((p) => p.name) }) }))
       if (src && !cmd) setSource(null)
     }
     if (cmd) { pending.current = null; return runCommand(cmd, again) }
@@ -878,12 +888,14 @@ export default function App() {
       })
     }
     if (isLinkStarter(s)) return send(s)
+    startedFrom.current = adding
     push(item('me', { text: s }))
     learn(s)
   }
 
   const ingestRun = useRef(null)
   function startIngest(pages) {
+    startedFrom.current = null
     // A post or batch started from New goal returns there when it closes, not to whichever climb was last open.
     ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0, fresh: adding === 'new' }
     setIngesting({ pages, at: 0 })
@@ -1125,7 +1137,6 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
-  const earlier = feed.filter((x) => x.id <= since && !x.err)
   const echo = notice.findLast((x) => x.kind === 'me')
 
   const composer = (
@@ -1299,12 +1310,6 @@ export default function App() {
                   onPick={practice}
                   onReps={(t) => setRepsFor(t.id)}
                 />
-              )}
-              {earlier.length > 0 && (
-                <details className="earlier" onToggle={(e) => setEarlierOpen(e.currentTarget.open)}>
-                  <summary>Earlier this session</summary>
-                  {earlierOpen && <div className="feed">{earlier.map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} />)}</div>}
-                </details>
               )}
               {done.length > 0 && (
                 <ol className="ws-done" aria-label="Done this session">

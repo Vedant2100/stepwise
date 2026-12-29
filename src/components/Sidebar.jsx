@@ -51,6 +51,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
         <span><Md inline>{name}</Md></span>
         <small aria-label={`${done} of ${t.concepts.length} mastered`}>{twin && <span className="twin-date">{new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}{done}/{t.concepts.length}</small>
         {done > 0 && <div className="meter"><i style={{ width: `${(done / t.concepts.length) * 100}%` }} /></div>}
+        <Chevron />
       </button>
     )
   }

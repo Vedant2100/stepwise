@@ -124,3 +124,23 @@
 .history-card .pg-env svg { width: 16px; height: 16px; }
 .history-card .pg-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
 .history-card .pg-state { color: var(--mute); font-size: 13.5px; text-align: right; }
+
+/* Goals: every row, goals included, sits on the panel's left edge and carries a chevron. */
+.app.bar-app .side.settings-card .goal { padding-inline: 16px; border-radius: 0; }
+.app.bar-app .side.settings-card .goal .chev { flex: none; color: var(--mute); opacity: .7; }
+@media (min-width: 761px) { .app.bar-app .side.settings-card .goal { padding-inline: 0; } }
+
+/* What a + choice set the box to: plain accent text with a clear button, not a tag. */
+.file-chip.mode-chip { border: 0; background: none; box-shadow: none; padding: 0 2px; gap: 4px; color: var(--accent); }
+.file-chip.mode-chip button { color: var(--mute); }
+
+/* Answer fields in a step: an open field with a hairline, no gray fill and no resize handle; it grows as you type. */
+.ws textarea:not(.cm-content) { background: none; border: 1px solid var(--edge); box-shadow: none; resize: none; field-sizing: content; min-height: 5.5em; }
+.ws textarea:not(.cm-content):focus { border-color: color-mix(in srgb, var(--ink) 30%, transparent); outline: none; }
+
+/* Phones: Settings and Goals rows sit on the sheet with hairlines, no white groups. */
+@media (max-width: 760px) {
+  .settings-card .list, .side.settings-card .goals { background: none; box-shadow: none; border-radius: 0; }
+  .auth-card.settings-card section { background: none; padding: 0; }
+  .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 16px; }
+}
