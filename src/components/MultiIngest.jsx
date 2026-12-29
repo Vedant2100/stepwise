@@ -520,7 +520,7 @@ function Ideas({ many, taught, posts }) {
     <section key={i} className="many-thread">
       {g.name && <h3><Md inline>{g.name}</Md></h3>}
       {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
+      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(', ')}</span></li>)}</ul>
     </section>
   ))
 }
