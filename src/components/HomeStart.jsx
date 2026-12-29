@@ -21,7 +21,7 @@ const CARDS = {
 // The staircase builds itself the first time it appears, not again each time the page redraws.
 let stairsShown = false
 
-export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch }) {
+export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   const [built] = useState(() => { const was = stairsShown; stairsShown = true; return was })
   // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
@@ -49,6 +49,12 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             })}
           </ol>
         </article>
+      )}
+      {saved.length > 0 && (
+        <p className="saved-posts">
+          <span><Md inline>{`**${saved.length} saved posts** waiting in Reading`}</Md></span>
+          <button className="linkish" onClick={onTakeIn} disabled={busy}>Take them in</button>
+        </p>
       )}
       {rest.length > 0 && (
         <div className="climb-cards">

@@ -102,6 +102,26 @@ export default function useAccount(data, dataRef, setData) {
     }, () => setStatus(dataRef.current.sync.username ? 'offline' : 'off'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pages saved from the browser (Dock's Send to Stepwise) land on the server
+  // while this tab sits in the background, so look again when it comes back.
+  const looked = useRef(0)
+  useEffect(() => {
+    if (!username) return
+    async function refresh() {
+      if (document.visibilityState !== 'visible' || busy.current || Date.now() - looked.current < 10_000) return
+      looked.current = Date.now()
+      const r = await call('/api/data')
+      if (r.status !== 200 || busy.current || r.data.version === dataRef.current.sync.version) return
+      const clean = content(dataRef.current) === pushed.current
+      const next = { ...merge(dataRef.current, r.data), sync: { ...dataRef.current.sync, version: r.data.version } }
+      if (clean) pushed.current = content(next)
+      apply(next)
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh) }
+  }, [username, apply, dataRef])
+
   useEffect(() => {
     if (!username) return
     const changed = content(data) !== pushed.current

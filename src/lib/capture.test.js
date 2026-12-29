@@ -37,22 +37,22 @@ describe('Send to Stepwise', () => {
 
 describe('Pages handed over by address', () => {
   it('reads ?add=', () => {
-    expect(incomingLink('?add=https%3A%2F%2Fexample.com%2Fpost')).toEqual({ url: 'https://example.com/post', search: '' })
+    expect(incomingLink('?add=https%3A%2F%2Fexample.com%2Fpost')).toEqual({ url: 'https://example.com/post', title: '', search: '' })
   })
 
   it('reads the Share menu, which on Android puts the link inside the text', () => {
-    expect(incomingLink('?share_title=A+post&share_text=Worth+reading+https%3A%2F%2Fexample.com%2Fp%3Fa%3D1&share_url=')).toEqual({ url: 'https://example.com/p?a=1', search: '' })
+    expect(incomingLink('?share_title=A+post&share_text=Worth+reading+https%3A%2F%2Fexample.com%2Fp%3Fa%3D1&share_url=')).toEqual({ url: 'https://example.com/p?a=1', title: 'A post', search: '' })
     expect(incomingLink('?share_url=https%3A%2F%2Fexample.com%2Fq&share_text=hi').url).toBe('https://example.com/q')
   })
 
   it('keeps other parameters and ignores pages with none of its own', () => {
-    expect(incomingLink('?token=abc&add=https%3A%2F%2Fexample.com')).toEqual({ url: 'https://example.com/', search: '?token=abc' })
+    expect(incomingLink('?token=abc&add=https%3A%2F%2Fexample.com')).toEqual({ url: 'https://example.com/', title: '', search: '?token=abc' })
     expect(incomingLink('?token=abc')).toBe(null)
     expect(incomingLink('')).toBe(null)
   })
 
   it('finds no link when none was shared', () => {
-    expect(incomingLink('?share_text=just+words')).toEqual({ url: '', search: '' })
-    expect(incomingLink('?add=javascript%3Aalert(1)')).toEqual({ url: '', search: '' })
+    expect(incomingLink('?share_text=just+words')).toEqual({ url: '', title: '', search: '' })
+    expect(incomingLink('?add=javascript%3Aalert(1)')).toEqual({ url: '', title: '', search: '' })
   })
 })
