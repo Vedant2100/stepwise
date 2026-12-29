@@ -1366,7 +1366,7 @@ export default function App() {
                   pick={pick}
                   track={active}
                   compact={pageOpen && !phone}
-                  here={pageOpen && !phone ? viewStep : null}
+                  here={openStep?.concept.id ?? (pageOpen && !phone ? viewStep : null)}
                   nextReview={nextReviewAt(goals.flatMap((t) => t.concepts))}
                   busy={Boolean(busy)}
                   onResume={() => { setFolded((f) => { const n = new Set(f); n.delete(openStep.id); return n }); setOpenWs(openStep.id) }}
@@ -1383,9 +1383,10 @@ export default function App() {
               {inPageWs.length > 0 && <div className="ws-slot">{inPageWs.map((x) => wsFor(x, true))}</div>}
               {active && !busy && (() => {
                 // The goal page reads as a course outline: every step, in order, under the card.
-                const here = new Set(shownInPage.map((x) => x.conceptId))
-                const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)
-                const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
+                // The step open on the page, or else the one the card offers, is the current one.
+                const nextId = shownInPage[0]?.conceptId ?? openStep?.concept.id ?? pick?.step?.concept.id
+                // Every step stays in the list, numbered in order; the one the card above offers is marked as current.
+                const rows = active.concepts
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
                     <ol>
@@ -1393,7 +1394,7 @@ export default function App() {
                         const m = isMastered(c)
                         const verb = m ? 'Review' : 'Start'
                         return (
-                          <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
+                          <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow"><Md inline>{c.name}</Md></span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>

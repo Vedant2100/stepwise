@@ -42,7 +42,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         </div>
         {goal && (
           <div className="now-climb">
-            <div className="now-line" role="img" aria-label="Progress up the climb">
+            <div className={`now-line${goal.concepts.length > 12 ? ' many' : ''}`} role="img" aria-label="Progress up the climb">
               {goal.concepts.map((c) => (
                 <i key={c.id} className={isMastered(c) ? 'done' : c.id === (here ?? current) ? 'here' : undefined} title={plain(c.name)} onClick={() => onPick(goal, c)} />
               ))}

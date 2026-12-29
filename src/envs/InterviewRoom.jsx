@@ -23,16 +23,6 @@ export const speak = (text, on) => on && speakAloud(plain(text))
 // formatting, not placeholders, so the check reads the plain words.
 export const spoken = (t) => (typeof t === 'string' && t.trim() && !/\[[^\]]*\]|\{[^}]*\}/.test(plain(t)) ? t.trim() : '')
 
-// One mark per question: green once it scored a pass, red below it, darker
-// for the question being asked.
-function Dots({ n, at, scores }) {
-  return (
-    <ol className="iv-dots" aria-hidden="true">
-      {Array.from({ length: n }, (_, k) => <li key={k} className={k < scores.length ? (scores[k] >= PASS ? 'ok' : 'miss') : k === at ? 'cur' : ''} />)}
-    </ol>
-  )
-}
-
 // A score as a bar against the pass mark, for the summary.
 function Meter({ score }) {
   return (
@@ -175,16 +165,13 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     <div className="panes center">
       <section className="pane interview">
         <div className="iv-top">
-          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{exercise.questions.length > 1 && <Dots n={exercise.questions.length} at={i} scores={scores} />}{followup && <span className="iv-tag">Follow-up</span>}</span>
+          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
           {window.AudioContext && (
             <button className={`icon-btn${voice && model.waiting ? ' iv-wait' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />
             </button>
           )}
         </div>
-        {voice && model.blocked && (
-          <p className="why iv-voice" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the question</button></p>
-        )}
         {voice && model.error && (
           <p className="bad iv-voice" role="alert">{model.error} <button className="linkish" onClick={() => speak(asked, true)}>Try again</button></p>
         )}
@@ -192,8 +179,8 @@ export default function InterviewRoom({ exercise, track, onDone }) {
         {phase === 'ready' && (
           <>
             <div className="row">
-              <Go onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</Go>
-              {voice && <button className="btn ghost" onClick={() => speak(asked, true)}>Replay</button>}
+              <button className="btn iv-start" onClick={begin}>{SR ? 'Start answering' : 'Start the clock'}</button>
+              {voice && <button className="btn ghost iv-replay" onClick={() => (model.blocked ? unlockAudio() : speak(asked, true))}>Play the question</button>}
             </div>
           </>
         )}

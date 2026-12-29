@@ -43,7 +43,7 @@ export default function SimWorkspace({ exercise, onDone }) {
         ) : (
           <>
             <Md>{qs[k].ask}</Md>
-            <textarea rows={3} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Your prediction, before you move the slider" disabled={shown} aria-label="Your prediction" />
+            <textarea rows={3} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Your prediction" disabled={shown} aria-label="Your prediction" />
             {!shown ? (
               <div className="row" style={{ margin: 0 }}>
                 <Check label="Check" onClick={() => setShown(true)} disabled={!guess.trim()} />

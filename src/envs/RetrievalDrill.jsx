@@ -41,9 +41,6 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
   return (
     <div className="panes center">
       <section className="pane" style={{ alignSelf: 'start' }}>
-        <div className="dots-row" aria-label={`${marks.length} of ${cards.length} cards done`}>
-          {cards.map((_, n) => <i key={n} className={n < marks.length ? (marks[n] ? 'ok' : 'no') : n === k ? 'now' : ''} />)}
-        </div>
         <p className="why">{finished ? 'Deck done' : `Card ${k + 1} of ${cards.length}`}{streak > 1 ? `, ${streak} in a row` : ''}</p>
         {finished ? (
           <div className="res" style={{ marginTop: 0 }}>
@@ -61,19 +58,24 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && reveal()}
-                  placeholder="Your answer, or Enter to flip"
+                  onKeyDown={(e) => e.key === 'Enter' && input.trim() && reveal()}
+                  placeholder="Your answer"
                   autoFocus={active}
                   aria-label="Your answer"
                 />
-                <div className="row" style={{ margin: 0 }}><Check label="Check" onClick={reveal} /></div>
+                <div className="row flash-act" style={{ margin: 0 }}>
+                  <Check label="Check" onClick={reveal} />
+                  <button className="linkish" onClick={() => setShown(true)}>Show answer</button>
+                </div>
               </>
             ) : (
-              <div className="row" style={{ margin: 0 }}>
-                {input && <span className="why">You said: “{input}”</span>}
-                <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
-                <button className="btn ghost" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
-              </div>
+              <>
+                {input && <p className="why flash-said">You said: “{input}”</p>}
+                <div className="row flash-marks" style={{ margin: 0 }}>
+                  <button className="btn ghost" onClick={() => mark(false)} title="Missed it (press 1)" aria-keyshortcuts="1">Missed it</button>
+                  <button className="btn ghost" onClick={() => mark(true)} title="I had it (press 2)" aria-keyshortcuts="2">I had it</button>
+                </div>
+              </>
             )}
           </>
         )}
