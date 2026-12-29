@@ -11,6 +11,7 @@ import ComicFigure from './ComicFigure.jsx'
 import Diagram from './Diagram.jsx'
 import { speakAloud, stopVoice, unlockAudio, useVoice, warmVoice, retryVoice } from '../lib/voice.js'
 import { drawPicture } from '../lib/pictures.js'
+import { READ_AT_ONCE, overdue, record, remaining, sayLeft } from '../lib/eta.js'
 
 // Every source an idea comes from, one quote per post, so none is lost.
 function Quote({ idea, posts }) {
@@ -61,12 +62,21 @@ export function ModeStats({ stats }) {
 export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
   const sessions = manySessions(tracks)
   const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
-  const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [item, setItem] = useState(saved ?? null)
   const [draft, setDraft] = useState(null)
   const [chosen, setChosen] = useState(null)
   const [instead, setInstead] = useState('')
+  // The steps of this run, which is under way, and since when, for the time left.
+  const [run, setRun] = useState(null)
+  const runRef = useRef(null)
+  const setStep = (next) => { runRef.current = next; setRun(next) }
+  // Moves to step `at`, recording how long the step before it took.
+  const advance = (at, patch = {}) => {
+    const cur = runRef.current
+    if (cur && cur.at < at) { const s = cur.plan[cur.at]; record(s.stage, Date.now() - cur.startedAt, s.stage === 'read' ? Math.ceil(s.units / READ_AT_ONCE) : 1) }
+    setStep({ ...cur, ...patch, at, startedAt: Date.now(), done: 0 })
+  }
   const many = item?.reading.many
   const posts = many?.posts ?? pages?.map((p) => ({ title: p.title, url: p.url })) ?? []
   const taught = many ? teachable(many.ideas) : []
@@ -92,14 +102,14 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     setError('')
     try {
       let done = 0
-      setNote(`Reading ${postsLabel(pages)} in full (0 of ${pages.length})`)
-      const got = await mapLimit(pages, 2, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setNote(`Reading ${postsLabel(pages)} in full (${done} of ${pages.length})`); return c }))
+      setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, { stage: 'watch', units: 1 }], at: 0, startedAt: Date.now(), done: 0 })
+      const got = await mapLimit(pages, READ_AT_ONCE, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
       const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
       const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
       if (!perPost.some((c) => c.length)) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('Couldn’t find clear ideas in these posts.')
       const claims = pooledClaims(perPost)
-      setNote('Merging what the posts say and checking it against what you know')
+      advance(1)
       const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims, posts.length)
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
       setDraft(merged)
@@ -135,18 +145,22 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     setError('')
     if (!auto) setInstead('')
     const ideas = teachable(d.ideas)
+    // When Stepwise chose the way, this is the last step of the run that read
+    // the posts; when the learner picked it, it is a run of its own.
+    const plan = auto && runRef.current ? runRef.current.plan.map((x, i) => (i === 2 ? { stage: mode, units: 1 } : x)) : [{ stage: mode, units: 1 }]
+    if (auto && runRef.current) advance(plan.length - 1, { plan })
+    else setStep({ plan, at: 0, startedAt: Date.now(), done: 0 })
     try {
       let work = {}
       if (mode === 'comic') {
-        setNote('Drawing a comic strip for each idea')
         work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, d.tensions), { variant: 0, long: true }), posts, ideas, d.tensions), picks: [] }
         if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts.')
       } else if (mode === 'watch') {
-        setNote('Writing the video: a picture and a diagram for each group of ideas')
         work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0, pictures: [] }
         if (!work.scenes.length) throw new Error('Couldn’t make a video from these posts.')
       }
       if (mine !== gen.current) return
+      advance(runRef.current.plan.length)
       finish(d, mode, work)
     } catch (e) {
       if (mine !== gen.current || e.stopped) return fail(e)
@@ -172,12 +186,13 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     if (made && tracks.some((t) => t.id === made)) return onPractice(made)
     setPhase('worked')
     setError('')
-    setNote('Writing worked examples to practice in the workspace')
+    setStep({ plan: [{ stage: 'worked', units: 1 }], at: 0, startedAt: Date.now(), done: 0 })
     try {
       const ideas = teachable(m.ideas)
       const examples = normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas)
       if (!examples.length) throw new Error('Couldn’t write a worked example from these posts.')
       const track = practiceTrack({ examples, ideas, title: cur.title, source: cur.source, key: cur.id.slice(0, 8) })
+      advance(1)
       setAfter({ practice: track.id })
       onPractice(track)
     } catch (e) {
@@ -190,7 +205,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
-        <button className="btn ghost sm" onClick={onClose}>{['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}</button>
+        <button className="icon-btn x-btn" onClick={onClose} aria-label={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'} title={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <span className="ingest-phase">{phase === 'worked' ? 'Practice' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
       </header>
@@ -208,7 +223,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
             ) : (
               <>
                 {instead && <p className="many-instead">{instead}</p>}
-                <p className="many-note">{note}</p>
+                {run && <Progress run={run} posts={posts} />}
                 {phase === 'gen' && chosen === 'watch' && <button className="btn ghost sm" onClick={() => otherWays()}>Choose another way</button>}
               </>
             )}
@@ -229,7 +244,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
                   <button className="btn ghost" onClick={() => setPhase('done')}>Skip to the summary</button>
                 </div>
               </>
-            ) : <p className="many-note">{note}</p>}
+            ) : run && <Progress run={run} posts={posts} />}
           </div></div>
         )}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onPractice={onPractice && taught.length ? practice : null} onClose={onClose} />}
@@ -267,6 +282,41 @@ function Panel({ p, cast, i }) {
   )
 }
 
+// What a run is doing and about how long it has left: each step on its own
+// line, the one under way marked, and the time left from this device's past
+// runs. It ticks once a second; the words change only every ten seconds.
+const STEP_NAMES = {
+  read: (posts, n, done) => `Read ${postsLabel(posts)}${n > 1 ? ` (${done} of ${n})` : ''}`,
+  merge: () => 'Merge the ideas and check them against what you know',
+  watch: () => 'Write the video: a picture and a diagram for each group of ideas',
+  comic: () => 'Draw a comic strip for each idea',
+  worked: () => 'Write worked examples to practice in the workspace',
+}
+
+export function Progress({ run, posts, now: fixed }) {
+  const [now, setNow] = useState(() => fixed ?? Date.now())
+  useEffect(() => {
+    if (fixed !== undefined) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [fixed])
+  const left = remaining(run.plan, { ...run, now })
+  const slow = overdue(run.plan, { ...run, now })
+  return (
+    <div className="many-progress">
+      <ol>
+        {run.plan.map((x, i) => (
+          <li key={x.stage} className={i < run.at ? 'done' : i === run.at ? 'now' : ''} aria-current={i === run.at ? 'step' : undefined}>
+            <span className="many-progress-mark" aria-hidden="true" />
+            <span>{STEP_NAMES[x.stage](posts, x.units, i === run.at ? run.done : i < run.at ? x.units : 0)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="many-eta" aria-live="off">{sayLeft(left, slow)}</p>
+    </div>
+  )
+}
+
 // Each idea as a comic strip, with a guess before the last panel shows. Ideas
 // the model drew no strip for come after, as plain cards, and say so.
 export function Comic({ many, posts, byId, setWork, onDone }) {
@@ -298,7 +348,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
   }
   return (
     <div className="reps-stage"><div className={`reps-card comic${picked === undefined ? '' : picked === s.guess.answer ? ' right' : ' wrong'}`}>
-      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span></p>
+      <p className="reps-kind"><span>{k + 1} of {total}</span>{thread && <span>{thread}</span>}</p>
       <h2 className="comic-title"><Md inline>{s.title}</Md></h2>
       <div className="comic-strip">{s.panels.map((p, i) => <Panel key={i} p={p} cast={cast} i={i} />)}</div>
       {picked === undefined ? (
@@ -421,7 +471,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
           {pic && <img key={`${k}-${part.pic}`} src={pic} alt="" className={k % 2 ? 'drift-out' : 'drift-in'} />}
         </div>
       )}
-      <p className="reps-kind"><span>{k + 1} of {total}{thread ? ` · ${thread}` : ''}</span>{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
+      <p className="reps-kind"><span>{k + 1} of {total}</span>{thread && <span>{thread}</span>}{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
       <h2 className="comic-title">{title}</h2>
       <div className="watch-stage">
         {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask"><Md inline>{says}</Md></p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
@@ -434,7 +484,7 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
       {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
       {picError && <p className="why" role="status">Pictures couldn’t be drawn: {picError} The diagrams and the voice carry the ideas. <button className="linkish" onClick={() => setTries(tries + 1)}>Try the pictures again</button></p>}
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
-      {voice && model.status === 'error' && <p className="bad" role="alert">The voice didn’t load: {model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
+      {voice && model.status === 'error' && <p className="bad" role="alert">{model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
       <div className="watch-controls">
         <button className="watch-btn" onClick={back} disabled={k === 0 && step === 0} aria-label="Back"><Icon d="M15 18l-6-6 6-6" /></button>
         <button className="watch-btn watch-main" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Icon d="M9 5v14M15 5v14" /> : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>}</button>
@@ -456,7 +506,7 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
   const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
-      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}{thread && <> · <Md inline>{thread.name}</Md></>}</span><span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
+      <p className="reps-kind"><span>Idea {k + 1} of {ideas.length}</span>{thread && <span><Md inline>{thread.name}</Md></span>}<span>{x.tension ? 'Two sides' : x.status === 'contradicts' ? 'Goes against what you knew' : 'New to you'}</span></p>
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
       <p className="ingest-ask"><Md inline>{x.tension ? namePosts(x.claim, posts) : x.claim}</Md></p>
       <Quote idea={x} posts={posts} />
@@ -470,7 +520,7 @@ function Ideas({ many, taught, posts }) {
     <section key={i} className="many-thread">
       {g.name && <h3><Md inline>{g.name}</Md></h3>}
       {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(' · ')}</span></li>)}</ul>
+      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(', ')}</span></li>)}</ul>
     </section>
   ))
 }
@@ -482,7 +532,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
-      <p className="reps-kind">{postsLabel(posts)} taken in · {modeName(many.mode)}</p>
+      <p className="reps-kind"><span>{postsLabel(posts)} taken in</span><span>{modeName(many.mode)}</span></p>
       <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (

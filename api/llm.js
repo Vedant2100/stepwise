@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { clientIp, safely } from '../server/http.js'
 import { sharedStore } from '../server/store.js'
+import { modelFailure } from '../server/model-error.js'
 
 const MAX_CHARS = 60_000
 const TTL = 60 * 60 * 24 * 30
@@ -62,14 +63,15 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       if (own) await store.set(own, text, { ttl: TTL, name: 'stepwise chatgpt reply' }).catch(() => {})
       return { status: 200, data: { text, cached: false } }
     } catch (e) {
-      return { status: e.status ?? 502, data: { error: e.message } }
+      // A ChatGPT sign-in problem is not the access-code prompt, so it never goes back as a 401.
+      return { status: e.status === 401 ? 403 : e.status ?? 502, data: { error: e.message, code: e.status === 401 ? 'chatgpt_signin' : undefined } }
     }
   }
   if (env.STEPWISE_ACCESS_CODE && !(typeof accessCode === 'string' && accessCode.length === env.STEPWISE_ACCESS_CODE.length && timingSafeEqual(Buffer.from(accessCode), Buffer.from(env.STEPWISE_ACCESS_CODE)))) {
     return { status: 401, data: { error: 'Wrong or missing access code.' } }
   }
   if (!env.ANTHROPIC_API_KEY) {
-    return { status: 500, data: { error: 'This Stepwise isn’t connected to a model yet. Tell whoever runs it.' } }
+    return { status: 500, data: { error: 'This Stepwise isn’t connected to an AI yet, so it can’t build exercises.' } }
   }
 
   if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
@@ -92,16 +94,12 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     }),
     })
   } catch {
-    return { status: 502, data: { error: 'Couldn’t reach the model. Check your connection and try again.' } }
+    return { status: 502, data: { error: 'Couldn’t reach the AI. Check your connection and try again.' } }
   }
   const data = await res.json().catch(() => null)
-  if (res.status === 429 || res.status === 529 || data?.error?.type === 'overloaded_error') {
-    return { status: 503, data: { error: 'The model is busy right now. Try again in a moment.' } }
-  }
-  if (res.status === 401 || res.status === 403) return { status: 500, data: { error: 'The server’s model key isn’t working. Tell whoever runs this Stepwise.' } }
   if (!res.ok || !Array.isArray(data?.content)) {
-    if (data?.error?.message) console.error('model request failed:', data.error.message)
-    return { status: 502, data: { error: 'The model request failed. Try again.' } }
+    const { status, ...failure } = modelFailure(res.status, data)
+    return { status, data: failure }
   }
   const text = data.content.map((c) => c.text ?? '').join('')
   if (key && data.stop_reason !== 'max_tokens') await store.set(key, text, { ttl: TTL, name: 'stepwise plan or exercise' }).catch(() => {})

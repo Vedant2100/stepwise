@@ -98,11 +98,35 @@ with sync_playwright() as pw:
         assert any(s.get('url') == link for s in sent), (link, [s.get('url') for s in sent])
         assert '#capture' not in n.url and 'add=' not in n.url and 'share_' not in n.url, n.url
         n.close()
-    opens('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut', 'doesn’t let its tab talk to Stepwise')
+    opens('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut', 'couldn’t hand that page to Stepwise')
     print('6. when a site cuts the tie between its tab and Stepwise’s window (Hugging Face, GitHub), Stepwise says so and reads the page from its link')
     opens('/?add=' + quote('https://blog.example/added', safe=''), 'https://blog.example/added')
     print('7. /?add=<link> takes in the page at that link')
     opens('/?share_title=A+post&share_text=' + quote('Worth reading https://blog.example/shared', safe='') + '&share_url=', 'https://blog.example/shared')
     print('8. the phone’s Share menu hands over the link, even inside the shared text as Android does')
+
+    # The Dock extension's content script, as the page sees it: it marks the page before the app runs and answers on the window itself.
+    def extension(answer):
+        return ("const mark = () => document.documentElement?.setAttribute('data-stepwise-extension', '');"
+                "if (document.documentElement) mark(); else new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect() } }).observe(document, { childList: true });"
+                "addEventListener('message', (e) => { if (e.source === window && e.data === 'stepwise-ready' && !window.__answered) { window.__answered = 1; postMessage(" + answer + ", location.origin) } })")
+    n = ctx.new_page()
+    n.on('pageerror', lambda e: errors.append(str(e)))
+    n.add_init_script(extension("{ type: 'stepwise-capture', title: 'From Dock', url: 'https://blog.example/dock', html: '<article><h1>From Dock</h1><p>' + 'Agents need memory they can edit. '.repeat(40) + '</p></article>' }"))
+    n.goto(BASE + '/#capture=' + quote('https://blog.example/dock', safe='') + '&n=abc')
+    expect(n.locator('.ingest')).to_be_visible(timeout=15000)
+    cap = [s for s in sent if s.get('url') == 'https://blog.example/dock']
+    assert cap and 'html' in cap[-1] and 'Agents need memory they can edit.' in cap[-1]['html'], cap
+    n.close()
+    print('9. the Dock extension hands over the page it read in your browser')
+    n = ctx.new_page()
+    n.on('pageerror', lambda e: errors.append(str(e)))
+    n.add_init_script(extension("'stepwise-none'"))
+    n.goto(BASE + '/#capture=' + quote('https://blog.example/locked', safe='') + '&n=def')
+    expect(n.get_by_text('couldn’t hand that page to Stepwise')).to_have_count(1)
+    expect(n.locator('.ingest')).to_be_visible(timeout=15000)
+    assert any(s.get('url') == 'https://blog.example/locked' and 'html' not in s for s in sent)
+    n.close()
+    print('10. when the browser wouldn’t let Dock read the page, Stepwise says so and reads it from its link')
     check_errors(errors)
     b.close()

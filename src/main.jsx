@@ -43,3 +43,6 @@ import './styles/workspace.css'
 
 // World: the floating title and the islands' speech bubbles.
 import './styles/world.css'
+// Last: takes the fills and outlines off the containers that still read as boxes.
+import './styles/no-boxes.css'
+import './styles/panels.css'

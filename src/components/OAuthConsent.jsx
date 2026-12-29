@@ -58,7 +58,7 @@ export default function OAuthConsent() {
       <form className="auth-card oauth-consent" method="post" action={endpoint}>
         <Mark size={44} />
         <h1>Connect {request.clientName}?</h1>
-        <p className="why">Signed in as <strong>{request.username}</strong> · <button type="button" className="link" onClick={() => setSwitching(true)}>Switch account</button></p>
+        <p className="why">Signed in as <strong>{request.username}</strong>.{' '}<button type="button" className="link" onClick={() => setSwitching(true)}>Switch account</button></p>
         <p>Allow <strong>{request.host}</strong> to</p>
         <ul>
           {scopes.includes('stepwise:read') && <li>Read your climbs, progress and due reviews</li>}
