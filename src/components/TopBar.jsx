@@ -9,25 +9,12 @@ const icon = (d) => (
 const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />)
 const GoalsIcon = () => icon(<><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>)
 const HomeIcon = () => <span className="bar-home-ico">{icon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></>)}</span>
-const SearchIcon = () => icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>)
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const UpIcon = () => icon(<path d="m6 15 6-6 6 6" />)
 const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
 
-function TodayRing({ day }) {
-  const done = Math.min(day.done, day.goal)
-  const r = 9
-  const c = 2 * Math.PI * r
-  return (
-    <span className="today-ring" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r={r} className="ring-bg" />
-        <circle cx="12" cy="12" r={r} className="ring-fg" strokeDasharray={c} strokeDashoffset={c * (1 - done / day.goal)} transform="rotate(-90 12 12)" />
-      </svg>
-      <b>{done}</b>
-    </span>
-  )
-}
+// Quick add opens the command box: a keyboard-command mark, not a magnifier, since it doesn't search.
+const QuickIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z" /></svg>
 
 export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, day, hasGoals, current, onQuick }) {
   const phone = usePhone()
@@ -42,9 +29,9 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {b('Home', onHome, <><Mark size={22} /><HomeIcon /></>, { className: 'bar-btn bar-brand' }, 'H')}
       <span className="bar-sep" aria-hidden="true" />
       {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N', 'New')}
-      {b('Goals', onGoals, hasGoals && day ? <TodayRing day={day} /> : <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
+      {b('Goals', onGoals, <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
-      {onQuick && !phone && b('Quick add', onQuick, <SearchIcon />, {}, MAC ? '⌘K' : 'Ctrl K')}
+      {onQuick && !phone && b('Quick add', onQuick, <QuickIcon />, {}, MAC ? '⌘K' : 'Ctrl K')}
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E', 'World')}
       {b('Settings', onSettings, <GearIcon />, {}, ',')}
       {b('Hide the bar', () => setHidden(true), <UpIcon />, { className: 'bar-btn bar-hide' }, '\\')}

@@ -80,14 +80,13 @@ export default function TracerWorkspace({ exercise, onDone }) {
       <section className="pane">
         {tracing ? (
           <>
-            <div className="dots-row">{steps.map((_, i) => <i key={i} className={i < credits.length ? (credits[i] === 1 ? 'ok' : credits[i] > 0 ? 'now' : 'no') : i === k ? 'now' : ''} />)}</div>
-            <p className="label">Step {k + 1} of {steps.length}: the state at the next trace() call</p>
+            <p className="label">Step {k + 1} of {steps.length}</p>
             {k > 0 ? <State state={steps[k - 1]} prev={steps[k - 2]} title="State at the previous step" /> : null}
             {Object.keys(truth).map((n) => (
               <label key={n} className="var">
                 <span className="mono">{n}</span>
                 <input className="mono" value={fields[n] ?? ''} onChange={(e) => setFields({ ...fields, [n]: e.target.value })} disabled={verdict?.credit !== undefined}
-                  onKeyDown={(e) => e.key === 'Enter' && verdict?.credit === undefined && check()} placeholder="e.g. [1, 3, 2]" aria-label={`Value of ${n}`} />
+                  onKeyDown={(e) => e.key === 'Enter' && verdict?.credit === undefined && check()} placeholder="Value" aria-label={`Value of ${n}`} />
               </label>
             ))}
             {verdict?.credit === undefined ? (

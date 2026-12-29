@@ -77,7 +77,7 @@ export default function StepWorkspace({ exercise, track, onDone }) {
               className="mono"
               rows={4}
               value={input}
-              placeholder="Write this step. Use $...$ for math, e.g. $\frac{e^{x_i}}{\sum_j e^{x_j}}$"
+              placeholder="This step"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && input.trim() && !busy && check()}
               aria-label="Current step"

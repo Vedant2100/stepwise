@@ -68,7 +68,7 @@ export default function ExplainWorkspace({ exercise, track, concept, onDone }) {
         <textarea
           className="grow"
           style={{ minHeight: 220 }}
-          placeholder="Explain it in your own words, as if teaching a classmate…"
+          placeholder="Your explanation"
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && !result && words >= 3 && !busy && submit()}

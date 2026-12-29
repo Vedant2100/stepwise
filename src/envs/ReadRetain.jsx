@@ -50,7 +50,7 @@ export default function ReadRetain({ exercise, onDone }) {
           <>
             <p className="label">Part {i + 1} of {chunks.length}</p>
             <blockquote className="retain-excerpt"><Md>{c.excerpt}</Md></blockquote>
-            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="The takeaway, in one sentence of your own" aria-label="Your takeaway" style={{ minHeight: 90 }} />
+            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="The takeaway" aria-label="Your takeaway" style={{ minHeight: 90 }} />
             {!shown ? (
               <div className="row"><Check label="Compare" disabled={answer.trim().split(/\s+/).length < 3} onClick={() => setShown(true)} /></div>
             ) : (
@@ -66,7 +66,7 @@ export default function ReadRetain({ exercise, onDone }) {
           <>
             <p className="label">From memory, {i + 1} of {chunks.length}</p>
             <p className="retain-cue"><Md inline>{c.cue}</Md></p>
-            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="Answer without looking back" aria-label="Your answer" style={{ minHeight: 90 }} />
+            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={shown} placeholder="Your answer" aria-label="Your answer" style={{ minHeight: 90 }} />
             {!shown ? (
               <div className="row"><Check label="Check" disabled={!answer.trim()} onClick={() => setShown(true)} /></div>
             ) : (
@@ -82,7 +82,7 @@ export default function ReadRetain({ exercise, onDone }) {
           <>
             <p className="label">Connect it</p>
             <p className="retain-cue"><Md inline>{exercise.connect}</Md></p>
-            <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="How it connects to something you know" aria-label="Your connection" style={{ minHeight: 110 }} />
+            <textarea value={connect} onChange={(e) => setConnect(e.target.value)} placeholder="How it connects" aria-label="Your connection" style={{ minHeight: 110 }} />
             <div className="row"><Go onClick={() => setPhase('done')}>{connect.trim() ? 'Done' : 'Skip'}</Go></div>
           </>
         )}

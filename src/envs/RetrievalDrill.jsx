@@ -58,8 +58,8 @@ export default function DrillWorkspace({ exercise, onDone, active }) {
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && reveal()}
-                  placeholder="Your answer, or Enter to flip"
+                  onKeyDown={(e) => e.key === 'Enter' && input.trim() && reveal()}
+                  placeholder="Your answer"
                   autoFocus={active}
                   aria-label="Your answer"
                 />

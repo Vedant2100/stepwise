@@ -34,3 +34,31 @@
 .ws-ahead li.mastered .ws-ahead-mark { font-size: 0 !important; }
 .ws-ahead li.mastered .ws-ahead-mark::before { font-size: 14px; }
 .step-menu .title b { font-size: 15px; }
+
+/* Progress on the climb fills only for mastered steps; the step on offer is a quiet darker mark, not orange. */
+.now-line i.here { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+/* The step on offer stays in the list, marked, so numbers never skip. */
+.ws-ahead li.current .grow { font-weight: 600; }
+.ws-ahead li.current .ws-ahead-mark { color: var(--ink) !important; }
+
+/* Meta text is never below 13px or lighter than the secondary ink. */
+.ws .why, .ws .label, .reps-kind, .now-climb p, .ws-ahead small, .ws .dots-row + .why { font-size: 14px; color: var(--ink-2); }
+
+/* Sort: plain rows with hairlines, no gray boxes. */
+.sortitem { background: none; border: 0; border-top: 1px solid var(--edge); border-radius: 0; padding: 12px 4px; }
+.sortitem:last-child { border-bottom: 1px solid var(--edge); }
+.sortitem.right { background: none; border-color: var(--edge); box-shadow: inset 3px 0 0 var(--leaf); padding-left: 12px; }
+.sortitem.wrong { background: none; border-color: var(--edge); box-shadow: inset 3px 0 0 var(--brick); padding-left: 12px; }
+
+/* Inline code never breaks across lines. */
+:not(pre) > code { white-space: nowrap; }
+
+/* Flashcards: prompt and answer share one left edge; the answer is the clearest text once shown. */
+.flash, .flash .flash-front { text-align: left; }
+.flash .back { margin-left: 0; padding-left: 0; color: var(--ink); font-size: 17px; }
+
+/* Tracer: variable names read as labels, not code. */
+.var > :first-child { font-family: var(--body); font-weight: 500; }
+
+/* Phones: a sheet replacing another slides its card in over a steady backdrop, so text never overlaps. */
+@media (max-width: 760px) { .auth { animation: none; } }

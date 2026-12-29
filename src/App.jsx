@@ -1324,7 +1324,8 @@ export default function App() {
                 // The goal page reads as a course outline: every step, in order, under the card.
                 const here = new Set(shownInPage.map((x) => x.conceptId))
                 const nextId = pageOpen ? null : (openStep?.concept.id ?? pick?.step?.concept.id)
-                const rows = active.concepts.filter((c) => !here.has(c.id) && c.id !== nextId)
+                // Every step stays in the list, numbered in order; the one the card above offers is marked as current.
+                const rows = active.concepts.filter((c) => !here.has(c.id))
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
                     <ol>
@@ -1332,7 +1333,7 @@ export default function App() {
                         const m = isMastered(c)
                         const verb = m ? 'Review' : 'Start'
                         return (
-                          <li key={c.id} data-step={c.id} className={m ? 'mastered' : undefined}>
+                          <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
                             <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                             <span className="grow"><Md inline>{c.name}</Md></span>
                             <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
