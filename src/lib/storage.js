@@ -23,6 +23,7 @@ export function validPrefs(p) {
   if (['', 'light', 'dark'].includes(p.theme)) out.theme = p.theme
   if (isNum(p.size) && p.size >= 14 && p.size <= 26) out.size = p.size
   if (FONTS.includes(p.font)) out.font = p.font
+  if (typeof p.dreaming === 'boolean') { out.dreaming = p.dreaming; out.dreamingAt = isNum(p.dreamingAt) ? p.dreamingAt : out.at }
   return out
 }
 

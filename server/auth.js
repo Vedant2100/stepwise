@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { revokeUserOAuth } from './oauth.js'
+import { forgetDreamUser } from './dream-queue.js'
 
 const scrypt = promisify(scryptCb)
 const SESSION_TTL = 60 * 60 * 24 * 30
@@ -108,6 +109,7 @@ export async function deleteAccount(store, cookieHeader, body) {
   if (c.error) return c.error
   await Promise.all([endSessions(store, c.user.id), clearReset(store, c.user.id), revokeUserOAuth(store, c.user.id)])
   await Promise.all([`user:${c.user.username}`, `data:${c.user.id}`, `sessions:${c.user.id}`].map((k) => store.del(k)))
+  await forgetDreamUser(store, c.user.id)
   return { status: 200, data: { ok: true, userId: c.user.id }, token: '' }
 }
 

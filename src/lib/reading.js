@@ -69,6 +69,49 @@ export const findPost = (tracks, url) => {
 // A post saved the moment it arrives, before Stepwise has read it, so closing
 // Stepwise mid-read keeps it. Reading it fills in this same item.
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
+// A source stays unread until the learner reads it, even if a batch has distilled it.
+export const isWaiting = (t) => isUnread(t) && !t.reading.consolidatedIn
+
+// Save fetched content in its own source record, never replacing a better capture
+// with a shorter extraction. Keep these records separately from any synthesis.
+export function keepSourcePages(tracks, pages, now = Date.now()) {
+  const next = [...tracks]
+  for (const p of pages) {
+    if (!postKey(p.url)) continue
+    const had = findPost(next, p.url)
+    const text = (p.text ?? '').slice(0, READING_TEXT_MAX)
+    if (!had) {
+      next.unshift({ ...unreadItem({ title: p.title, url: p.url, text }, now), updatedAt: now })
+    } else if (isUnread(had) && (text.length > had.source.length || (had.title === had.reading.url && p.title))) {
+      next[next.indexOf(had)] = { ...had, title: p.title || had.title, source: text.length > had.source.length ? text : had.source, updatedAt: now, reading: { ...had.reading, ...(text.length > had.source.length && { dreamRetryAt: 0 }) } }
+    }
+  }
+  return next
+}
+
+// A batch is a derived object, not a replacement for its source links. Only
+// sources actually represented by a verified idea are marked consolidated.
+export function keepConsolidation(tracks, item, pages, now = Date.now()) {
+  const covered = new Set((item.reading.many?.ideas ?? []).flatMap((idea) => idea.sources ?? []).map((s) => postKey(pages[s.post]?.url)).filter(Boolean))
+  const sources = keepSourcePages(tracks, pages, now).map((t) =>
+    isWaiting(t) && covered.has(postKey(t.reading.url))
+      ? { ...t, updatedAt: now, reading: { ...t.reading, consolidatedIn: item.id } } : t)
+  const batch = { ...item, updatedAt: now, reading: { ...item.reading, many: { ...item.reading.many, sourceRegistryVersion: 1 } } }
+  return [batch, ...sources.filter((t) => t.id !== item.id)]
+}
+
+// The old batch format retained titles and URLs but discarded individual
+// source records. Backfill just those known URLs, once per historical session.
+// The learner can fetch the original later; never invent its missing text.
+export function restoreBatchSources(tracks, now = Date.now()) {
+  let next = tracks
+  for (const batch of tracks.filter((t) => t.reading?.many && !t.reading.many.sourceRegistryVersion)) {
+    const pages = (batch.reading.many.posts ?? []).map((p) => ({ title: p.title, url: p.url, text: '' }))
+    next = keepConsolidation(next, batch, pages, now)
+  }
+  return next
+}
+
 export function unreadItem({ title, url, text }, now = Date.now()) {
   return {
     id: crypto.randomUUID(),

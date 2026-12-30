@@ -12,7 +12,10 @@ export function merge(a, b) {
   kept.sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0))
   const pa = validPrefs(a.prefs) ?? { at: 0 }
   const pb = validPrefs(b.prefs) ?? { at: 0 }
-  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa }
+  const prefs = { ...(pb.at > pa.at ? pb : pa) }
+  const dream = (pb.dreamingAt ?? 0) >= (pa.dreamingAt ?? 0) ? pb : pa
+  if (typeof dream.dreaming === 'boolean') { prefs.dreaming = dream.dreaming; prefs.dreamingAt = dream.dreamingAt } else { delete prefs.dreaming; delete prefs.dreamingAt }
+  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs }
 }
 
 export async function call(path, method = 'GET', body) {

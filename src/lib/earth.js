@@ -1,5 +1,5 @@
 import { BKT, MASTERED, PASS } from './learner.js'
-import { isReading, isUnread } from './reading.js'
+import { isReading, isWaiting } from './reading.js'
 import { islands } from './semantic.js'
 import { slug } from './ingestion.js'
 
@@ -44,18 +44,20 @@ function cardOf(x, idx) {
 // A saved link Stepwise hasn't read yet is one point on the map, placed by its
 // title and opening text, so it joins the island of posts like it the moment
 // it's saved. Reading it later puts its ideas there.
-const SAVED = (t) => isUnread(t) && Boolean(t.reading.url)
+const SAVED = (t) => isWaiting(t) && Boolean(t.reading.url)
 const LINK_TEXT = 600
 
 export function worldItems(tracks, now = Date.now()) {
   return tracks
-    .filter((t) => (isReading(t) ? t.reading.ideas.length || SAVED(t) : t.concepts.length))
+    .filter((t) => (isReading(t) ? t.reading.ideas.length || t.reading.many?.ideas.length || SAVED(t) : t.concepts.length))
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
     .flatMap((t) => {
       const read = t.reading?.ideas ?? []
       const ids = isReading(t) ? read.map((x, j) => `${t.id}:${slug(x.name, j)}`) : []
       const ideas = SAVED(t)
         ? [{ id: `${t.id}:link`, conceptId: null, link: true, name: t.title, summary: t.source.slice(0, LINK_TEXT), quote: '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }]
+        : t.reading?.many
+        ? t.reading.many.ideas.map((x, j) => ({ id: `${t.id}:distilled:${j}`, conceptId: null, synthesis: true, name: x.claim, summary: x.claim, quote: x.sources?.[0]?.quote ?? '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }))
         : isReading(t)
         ? read.map((x, j) => ({
           id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],
