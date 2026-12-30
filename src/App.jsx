@@ -28,7 +28,7 @@ import { ACCESS_KEY, ask, stopAll } from './lib/llm.js'
 import { mergePlan, validatePlan } from './lib/plan.js'
 import { ENVIRONMENTS, envForConcept, nextReviewAt, nextStep } from './lib/planner.js'
 import { adjustPrompt, planPrompt, readPastePrompt, system } from './lib/prompts.js'
-import { REPO_RE, URL_RE, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
+import { REPO_RE, URL_RE, fetchTitle, packExercise, readCaptured, readLink, readRepo } from './lib/ingest.js'
 import { awaitCapture, captureLink, incomingLink, isCaptureHash } from './lib/capture.js'
 import { buildPrep, decodeHandoff, describePrep, isHandoffHash } from './lib/handoff.js'
 import PrepSheet from './components/PrepSheet.jsx'
@@ -292,6 +292,20 @@ export default function App() {
     if (whole) keepSource(item.id, whole, signedIn())
     const waiting = dataRef.current.tracks.filter(isUnread).length
     notify(`${page.text ? 'Saved' : 'Saved the link'} to **Library**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
+    if (!page.text) nameLinks([item])
+  }
+  // Links saved before titles were looked up still go by their address: name a few on each visit.
+  useEffect(() => {
+    if (!localStorage.getItem(ACCESS_KEY) && !signedIn()) return
+    const bare = dataRef.current.tracks.filter((t) => isUnread(t) && !t.source && t.title === t.reading.url && !/^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\//i.test(t.reading.url)).slice(0, 12)
+    if (bare.length) nameLinks(bare)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A link saved without its page is named from the page's own title, looked up without reading the page.
+  async function nameLinks(items) {
+    for (const it of items) {
+      const title = await fetchTitle(it.reading.url)
+      if (title) changeTracks((ts) => ts.map((t) => (t.id === it.id && t.title === t.reading.url ? { ...t, title } : t)))
+    }
   }
   // Every link sent in the composer is kept in Library the moment it arrives,
   // before anything reads it, so a failed fetch, a missing access code or a
@@ -1008,7 +1022,8 @@ export default function App() {
       const why = f.reason.replace(/\s+$/, '')
       reasons.set(why, [...(reasons.get(why) ?? []), f.title])
     }
-    const names = (titles) => (titles.length > 3 ? `${titles.slice(0, 2).map((t) => `**${t}**`).join(', ')} and ${titles.length - 2} more` : titles.map((t) => `**${t}**`).join(', '))
+    const bold = (list) => list.map((t) => `**${t}**`)
+    const names = (titles) => (titles.length > 3 ? `${bold(titles.slice(0, 2)).join(', ')} and ${titles.length - 2} more` : bold(titles).join(', ').replace(/, ([^,]*)$/, ' and $1'))
     if (failed.length === 1) return say(`**${failed[0].title}**: ${[...reasons.keys()][0]} It’s still in **Library**.`, { err: true })
     // One reason for all of them is a sentence, not a one-item list.
     if (reasons.size === 1) return say(`${names([...reasons.values()][0])}: ${[...reasons.keys()][0]} They’re still in **Library**.`, { err: true })

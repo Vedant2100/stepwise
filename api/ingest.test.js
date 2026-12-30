@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '93.184.215.14', family: 4 }] }))
-import { handleIngest, handleSave } from './ingest.js'
+import { handleIngest, handleSave, handleTitle, titleFrom } from './ingest.js'
 import { createStore } from '../server/store.js'
 
 const env = { ANTHROPIC_API_KEY: 'k', STEPWISE_ACCESS_CODE: 'c' }
@@ -205,5 +205,37 @@ describe('saving a page from Dock', () => {
     expect(link.data).toEqual({ saved: true, title: 'Other', waiting: 2 })
     expect((await db.get('data:u1')).tracks[0].source).toBe('')
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('naming a saved link from its page', () => {
+  const COOKIE = `sw_session=${'b'.repeat(64)}`
+  it('takes og:title, then <title>, without the site name', () => {
+    expect(titleFrom('<meta property="og:title" content="LLM Powered Autonomous Agents"><title>x</title>')).toBe('LLM Powered Autonomous Agents')
+    expect(titleFrom('<title>A Recipe for Training Neural Networks</title>')).toBe('A Recipe for Training Neural Networks')
+    expect(titleFrom('<title>Attention &amp; memory | Lil&#39;Log</title>')).toBe('Attention & memory')
+    expect(titleFrom('<title>Docs - Acme</title>')).toBe('Docs - Acme')
+    expect(titleFrom('<p>no title</p>')).toBe('')
+  })
+  it('needs a code or a sign-in, looks the title up, and skips X', async () => {
+    const page = '<html><head><title>A Recipe for Training Neural Networks</title></head><body>hi</body></html>'
+    const fetch = vi.fn(async () => new Response(page, { headers: { 'content-type': 'text/html' } }))
+    vi.stubGlobal('fetch', fetch)
+    const db = createStore({})
+    await db.set(`session:${'b'.repeat(64)}`, { userId: 'u2', username: 'v' })
+    const env = { STEPWISE_ACCESS_CODE: 'c' }
+    expect((await handleTitle({ titleOf: 'https://karpathy.github.io/2019/04/25/recipe/' }, '', '', env, db)).status).toBe(401)
+    expect((await handleTitle({ titleOf: 'file:///etc' }, 'c', '', env, db)).status).toBe(400)
+    expect((await handleTitle({ titleOf: 'https://karpathy.github.io/2019/04/25/recipe/' }, 'c', '', env, db)).data.title).toBe('A Recipe for Training Neural Networks')
+    expect((await handleTitle({ titleOf: 'https://karpathy.github.io/2019/04/25/recipe/' }, '', COOKIE, env, db)).data.title).toBe('A Recipe for Training Neural Networks')
+    expect((await handleTitle({ titleOf: 'https://x.com/a/status/1' }, 'c', '', env, db)).data.title).toBe('')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+  it('names a link Dock saves without its page or title', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<title>LLM Powered Autonomous Agents | Lil&#39;Log</title>', { headers: { 'content-type': 'text/html' } })))
+    const db = createStore({})
+    await db.set(`session:${'b'.repeat(64)}`, { userId: 'u2', username: 'v' })
+    const r = await handleSave({ save: true, url: 'https://lilianweng.github.io/posts/2023-06-23-agent/' }, COOKIE, db)
+    expect(r.data.title).toBe('LLM Powered Autonomous Agents')
   })
 })
