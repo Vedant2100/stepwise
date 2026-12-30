@@ -212,7 +212,6 @@ textarea { border-radius: var(--r-ctl); }
 .climbs-list { border-color: var(--edge); border-radius: var(--r-panel); box-shadow: none; }
 .climbs-list li + li { border-top-color: var(--edge); }
 .climbs-list em { border-color: var(--edge); border-radius: var(--r-ctl); }
-.side-today-bar { border-radius: 999px; }
 
 /* Composer: its add button is a plain icon. */
 .cbar .btn.ghost.att { border: 0; background: none; min-height: 0; padding: 0; width: 38px; height: 38px; justify-content: center; font-size: 20px; font-weight: 400; border-radius: 999px; }
@@ -718,7 +717,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 15.5px; }
 .settings-card .link-btn { border: 0; background: none; padding: 0; font: 600 15px/1 var(--body); color: var(--pine-2); cursor: pointer; }
 .settings-card .link-btn:disabled { color: var(--mute); cursor: default; }
-.settings-card .drag-chip { margin-left: auto; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--pine-2) 12%, transparent); color: var(--pine-2); font: 600 13px/1 var(--body); text-decoration: none; cursor: grab; }
 .settings-card .foot { margin: 6px 16px 0; font-size: 13px; color: var(--mute); }
 .settings-card .acct-form { margin-top: 10px; }
 .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0 0 0 auto; border-radius: 16px; cursor: pointer;

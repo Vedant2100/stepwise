@@ -127,13 +127,13 @@ export async function readPublicLink(link, ms = 10000) {
 
 // X serves no post to servers, but its public embed (oEmbed) gives a post's
 // text and links. A post that links to an article is read as that article; an
-// X article or a long post needs the learner's browser (Send to Stepwise).
+// X article or a long post needs the learner's browser (Dock's Send to Stepwise).
 export const X_STATUS = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/\d+/i
 const X_HOST = /(^|\.)(x|twitter)\.com$/i
 export const X_MESSAGES = {
-  x_article: 'That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
-  x_long: 'X shows only the start of long posts to servers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here.',
-  x_short: 'That X post is short and links to no article, so there’s nothing to distill. Paste a longer text, or send a thread with the Send to Stepwise button (it’s in Settings).',
+  x_article: 'That’s an X article, which X shows only to signed-in browsers. Open it and send it from Dock, or copy its text and paste it here.',
+  x_long: 'X shows only the start of long posts to servers. Open it and send it from Dock, or copy its text and paste it here.',
+  x_short: 'That X post is short and links to no article, so there’s nothing to distill. Paste a longer text, or send a thread from Dock.',
 }
 const xError = (code) => Object.assign(new Error(X_MESSAGES[code]), { status: 422, code })
 

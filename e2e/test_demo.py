@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice, open_steps
 
 STEPS = [
     ('Feel the learning rate', 'Simulation'),
@@ -61,7 +61,15 @@ with sync_playwright() as pw:
 
     ws.get_by_role('button', name='Back', exact=True).click()
     p.once('dialog', lambda d: d.accept())
-    open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    # A climb's steps and progress are on its own page, opened from Goals; there is no separate row, and no Steps today.
+    open_goals(p)
+    side = p.get_by_role('complementary', name='Objectives')
+    expect(side.get_by_role('button', name='Steps and progress')).to_have_count(0)
+    expect(side.get_by_text('Steps today')).to_have_count(0)
+    side.locator('.goal', has_text='Gradient descent').click()
+    expect(p.locator('.ws-ahead li').first).to_be_visible()
+    expect(p.locator('.land-manage').get_by_role('button')).to_have_text(['Reset progress', 'Delete climb'])
+    open_steps(p)
     sheet = p.get_by_role('dialog', name='Steps and progress')
     expect(sheet.locator('.pg-step')).to_have_count(8)
     expect(sheet.locator('.pg-env svg')).to_have_count(8)

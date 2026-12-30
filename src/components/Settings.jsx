@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { bookmarklet } from '../lib/capture.js'
-import { canShareTo, install, useInstall } from '../lib/install.js'
 import { ACCESS_KEY } from '../lib/llm.js'
 import ChatGPTSettings from './ChatGPTSettings.jsx'
 import { usePhone } from '../lib/usePhone.js'
@@ -15,7 +13,6 @@ import { EDITOR_MATCH, EDITOR_THEMES, EDITOR_THEME_KEY } from '../lib/editorThem
 
 export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
   const phone = usePhone()
-  const installState = useInstall()
   const [code, setCode] = useState(localStorage.getItem(ACCESS_KEY) ?? '')
   const [saved, setSaved] = useState(false)
   const [message, setMessage] = useState('')
@@ -175,23 +172,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
               {canWebRemind && (account.username
                 ? <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
                 : <button className="li go" onClick={() => onSignIn('login')}>Morning note when reviews are due<small>Sign in</small><Chevron /></button>)}
-            </div>
-          </section>
-        )}
-
-        {(!phone || canShareTo()) && (
-          <section>
-            <h2>Send pages to Stepwise</h2>
-            <div className="list">
-              {!phone && (
-                <div className="li">
-                  <span>Drag to your bookmarks bar</span>
-                  <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar, then click it on any page to add that page">Send to Stepwise</a>
-                </div>
-              )}
-              {phone && installState === 'installed' && <div className="li"><span>In your browser, tap Share, then Stepwise</span></div>}
-              {phone && installState === 'offer' && <button className="li go" onClick={() => install()}>Add Stepwise to your Share menu<Chevron /></button>}
-              {phone && installState === 'menu' && <div className="li"><span>Install Stepwise from your browser’s menu, then pick it under Share</span></div>}
             </div>
           </section>
         )}

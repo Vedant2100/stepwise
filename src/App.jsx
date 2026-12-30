@@ -35,7 +35,6 @@ import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
-import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
@@ -43,7 +42,6 @@ import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
 import { plain } from './lib/plain.js'
 import { sectionsOf, sourceLine } from './lib/sections.js'
-import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 // A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
@@ -74,7 +72,7 @@ const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
 const POST_MAX = 150_000
-// Saved posts waiting to be read: from this many, Home offers to take them in.
+// Saved posts waiting to be read: from this many, Home shows a row that opens Library.
 const SAVED_OFFER = 3
 const PASTE_AS_SOURCE = 800
 let seq = 0
@@ -258,7 +256,7 @@ export default function App() {
     if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on posts you took in are due. Open them from Library.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pages sent from the browser (Dock, the Send to Stepwise bookmark, the
+  // Pages sent from the browser (Dock, an older Send to Stepwise bookmark, the
   // phone's Share menu, /?add=<link>) are saved in Library quietly, unread: no
   // model call and no chat, just a short note. Stepwise reads them when the
   // learner takes them in, and offers that once a few are waiting. The link is
@@ -626,11 +624,8 @@ export default function App() {
     }
     const summit = updated.concepts.every(isMastered) && !track.concepts.every(isMastered) && !track.summitAt
     if (summit) updated.summitAt = now
-    const dayBefore = today(goalsNow(), now)
     changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
     if (summit) setSummit(updated.id)
-    const dayAfter = today(goalsNow(), now)
-    const dayDone = dayBefore.done < dayBefore.goal && dayAfter.done >= dayBefore.goal
     retire(it.id)
     patch(it.id, { done: 'finished', score })
     setOpenWs(null)
@@ -647,7 +642,6 @@ export default function App() {
         badges: [
           ...(mastered ? [{ kind: 'mastered', text: `Mastered ${before.name}` }] : []),
           ...unlocked.map((c) => ({ kind: 'unlocked', text: `Unlocked ${c.name}` })),
-          ...(dayDone ? [{ kind: 'mastered', text: `Today’s climb done. ${dayAfter.streak}-day streak` }] : []),
         ],
       },
     )
@@ -708,9 +702,9 @@ export default function App() {
     const short = why('x_short')
     const failed = why('')
     const said = [
-      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and use Send to Stepwise (in Settings): ${send.join(', ')}`,
+      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and send it from Dock, or paste its text here: ${send.join(', ')}`,
       short.length && `${short.length === 1 ? 'One X post is' : `${short.length} X posts are`} short and link to no article, so there was nothing to distill: ${short.join(', ')}`,
-      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and use Send to Stepwise: ${part.join(', ')}`,
+      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and send it from Dock, or paste its text here: ${part.join(', ')}`,
       failed.length && `Couldn’t open: ${failed.join(', ')}`,
       (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
     ].filter(Boolean)
@@ -825,7 +819,7 @@ export default function App() {
       setBusy('')
       keepText(link[0], page.text)
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
-      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
+      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and send it from Dock, or paste its text here.')
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
@@ -1353,8 +1347,6 @@ export default function App() {
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
-        day={today(goals, Date.now())}
-        hasGoals={goals.length > 0}
         current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen ? 'Goals' : hero && adding ? 'New goal' : 'Home'}
         onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
@@ -1369,8 +1361,6 @@ export default function App() {
         onClose={() => setSideOpen(false)}
         account={account}
         onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
-        day={today(goals, Date.now())}
-        onSteps={() => { setSideOpen(false); setProgressOpen(true) }}
         onClimbs={() => { closeSheets(); setClimbsOpen(true) }}
       />
       <div className="main">
@@ -1385,7 +1375,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (
@@ -1480,6 +1470,12 @@ export default function App() {
                   </section>
                 )
               })()}
+              {active && !planning && (
+                <div className="land-manage">
+                  <button onClick={() => confirm(`Reset your progress on "${plain(active.title)}"? Every step starts over.`) && reset(active.id)} disabled={Boolean(busy)}>Reset progress</button>
+                  <button onClick={() => confirm(`Delete "${plain(active.title)}" and its progress?`) && remove(active.id)} disabled={Boolean(busy)}>Delete climb</button>
+                </div>
+              )}
             </div>
             {composer}
           </>
