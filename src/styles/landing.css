@@ -1,0 +1,65 @@
+/* A climb's landing: title, one quiet source line, one progress bar, where to start, and what's inside.
+   Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
+.main-head { align-items: flex-start !important; }
+.main-head h1 { font-size: 28px !important; line-height: 1.2; }
+.main-head .land-source { margin: 6px 0 0; }
+.main-head .land-source p { margin: 0; }
+.main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
+@media (hover: hover) { .main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); } }
+
+/* Past a few dozen steps the climb bar is one solid track with a fill. */
+.now-line.solid { display: block; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.now-line.solid i { display: block; height: 100%; border-radius: 3px; background: var(--accent); cursor: default; }
+.now-line.solid i:hover { background: var(--accent); }
+/* One grey for what's still ahead, in segments or the solid track. */
+.now-line:not(.solid) i:not(.done):not(.here) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+@media (hover: hover) { .now-line:not(.solid) i:not(.done):not(.here):hover { background: color-mix(in srgb, var(--ink) 30%, transparent); } }
+
+/* With a step open, the climb bar runs the full width, to the same right edge. */
+.now-card.compact { display: flex !important; grid-template-columns: none !important; }
+.now-card.compact .now-climb { flex: 1 1 auto !important; width: auto !important; max-width: none !important; }
+
+/* The same order at every size: the bar with its count on one row, then the step, then Play. */
+.now-card:not(.compact) { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 20px !important; border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+.now-card:not(.compact) .now-climb { order: -1; display: flex !important; align-items: center; gap: 14px; width: 100% !important; max-width: none !important; margin: 0 !important; }
+.now-card:not(.compact) .now-line { flex: 1; }
+.now-card:not(.compact) .now-climb p { margin: 0 !important; white-space: nowrap; }
+.now-card:not(.compact) h2 { font: 400 16px/1.35 var(--body) !important; letter-spacing: 0; color: var(--ink); margin: 0 0 12px !important; }
+
+/* One gap between where to start and what's inside, for an outline or a plain list. */
+.wrap.now .ws-ahead { margin-top: 8px !important; } /* plus the column's 24px gap */
+.wrap.now .ws-ahead li { padding-right: 0 !important; }
+.wrap.now .ws-ahead .row-go { width: auto !important; margin: 0 !important; padding: 8px 0 8px 12px !important; }
+
+/* A climb with sections reads as a table of contents. */
+.outline-part { border-top: 1px solid var(--edge); }
+.outline-part:last-child { border-bottom: 1px solid var(--edge); }
+.outline-part > summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 0; list-style: none; cursor: pointer; font: 400 16px/1.35 var(--body); color: var(--ink); }
+.outline-part > summary::-webkit-details-marker { display: none; }
+.outline-part > summary .grow { flex: 1; min-width: 0; }
+.outline-part > summary small { font: 400 14px var(--body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.outline-part > summary .outline-chev { flex: none; color: var(--mute); transition: transform .15s, color .15s; margin-right: 0; }
+.outline-part[open] > summary .outline-chev { transform: rotate(180deg); }
+/* One hover for step and section rows: a fill that reaches past the text, so the text and chevrons stay on the edge. */
+.wrap.now .ws-ahead li, .outline-part > summary { position: relative; isolation: isolate; }
+.wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; }
+.wrap.now .ws-ahead li::before, .outline-part > summary::before { content: ""; position: absolute; inset: 0 -12px; border-radius: 10px; z-index: -1; pointer-events: none; }
+@media (hover: hover) {
+  .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: var(--fill); }
+  .outline-part > summary:hover .outline-chev { color: var(--ink); }
+}
+.outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.outline-part > ol { margin: 0 0 8px !important; }
+.outline-part > ol > li:first-child { border-top: 1px solid var(--edge); }
+
+/* The passing note: plain, on one line where it fits, and above the phone's tab bar only when the bar shows. */
+aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-index: 60; border: 0 !important; box-shadow: none !important; background: var(--panel); color: var(--ink); text-align: left; text-wrap: balance; }
+@media (max-width: 760px) { .app:not(:has(.ingest, .reps, .ws.open)) aside.nudge.saved-note { bottom: calc(var(--tabbar) + 38px); } }
+
+/* Rows keep one weight; the step you're on is marked by its number in the accent colour. */
+.wrap.now .ws-ahead li.current .grow { font-weight: 400 !important; }
+.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--accent) !important; }
+
+/* One muted style on the landing: source line, the bar's count, section counts, step states and numbers. */
+.main-head .land-source, .now-card .now-climb p, .outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }
+.wrap.now .ws-ahead-mark { font-weight: 400 !important; color: var(--ink-2) !important; }
