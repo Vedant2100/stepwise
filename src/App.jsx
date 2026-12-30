@@ -403,7 +403,7 @@ export default function App() {
     setBusy('')
     if (!pack.exercises.length) return false
     const have = dataRef.current.tracks.find((t) => t.pack?.url === pack.source.url && t.pack.path === pack.source.path)
-    if (have) { setActiveId(have.id); setAdding(false); return notify('You already imported these exercises, so I opened them.') }
+    if (have) { setActiveId(have.id); setAdding(false); return notify(`**${have.title}** was already imported.`) }
     const xs = pack.exercises
     const concepts = xs.map((x, i) => ({
       id: x.id, name: x.title, type: 'skill', section: x.section ?? '', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,

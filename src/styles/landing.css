@@ -11,6 +11,13 @@
 .now-line.solid { display: block; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .now-line.solid i { display: block; height: 100%; border-radius: 3px; background: var(--accent); cursor: default; }
 .now-line.solid i:hover { background: var(--accent); }
+/* One grey for what's still ahead, in segments or the solid track. */
+.now-line:not(.solid) i:not(.done):not(.here) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.now-line:not(.solid) i:not(.done):not(.here):hover { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+
+/* With a step open, the climb bar runs the full width, to the same right edge. */
+.now-card.compact { display: flex !important; grid-template-columns: none !important; }
+.now-card.compact .now-climb { flex: 1 1 auto !important; width: auto !important; max-width: none !important; }
 
 /* The same order at every size: the bar with its count on one row, then the step, then Play. */
 .now-card:not(.compact) { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 20px !important; border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
@@ -35,10 +42,15 @@
 .outline-part[open] > summary .outline-chev { transform: rotate(180deg); }
 .outline-part > summary:hover .outline-chev { color: var(--ink); }
 .outline-part > summary:hover small { color: var(--ink); }
+/* One hover for step and section rows: a fill that reaches past the text, so the text and chevrons stay on the edge. */
+.wrap.now .ws-ahead li, .outline-part > summary { position: relative; isolation: isolate; }
+.wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; }
+.wrap.now .ws-ahead li::before, .outline-part > summary::before { content: ""; position: absolute; inset: 0 -12px; border-radius: 10px; z-index: -1; pointer-events: none; }
+.wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: var(--fill); }
 .outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
 .outline-part > ol { margin: 0 0 8px !important; }
 .outline-part > ol > li:first-child { border-top: 1px solid var(--edge); }
 
 /* The passing note: plain, on one line where it fits, and above the phone's tab bar only when the bar shows. */
 aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-index: 60; border: 0 !important; box-shadow: none !important; background: var(--panel); color: var(--ink); text-align: left; text-wrap: balance; }
-@media (max-width: 760px) { body:not(:has(.ws.open)) aside.nudge.saved-note { bottom: calc(88px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) { .app:not(:has(.ingest, .reps, .ws.open)) aside.nudge.saved-note { bottom: calc(var(--tabbar) + 38px); } }
