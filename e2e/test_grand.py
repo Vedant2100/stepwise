@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         expect(python.locator('.pg-step', has_text='Generators')).to_be_in_viewport()
         if name == 'desktop':
             print('1. with several climbs, the progress sheet opens on the grand climb: one step per climb, topped ones lowest, the flag on the closest to its top; a step opens that climb')
-            grand.get_by_role('button', name='Next on the grand climb: Python basics').click()
+            grand.get_by_role('button', name='Next: Python basics').click()
             expect(sheet).to_have_count(0)
             ws = p.locator('.ws.open')
             expect(ws).to_have_count(1, timeout=60000)

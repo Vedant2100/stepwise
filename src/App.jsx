@@ -41,6 +41,7 @@ import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
 import { plain } from './lib/plain.js'
+import { sectionsOf, sourceLine } from './lib/sections.js'
 import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
@@ -402,10 +403,10 @@ export default function App() {
     setBusy('')
     if (!pack.exercises.length) return false
     const have = dataRef.current.tracks.find((t) => t.pack?.url === pack.source.url && t.pack.path === pack.source.path)
-    if (have) { setActiveId(have.id); setAdding(false); return say('You already imported these exercises, so I opened them.') }
+    if (have) { setActiveId(have.id); setAdding(false); return notify(`**${have.title}** was already imported.`) }
     const xs = pack.exercises
     const concepts = xs.map((x, i) => ({
-      id: x.id, name: x.title, type: 'skill', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
+      id: x.id, name: x.title, type: 'skill', section: x.section ?? '', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
       prereqs: i && xs[i - 1].section === x.section ? [xs[i - 1].id] : [], pL: BKT.init, attempts: 0, misses: 0, review: null,
     }))
     const title = STARTER_LABELS[url.replace(/\/$/, '')] ?? pack.title
@@ -413,9 +414,7 @@ export default function App() {
     changeTracks((ts) => [track, ...ts])
     setActiveId(track.id)
     setAdding(false)
-    say(`Imported ${xs.length} exercises from ${title}.`)
-    push(item('plan', { trackId: track.id }))
-    await run('Thinking', () => start(track, nextStep(track.concepts, Date.now())))
+    // The climb's landing shows what came in and where to start; the first exercise opens on Start.
   }
 
   async function learn(objective, src, context = '') {
@@ -1015,7 +1014,9 @@ export default function App() {
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
-    say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
+    // A short note that passes, so the climb's landing doesn't open on a chat bubble. A post that became this climb needs only where it was kept.
+    const onlyThis = run.remembered && run.read === run.remembered && !run.added && !later
+    notify(onlyThis ? 'Saved to Reading.' : `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 
   function finishReps(trackId, results) {
@@ -1200,7 +1201,10 @@ export default function App() {
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
-  const echo = notice.findLast((x) => x.kind === 'me')
+  // The request that made this climb is already its title and source line, so it isn't echoed back once the climb is ready (files sent with it still show).
+  const asked = notice.findLast((x) => x.kind === 'me')
+  const madeThis = (text) => active && [active.objective, active.pack?.url, active.reading?.url, ...(active.pages ?? []).map((pg) => pg.url)].some((x) => x && text?.trim().replace(/^\/import\s+/, '') === x)
+  const echo = asked && !(busy === '' && !asked.files?.length && madeThis(asked.text)) ? asked : null
 
   const composer = (
     <Composer
@@ -1338,10 +1342,11 @@ export default function App() {
             <header className="main-head">
               <div>
                 {active && !planning && <h1><Md inline>{active.title}</Md></h1>}
+                {active && !planning && sourceLine(active) && <p className="land-source"><Md inline>{sourceLine(active)}</Md></p>}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
-                {active && !planning && <button className="btn round share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
+                {active && !planning && <button className="icon-btn share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
               </div>
             </header>
             <div className="wrap now">
@@ -1386,23 +1391,41 @@ export default function App() {
                 // The step open on the page, or else the one the card offers, is the current one.
                 const nextId = shownInPage[0]?.conceptId ?? openStep?.concept.id ?? pick?.step?.concept.id
                 // Every step stays in the list, numbered in order; the one the card above offers is marked as current.
+                const row = (c) => {
+                  const m = isMastered(c)
+                  const verb = m ? 'Review' : 'Start'
+                  return (
+                    <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
+                      <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
+                      <span className="grow"><Md inline>{c.name}</Md></span>
+                      <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
+                      <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+                    </li>
+                  )
+                }
+                // A climb with sections (an imported repo) reads as its table of contents: one row per section with its step count, the current section open.
+                const sections = sectionsOf(active)
+                if (sections) return (
+                  <section className="ws-ahead outline" aria-label="Steps in this climb">
+                    {sections.map((s, i) => {
+                      const got = s.steps.filter(isMastered).length
+                      return (
+                        <details key={`${i}-${s.name}`} className="outline-part" open={s.steps.some((c) => c.id === nextId) || undefined}>
+                          <summary>
+                            <span className="grow"><Md inline>{s.name}</Md></span>
+                            <small>{got ? `${got} of ${s.steps.length} mastered` : `${s.steps.length} ${s.steps.length === 1 ? 'step' : 'steps'}`}</small>
+                            <svg className="outline-chev" width="13" height="8" viewBox="0 0 13 8" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 11.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          </summary>
+                          <ol>{s.steps.map(row)}</ol>
+                        </details>
+                      )
+                    })}
+                  </section>
+                )
                 const rows = active.concepts
                 return rows.length > 0 && (
                   <section className="ws-ahead" aria-label="Steps in this climb">
-                    <ol>
-                      {rows.map((c) => {
-                        const m = isMastered(c)
-                        const verb = m ? 'Review' : 'Start'
-                        return (
-                          <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
-                            <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
-                            <span className="grow"><Md inline>{c.name}</Md></span>
-                            <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                            <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-                          </li>
-                        )
-                      })}
-                    </ol>
+                    <ol>{rows.map(row)}</ol>
                   </section>
                 )
               })()}
