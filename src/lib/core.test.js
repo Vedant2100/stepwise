@@ -399,7 +399,7 @@ describe('knowledge earth', async () => {
     const tracks = [read, near, far, titleOnly, many]
     const world = buildWorld(tracks, await layoutFor(tracks))
     const links = world.ideas.filter((x) => x.link)
-    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking', 'https://p.example/c'])
+    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking', 'p.example/c'])
     expect(links[0]).toMatchObject({ id: 'a:link', level: FOG, conceptId: null, card: null, url: 'https://p.example/a' })
     const idea = world.ideas.find((x) => x.name === 'Agent memory writes')
     expect(links[0].island).toBe(idea.island)
@@ -417,6 +417,17 @@ describe('knowledge earth', async () => {
     const world = buildWorld([taken], places)
     expect(world.ideas).toHaveLength(1)
     expect(world.ideas[0]).toMatchObject({ id: 'a:link', link: true, taken: true })
+  })
+
+  it('names an island of saved links for the word their titles share, never after one of them', async () => {
+    const unread = (id, title, at) => ({ id, kind: 'reading', objective: title, title, source: '', createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
+    const one = [unread('a', 'Why agents forget memory', 1), unread('b', 'Editable agent memory', 2)]
+    const places = { 'a:link': { x: 0, z: 0 }, 'b:link': { x: 1, z: 0 } }
+    const world = buildWorld(one, places)
+    expect(world.regions.map((r) => r.name)).toEqual(['Memory'])
+    expect(world.ideas.every((x) => x.islandName === 'Memory')).toBe(true)
+    const odd = [unread('a', 'Sourdough starter', 1), unread('b', 'Rust lifetimes', 2)]
+    expect(buildWorld(odd, places).regions.map((r) => r.name)).toEqual(['2 saved links'])
   })
 })
 
