@@ -413,7 +413,7 @@ describe('knowledge earth', async () => {
     expect(world.fuzzy.map((x) => x.name)).toEqual(['y', 'Idea one'])
   })
 
-  it('puts a saved link on the map as one point, beside posts like it, and keeps it out of the next stops', async () => {
+  it('puts a saved link on the map as one point, beside posts like it, keeps it out of the next stops, and leaves a bare address off until its page comes', async () => {
     const unread = (id, title, text, at) => ({ id, kind: 'reading', objective: `https://p.example/${id}`, title, source: text, createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
     const read = { id: 'r', kind: 'reading', title: 'Agent memory', createdAt: 1, concepts: [], log: [], reading: { url: 'https://p.example/r', status: 'read', ideas: [{ name: 'Agent memory writes', takeaway: 'agents write memory notes', excerpt: 'memory agents write notes' }] } }
     const near = unread('a', 'Agent memory notes', 'agents write memory notes and forget old memory', 2)
@@ -423,7 +423,7 @@ describe('knowledge earth', async () => {
     const tracks = [read, near, far, titleOnly, many]
     const world = buildWorld(tracks, await layoutFor(tracks))
     const links = world.ideas.filter((x) => x.link)
-    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking', 'p.example/c'])
+    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking'])
     expect(links[0]).toMatchObject({ id: 'a:link', level: FOG, conceptId: null, card: null, url: 'https://p.example/a' })
     const idea = world.ideas.find((x) => x.name === 'Agent memory writes')
     expect(links[0].island).toBe(idea.island)
@@ -557,6 +557,22 @@ describe('placing ideas by meaning', async () => {
     expect(at('GRPO advantages').island).not.toBe(at('DPO loss in PyTorch').island)
     expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeLessThan(9)
     expect(d('Feeding a starter', 'DPO loss in PyTorch')).toBeGreaterThan(12)
+  })
+
+  it('keeps each goal on its own island, even where one shared word scores high', async () => {
+    const neet = { id: 'n', title: 'NeetCode 150', createdAt: 1, log: [], concepts: [c('reg', 'Surrounded regions', 'Capture surrounded regions on a board'), c('temp', 'Daily temperatures', 'Days until a warmer temperature', ['reg'])] }
+    const city = { id: 'g', title: 'City guide', createdAt: 2, log: [], concepts: [c('geo', 'Geography and regions', 'The regions around the city'), c('clim', 'Climate and temperatures', 'Temperatures through the year', ['geo'])] }
+    const world = buildWorld([neet, city], await layoutFor([neet, city]))
+    const islandOf = (name) => world.ideas.find((x) => x.name === name).island
+    expect(islandOf('Geography and regions')).not.toBe(islandOf('Surrounded regions'))
+    expect(islandOf('Climate and temperatures')).toBe(islandOf('Geography and regions'))
+    expect(world.regions.map((r) => r.name).sort()).toEqual(['City guide', 'NeetCode 150'])
+  })
+
+  it('drops spots given by older rules, so World places everything again once', async () => {
+    const { validPlaces, PLACE_V } = await import('./storage.js')
+    expect(validPlaces({ a: { x: 1, z: 2 }, b: { x: 3, z: 4, v: PLACE_V } })).toEqual({ b: { x: 3, z: 4, v: PLACE_V } })
+    expect(Object.values(await layoutFor([attention])).every((p) => p.v === PLACE_V)).toBe(true)
   })
 
   it('groups touching land into one island', () => {

@@ -5,10 +5,14 @@ const KEY = 'stepwise.v1'
 // while Stepwise is closed. An older app kept it on the device alone.
 export const MAX_PLACES = 8_000
 const OLD_PLACES = 'stepwise.places.v3'
+// Spots carry the version of the rules that gave them. Spots from older rules,
+// which let one goal's island swallow unrelated land, are dropped, so World
+// places everything again once.
+export const PLACE_V = 2
 export function validPlaces(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return {}
   const out = {}
-  for (const [k, v] of Object.entries(p).slice(0, MAX_PLACES)) if (k.length <= 200 && isNum(v?.x) && isNum(v?.z)) out[k] = { x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100 }
+  for (const [k, v] of Object.entries(p).slice(0, MAX_PLACES)) if (k.length <= 200 && v?.v === PLACE_V && isNum(v?.x) && isNum(v?.z)) out[k] = { x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100, v: PLACE_V }
   return out
 }
 const oldPlaces = () => { try { return validPlaces(JSON.parse(localStorage.getItem(OLD_PLACES) || '{}')) } catch { return {} } }

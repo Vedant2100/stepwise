@@ -45,12 +45,16 @@ function cardOf(x, idx) {
 // by its title and opening text, so it joins the island of posts like it the
 // moment it's saved, and stays there once taken in with others. Reading it on
 // its own puts its ideas there instead.
+// A link saved with neither its page nor a real title (only its address, or
+// "X post by" someone) has nothing to place it by, so it waits in Library until
+// its page comes in.
 const SAVED = (t) => (isUnread(t) || isTaken(t)) && Boolean(t.reading.url)
+const placeable = (t) => Boolean(t.source?.trim()) || (Boolean(t.title?.trim()) && t.title !== t.reading.url)
 const LINK_TEXT = 600
 
 export function worldItems(tracks, now = Date.now()) {
   return tracks
-    .filter((t) => (isReading(t) ? t.reading.ideas.length || SAVED(t) : t.concepts.length))
+    .filter((t) => (isReading(t) ? t.reading.ideas.length || (SAVED(t) && placeable(t)) : t.concepts.length))
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
     .flatMap((t) => {
       const read = t.reading?.ideas ?? []
@@ -71,6 +75,7 @@ export function worldItems(tracks, now = Date.now()) {
       return ideas.map((x, j) => ({
         ...x,
         trackId: t.id,
+        post: isReading(t),
         trackName: (SAVED(t) ? linkTitle(t) : t.title) || t.objective,
         url: t.reading?.url || (x.quote && pages.find((p) => p.text.includes(x.quote.toLowerCase().replace(/\s+/g, ' ')))?.url) || '',
         after: j ? ideas[j - 1].id : null,
@@ -130,8 +135,11 @@ export function buildWorld(tracks, places, now = Date.now(), { summit = false } 
     const z = ideas.reduce((n, p) => n + p.z, 0) / ideas.length
     const votes = new Map()
     for (const p of ideas) votes.set(p.trackName, (votes.get(p.trackName) ?? 0) + 1)
-    const [top, most] = [...votes].sort((a, b) => b[1] - a[1])[0]
-    const name = most === 1 && ideas.length > 1 && ideas.every((p) => p.link) ? linksName(ideas) : top
+    // An island with a goal on it is that goal's; posts alone are named for what they share.
+    const goals = new Map()
+    for (const p of ideas) if (!p.post) goals.set(p.trackName, (goals.get(p.trackName) ?? 0) + 1)
+    const [top, most] = [...(goals.size ? goals : votes)].sort((a, b) => b[1] - a[1])[0]
+    const name = !goals.size && most === 1 && ideas.length > 1 && ideas.every((p) => p.link) ? linksName(ideas) : top
     const id = `island:${ideas[0].id}`
     const radius = Math.max(...ideas.map((p) => Math.hypot(p.x - x, p.z - z))) + 2.6
     for (const p of ideas) { p.island = id; p.islandName = name }
