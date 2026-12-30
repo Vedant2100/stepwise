@@ -7,9 +7,8 @@
 .settings-card label.li select { max-width: 50%; }
 .settings-card .li-group + label.li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
 
-/* On a computer every panel (Goals, Settings, Climbs, Progress, History) is the same full-height sheet that slides
-   out from the bar on the left, over a light dim. Sign-in and short dialogs stay centered. On a phone they are all
-   bottom sheets already. */
+/* On a computer every panel (Goals, Settings, Climbs, History, Share, sign-in, a handed-over role) is the same full-height
+   sheet that slides out from the bar on the left, over a light dim. On a phone they are all bottom sheets already. */
 @media (min-width: 761px) {
   .app.bar-app .side.settings-card {
     top: 12px; bottom: 12px; left: 72px; width: 420px; height: auto; max-height: none; box-sizing: border-box;
@@ -181,7 +180,16 @@
 .settings-card .share-native { flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
 @media (hover: hover) { .settings-card .share-native:hover { background: var(--hover); color: var(--ink); } }
 /* A role handed over by another app: its facts as plain rows, then Add as the sheet's one action. */
-.settings-card .prep-card .list, .settings-card.prep-card ul.list { list-style: none; margin: 0; padding: 0; }
+.settings-card.prep-card ul.list { list-style: none; margin: 0; padding: 0; }
 .settings-card.prep-card li:not(.li) { display: block; }
 /* An unread saved post is marked by one big yellow dot where its state would be; opening it clears the dot. */
 .side.settings-card .unread-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); vertical-align: middle; flex: none; }
+
+/* Sign-in in the shared sheet: the fields, then the action as a list row like Share's, the other ways in and the policy links muted. */
+.settings-card.account-card form > .btn.wide { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 46px; margin-top: 4px; cursor: pointer; font: var(--row-font); color: var(--ink); border-top: 1px solid var(--line); }
+.settings-card.account-card form > .btn.wide:disabled { opacity: .5; cursor: default; }
+.settings-card.account-card form > .btn.wide:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.settings-card.account-card .auth-switch > .link { font: var(--muted-font); color: var(--ink-2); }
+.settings-card.account-card .info-links { margin-top: 18px; }
+.settings-card.account-card .info-links, .settings-card.account-card .info-links a { font: var(--muted-font); color: var(--ink-2); }
+.settings-card.account-card > .btn { font: var(--row-font); }

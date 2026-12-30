@@ -428,7 +428,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .climbs-list button { min-height: 48px; }
 
   /* Step nav bar */
-  .ws-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }
+  .ws-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }  /* Back, Next, the step title, Ask, full screen */
   .ws-head > .btn { color: var(--pine-2); background: none; border: 0; box-shadow: none; font-weight: 500; font-size: 16px; padding: 0 8px; height: 36px; }
   .ws-head > .btn:disabled { color: var(--mute); }
   .ws-head > .btn:first-child { display: inline-flex; align-items: center; gap: 4px; padding-left: 4px; }
@@ -841,9 +841,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .auth-card .info-links { gap: 6px 16px; font-size: 13px; }
 .auth-card .info-links a { color: var(--mute); text-decoration: none; }
 .auth-card .info-links a:hover { color: var(--ink); }
-/* Back sits inside the window, top left, as plain text, like Cancel on an iOS sheet. */
-.auth .auth-card > .btn.auth-close { position: static; display: inline-flex; width: fit-content; align-self: flex-start; margin: -6px 0 6px -8px; padding: 4px 8px; border: 0; background: none; box-shadow: none; color: var(--pine-2); font-weight: 500; }
-.auth .auth-card > .btn.auth-close:hover { background: var(--hover); }
 
 /* Goals: search your climbs once there are many. A soft gray field, no outline. */
 .side-search { all: unset; box-sizing: border-box; display: block; width: calc(100% - 16px); margin: 2px 8px 10px; height: 36px; padding: 0 12px; border-radius: 10px;
