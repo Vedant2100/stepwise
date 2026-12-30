@@ -127,11 +127,13 @@ function IsleCard({ isle, onTakeIn, onClose }) {
   )
 }
 
-function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onOpen, onClose }) {
+function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onOpen, onTakeIn, onClose }) {
   const into = world.roads.filter((r) => r.to.id === idea.id).map((r) => r.from.name)
   const out = world.roads.filter((r) => r.from.id === idea.id).map((r) => r.to.name)
   const next = LEVELS[idea.earned + 1]
   const linked = idea.level >= OUTLINE || idea.revealed
+  // A saved link that shares its island with others can take them all in together.
+  const isleLinks = idea.link && onTakeIn ? world.ideas.filter((x) => x.link && x.island === idea.island) : []
   return (
     <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
       <div className="earth-card-head">
@@ -149,7 +151,9 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
       {!idea.link && !idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
-        <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />
+        {isleLinks.length > 1
+          ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Take in {isleLinks.length} links on this island</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Just this post</button></>
+          : <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />}
         <button className="btn ghost" onClick={onStreet}>Street view</button>
         {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
       </div>
@@ -580,6 +584,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           onCheck={onCheck}
           onRead={onRead}
           onOpen={onOpen}
+          onTakeIn={onTakeIn}
           onClose={() => setPicked(null)}
         />
       )}
