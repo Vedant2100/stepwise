@@ -56,18 +56,13 @@ def open_goals(p):
     p.get_by_role('button', name='Goals', exact=True).click()
 
 
-def open_steps(p):
-    """Opens Steps and progress for every climb with its shortcut, P. (Tapping a climb in Goals opens that climb's steps alone.)"""
-    sheet = p.get_by_role('dialog', name='Steps and progress')
-    for _ in range(5):  # the shortcut listens once the app has loaded its goals
-        p.evaluate('document.activeElement && document.activeElement.blur()')
-        p.keyboard.press('p')
-        try:
-            sheet.wait_for(state='visible', timeout=2000)
-            return
-        except Exception:
-            pass
-    sheet.wait_for(state='visible', timeout=1000)
+def open_step(p, name):
+    """Opens a step from the climb page's list of steps, opening its section first when the climb has sections."""
+    row = p.locator('.ws-ahead li', has_text=name).first
+    row.wait_for(state='attached', timeout=15000)
+    if not row.is_visible():
+        p.locator('.outline-part', has=row).locator('summary').click()
+    row.locator('.row-go').click()
 
 
 def message(p):

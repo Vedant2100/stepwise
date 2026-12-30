@@ -46,7 +46,7 @@ export default function OAuthConsent() {
           <input type="hidden" name="csrf" value={csrf} />
           <input type="hidden" name="decision" value="deny" />
         </form>
-        <AccountScreen account={account} onSignedIn={() => location.reload()}
+        <AccountScreen account={account} page closeLabel={switching ? 'Back' : 'Cancel'} onSignedIn={() => location.reload()}
           onClose={() => switching ? setSwitching(false) : cancel.current.requestSubmit()} />
       </>
     )

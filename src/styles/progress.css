@@ -12,8 +12,8 @@
 .load-bar i { display: block; height: 100%; border-radius: 3px; background: var(--bar-fill); transition: width .5s linear; }
 
 /* The other bars. */
-.pg-bar, .watch-bar, .read-progress-bar, .reading-bar, .gain .bar, .stair-tip-bar { background: var(--bar-track) !important; }
-.pg-bar i, .watch-bar i, .skim-progress i, .read-progress-bar i, .reading-bar i, .gain .bar i, .stair-tip-bar i, .iv-clock .bar i { background: var(--bar-fill) !important; }
+.watch-bar, .read-progress-bar, .reading-bar, .gain .bar, .stair-tip-bar { background: var(--bar-track) !important; }
+.watch-bar i, .skim-progress i, .read-progress-bar i, .reading-bar i, .gain .bar i, .stair-tip-bar i, .iv-clock .bar i { background: var(--bar-fill) !important; }
 .reps-progress li { background: var(--bar-track); }
 .reps-progress li.cur { background: color-mix(in srgb, var(--ink) 30%, transparent); }
 .reps-progress li.ok { background: var(--bar-fill); }

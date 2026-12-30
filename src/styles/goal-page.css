@@ -22,7 +22,6 @@
   .now-card:not(.compact) { display: flex; flex-direction: column; align-items: stretch; gap: 22px; border: 0; background: none; padding: 0; }
   .now-card:not(.compact) .now-climb { order: -1; width: 100%; display: flex; align-items: center; gap: 14px; align-self: stretch; }
   .now-card:not(.compact) .now-line { flex: 1; }
-  .now-card:not(.compact) .now-climb p { white-space: nowrap; }
 
   /* With a step open the pinned bar is only the climb's progress: the step's name and actions are in its own bar. */
   .now-card.compact { border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; padding: 10px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); }

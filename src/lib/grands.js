@@ -27,20 +27,6 @@ export function grandTracks(def, now = Date.now()) {
   }))
 }
 
-// Named grand climbs, in the order their first climb appears, each with its
-// climbs in course order. Climbs without one are left out.
-export function grandGroups(tracks) {
-  const groups = new Map()
-  for (const t of tracks) {
-    const g = t.grand
-    if (!g?.id) continue
-    if (!groups.has(g.id)) groups.set(g.id, { id: g.id, title: g.title || g.id, tracks: [] })
-    groups.get(g.id).tracks.push(t)
-  }
-  for (const g of groups.values()) g.tracks.sort((a, b) => (a.grand.order ?? 0) - (b.grand.order ?? 0))
-  return [...groups.values()]
-}
-
 // Climbs that read as one series ("CS336 2 — Systems", "Personal notebooks:
 // memory") get one shelf in the goals list. A named grand climb is a series
 // by its own title ("CS336 Lecture 3 — …" belongs to "CS336 Lectures"); otherwise the words before " — " or ": " (less a trailing

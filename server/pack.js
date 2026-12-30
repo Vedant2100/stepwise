@@ -241,7 +241,7 @@ export function buildPack(files, source) {
       brief: withImages(describedElsewhere(files, head.Project) || ['Paper', 'Goal'].filter((k) => head[k]).map((k) => `${k}: ${esc(head[k])}`).join('\n\n'), imagesIn(parts.slice(0, -1).join('/'), readmeIn(parts.slice(0, -1).join('/')))),
       runtime: needs.length ? 'server' : 'browser',
       needs,
-      files: { problem: { path: f.path, text: `${f.text.slice(0, cut.index).trimEnd()}\n` }, solution: null, tests: { path: f.path, text: testText } },
+      files: { problem: { path: f.path, text: `${f.text.slice(0, cut.index).trimEnd().replace(/STUDENT CODE STARTS HERE/g, 'YOUR CODE STARTS HERE')}\n` }, solution: null, tests: { path: f.path, text: testText } },
       tests: testsFrom(testText),
       module: 'solution.py',
     })

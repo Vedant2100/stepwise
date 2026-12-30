@@ -1,7 +1,7 @@
 import re
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, open_goals, message, open_steps
+from _env import BASE, LAUNCH, OUT, check_errors, open_goals, message
 
 now = int(time.time() * 1000)
 def con(i, n, t): return {"id": i, "name": n, "type": t, "summary": "s", "prereqs": [], "pL": 0.1, "attempts": 0, "misses": 0, "review": None}
@@ -21,10 +21,8 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm)
     p.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/llm') ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o)")
     p.goto(BASE + '/goal/t1')
-    open_steps(p)
-    expect(p.get_by_role('dialog').locator('.pg-env svg')).to_have_count(2)
-    p.get_by_role('button', name='Close steps and progress').click()
-    print('1. every step in the climb shows its workspace icon')
+    expect(p.locator('.ws-ahead li')).to_have_count(2)
+    print('1. the climb page lists every step')
 
     p.get_by_role('button', name='Start', exact=True).click()
     ws = p.locator('.ws.open')

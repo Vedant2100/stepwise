@@ -7,9 +7,8 @@ import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
 import { keepSource, wholeSource } from './lib/sources.js'
-import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
-import { ShareIcon, PlayFill } from './components/Icons.jsx'
+import { ShareIcon, PlayFill, LinkIcon } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
@@ -41,7 +40,7 @@ import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
 import { plain } from './lib/plain.js'
-import { sectionsOf, sourceLine } from './lib/sections.js'
+import { sectionsOf, sourceLink } from './lib/sections.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 // A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
@@ -89,14 +88,12 @@ export default function App() {
   const [planning, setPlanning] = useState(false)
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null)
   const [many, setMany] = useState(null)
   // Saved links that failed to read for a passing reason this visit, held out of Home's offer.
   const [resting, setResting] = useState(() => new Set())
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
-  const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [climbsOpen, setClimbsOpen] = useState(false)
   const [earthOpen, setEarthOpen] = useState(false)
   const [summit, setSummit] = useState(null)
@@ -144,7 +141,7 @@ export default function App() {
   }, [sideOpen])
   useEffect(() => {
     const from = (e) => {
-      const el = e.target.closest?.('.now-card, .climb-hero, .pg-step, .ready button, .step-list button, .feed .msg, .staircase')
+      const el = e.target.closest?.('.now-card, .climb-hero, .ready button, .step-list button, .feed .msg, .staircase')
       if (!el) return
       const r = el.getBoundingClientRect()
       document.documentElement.style.setProperty('--ws-from', `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 16px)`)
@@ -163,7 +160,6 @@ export default function App() {
         '\\': () => setBarHidden((h) => !h),
         g: () => setSideOpen((o) => !o),
         n: () => newObjective(),
-        p: () => { if (progressOpen) setProgressOpen(false); else if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
         c: () => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) },
         e: () => { const open = !earthOpen; closeSheets(); setEarthOpen(open) },
         h: () => goHome(),
@@ -182,11 +178,11 @@ export default function App() {
 
   // Library lives in the Goals sheet: open it there, scrolled to Library.
   const openLibrary = () => { closeSheets(); setSideOpen('library') }
-  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
+  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
   const newHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
   const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
@@ -776,7 +772,6 @@ export default function App() {
     }
     if (name === 'reps') return activeId ? setRepsFor(activeId) : say('Start a goal first.')
     if (name === 'next') return activeId ? next() : say('Start a goal first.')
-    if (name === 'progress') return setProgressOpen(true)
     if (name === 'resume') {
       const track = data.tracks.find((t) => t.id === activeId)
       const resume = rest.length > 200 ? { name: 'Your resume', text: rest } : source
@@ -792,7 +787,7 @@ export default function App() {
     const again = () => send(text, true, src)
     if (!resent) mark()
     const cmd = parseCommand(text)
-    if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
+    if (cmd && ['reps', 'next'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) {
       startedFrom.current = adding
       // The learner sees what they typed, not the command a + menu choice wraps it in.
@@ -895,7 +890,16 @@ export default function App() {
     if (r.action === 'next' || r.action === 'skip') return next()
     if (r.action === 'focus') return next(r.trackId ?? activeId)
     if (r.action === 'switch' && r.env) return switchEnv(r.env)
-    if (r.action === 'progress') return setProgressOpen(true)
+    // How they're doing is answered in words; asked about one climb, its page (steps and progress) opens too.
+    // When the reply has no words of its own, the counts are said here, so the question is never left unanswered.
+    if (r.action === 'progress') {
+      if (!r.say) {
+        const shown = (r.trackId ? goals.filter((t) => t.id === r.trackId) : goals).slice(0, 5)
+        say(shown.length ? shown.map((t) => `**${t.title}**: ${t.concepts.filter(isMastered).length} of ${t.concepts.length} steps mastered`).join('\n\n') : 'You have no climbs yet.')
+      }
+      if (r.trackId) { setActiveId(r.trackId); setAdding(false) }
+      return
+    }
     if (r.action === 'delete' && r.trackId) return push(item('confirmDelete', { trackId: r.trackId }))
   }
 
@@ -1054,6 +1058,8 @@ export default function App() {
       return withText([item]).then(({ pages, failed }) => {
         sayFailed(failed)
         if (!pages.length) return
+        // Once its page has opened, a saved post's unread dot in Library clears, even before it has been read through.
+        if (isUnread(item) && !item.reading.opened) changeTracks((ts) => ts.map((t) => (t.id === item.id ? { ...t, reading: { ...t.reading, opened: true } } : t)))
         ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
         setIngesting({ pages, at: 0 })
       })
@@ -1148,8 +1154,7 @@ export default function App() {
       : ingesting ? (readId ? `/read/${readId}` : '/read')
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
-            : progressOpen ? '/progress'
-              : climbsOpen ? '/climbs'
+            : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
               : adding === 'new' ? '/new'
               : adding ? '/home'
@@ -1178,6 +1183,12 @@ export default function App() {
     }
     const tracks = dataRef.current.tracks
     // With no goals there is no world to show, so /earth falls back to Home.
+    // The all-climbs progress sheet is gone; an old /progress address opens Home.
+    if (top === 'progress') {
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     if (top === 'earth' && !tracks.length) {
       history.replaceState(null, '', '/')
       routing.current = null
@@ -1185,7 +1196,6 @@ export default function App() {
     }
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
-    setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
     setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
@@ -1233,7 +1243,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
+  const actions = { newObjective, next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const unread = data.tracks.filter((t) => isUnread(t) && !isStuck(t) && !resting.has(t.id))
@@ -1360,7 +1370,6 @@ export default function App() {
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
-      {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       {earthOpen && (
         <Earth
@@ -1368,7 +1377,7 @@ export default function App() {
           places={data.places}
           onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...fresh, ...cur.places } }; dataRef.current = next; setData(next) }}
           dark={dark}
-          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
+          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
           composer={cloneElement(composer, { palette: false, round: true })}
           onClose={() => setEarthOpen(false)}
@@ -1437,8 +1446,16 @@ export default function App() {
           <>
             <header className="main-head">
               <div>
-                {active && !planning && <h1><Md inline>{active.title}</Md></h1>}
-                {active && !planning && sourceLine(active) && <p className="land-source"><Md inline>{sourceLine(active)}</Md></p>}
+                {active && !planning && (() => {
+                  // Where the climb came from is a small link icon beside its title; the address itself stays hidden.
+                  const src = sourceLink(active)
+                  return (
+                    <h1>
+                      <span><Md inline>{active.title}</Md></span>
+                      {src && <a className="land-source" href={src.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${src.label}`} title={src.label}><LinkIcon /></a>}
+                    </h1>
+                  )
+                })()}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
@@ -1486,6 +1503,8 @@ export default function App() {
                 // The goal page reads as a course outline: every step, in order, under the card.
                 // The step open on the page, or else the one the card offers, is the current one.
                 const nextId = shownInPage[0]?.conceptId ?? openStep?.concept.id ?? pick?.step?.concept.id
+                // A review offered on this climb shows as the current row's state, since the card above names no step here.
+                const dueReview = !shownInPage[0] && !openStep && pick?.track === active && pick?.step?.mode === 'review'
                 // Every step stays in the list, numbered in order; the one the card above offers is marked as current.
                 const row = (c) => {
                   const m = isMastered(c)
@@ -1494,7 +1513,7 @@ export default function App() {
                     <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
                       <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                       <span className="grow"><Md inline>{c.name}</Md></span>
-                      <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
+                      <small>{c.id === nextId && dueReview ? 'Review' : m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
                       <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                     </li>
                   )
@@ -1509,7 +1528,7 @@ export default function App() {
                         <details key={`${i}-${s.name}`} className="outline-part" open={s.steps.some((c) => c.id === nextId) || undefined}>
                           <summary>
                             <span className="grow"><Md inline>{s.name}</Md></span>
-                            <small>{got ? `${got} of ${s.steps.length} mastered` : `${s.steps.length} ${s.steps.length === 1 ? 'step' : 'steps'}`}</small>
+                            <small aria-label={got ? `${got} of ${s.steps.length} mastered` : undefined}>{s.steps.length} {s.steps.length === 1 ? 'step' : 'steps'}</small>
                             <svg className="outline-chev" width="13" height="8" viewBox="0 0 13 8" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 11.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </summary>
                           <ol>{s.steps.map(row)}</ol>

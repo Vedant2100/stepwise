@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { grandClimb } from './grand.js'
-import { CS336, CS336_LECTURES, GRANDS, grandGroups, grandTracks, isGrandStarter, seriesOf } from './grands.js'
-import { BKT, MASTERED } from './learner.js'
+import { CS336, CS336_LECTURES, GRANDS, grandTracks, isGrandStarter, seriesOf } from './grands.js'
+import { BKT } from './learner.js'
 import { envForConcept } from './planner.js'
 import { validateExercise } from './schemas.js'
 import { STARTERS } from './starters.js'
@@ -37,16 +36,6 @@ describe('CS336 grand climb', () => {
     expect(bad).toEqual([])
   })
 
-  it('groups named grand climbs in course order and leaves other climbs out', () => {
-    const c = (pL) => ({ id: String(Math.random()), name: 'x', type: 'concept', prereqs: [], pL, attempts: 0, review: null })
-    const t = (id, grand, pL = BKT.init) => ({ id, title: id, concepts: [c(pL)], ...(grand ? { grand } : {}) })
-    const tracks = [t('b2', { id: 'b', title: 'B', order: 2 }), t('solo'), t('a1', { id: 'a', title: 'A', order: 1 }, MASTERED), t('b1', { id: 'b', title: 'B', order: 1 }, MASTERED)]
-    const groups = grandGroups(tracks)
-    expect(groups.map((g) => [g.title, g.tracks.map((x) => x.id)])).toEqual([['B', ['b1', 'b2']], ['A', ['a1']]])
-    const g = grandClimb(groups[0].tracks, { inOrder: true })
-    expect(g.climbs.map((x) => x.id)).toEqual(['b1', 'b2'])
-    expect(g.next.id).toBe('b2')
-  })
 })
 
 describe('CS336 lectures grand climb', () => {
