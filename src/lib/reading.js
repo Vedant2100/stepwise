@@ -82,7 +82,7 @@ export function linkTitle(t) {
   try { u = new URL(title) } catch { return title.replace(/^https?:\/\//i, '') }
   const address = u.hostname.replace(/^www\./, '') + plainPart(u.pathname).replace(/\/+$/, '')
   const last = plainPart(u.pathname.split('/').filter(Boolean).pop() || '')
-    .replace(/\.(html?|php|aspx?|md)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
+    .replace(/\.(html?|php|aspx?|md|pdf)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
   const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
   if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/u.test(w) || ACRONYMS.has(w.toLowerCase()))) return address
   const name = words.map((w, i) => {
