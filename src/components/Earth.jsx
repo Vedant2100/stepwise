@@ -96,22 +96,22 @@ function Primary({ idea, onLearn, onCheck, onRead }) {
 
 // An island's saved links, and one action that takes them in together: the
 // posts are read and merged into one distillation, where they disagree too.
-const ISLE_LINKS = 5
-function IsleCard({ isle, onTakeIn, onRead, onClose }) {
+const ISLE_LINKS = 6
+function IsleCard({ isle, onTakeIn, onRead, onPick, onClose }) {
   const all = isle.ideas.filter((x) => x.link)
   const links = all.filter((x) => !x.taken)
   const taken = all.filter((x) => x.taken)
+  // Its ideas first, the ones to work on at the top, then its saved links; each opens on tap.
+  const rows = [...isle.ideas.filter((x) => !x.link).sort((a, b) => b.fading - a.fading || a.level - b.level), ...all]
   return (
     <Sheet title={isle.name} onClose={onClose}>
-      {all.length > 0 && (
-        <ul className="earth-isle-links">
-          {all.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
-          {all.length > ISLE_LINKS && <li>{all.length - ISLE_LINKS} more</li>}
-        </ul>
-      )}
+      <ul className="earth-isle-links">
+        {rows.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><button onClick={() => onPick(x.id)}><Md inline>{x.name}</Md></button></li>)}
+        {rows.length > ISLE_LINKS && <li>{rows.length - ISLE_LINKS} more</li>}
+      </ul>
       {(links.length > 0 || taken.length > 0) && (
         <div className="earth-actions">
-          {links.length > 0 && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>{links.length > 1 ? `Take in ${links.length} links` : 'Take in this post'}</button>}
+          {links.length > 0 && onTakeIn && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>{links.length > 1 ? `Take in ${links.length} links` : 'Take in this post'}</button>}
           {taken.length > 0 && <button className={`btn${links.length ? ' ghost' : ''}`} onClick={() => onRead(taken[0].trackId)}>Open what you took in</button>}
         </div>
       )}
@@ -136,7 +136,7 @@ function IdeaCard({ idea, world, onLearn, onStreet, onCheck, onRead, onOpen, onT
         {isleLinks.length > 1
           ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Take in {isleLinks.length} links on this island</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Just this post</button></>
           : <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />}
-        {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
+        {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the goal</button>}
         {/* Under cloud there is nothing to see up close, so walking starts once the land shows. */}
         {!idea.link && idea.level >= GIST && <button className="btn ghost" onClick={onStreet}>Walk here</button>}
       </div>
@@ -391,9 +391,9 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
           const r = isRegion ? world.regions.find((x) => x.id === id) : world.ideas.find((x) => x.id === id)
           v.set(r.x, isRegion ? 2.5 : top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
           const ax = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
-          // An island's name stays whole on screen even when its land is at the edge.
+          // A name stays whole on screen even when its land is at the edge.
           const half = node.offsetWidth / 2 + 8
-          const px = isRegion && w > half * 2 ? Math.min(w - half, Math.max(half, ax)) : ax
+          const px = w > half * 2 ? Math.min(w - half, Math.max(half, ax)) : ax
           const close = !walk || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14
           const room = isRegion || id === pickedRef.current || ideasShown < MAX_LABELS
           const show = room && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
@@ -567,7 +567,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
           onClose={() => setPicked(null)}
         />
       )}
-      {isle && !lesson && !street && onTakeIn && <IsleCard isle={isle} onTakeIn={onTakeIn} onRead={onRead} onClose={() => setIsleId(null)} />}
+      {isle && !lesson && !street && <IsleCard isle={isle} onTakeIn={onTakeIn} onRead={onRead} onPick={choose} onClose={() => setIsleId(null)} />}
       {lesson?.card && (
         <LearnCard
           key={lesson.id}

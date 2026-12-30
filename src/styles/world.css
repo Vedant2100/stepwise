@@ -111,3 +111,16 @@
 /* World's buttons stay ink in every state; a pressed one is ink with light text. */
 .earth .earth-tools .btn.ghost, .earth .earth-tools .btn.ghost:hover:not(:disabled), .earth .earth-sheet .btn.ghost, .earth .earth-sheet .btn.ghost:hover:not(:disabled) { color: var(--ink); }
 .earth .earth-tools .btn:is([aria-expanded="true"], [aria-pressed="true"]), .earth .earth-tools .btn:is([aria-expanded="true"], [aria-pressed="true"]):hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+/* An island's ideas and links as plain rows in the sheet, each opening on tap, names whole. */
+.earth-sheet .earth-isle-links { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ink); }
+.earth-sheet .earth-isle-links li { position: relative; white-space: normal; overflow: visible; padding: 0; color: var(--ink-2); font-size: 15px; }
+.earth-sheet .earth-isle-links li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); }
+.earth-sheet .earth-isle-links button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 11px 0; cursor: pointer; color: var(--ink); font: 400 15.5px/1.35 var(--body); }
+.earth-sheet .earth-isle-links button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .earth-sheet .earth-isle-links button:hover { color: var(--ink-2); } }
+.earth-sheet .earth-isle-links li:not(:has(button)) { padding: 11px 0; }
+
+/* The key is plain text under the buttons, with no bubble around it. */
+.earth .earth-key-bubble { background: none; box-shadow: none; padding: 0; border-radius: 0; animation: none; text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg); }
+.earth .earth-key-bubble::before { content: none; }
+@media (max-width: 760px) { .earth-head { padding-top: 6px; } }

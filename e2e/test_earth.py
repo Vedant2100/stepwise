@@ -135,7 +135,7 @@ with sync_playwright() as pw:
         expect(card.locator('h2')).to_have_text('Causal masking')
         expect(card).not_to_contain_text('Causal masking in one line.')
         expect(card.get_by_role('button', name='Walk here')).to_have_count(0)
-        expect(card.get_by_role('button', name='Open the climb')).to_be_visible()
+        expect(card.get_by_role('button', name='Open the goal')).to_be_visible()
         card.get_by_role('button', name='Practise it').click()
         ws = p.locator('.ws.open')
         expect(ws).to_have_count(1)
