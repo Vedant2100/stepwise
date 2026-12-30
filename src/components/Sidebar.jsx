@@ -56,7 +56,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
     )
   }
   const shelfHead = (x, open, done, all) => (
-    <button className="side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
+    <button className="goal side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
       <span><Md inline>{x.title}</Md></span>
       <small className="pair"><span>{x.items.length} climbs</span><span>{done}/{all}</span></small>
       <Chevron down={open} />
