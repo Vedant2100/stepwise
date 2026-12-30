@@ -20,7 +20,9 @@
 .now-card:not(.compact) h2 { font: 600 22px/1.25 var(--display) !important; letter-spacing: -0.015em; margin: 0 0 16px !important; }
 
 /* One gap between where to start and what's inside, for an outline or a plain list. */
-.wrap.now .ws-ahead { margin-top: 32px !important; }
+.wrap.now .ws-ahead { margin-top: 8px !important; } /* plus the column's 24px gap */
+.wrap.now .ws-ahead li { padding-right: 0 !important; }
+.wrap.now .ws-ahead .row-go { width: auto !important; margin: 0 !important; padding: 8px 0 8px 12px !important; }
 
 /* A climb with sections reads as a table of contents. */
 .outline-part { border-top: 1px solid var(--edge); }
@@ -29,7 +31,7 @@
 .outline-part > summary::-webkit-details-marker { display: none; }
 .outline-part > summary .grow { flex: 1; min-width: 0; }
 .outline-part > summary small { font: 400 14px var(--body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.outline-part > summary .outline-chev { flex: none; color: var(--mute); transition: transform .15s, color .15s; margin-right: 6px; }
+.outline-part > summary .outline-chev { flex: none; color: var(--mute); transition: transform .15s, color .15s; margin-right: 0; }
 .outline-part[open] > summary .outline-chev { transform: rotate(180deg); }
 .outline-part > summary:hover .outline-chev { color: var(--ink); }
 .outline-part > summary:hover small { color: var(--ink); }
