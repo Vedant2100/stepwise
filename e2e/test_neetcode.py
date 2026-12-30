@@ -1,4 +1,4 @@
-import json
+import json, re
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, PYO, check_errors, message
 
@@ -41,7 +41,14 @@ with sync_playwright() as pw:
     expect(message(p)).to_have_attribute('placeholder', 'Paste a GitHub repository link')
     expect(message(p)).to_be_focused()
     p.keyboard.type('https://github.com/neetcode-gh/leetcode'); p.keyboard.press('Enter')
-    expect(p.get_by_text('Imported 2 exercises from NeetCode 150.')).to_be_visible(timeout=20000)
+    expect(p.locator('.main-head h1')).to_have_text('NeetCode 150', timeout=20000)
+    expect(p.locator('.land-source')).to_have_text('neetcode-gh/leetcode on GitHub')
+    expect(p.locator('.echo')).to_have_count(0)
+    expect(p.locator('.outline-part summary')).to_have_text([re.compile('^Linked List\\s*1 step'), re.compile('^Arrays & Hashing\\s*1 step')])
+    expect(p.locator('.outline-part[open]')).to_have_count(1)
+    expect(p.locator('.now-card h2')).to_have_text('Reverse Linked List')
+    print('0. the import lands on the climb: title, a quiet source line, its sections with step counts, and where to start; no echo of the link')
+    p.get_by_role('button', name='Start', exact=True).click()
     ws = lambda: p.locator('.ws.open')
     expect(ws().get_by_text('Turn a singly linked list around')).to_be_visible(timeout=60000)
     assert ws().locator('.pane').first.locator('a').count() == 0, 'the task pane has no links'

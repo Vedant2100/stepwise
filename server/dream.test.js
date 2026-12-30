@@ -52,4 +52,12 @@ describe('the scheduled pass', () => {
     await save(db, 'u2', { version: 1, tracks: [unread('a', 'https://blog.example/a')], deleted: [] })
     expect((await db.get('data:u2')).places).toEqual({ 'a:link': { x: 1, z: 2 } })
   })
+
+  it('drops the spots of an item once it is removed', async () => {
+    const db = createStore({})
+    const two = [unread('a', 'https://blog.example/a'), unread('b', 'https://blog.example/b')]
+    await save(db, 'u3', { version: 0, tracks: two, deleted: [], places: { 'a:link': { x: 1, z: 2 }, 'b:link': { x: 3, z: 4 } } })
+    await save(db, 'u3', { version: 1, tracks: [two[0]], deleted: [{ id: 'b', at: 1 }] })
+    expect((await db.get('data:u3')).places).toEqual({ 'a:link': { x: 1, z: 2 } })
+  })
 })

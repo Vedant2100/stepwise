@@ -17,6 +17,48 @@ export function merge(a, b) {
   return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places }
 }
 
+// Big text goes to the account under its own key (see api/data.js), and the
+// synced copy carries only `away`, so the synced data stays small and a saved
+// link never runs into its size limit.
+export const AWAY_AT = 2000
+const textSize = (t) => (t.source?.length ?? 0) + (t.pages ? JSON.stringify(t.pages).length : 0)
+export const heavy = (t) => !t.away && textSize(t) > AWAY_AT
+export const awayOf = (t) => ({ source: t.source ?? '', ...(t.pages && { pages: t.pages }) })
+export function strip(t) {
+  if (!heavy(t)) return t
+  const { pages, ...rest } = t // eslint-disable-line no-unused-vars
+  return { ...rest, source: '', away: true }
+}
+export function hashOf(value) {
+  const s = JSON.stringify(value)
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0
+  return `${h.toString(36)}.${s.length}`
+}
+// After a merge, a track that came back from the account without its text
+// takes it from this device's copy; the ids left are fetched from the account.
+export function restoreAway(merged, local) {
+  const mine = new Map(local.tracks.map((t) => [t.id, t]))
+  const missing = []
+  const tracks = merged.tracks.map((t) => {
+    if (!t.away) return t
+    // A copy that came back with its text (written on the server) keeps it.
+    if (t.source) return withAway(t, awayOf(t))
+    const l = mine.get(t.id)
+    if (l && !l.away) {
+      const { away, ...rest } = t // eslint-disable-line no-unused-vars
+      return { ...rest, source: l.source, ...(l.pages && { pages: l.pages }) }
+    }
+    missing.push(t.id)
+    return t
+  })
+  return { data: { ...merged, tracks }, missing }
+}
+export function withAway(t, away) {
+  const { away: _flag, ...rest } = t
+  return { ...rest, source: away.source ?? '', ...(away.pages && { pages: away.pages }) }
+}
+
 export async function call(path, method = 'GET', body) {
   try {
     const res = await fetch(path, {

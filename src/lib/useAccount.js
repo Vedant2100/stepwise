@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { call, merge } from './sync.js'
+import { awayOf, call, hashOf, heavy, merge, restoreAway, strip, withAway } from './sync.js'
 
 // A started ready-made climb's steps and exercises ship with the app and are reloaded from it, so only the
 // learner's own progress is saved to their account. This keeps big climbs (CS336 is megabytes) under the limit.
 export const slim = (t) => { if (!t.grand?.id) return t; const { seeded, seededReps, seededRev, ...rest } = t; return rest } // eslint-disable-line no-unused-vars
 
 const PUSH_DELAY = 1500
+// Which version of each track's big text the account already has, so it is sent once.
+const SENT = 'stepwise.away'
+const readSent = () => { try { return JSON.parse(localStorage.getItem(SENT) || '{}') } catch { return {} } }
+const writeSent = (m) => { try { localStorage.setItem(SENT, JSON.stringify(m)) } catch { /* only saves a resend */ } }
 const RETRY_DELAY = 15_000
 
 export async function authenticate(action, name, password, recoveryEmail = '') {
@@ -36,6 +40,42 @@ export default function useAccount(data, dataRef, setData) {
 
   const content = (d) => JSON.stringify([d.tracks, d.deleted, d.prefs, d.places])
 
+  // Sends each track's big text that the account doesn't have yet. False when one couldn't be sent.
+  const sendAway = useCallback(async (tracks) => {
+    const sent = readSent()
+    for (const t of tracks) {
+      if (!heavy(t)) continue
+      const away = awayOf(t)
+      const h = hashOf(away)
+      if (sent[t.id] === h) continue
+      const r = await call(`/api/data?away=${encodeURIComponent(t.id)}`, 'PUT', { away })
+      if (r.status !== 200) return r
+      sent[t.id] = h
+      writeSent(sent)
+    }
+    return null
+  }, [])
+
+  // Merges the account's copy in; a track that came back without its text takes it from this device, or from the account.
+  const mergeIn = useCallback((local, remote) => {
+    const { data: merged, missing } = restoreAway(merge(local, remote), local)
+    if (missing.length) {
+      Promise.all(missing.map(async (id) => {
+        const r = await call(`/api/data?away=${encodeURIComponent(id)}`)
+        return r.status === 200 && r.data?.away ? [id, r.data.away] : null
+      })).then((got) => {
+        const found = new Map(got.filter(Boolean))
+        if (!found.size) return
+        const cur = dataRef.current
+        const sent = readSent()
+        for (const [id, away] of found) sent[id] = hashOf(away)
+        writeSent(sent)
+        apply({ ...cur, tracks: cur.tracks.map((t) => (t.away && found.has(t.id) ? withAway(t, found.get(t.id)) : t)) })
+      })
+    }
+    return merged
+  }, [apply, dataRef])
+
   const push = useCallback(async () => {
     if (busy.current) return
     busy.current = true
@@ -43,7 +83,14 @@ export default function useAccount(data, dataRef, setData) {
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
         const local = dataRef.current
-        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks.map(slim), deleted: local.deleted, prefs: local.prefs, places: local.places })
+        const failed = await sendAway(local.tracks)
+        if (failed) {
+          if (failed.status === 401) { setUsername(null); setEmail(null); apply({ ...dataRef.current, sync: { version: 0, username: null } }); setStatus('off'); return }
+          setSyncError('')
+          setStatus('error')
+          return
+        }
+        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks.map(slim).map(strip), deleted: local.deleted, prefs: local.prefs, places: local.places })
         if (r.status === 200) {
           pushed.current = content(local)
           setSyncError('')
@@ -52,7 +99,7 @@ export default function useAccount(data, dataRef, setData) {
           return
         }
         if (r.status === 409) {
-          apply({ ...merge(dataRef.current, r.data), sync: { ...dataRef.current.sync, version: r.data.version } })
+          apply({ ...mergeIn(dataRef.current, r.data), sync: { ...dataRef.current.sync, version: r.data.version } })
           continue
         }
         if (r.status === 401) {
@@ -80,14 +127,14 @@ export default function useAccount(data, dataRef, setData) {
     } finally {
       busy.current = false
     }
-  }, [apply, dataRef])
+  }, [apply, dataRef, sendAway, mergeIn])
 
   const pullAndMerge = useCallback(async (name) => {
     const r = await call('/api/data')
     if (r.status !== 200) throw new Error(r.data.error || 'Could not load your saved progress.')
-    apply({ ...merge(dataRef.current, r.data), sync: { version: r.data.version, username: name } })
+    apply({ ...mergeIn(dataRef.current, r.data), sync: { version: r.data.version, username: name } })
     await push()
-  }, [apply, dataRef, push])
+  }, [apply, dataRef, push, mergeIn])
 
   useEffect(() => {
     call('/api/auth').then(async (r) => {
@@ -113,14 +160,14 @@ export default function useAccount(data, dataRef, setData) {
       const r = await call('/api/data')
       if (r.status !== 200 || busy.current || r.data.version === dataRef.current.sync.version) return
       const clean = content(dataRef.current) === pushed.current
-      const next = { ...merge(dataRef.current, r.data), sync: { ...dataRef.current.sync, version: r.data.version } }
+      const next = { ...mergeIn(dataRef.current, r.data), sync: { ...dataRef.current.sync, version: r.data.version } }
       if (clean) pushed.current = content(next)
       apply(next)
     }
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('focus', refresh)
     return () => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh) }
-  }, [username, apply, dataRef])
+  }, [username, apply, dataRef, mergeIn])
 
   useEffect(() => {
     if (!username) return
