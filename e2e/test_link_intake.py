@@ -69,15 +69,15 @@ with sync_playwright() as pw:
     n.goto(BASE + '/earth')
     w = n.get_by_role('dialog', name='Your world')
     expect(w.locator('canvas')).to_have_count(1, timeout=20000)
-    n.wait_for_function("Object.keys(JSON.parse(localStorage.getItem('stepwise.v1')).places || {}).length > 0", timeout=20000)
+    n.wait_for_function("Object.keys(JSON.parse(localStorage.getItem('stepwise.v1')).places || {}).length >= 2", timeout=20000)
     places = json.loads(n.evaluate("localStorage.getItem('stepwise.v1')")).get('places', {})
-    dock = next(t['id'] for t in library(n) if t['reading']['url'] == 'https://blog.example/dock')
-    # Only the link that came with its page has anything to place it by; the bare addresses wait in Library.
-    assert [k for k in places if k.endswith(':link')] == [f'{dock}:link'], (places, [(t['id'], t['title'], t['reading']['url'], len(t.get('source') or '')) for t in library(n)])
+    # Links Dock sent with a real title can be placed by it; the bare addresses wait in Library for their page.
+    titled = {t['id'] for t in library(n) if t['reading']['url'] in ('https://blog.example/dock', 'https://blog.example/nocode')}
+    assert {k[:-len(':link')] for k in places if k.endswith(':link')} == titled, (places, [(t['id'], t['title'], t['reading']['url']) for t in library(n)])
     n.wait_for_timeout(800)
     n.screenshot(path=f'{OUT}/intake-world.png')
     n.close()
-    print('5. a saved link with its page is on World before it has been read, its spot kept with the synced data; bare addresses wait in Library')
+    print('5. saved links with a real title are on World before they are read, their spots kept with the synced data; bare addresses wait in Library')
 
     n = ctx.new_page()
     n.on('pageerror', lambda e: errors.append(str(e)))
