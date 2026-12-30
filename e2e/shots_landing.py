@@ -52,7 +52,9 @@ with sync_playwright() as pw:
         p = page(b, vp); p.route('**/api/ingest', lambda r: r.fulfill(json=PACK))
         p.goto(BASE + '/'); p.wait_for_timeout(800)
         message(p).fill('/import https://github.com/neetcode-gh/leetcode'); message(p).press('Enter')
-        p.wait_for_timeout(6000); p.screenshot(path=f'{OUT}/land-{label}-repo.png'); p.screenshot(path=f'{OUT}/land-{label}-repo-full.png', full_page=True)
+        p.wait_for_timeout(6000); p.screenshot(path=f'{OUT}/land-{label}-repo.png')
+        print('EDGES', label, p.evaluate('''() => { const r = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().right) : null }
+          return { share: r('.share-btn svg'), bar: r('.now-line'), count: r('.now-climb p'), section: r('.outline-chev'), row: r('.ws-ahead li .row-go svg'), head: r('.main-head'), wrap: r('.wrap.now .ws-ahead') } }''')); p.screenshot(path=f'{OUT}/land-{label}-repo-full.png', full_page=True)
         p.close()
         # 2. A climb from one post.
         p = page(b, vp); p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Attention post", "text": POST}))

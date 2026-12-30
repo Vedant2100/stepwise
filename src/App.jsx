@@ -403,10 +403,10 @@ export default function App() {
     setBusy('')
     if (!pack.exercises.length) return false
     const have = dataRef.current.tracks.find((t) => t.pack?.url === pack.source.url && t.pack.path === pack.source.path)
-    if (have) { setActiveId(have.id); setAdding(false); return say('You already imported these exercises, so I opened them.') }
+    if (have) { setActiveId(have.id); setAdding(false); return notify('You already imported these exercises, so I opened them.') }
     const xs = pack.exercises
     const concepts = xs.map((x, i) => ({
-      id: x.id, name: x.title, type: 'skill', ...(x.section && { section: x.section }), summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
+      id: x.id, name: x.title, type: 'skill', section: x.section ?? '', summary: [x.section, x.difficulty].filter(Boolean).join(', '), quote: '', grounded: null,
       prereqs: i && xs[i - 1].section === x.section ? [xs[i - 1].id] : [], pL: BKT.init, attempts: 0, misses: 0, review: null,
     }))
     const title = STARTER_LABELS[url.replace(/\/$/, '')] ?? pack.title
@@ -415,7 +415,6 @@ export default function App() {
     setActiveId(track.id)
     setAdding(false)
     // The climb's landing shows what came in and where to start; the first exercise opens on Start.
-    push(item('plan', { trackId: track.id }))
   }
 
   async function learn(objective, src, context = '') {
@@ -1015,8 +1014,9 @@ export default function App() {
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
-    // A short note that passes, so the climb's landing doesn't open on a chat bubble.
-    notify(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
+    // A short note that passes, so the climb's landing doesn't open on a chat bubble. A post that became this climb needs only where it was kept.
+    const onlyThis = run.remembered && run.read === run.remembered && !run.added && !later
+    notify(onlyThis ? 'Saved to **Reading**.' : `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 
   function finishReps(trackId, results) {
@@ -1342,7 +1342,7 @@ export default function App() {
             <header className="main-head">
               <div>
                 {active && !planning && <h1><Md inline>{active.title}</Md></h1>}
-                {active && !planning && sourceLine(active) && <p className="land-source">{sourceLine(active)}</p>}
+                {active && !planning && sourceLine(active) && <p className="land-source"><Md inline>{sourceLine(active)}</Md></p>}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
@@ -1407,13 +1407,13 @@ export default function App() {
                 const sections = sectionsOf(active)
                 if (sections) return (
                   <section className="ws-ahead outline" aria-label="Steps in this climb">
-                    {sections.map((s) => {
+                    {sections.map((s, i) => {
                       const got = s.steps.filter(isMastered).length
                       return (
-                        <details key={s.name} className="outline-part" open={s.steps.some((c) => c.id === nextId) || undefined}>
+                        <details key={`${i}-${s.name}`} className="outline-part" open={s.steps.some((c) => c.id === nextId) || undefined}>
                           <summary>
                             <span className="grow"><Md inline>{s.name}</Md></span>
-                            <small>{got ? `${got} of ${s.steps.length}` : `${s.steps.length} ${s.steps.length === 1 ? 'step' : 'steps'}`}</small>
+                            <small>{got ? `${got} of ${s.steps.length} mastered` : `${s.steps.length} ${s.steps.length === 1 ? 'step' : 'steps'}`}</small>
                             <svg className="outline-chev" width="13" height="8" viewBox="0 0 13 8" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 11.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </summary>
                           <ol>{s.steps.map(row)}</ol>

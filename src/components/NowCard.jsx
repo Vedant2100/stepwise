@@ -4,7 +4,6 @@ import { warmVoice } from '../lib/voice.js'
 import { BoltIcon, PlayFill } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
-import { sectionOf, sectionsOf } from '../lib/sections.js'
 
 const SEGMENTS_MAX = 30
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -23,7 +22,7 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
         <div className="now-main">
           {shown ? (
             <>
-              {!open && shown.mode === 'review' ? <p className="now-label">Review</p> : sectionsOf(shown.track) && <p className="now-label"><Md inline>{sectionOf(shown.concept, shown.track)}</Md></p>}
+              {!open && shown.mode === 'review' && <p className="now-label">Review</p>}
               <h2><Md inline>{shown.concept.name}</Md></h2>
               {goal && goal !== track && <p className="now-env"><span className="now-goal"><Md inline>{goal.title}</Md></span></p>}
               <div className="row">
