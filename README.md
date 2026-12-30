@@ -67,7 +67,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 - Optional accounts sync progress across devices, merging per goal. Add an optional recovery email to reset a forgotten password, or change your password or delete your account in Settings.
 
 **Interface**
-- A floating top bar, an address for every screen, keyboard shortcuts (`?` lists them) and slash commands (`/read`, `/notes`, `/climb`, `/reps`, `/next`, `/progress`, `/resume`).
+- A floating top bar, an address for every screen, keyboard shortcuts (`?` lists them) and slash commands (`/read`, `/notes`, `/climb`, `/reps`, `/next`, `/resume`).
 - Light, dark and sepia themes; works down to phone widths.
 
 ## How it works

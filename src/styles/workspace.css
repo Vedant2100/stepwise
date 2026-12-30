@@ -5,7 +5,6 @@
    - Everything else is plain accent text with a soft tint on hover. No gray boxes, no outlined rectangles.
    - Any remaining filled button is a capsule, and one you can't press yet is a faint fill with no outline. */
 .btn { border-radius: 999px; }
-.btn.grand-next { border-radius: var(--r-panel); }
 .btn:not(.ghost):disabled { background: var(--fill); border-color: transparent; }
 .btn.ghost, .btn.ghost:disabled { background: none; border-color: transparent; color: var(--accent); }
 .btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--accent); }

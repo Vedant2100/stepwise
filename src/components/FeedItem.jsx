@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import Md from './Md.jsx'
-import Progress from './Progress.jsx'
 import { EnvIcon, Mark } from './Icons.jsx'
 import { SUGGESTIONS } from '../lib/router.js'
 import ReadingMap from './ReadingMap.jsx'
@@ -60,7 +59,7 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
           {it.suggest?.length > 0 && (
             <div className="row suggest">
               {it.suggest.map((k) => (
-                <button key={k} className="btn ghost sm" disabled={busy} onClick={() => ({ next: actions.next, review: actions.next, progress: actions.progress, new: actions.newObjective })[k]()}>{SUGGESTIONS[k]}</button>
+                <button key={k} className="btn ghost sm" disabled={busy} onClick={() => ({ next: actions.next, review: actions.next, new: actions.newObjective })[k]()}>{SUGGESTIONS[k]}</button>
               ))}
             </div>
           )}
@@ -126,9 +125,6 @@ export default function FeedItem({ it, data, actions, busy, openWs }) {
         </div>
       )
     }
-
-    case 'progress':
-      return <Teacher wide><Progress tracks={data.tracks.filter((t) => t.kind !== 'reading')} actions={actions} busy={busy} /></Teacher>
 
     case 'access':
       return (
