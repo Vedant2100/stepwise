@@ -60,3 +60,11 @@
 /* The goal you're on keeps the row style and is marked with a small accent dot. */
 .side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { content: ''; position: absolute; left: -12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 760px) { .side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { left: -11px; } }
+/* Grand climb rows have the same height and hairlines as goal rows. */
+.side.settings-card .goal.side-grand { position: relative; min-height: 46px; }
+/* The dot for the goal you're on hangs in the gutter, so it needs room outside the row. */
+.side.settings-card .list.goals, .side.settings-card .list.goals > .goal { overflow: visible; }
+/* Next rows: the name, then the chevron on the right edge. */
+.settings-card .btn.grand-next { display: flex !important; align-items: center; gap: 8px; }
+.settings-card .btn.grand-next > :not(.chev) { flex: 0 1 auto; }
+.settings-card .btn.grand-next > .grow { flex: 1; min-width: 0; }
