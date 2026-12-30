@@ -68,3 +68,5 @@
 .settings-card .btn.grand-next { display: flex !important; align-items: center; gap: 8px; }
 .settings-card .btn.grand-next > :not(.chev) { flex: 0 1 auto; }
 .settings-card .btn.grand-next > .grow { flex: 1; min-width: 0; }
+.side.settings-card .goal.side-grand { margin: 0 !important; display: flex !important; }
+.side.settings-card .goal + .goal.side-grand::before, .side.settings-card .goal.side-grand + .goal::before { content: '' !important; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); transform: none; }
