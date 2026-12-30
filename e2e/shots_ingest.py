@@ -51,7 +51,7 @@ def llm(route):
 def ingest(route):
     body = json.loads(route.request.post_data)
     url = body.get('url', '')
-    if 'x.com' in url: return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button (it’s in Settings), or copy the text and paste it here."})
+    if 'x.com' in url: return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and send it from Dock, or copy its text and paste it here."})
     if url in POSTS:
         t, text = POSTS[url]; return route.fulfill(json={'title': t, 'text': text})
     route.fulfill(json={'title': 'Attention post', 'text': ONE, 'partial': True})

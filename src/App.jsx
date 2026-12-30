@@ -254,7 +254,7 @@ export default function App() {
     if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on posts you took in are due. Open them from Library.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pages sent from the browser (Dock, the Send to Stepwise bookmark, the
+  // Pages sent from the browser (Dock, an older Send to Stepwise bookmark, the
   // phone's Share menu, /?add=<link>) are saved in Library quietly, unread: no
   // model call and no chat, just a short note. Stepwise reads them when the
   // learner takes them in, and offers that once a few are waiting. The link is
@@ -700,9 +700,9 @@ export default function App() {
     const short = why('x_short')
     const failed = why('')
     const said = [
-      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and use Send to Stepwise (in Settings): ${send.join(', ')}`,
+      send.length && `${send.length === 1 ? 'One is an X article or long post' : `${send.length} are X articles or long posts`}, which X shows only in your browser. Open ${send.length === 1 ? 'it' : 'each'} and send it from Dock, or paste its text here: ${send.join(', ')}`,
       short.length && `${short.length === 1 ? 'One X post is' : `${short.length} X posts are`} short and link to no article, so there was nothing to distill: ${short.join(', ')}`,
-      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and use Send to Stepwise: ${part.join(', ')}`,
+      part.length && `${part.length === 1 ? 'One page shows' : `${part.length} pages show`} servers only part of the post, so I read what was there. For the whole post, open it and send it from Dock, or paste its text here: ${part.join(', ')}`,
       failed.length && `Couldn’t open: ${failed.join(', ')}`,
       (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
     ].filter(Boolean)
@@ -817,7 +817,7 @@ export default function App() {
       setBusy('')
       keepText(link[0], page.text)
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
-      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
+      if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and send it from Dock, or paste its text here.')
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
