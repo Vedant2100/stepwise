@@ -30,6 +30,14 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
     }, 60)
     return () => clearTimeout(t)
   }, [open])
+  // When the sheet closes, focus goes back to whatever opened it, if it is still on the page.
+  const opener = useRef(null)
+  useEffect(() => {
+    if (open) { if (!opener.current) opener.current = document.activeElement; return }
+    const from = opener.current
+    opener.current = null
+    if (from?.isConnected && from !== document.body) from.focus({ preventScroll: true })
+  }, [open])
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
   const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', unread: 'Not read yet', taken: 'Taken in' }

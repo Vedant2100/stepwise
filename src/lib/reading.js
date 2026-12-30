@@ -84,10 +84,12 @@ export function linkTitle(t) {
   const last = plainPart(u.pathname.split('/').filter(Boolean).pop() || '')
     .replace(/\.(html?|php|aspx?|md)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
   const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
-  if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}/u.test(w) || ACRONYMS.has(w.toLowerCase()))) return address
+  if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/u.test(w) || ACRONYMS.has(w.toLowerCase()))) return address
   const name = words.map((w, i) => {
     const low = w.toLowerCase()
     if (ACRONYMS.has(low)) return low === 'llms' ? 'LLMs' : low === 'gpus' ? 'GPUs' : low.toUpperCase()
+    // A word the address already capitalizes (Karpathy, BERT, PageRank) keeps its own case.
+    if (w !== low) return w
     return i === 0 ? low[0].toUpperCase() + low.slice(1) : low
   })
   return name.join(' ')

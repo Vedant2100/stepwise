@@ -52,5 +52,13 @@ describe('linkTitle', () => {
     expect(t('https://example.com/a/%')).toBe('example.com/a/%')
     expect(t('https://example.com/post?id=7#top')).toBe('example.com/post')
   })
+  it('keeps the capitals an address already has', () => {
+    expect(t('https://en.wikipedia.org/wiki/Andrej_Karpathy')).toBe('Andrej Karpathy')
+    expect(t('https://en.wikipedia.org/wiki/BERT_(language_model)')).toBe('BERT (language model)')
+    expect(t('https://example.com/PageRank')).toBe('PageRank')
+  })
+  it('keeps a two-character title in Chinese or Japanese', () => {
+    expect(t('https://zh.wikipedia.org/wiki/%E6%9C%BA%E5%99%A8')).toBe('机器')
+  })
   it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
 })
