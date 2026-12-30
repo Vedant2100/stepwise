@@ -468,7 +468,12 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
     return () => { clearTimeout(timer); cleanup() }
   }, [world, dark])
 
-  useEffect(() => { requestAnimationFrame(() => fly.relayout?.()) }, [keyOpen, picked, isleId, learning, street, message, here])
+  // Again once a sheet has finished sliding in, since names must clear where it ends up.
+  useEffect(() => {
+    requestAnimationFrame(() => fly.relayout?.())
+    const t = setTimeout(() => fly.relayout?.(), 320)
+    return () => clearTimeout(t)
+  }, [keyOpen, picked, isleId, learning, street, message, here])
 
   useEffect(() => {
     if (idea) fly.current?.(idea.x, idea.z, true)
