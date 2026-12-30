@@ -1010,6 +1010,8 @@ export default function App() {
     }
     const names = (titles) => (titles.length > 3 ? `${titles.slice(0, 2).map((t) => `**${t}**`).join(', ')} and ${titles.length - 2} more` : titles.map((t) => `**${t}**`).join(', '))
     if (failed.length === 1) return say(`**${failed[0].title}**: ${[...reasons.keys()][0]} It’s still in **Library**.`, { err: true })
+    // One reason for all of them is a sentence, not a one-item list.
+    if (reasons.size === 1) return say(`${names([...reasons.values()][0])}: ${[...reasons.keys()][0]} They’re still in **Library**.`, { err: true })
     const groups = [...reasons].map(([why, titles]) => `- ${names(titles)}: ${why}`)
     say(`${failed.length} links couldn’t be read, and they’re still in **Library**.\n\n${groups.join('\n')}`, { err: true })
   }

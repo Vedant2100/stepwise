@@ -65,6 +65,10 @@ describe('linkTitle', () => {
     expect(t('https://medium.com/@a/why-rl-works-3f9a8c7b2e1d')).toBe('Why RL works')
     expect(t('https://blog.example/llm-agents/')).toBe('LLM agents')
     expect(t('https://blog.example/what-is-ai')).toBe('What is AI')
+    expect(t('https://distill.pub/2016/augmented-rnns/')).toBe('Augmented RNNs')
+    expect(t('https://blog.example/llms-and-gpus')).toBe('LLMs and GPUs')
+    expect(t('https://blog.example/serving-apis')).toBe('Serving APIs')
+    expect(t('https://blog.example/this-is-us')).toBe('This is us')
     expect(t('https://ja.wikipedia.org/wiki/%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92')).toBe('機械学習')
   })
   it('keeps the address when its end is not words', () => {
