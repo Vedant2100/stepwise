@@ -66,6 +66,20 @@ describe('synced data', () => {
     expect(stale.data).toMatchObject({ version: 1, tracks: [{ id: 't1' }] })
   })
 
+  it('keeps each item’s big text under its own key, so saving never hits the synced data’s size limit', async () => {
+    const db = createStore({})
+    const e = await signedIn(db, 'erin')
+    const f = await signedIn(db, 'frank')
+    const away = { source: 'Agents need memory. '.repeat(60000), pages: [{ url: 'u', text: 'x' }] }
+    expect(JSON.stringify(away).length).toBeGreaterThan(1_000_000)
+    expect((await handleData({ method: 'PUT', cookie: e, query: { away: 'p1' }, body: { away } }, db)).status).toBe(200)
+    expect((await handleData({ method: 'GET', cookie: e, query: { away: 'p1' } }, db)).data.away).toEqual(away)
+    expect((await handleData({ method: 'GET', cookie: f, query: { away: 'p1' } }, db)).status).toBe(404)
+    expect((await handleData({ method: 'PUT', cookie: e, query: { away: '../x' }, body: { away } }, db)).status).toBe(400)
+    const many = Array.from({ length: 40 }, (_, i) => track(`t${i}`, { kind: 'reading', source: '', away: true }))
+    expect((await handleData({ method: 'PUT', cookie: e, body: { version: 0, tracks: many, deleted: [] } }, db)).status).toBe(200)
+  })
+
   it('rejects malformed data', async () => {
     const db = createStore({})
     const c = await signedIn(db, 'dave')
