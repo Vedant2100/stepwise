@@ -106,7 +106,7 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   return (
     <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
       <div className="earth-card-head">
-        <p className="now-label">{idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
+        <p className="now-label">{idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
         <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
       </div>
       <h2><Md inline>{idea.name}</Md></h2>
@@ -118,7 +118,7 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
       {linked && out.length > 0 && <p className="earth-links">Leads to {joined(out)}</p>}
       {idea.level >= GIST && idea.summary && <p><Md inline>{idea.summary}</Md></p>}
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
-      {!idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
+      {!idea.link && !idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
         <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />
         <button className="btn ghost" onClick={onStreet}>Street view</button>
@@ -191,7 +191,8 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       setChange(`Sharpened from ${LEVELS[before.get(up.id)].name} to ${LEVELS[up.level].name}.`)
     } else if (fresh.length) {
       setPicked(fresh[0].id)
-      setChange(`New land: ${fresh.length} idea${fresh.length > 1 ? 's' : ''} on ${fresh[0].islandName}.`)
+      const what = fresh.every((x) => x.link) ? 'saved link' : 'idea'
+      setChange(`New land: ${fresh.length} ${what}${fresh.length > 1 ? 's' : ''} on ${fresh[0].islandName}.`)
     }
   }, [world, preview])
 
@@ -496,8 +497,10 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     )
   }
 
-  const summits = world.ideas.filter((x) => x.level === SUMMIT).length
-  const fading = world.ideas.filter((x) => x.fading).length
+  const real = world.ideas.filter((x) => !x.link)
+  const links = world.ideas.length - real.length
+  const summits = real.filter((x) => x.level === SUMMIT).length
+  const fading = real.filter((x) => x.fading).length
   const stop = world.fuzzy[0]
   const spot = street && (idea ?? world.ideas.find((x) => x.id === street))
 
@@ -522,7 +525,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </div>
         {!(idea || lesson) && <>
-        <p className="earth-meta">{preview ? 'Every idea mastered' : `${summits} of ${world.ideas.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`}</p>
+        <p className="earth-meta">{preview ? 'Every idea mastered' : [real.length > 0 && `${summits} of ${real.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`, links > 0 && `${links} saved link${links > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</p>
         <div className="earth-tools">
           {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
           <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>

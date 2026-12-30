@@ -1,7 +1,7 @@
 import json
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, check_errors, message
+from _env import BASE, LAUNCH, OUT, FAKE_EMBED, check_errors, message
 
 # Every link sent to Stepwise is kept in Library, even when its page can't be
 # read right now (the site blocks servers, the access code is missing, the
@@ -65,6 +65,17 @@ with sync_playwright() as pw:
 
     n = ctx.new_page()
     n.on('pageerror', lambda e: errors.append(str(e)))
+    n.add_init_script(FAKE_EMBED)
+    n.goto(BASE + '/earth')
+    w = n.get_by_role('dialog', name='Your world')
+    expect(w.locator('.earth-head > .earth-meta')).to_have_text('5 saved links', timeout=20000)
+    n.wait_for_timeout(800)
+    n.screenshot(path=f'{OUT}/intake-world.png')
+    n.close()
+    print('5. every saved link is on World before it has been read')
+
+    n = ctx.new_page()
+    n.on('pageerror', lambda e: errors.append(str(e)))
     n.add_init_script("""(() => {
       const set = Storage.prototype.setItem
       Storage.prototype.setItem = function (k, v) { if (k === 'stepwise.v1' && v.includes('blog.example/full')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v) }
@@ -73,7 +84,7 @@ with sync_playwright() as pw:
     expect(n.locator('.saved-note')).to_contain_text('out of storage', timeout=15000)
     n.screenshot(path=f'{OUT}/intake-storage-full.png')
     n.close()
-    print('5. a device with no room left says so instead of dropping the link silently')
+    print('6. a device with no room left says so instead of dropping the link silently')
 
     check_errors(errors)
     b.close()

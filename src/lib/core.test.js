@@ -388,6 +388,25 @@ describe('knowledge earth', async () => {
     expect(world.roads.map((r) => [r.from.name, r.to.name])).toEqual([['x', 'y']])
     expect(world.fuzzy.map((x) => x.name)).toEqual(['y', 'Idea one'])
   })
+
+  it('puts a saved link on the map as one point, beside posts like it, and keeps it out of the next stops', async () => {
+    const unread = (id, title, text, at) => ({ id, kind: 'reading', objective: `https://p.example/${id}`, title, source: text, createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
+    const read = { id: 'r', kind: 'reading', title: 'Agent memory', createdAt: 1, concepts: [], log: [], reading: { url: 'https://p.example/r', status: 'read', ideas: [{ name: 'Agent memory writes', takeaway: 'agents write memory notes', excerpt: 'memory agents write notes' }] } }
+    const near = unread('a', 'Agent memory notes', 'agents write memory notes and forget old memory', 2)
+    const far = unread('b', 'Sourdough baking', 'flour water salt starter bread oven', 3)
+    const titleOnly = { ...unread('c', 'https://p.example/c', '', 4) }
+    const many = { id: 'm', kind: 'reading', title: '3 posts', createdAt: 5, concepts: [], log: [], source: '', reading: { url: '', ideas: [], status: 'read', many: { ideas: [] } } }
+    const tracks = [read, near, far, titleOnly, many]
+    const world = buildWorld(tracks, await layoutFor(tracks))
+    const links = world.ideas.filter((x) => x.link)
+    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking', 'https://p.example/c'])
+    expect(links[0]).toMatchObject({ id: 'a:link', level: FOG, conceptId: null, card: null, url: 'https://p.example/a' })
+    const idea = world.ideas.find((x) => x.name === 'Agent memory writes')
+    expect(links[0].island).toBe(idea.island)
+    expect(links[1].island).not.toBe(idea.island)
+    expect(world.fuzzy.some((x) => x.link)).toBe(false)
+    expect(buildWorld(tracks, await layoutFor(tracks), Date.now(), { summit: true }).ideas.find((x) => x.link).level).toBe(FOG)
+  })
 })
 
 describe('learning on the map', async () => {
