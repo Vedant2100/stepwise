@@ -34,9 +34,9 @@ with sync_playwright() as pw:
 
     me.get_by_role('button', name='Share').click()
     dlg = me.get_by_role('dialog', name='Share this climb')
-    # The shared side sheet, not a centered pop-up: it sits against the right edge, with no count line and no Cancel.
+    # The shared side sheet, like Goals and Settings, not a centered pop-up: it hugs the left edge, with no count line and no Cancel.
     card = dlg.locator('.settings-card').bounding_box()
-    assert card['x'] > me.viewport_size['width'] / 2 and card['x'] + card['width'] >= me.viewport_size['width'] - 24, card
+    assert card['x'] < 120 and card['width'] < me.viewport_size['width'] / 2, card
     expect(dlg.get_by_text('mastered')).to_have_count(0)
     expect(dlg.get_by_role('button', name='Cancel')).to_have_count(0)
     dlg.get_by_role('button', name='Create link').click()
