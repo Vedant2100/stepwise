@@ -76,10 +76,10 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 @media (hover: hover) {
   .home .saved-open:hover span { text-decoration: underline; text-underline-offset: 3px; }
 }
-/* The climb title below already sits low in its row (the staircase beside it is taller), so the rule needs no margin of its own:
-   the space under the rule then matches the space above it. */
-@media (min-width: 761px) { .home .saved-posts + .climb-hero { padding-top: 0; } }
-.home .saved-posts { margin-bottom: 0; }
+/* The climb title below sits low in its row (the staircase beside it is taller). On a computer the staircase keeps a little room
+   under the rule, and the row gets the same room above the rule as the title has below it; on a phone the title follows the rule. */
+@media (min-width: 761px) { .home .saved-posts + .climb-hero { padding-top: 0; } .home .saved-posts { margin-bottom: 16px; padding-bottom: 32px; } }
+@media (max-width: 760px) { .home .saved-posts { margin-bottom: 0; } }
 /* A climb's page ends with its two quiet housekeeping actions, in the muted style. */
 .land-manage { display: flex; gap: 24px; margin: 8px 0 96px; }
 /* The list no longer ends the page, so its bottom space moves below the actions. */
