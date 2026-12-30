@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     sheet.get_by_role('button', name='Add', exact=True).click()
     expect(sheet).to_have_count(0)
     expect(p.get_by_role('heading', name='Gaps for Controls Engineer')).to_be_visible()
-    expect(p.get_by_role('region', name='Next step').get_by_role('heading', name='Ladder logic')).to_be_visible()
+    expect(p.locator('.ws-ahead li.current .grow')).to_have_text('Ladder logic')
     p.wait_for_function("(JSON.parse(localStorage.getItem('stepwise.v1') || '{}').tracks || []).length === 2")
     assert goals(p) == ['Gaps for Controls Engineer', 'Controls Engineer: recruiter round'], goals(p)
     print('1. the local app shows what a role package adds in its own window, and adds it on Add')
