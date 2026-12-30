@@ -404,7 +404,10 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           const isRegion = node.dataset.kind === 'region'
           const r = isRegion ? world.regions.find((x) => x.id === id) : world.ideas.find((x) => x.id === id)
           v.set(r.x, isRegion ? 2.5 : top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
-          const px = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
+          const ax = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
+          // An island's name stays whole on screen even when its land is at the edge.
+          const half = node.offsetWidth / 2 + 8
+          const px = isRegion && w > half * 2 ? Math.min(w - half, Math.max(half, ax)) : ax
           const close = !walk || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14
           const room = isRegion || id === pickedRef.current || ideasShown < MAX_LABELS
           const show = room && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
