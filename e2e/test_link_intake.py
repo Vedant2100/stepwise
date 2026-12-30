@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     places = json.loads(n.evaluate("localStorage.getItem('stepwise.v1')")).get('places', {})
     dock = next(t['id'] for t in library(n) if t['reading']['url'] == 'https://blog.example/dock')
     # Only the link that came with its page has anything to place it by; the bare addresses wait in Library.
-    assert [k for k in places if k.endswith(':link')] == [f'{dock}:link'], places
+    assert [k for k in places if k.endswith(':link')] == [f'{dock}:link'], (places, [(t['id'], t['title'], t['reading']['url'], len(t.get('source') or '')) for t in library(n)])
     n.wait_for_timeout(800)
     n.screenshot(path=f'{OUT}/intake-world.png')
     n.close()
