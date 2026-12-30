@@ -68,6 +68,17 @@ export const findPost = (tracks, url) => {
 
 // A post saved the moment it arrives, before Stepwise has read it, so closing
 // Stepwise mid-read keeps it. Reading it fills in this same item.
+// A saved link with no title of its own goes by its address, shortened to the
+// site and path, so it reads as a name and isn't drawn as a raw link.
+export function linkTitle(t) {
+  const title = (t.title || '').trim()
+  if (!/^https?:\/\//i.test(title)) return t.title
+  try {
+    const u = new URL(title)
+    return u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')
+  } catch { return t.title }
+}
+
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.
