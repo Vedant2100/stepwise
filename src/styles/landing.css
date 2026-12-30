@@ -66,7 +66,7 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 
 /* Home: saved posts are their own row above the climbs, with a rule under it, so they never read as one more climb.
    The left part opens Library; "Take them in" is accent text with a chevron. One row font, like the sheets. */
-.home .saved-posts { display: flex; align-items: center; gap: 16px; margin: 0 0 28px; padding: 0 0 14px; border-bottom: 1px solid var(--line); font: 400 16px/1.35 var(--body); }
+.home .saved-posts { display: flex; align-items: center; gap: 16px; margin: 0; padding: 0 0 14px; border-bottom: 1px solid var(--line); font: 400 16px/1.35 var(--body); }
 .home .saved-posts :where(button) { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; cursor: pointer; font: inherit; min-height: 32px; }
 .home .saved-open { flex: 1 1 auto; min-width: 0; gap: 10px; color: var(--ink); }
 .home .saved-open svg { flex: none; color: var(--ink-2); }
@@ -78,4 +78,4 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
   .home .saved-open:hover span { text-decoration: underline; text-underline-offset: 3px; }
   .home .saved-take:hover:not(:disabled) { opacity: .8; }
 }
-@media (max-width: 760px) { .home .saved-posts { margin-bottom: 20px; } }
+@media (max-width: 760px) { .home .saved-posts { margin-bottom: 8px; } }
