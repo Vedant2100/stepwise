@@ -92,6 +92,8 @@ export default function App() {
   const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null)
   const [many, setMany] = useState(null)
+  // Saved links that failed to read for a passing reason this visit, held out of Home's offer.
+  const [resting, setResting] = useState(() => new Set())
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
   const closeProgress = useCallback(() => setProgressOpen(false), [])
@@ -998,20 +1000,29 @@ export default function App() {
     }
   }
   // Names each link that couldn't be read, with the reason, so it's clear what to do.
+  // Links that failed for the same reason share one line.
   const sayFailed = (failed) => {
     if (!failed.length) return
-    const line = (f) => `**${f.title}**: ${f.reason.replace(/\s+$/, '')}`
-    if (failed.length === 1) return say(`${line(failed[0])} It’s still in **Library**.`, { err: true })
-    const shown = failed.slice(0, 5).map((f) => `- ${line(f)}`)
-    if (failed.length > 5) shown.push(`- ${failed.length - 5} more, for the same kinds of reason.`)
-    say(`${failed.length} links couldn’t be read, and they’re still in **Library**.\n\n${shown.join('\n')}`, { err: true })
+    const reasons = new Map()
+    for (const f of failed) {
+      const why = f.reason.replace(/\s+$/, '')
+      reasons.set(why, [...(reasons.get(why) ?? []), f.title])
+    }
+    const names = (titles) => (titles.length > 3 ? `${titles.slice(0, 2).map((t) => `**${t}**`).join(', ')} and ${titles.length - 2} more` : titles.map((t) => `**${t}**`).join(', '))
+    if (failed.length === 1) return say(`**${failed[0].title}**: ${[...reasons.keys()][0]} It’s still in **Library**.`, { err: true })
+    const groups = [...reasons].map(([why, titles]) => `- ${names(titles)}: ${why}`)
+    say(`${failed.length} links couldn’t be read, and they’re still in **Library**.\n\n${groups.join('\n')}`, { err: true })
   }
   // Every saved link, or one island's (from World, which opens on one distillation, with comics or video on request).
   async function takeInSaved(ids = null, first) {
     // Home's offer leaves out links waiting for their page to be sent; an island or a link opened on purpose tries again.
-    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (ids ? ids.includes(t.id) : !isStuck(t)))
+    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (ids ? ids.includes(t.id) : !isStuck(t) && !resting.has(t.id)))
     const { pages, failed } = await withText(items)
     sayFailed(failed)
+    // A link that failed for a passing reason (a dropped connection, a busy server) isn't offered
+    // again on Home until Stepwise is opened afresh; Library and its island still try it.
+    const passing = failed.filter((f) => !f.lasting).map((f) => f.id)
+    if (passing.length) setResting((r) => new Set([...r, ...passing]))
     if (pages.length === 1) return startIngest(pages)
     if (pages.length > 1) setMany({ pages, first, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
   }
@@ -1208,7 +1219,7 @@ export default function App() {
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
-  const unread = data.tracks.filter((t) => isUnread(t) && !isStuck(t))
+  const unread = data.tracks.filter((t) => isUnread(t) && !isStuck(t) && !resting.has(t.id))
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   // Open steps. Those of the goal on screen live inside the goal page (so they
