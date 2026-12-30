@@ -59,6 +59,11 @@ with sync_playwright() as pw:
             w = p.get_by_role('dialog', name='Your world')
             expect(w.locator('canvas')).to_have_count(1, timeout=20000)
             p.wait_for_timeout(2500); p.screenshot(path=f'{OUT}/rev-world-links-{width}.png')
+            if width < 761:
+                box = w.locator('canvas').bounding_box()
+                p.mouse.move(box['x'] + box['width'] * .7, box['y'] + box['height'] * .4)
+                for _ in range(8): p.mouse.wheel(0, -600); p.wait_for_timeout(120)
+                p.wait_for_timeout(800); p.screenshot(path=f'{OUT}/rev-world-close-{width}.png')
             label = w.locator('.earth-label.idea', has_text='Why agents forget memory')
             expect(label).to_be_visible(timeout=15000)
             label.dispatch_event('click'); p.wait_for_timeout(600)
