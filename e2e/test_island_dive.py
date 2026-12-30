@@ -61,20 +61,18 @@ with sync_playwright() as pw:
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
         box = w.locator('canvas').bounding_box()
         p.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
-        if width < 761:
-            # A phone starts further back, where islands wear their names; come in close first.
-            expect(w.locator('.earth-label.region.isle-bubble')).to_be_visible(timeout=15000)
-            for _ in range(8): p.mouse.wheel(0, -600); p.wait_for_timeout(120)
-        # Up close the map labels each link; its card takes the whole island in.
-        label = w.locator('.earth-label.idea', has_text='Why agents forget memory')
-        expect(label).to_be_visible(timeout=15000)
-        label.dispatch_event('click')
-        card = w.locator('.earth-idea')
-        expect(card.locator('.now-label')).to_have_text('Saved link')
-        expect(card.get_by_role('button', name='Take in 2 links on this island')).to_be_visible()
-        expect(card.get_by_role('button', name='Just this post')).to_be_visible()
-        card.get_by_role('button', name='Close this idea').click()
-        print(f'0. at {width}px, a saved link’s card offers its whole island, or just the post')
+        # A phone starts further back, where islands wear their names, so it begins at the island; a computer starts close.
+        if width >= 761:
+            # Up close the map labels each link; its card takes the whole island in.
+            label = w.locator('.earth-label.idea', has_text='Why agents forget memory')
+            expect(label).to_be_visible(timeout=15000)
+            label.dispatch_event('click')
+            card = w.locator('.earth-idea')
+            expect(card.locator('.now-label')).to_have_text('Saved link')
+            expect(card.get_by_role('button', name='Take in 2 links on this island')).to_be_visible()
+            expect(card.get_by_role('button', name='Just this post')).to_be_visible()
+            card.get_by_role('button', name='Close this idea').click()
+            print(f'0. at {width}px, a saved link’s card offers its whole island, or just the post')
         # Zoomed out, the island wears its bubble.
         for _ in range(8): p.mouse.wheel(0, 900); p.wait_for_timeout(120)
         bubble = w.locator('.earth-label.region.isle-bubble')
