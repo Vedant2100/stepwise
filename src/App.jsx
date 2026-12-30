@@ -180,6 +180,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // Library lives in the Goals sheet: open it there, scrolled to Library.
+  const openLibrary = () => { closeSheets(); setSideOpen(true); requestAnimationFrame(() => document.querySelector('.side-reading')?.scrollIntoView({ block: 'start' })) }
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
@@ -1383,7 +1385,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (
