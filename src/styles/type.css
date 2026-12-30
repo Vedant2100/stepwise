@@ -77,6 +77,6 @@
 /* A climb's meter inside a grand climb is indented with its row. */
 .side.settings-card .goal.in-grand .meter { left: 16px; }
 /* Climbs search: magnifier and input on one row, like the Goals search. */
-.settings-card .climbs-search-row { display: flex; align-items: center; gap: 10px; color: var(--ink-2); border-bottom: 0.5px solid var(--edge); margin-bottom: 8px; cursor: text; }
+.settings-card .climbs-search-row { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left; gap: 10px; color: var(--ink-2); border-bottom: 0.5px solid var(--edge); margin-bottom: 8px; cursor: text; }
 .settings-card .climbs-search-row svg { flex: none; }
 .settings-card .climbs-search-row .climbs-search { flex: 1; min-width: 0; height: 44px; margin: 0 !important; outline: none; color: var(--ink); }

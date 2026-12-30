@@ -28,11 +28,6 @@ jobs:
           npx vite --port 5179 --strictPort > vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
-      - name: TEMP landing pictures
-        continue-on-error: true
-        run: |
-          cd e2e && python3 shots_landing.py; python3 shots_sheets.py
-          for f in out/land-*.png out/sheet-*.png; do echo "IMG-BEGIN $(basename $f .png)"; base64 -w 4000 $f; echo "IMG-END"; done
       - run: e2e/run.sh
       # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
       - if: always()
