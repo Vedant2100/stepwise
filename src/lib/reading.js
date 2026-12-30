@@ -80,6 +80,15 @@ export function linkTitle(t) {
 }
 
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
+// A saved link whose page can't be read from here (X shows it only to signed-in
+// browsers, the site turns servers away) waits for its page to be sent from
+// the browser, so Home doesn't keep offering it. The page arriving clears this.
+export const isStuck = (t) => isUnread(t) && Boolean(t.reading.stuck) && !t.source
+export const stuckOn = (t, reason, now = Date.now()) => ({ ...t, reading: { ...t.reading, stuck: { reason, at: now } } })
+export function filledIn(t, { title, text }) {
+  const { stuck, ...reading } = t.reading // eslint-disable-line no-unused-vars
+  return { ...t, title: title && t.title === t.reading.url ? title : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
+}
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.
 export const isTaken = (t) => isReading(t) && t.reading.status === 'taken'
