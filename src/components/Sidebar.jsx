@@ -4,7 +4,7 @@ import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 import { plain } from '../lib/plain.js'
 import Md from './Md.jsx'
-import { linkTitle } from '../lib/reading.js'
+import { isStuck, linkTitle } from '../lib/reading.js'
 
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
@@ -140,7 +140,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                   <span>{linkTitle(r)}</span>
                   {r.reading.many
                     ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
-                    : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
+                    : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span title={isStuck(r) ? r.reading.stuck.reason : undefined}>{isStuck(r) ? 'Needs its page' : STATUS[r.reading.status] ?? 'Read'}</span></small>}
                 </button>
                 <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Library`} title="Remove">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
