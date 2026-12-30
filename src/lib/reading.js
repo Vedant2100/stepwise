@@ -68,26 +68,29 @@ export const findPost = (tracks, url) => {
 
 // A post saved the moment it arrives, before Stepwise has read it, so closing
 // Stepwise mid-read keeps it. Reading it fills in this same item.
-// A saved link with no title of its own goes by its address, shortened to the
-// site and path, so it reads as a name and isn't drawn as a raw link.
 // A saved link whose page hasn't been read yet has only its address for a title.
 // Name it from the last part of its path when that reads as words
 // ("2021-07-11-diffusion-models/" → "Diffusion models"); otherwise show the
 // address without its scheme.
 const BARE = new Set(['index', 'post', 'posts', 'blog', 'article', 'articles', 'p', 'status', 'watch', 'html'])
+const ACRONYMS = new Set(['ai', 'ml', 'rl', 'llm', 'llms', 'gpt', 'rag', 'nlp', 'gpu', 'gpus', 'cpu', 'api', 'ui', 'ux', 'rlhf', 'dpo', 'ppo', 'vit', 'cnn', 'rnn', 'lstm', 'moe', 'sql', 'css', 'html', 'js', 'mcp', 'kv', 'sft', 'gan', 'vae'])
+const plainPart = (p) => { try { return decodeURIComponent(p) } catch { return p } }
 export function linkTitle(t) {
   const title = (t.title || '').trim()
   if (!/^https?:\/\//i.test(title)) return t.title
-  try {
-    const u = new URL(title)
-    const address = u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')
-    let last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '')
-    last = last.replace(/\.(html?|php|aspx?|md)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
-    const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
-    if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /^[a-z]{3,}$/i.test(w))) return address
-    const name = words.join(' ').toLowerCase()
-    return name[0].toUpperCase() + name.slice(1)
-  } catch { return t.title }
+  let u
+  try { u = new URL(title) } catch { return title.replace(/^https?:\/\//i, '') }
+  const address = u.hostname.replace(/^www\./, '') + plainPart(u.pathname).replace(/\/+$/, '')
+  const last = plainPart(u.pathname.split('/').filter(Boolean).pop() || '')
+    .replace(/\.(html?|php|aspx?|md)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
+  const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
+  if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}/u.test(w) || ACRONYMS.has(w.toLowerCase()))) return address
+  const name = words.map((w, i) => {
+    const low = w.toLowerCase()
+    if (ACRONYMS.has(low)) return low === 'llms' ? 'LLMs' : low === 'gpus' ? 'GPUs' : low.toUpperCase()
+    return i === 0 ? low[0].toUpperCase() + low.slice(1) : low
+  })
+  return name.join(' ')
 }
 
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'

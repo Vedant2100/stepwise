@@ -181,7 +181,7 @@ export default function App() {
   })
 
   // Library lives in the Goals sheet: open it there, scrolled to Library.
-  const openLibrary = () => { closeSheets(); setSideOpen(true); requestAnimationFrame(() => document.querySelector('.side-reading')?.scrollIntoView({ block: 'start' })) }
+  const openLibrary = () => { closeSheets(); setSideOpen('library') }
   const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
@@ -1349,7 +1349,7 @@ export default function App() {
         onHome={goHome}
         onNew={() => { closeSheets(); newObjective() }}
         onGoals={() => { const open = !sideOpen; closeSheets(); setSideOpen(open) }}
-        goalsOpen={sideOpen}
+        goalsOpen={Boolean(sideOpen)}
         onWorld={() => { const open = !earthOpen; closeSheets(); setEarthOpen(open) }}
         hasWorld={data.tracks.length > 0}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}

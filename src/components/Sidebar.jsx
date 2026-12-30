@@ -21,7 +21,13 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const panel = useRef(null)
   useEffect(() => {
     if (!open) return
-    const t = setTimeout(() => (panel.current?.querySelector('.goal[aria-current="true"]') ?? panel.current?.querySelector('.goal, .side-read-open'))?.focus(), 60)
+    // Opened from Home's saved posts: land on Library's first row, scrolling only as far as it takes to show it.
+    const t = setTimeout(() => {
+      const first = open === 'library' && panel.current?.querySelector('.side-read-open')
+      if (first) { first.focus({ preventScroll: true }); first.closest('.side-reading')?.scrollIntoView({ block: 'nearest' }); return }
+      const here = panel.current?.querySelector('.goal[aria-current="true"]') ?? panel.current?.querySelector('.goal, .side-read-open')
+      here?.focus()
+    }, 60)
     return () => clearTimeout(t)
   }, [open])
   const [allReading, setAllReading] = useState(false)
@@ -112,7 +118,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       {tracks.length > 0 && !found && (
         <>
           <section>
-            {singles.length > 0 && <h2>Your goals</h2>}
             <div className="list goals">
               {singles.map((x) => goal(x.track, x.track.title, false))}
               {grands.map((x) => {
@@ -130,20 +135,19 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           </section>
         </>
       )}
-      {!tracks.length && <p className="side-empty">Your goals appear here</p>}
       {readings.length > 0 && (
         <section className="side-reading">
           <h2>Library</h2>
           <div className="list">
             {shownReading.map((r) => (
               <div key={r.id} className="li side-read">
-                <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
+                <button className="side-read-open" onClick={() => onOpenReading(r)} title={linkTitle(r)}>
                   <span>{linkTitle(r)}</span>
                   {r.reading.many
                     ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
                     : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
                 </button>
-                <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Library`} title="Remove">
+                <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${linkTitle(r)} from Library`} title="Remove">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
               </div>

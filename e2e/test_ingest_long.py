@@ -140,11 +140,13 @@ with sync_playwright() as pw:
     # The five sent pages, and the X link from step 4, which was kept in Library though it couldn't be read.
     expect(card).to_contain_text('6 saved posts')
     # Its own row above the climbs, not a line among them, and it opens Library.
-    assert n.evaluate("() => { const r = document.querySelector('.saved-posts'), h = document.querySelector('.climb-hero'); return !h || Boolean(r.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) }")
+    assert n.evaluate("() => { const r = document.querySelector('.saved-posts'), c = [...document.querySelectorAll('.climb-hero, .climb-cards')]; return c.length > 0 && c.every((x) => r.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) }")
+    n.screenshot(path=f'{OUT}/saved-posts.png')
     card.locator('.saved-open').click()
     expect(n.locator('.side-reading')).to_be_in_viewport()
+    expect(n.locator('.side-read-open').first).to_be_focused()
     n.keyboard.press('Escape')
-    n.screenshot(path=f'{OUT}/saved-posts.png')
+    expect(n.locator('.side.open')).to_have_count(0)
     before = len(sent)
     card.get_by_role('button', name='Take them in').click()
     expect(n.locator('.many[role="dialog"]')).to_be_visible(timeout=15000)
