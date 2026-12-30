@@ -4,6 +4,7 @@ import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 import { plain } from '../lib/plain.js'
 import Md from './Md.jsx'
+import { linkTitle } from '../lib/reading.js'
 
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
@@ -136,7 +137,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             {shownReading.map((r) => (
               <div key={r.id} className="li side-read">
                 <button className="side-read-open" onClick={() => onOpenReading(r)} title={r.title}>
-                  <span>{r.title}</span>
+                  <span>{linkTitle(r)}</span>
                   {r.reading.many
                     ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
                     : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
