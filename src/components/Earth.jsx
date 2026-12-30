@@ -222,13 +222,15 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
       controls.enableDamping = true
       controls.maxPolarAngle = 1.15
       controls.minDistance = 6
-      controls.maxDistance = Math.max(60, span * 2.2)
+      // A tall phone screen sees less across, so it starts further back to fit the same land.
+      const back = Math.max(1, Math.min(2, (0.85 * el.clientHeight) / Math.max(1, el.clientWidth)))
+      controls.maxDistance = Math.max(60, span * 2.2) * back
       if (view.current) {
         controls.target.fromArray(view.current.t)
         camera.position.fromArray(view.current.p)
       } else {
         controls.target.copy(mid)
-        camera.position.set(mid.x, span * 0.6 + 8, mid.z + span * 0.55 + 8)
+        camera.position.set(mid.x, (span * 0.6 + 8) * back, mid.z + (span * 0.55 + 8) * back)
       }
       controls.update()
       controls.addEventListener('change', () => { dirty = true })
