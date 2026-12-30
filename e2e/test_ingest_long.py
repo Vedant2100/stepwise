@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     def ingest(route):
         body = json.loads(route.request.post_data); sent.append(body)
         if body.get('url', '').startswith('https://x.com'):
-            return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button."})
+            return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and send it from Dock, or copy its text and paste it here."})
         route.fulfill(json={"title": "Memory agents", "text": POST})
     ctx.route('**/api/ingest', ingest)
     p = ctx.new_page()
