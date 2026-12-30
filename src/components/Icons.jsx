@@ -62,3 +62,7 @@ export const MoonIcon = () => svg(<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10
 export const BoltIcon = () => svg(<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />, 16)
 
 export const WorldIcon = () => svg(<><path d="M2.5 19.5 8.5 10l3.5 5 2.5-3.5 7 8z" /><path d="M8.5 10V5.5l3 1.2-3 1.2" /></>)
+export const LibraryIcon = () => line(<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />)
+export const Chevron = () => (
+  <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)

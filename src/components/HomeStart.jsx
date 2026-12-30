@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, CS336_LECTURES, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
-import { EnvIcon, PlayFill, PlayIcon } from './Icons.jsx'
+import { Chevron, EnvIcon, LibraryIcon, PlayFill, PlayIcon } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
 
@@ -21,7 +21,7 @@ const CARDS = {
 // The staircase builds itself the first time it appears, not again each time the page redraws.
 let stairsShown = false
 
-export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn }) {
+export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn, onLibrary }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   const [built] = useState(() => { const was = stairsShown; stairsShown = true; return was })
   // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
@@ -32,6 +32,15 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
       <div className="ready-head">
         <h2 id="ready-title" className="ready-title sr-only"><span>Ready-made </span>climbs</h2>
       </div>
+      {saved.length > 0 && (
+        <div className="saved-posts">
+          <button className="saved-open" onClick={onLibrary} title="Open Library">
+            <LibraryIcon />
+            <span>{saved.length} saved posts in Library</span>
+          </button>
+          <button className="saved-take" onClick={onTakeIn} disabled={busy}>Take them in<Chevron /></button>
+        </div>
+      )}
       {demo && (
         <article className="climb-hero">
           <div className="climb-copy">
@@ -49,12 +58,6 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             })}
           </ol>
         </article>
-      )}
-      {saved.length > 0 && (
-        <p className="saved-posts">
-          <span><Md inline>{`**${saved.length} saved posts** waiting in Library`}</Md></span>
-          <button className="linkish" onClick={onTakeIn} disabled={busy}>Take them in</button>
-        </p>
       )}
       {rest.length > 0 && (
         <div className="climb-cards">
