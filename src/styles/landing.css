@@ -1,9 +1,10 @@
-/* A climb's landing: title, one quiet source line, one progress bar, where to start, and what's inside.
+/* A climb's landing: title with its source as a link icon, one progress bar, where to start, and what's inside.
    Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
 .main-head { align-items: flex-start !important; }
 .main-head h1 { font-size: 28px !important; line-height: 1.2; }
-.main-head .land-source { margin: 6px 0 0; }
-.main-head .land-source p { margin: 0; }
+.main-head h1 .land-source { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 0 0 4px; vertical-align: middle; position: relative; top: -2px; border-radius: 50%; color: var(--ink-2); }
+@media (hover: hover) { .main-head h1 .land-source:hover { background: var(--hover); color: var(--ink); } }
+.main-head h1 .land-source:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
 @media (hover: hover) { .main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); } }
 
@@ -23,7 +24,6 @@
 .now-card:not(.compact) { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 20px !important; border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
 .now-card:not(.compact) .now-climb { order: -1; display: flex !important; align-items: center; gap: 14px; width: 100% !important; max-width: none !important; margin: 0 !important; }
 .now-card:not(.compact) .now-line { flex: 1; }
-.now-card:not(.compact) .now-climb p { margin: 0 !important; white-space: nowrap; }
 .now-card:not(.compact) h2 { font: 400 16px/1.35 var(--body) !important; letter-spacing: 0; color: var(--ink); margin: 0 0 12px !important; }
 
 /* One gap between where to start and what's inside, for an outline or a plain list. */
@@ -56,12 +56,13 @@
 aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-index: 60; border: 0 !important; box-shadow: none !important; background: var(--panel); color: var(--ink); text-align: left; text-wrap: balance; }
 @media (max-width: 760px) { .app:not(:has(.ingest, .reps, .ws.open)) aside.nudge.saved-note { bottom: calc(var(--tabbar) + 38px); } }
 
-/* Rows keep one weight; the step you're on is marked by its number in the accent colour. */
+/* Rows keep one weight and colour; the step you're on is marked the way a selected row is: the row's fill stays on. */
 .wrap.now .ws-ahead li.current .grow { font-weight: 400 !important; }
-.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--accent) !important; }
+.wrap.now .ws-ahead li.current::before { background: var(--fill); }
+.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--ink) !important; }
 
-/* One muted style on the landing: source line, the bar's count, section counts, step states and numbers. */
-.main-head .land-source, .now-card .now-climb p, .outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }
+/* One muted style on the landing: section counts, step states and numbers. */
+.outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }
 .wrap.now .ws-ahead-mark { font-weight: 400 !important; color: var(--ink-2) !important; }
 
 /* A climb's page ends with its two quiet housekeeping actions, in the muted style. */

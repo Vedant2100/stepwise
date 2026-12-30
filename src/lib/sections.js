@@ -21,17 +21,17 @@ export function sectionsOf(track) {
   return out.length > 1 ? out : null
 }
 
-// Markdown's own characters in a name (a repo called my_repo) stay literal.
-const literal = (s) => s.replace(/[\\`*_[\]<>~]/g, (ch) => `\\${ch}`)
-
-// One quiet line on where a climb came from, as Markdown; never a link.
-export function sourceLine(track) {
-  if (!track) return ''
-  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
-  if (track.pack?.owner && track.pack?.repo) return `${literal(track.pack.owner)}/${literal(track.pack.repo)} on GitHub`
-  if (track.pages?.length > 1) return `From ${track.pages.length} posts`
-  const url = track.pages?.[0]?.url ?? track.reading?.url
-  if (url && host(url)) return `From ${host(url)}`
-  if (track.book?.title) return `From ${literal(track.book.title)}`
-  return ''
+// Where a climb came from, as a link for the icon beside its title: the
+// repository it was imported from, or the one post it was made from. A climb
+// made from several posts, a book or a goal alone has no single source.
+const web = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x : null } catch { return null } }
+export function sourceLink(track) {
+  if (!track) return null
+  if (track.pack?.owner && track.pack?.repo) {
+    const href = web(track.pack.url)?.href ?? `https://github.com/${encodeURIComponent(track.pack.owner)}/${encodeURIComponent(track.pack.repo)}`
+    return { href, label: `${track.pack.owner}/${track.pack.repo} on GitHub` }
+  }
+  if (track.pages?.length > 1) return null
+  const u = web(track.pages?.[0]?.url ?? track.reading?.url)
+  return u ? { href: u.href, label: u.hostname.replace(/^www\./, '') } : null
 }

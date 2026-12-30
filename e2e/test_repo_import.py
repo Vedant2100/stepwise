@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     p.goto(BASE + '/')
     message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
     expect(p.locator('.main-head h1')).to_have_text('Drills')
-    expect(p.locator('.land-source')).to_have_text('acme/drills on GitHub')
+    expect(p.locator('.main-head h1 a.land-source')).to_have_attribute('href', 'https://github.com/acme/drills')
     p.get_by_role('button', name='Start', exact=True).click()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)

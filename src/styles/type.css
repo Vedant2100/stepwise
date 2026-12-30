@@ -8,8 +8,8 @@
 .settings-card :is(h1, .side-title) { font: 600 26px/1.15 var(--display) !important; letter-spacing: -0.015em !important; color: var(--ink) !important; }
 
 /* 2. Row text */
-.settings-card :is(.li, .goal, .side-grand, .side-read-open, .pg-name, .pg-title, .climbs-list button, .climbs-list a, .li select, .side-search, input, textarea) { font: var(--row-font) !important; letter-spacing: 0 !important; text-transform: none !important; }
-.settings-card :is(.li, .goal, .side-grand, .side-read-open, .pg-name, .pg-title) { color: var(--ink); }
+.settings-card :is(.li, .goal, .side-grand, .side-read-open, .climbs-list button, .climbs-list a, .li select, .side-search, input, textarea) { font: var(--row-font) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.settings-card :is(.li, .goal, .side-grand, .side-read-open) { color: var(--ink); }
 .settings-card :is(.goal, .side-grand, .li, .side-read-open) > span { font: inherit !important; color: inherit; }
 .settings-card .goal[aria-current="true"] { font-weight: 400 !important; }
 /* Links read as rows: no green. */
@@ -17,7 +17,7 @@
 .settings-card .li.danger { color: var(--ink) !important; }
 
 /* 3. Muted text */
-.settings-card :is(h2, small, .why, .pg-count, .pg-state, .grand-count, .side-read-meta, .side-none, .side-empty, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
+.settings-card :is(h2, small, .why, .side-read-meta, .side-none, .side-empty, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
 .settings-card :is(h2, small, .why, .side-read-meta, .bad) :is(span, b, strong) { font: inherit !important; color: inherit !important; }
 .settings-card ::placeholder { font: var(--muted-font); color: var(--ink-2); opacity: 1; }
 .settings-card .li select { font: var(--muted-font) !important; color: var(--ink-2) !important; }
@@ -42,16 +42,9 @@
 .settings-card .climbs-list b { font: var(--row-font) !important; color: var(--ink); }
 .settings-card .climbs-list button > span { font: var(--muted-font) !important; color: var(--ink-2) !important; }
 .settings-card .climbs-list button:not(:has(> span)) > b { grid-row: 1 / span 2; align-self: center; }
-.settings-card :is(.pg-climb > summary, .climbs-list button) { padding-left: 0 !important; padding-right: 0 !important; }
+.settings-card .climbs-list button { padding-left: 0 !important; padding-right: 0 !important; }
 
-/* Steps and progress: section labels and counts muted, names row text, the next climb a plain row, not a box. */
-.settings-card .grand-head h2 { font: var(--muted-font) !important; color: var(--ink-2) !important; }
-.settings-card .btn.grand-next { width: 100%; justify-content: flex-start; min-height: 46px; padding: 0 !important; border: 0 !important; border-radius: 10px; background: none !important; box-shadow: none !important; color: var(--ink) !important; font: var(--row-font) !important; text-align: left; white-space: normal; }
-@media (hover: hover) { .settings-card .btn.grand-next:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; } }
-.settings-card .card-head .pg-all { font: var(--row-font) !important; color: var(--ink) !important; border: 0; background: none; box-shadow: none; }
-@media (max-width: 600px) { .settings-card .card-head .pg-all { order: 0 !important; margin-left: auto !important; } }
 .settings-card .btn.ghost.danger { color: var(--ink) !important; }
-.settings-card .btn.grand-next .chev { margin-left: auto; flex: none; color: var(--mute); }
 .settings-card .li :is(b, strong) { font-weight: 400 !important; }
 .settings-card .btn { font: var(--row-font) !important; letter-spacing: 0 !important; }
 
@@ -62,11 +55,6 @@
 .side.settings-card .goal.side-grand { position: relative; min-height: 46px; }
 /* The dot for the goal you're on hangs in the gutter, so it needs room outside the row. */
 .side.settings-card .list.goals, .side.settings-card .list.goals > .goal { overflow: visible; }
-/* Next rows: the name, then the chevron on the right edge. */
-.settings-card .btn.grand-next { display: flex !important; align-items: center; gap: 0; }
-.settings-card .btn.grand-next .chev { margin-left: 8px; }
-.settings-card .btn.grand-next > :not(.chev) { flex: 0 1 auto; }
-.settings-card .btn.grand-next > .grow { flex: 1; min-width: 0; }
 .side.settings-card .goal.side-grand { margin: 0 !important; display: flex !important; gap: 10px; border-radius: 0; }
 .side.settings-card .goal + .goal.side-grand::before { content: '' !important; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); justify-self: normal; transform: none; }
 

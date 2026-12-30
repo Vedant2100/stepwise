@@ -98,7 +98,6 @@ body { font-feature-settings: normal; }
 .now-card .row .btn.ghost:not(.reps-btn) { border-color: transparent; background: none; color: var(--ink-2); }
 .now-card .row .btn.ghost:not(.reps-btn):hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .now-climb { width: auto; }
-.now-climb p { margin-top: 8px; }
 @media (max-width: 720px) {
   .now-card { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .now-climb { max-width: 280px; }
@@ -247,8 +246,6 @@ textarea { border-radius: var(--r-ctl); }
   .now-climb { max-width: 220px; }
 }
 
-/* Long "Next on …" buttons in Progress stay inside the dialog and end in an ellipsis */
-.btn.grand-next { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 30px; text-align: left; }
 
 /* Text with TeX waits, invisibly, for the math renderer instead of flashing $…$ */
 .md-wait { visibility: hidden; }
@@ -279,10 +276,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 /* Dialog section headings are interface labels, in the body face. */
 .settings-card section h2 { font: 600 15px/1.3 var(--body); letter-spacing: 0; }
 .setting.install code { font-size: 13.5px; padding: 6px 10px; border-radius: var(--r-ctl); border-color: var(--edge); }
-.grand-head h2 { font-family: var(--body); font-weight: 600; }
-/* One filled button per view: the grand climb's shortcut is secondary. */
-.btn.grand-next { background: var(--surface); color: var(--ink); border-color: var(--edge); }
-.btn.grand-next:hover:not(:disabled) { background: var(--hover); }
 /* Destructive actions read as such. */
 .btn.danger, .btn.ghost.danger { color: var(--brick); }
 .btn.ghost.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--brick) 8%, transparent); color: var(--brick); }
@@ -362,7 +355,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .earlier[open] > .feed { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--edge); }
 
 /* Phone pass */
-.btn.grand-next { white-space: normal; line-height: 1.35; padding-block: 7px; height: auto; }
 @media (max-width: 760px) {
   .features { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
 }
@@ -505,7 +497,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-line i { flex: 1; border-radius: 3px; background: var(--line); }
   .now-line i.done { background: var(--accent); }
   .now-line i.here { background: var(--gold); }
-  .now-card .now-climb p { margin: 0; font-size: 13px; color: var(--mute); }
 
   .main:has(.now-card) .composer:not(.centered) { display: none; }
 }
@@ -535,7 +526,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact .row .btn { border: 0; background: none; box-shadow: none; }
   .now-card.compact .now-climb { display: flex; align-items: center; gap: 12px; max-width: none; flex: none; }
   .now-card.compact .now-climb svg { height: 52px; width: 220px; }
-  .now-card.compact .now-climb p { margin: 0; white-space: nowrap; }
   .ws.inline { scroll-margin-top: 150px; }
   .app:has(.ws.open.inline):not(:has(.ingest, .reps, .ws.open:not(.inline))) .topbar-glass { display: flex; opacity: 1; pointer-events: auto; }
   .ws-slot:has(.ws.inline) { margin-bottom: 0; }
@@ -595,7 +585,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-line i.done { background: var(--accent); }
   .now-line i.here { background: var(--gold); }
   .now-line i:hover { background: color-mix(in srgb, var(--ink) 30%, transparent); }
-  .now-card .now-climb p { margin: 0; font-size: 13px; color: var(--mute); }
   .now-card.compact .now-climb { width: 200px; align-self: center; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
   .ws-ahead { margin-top: 28px; }
   .ws-ahead li { gap: 14px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionOf, sectionsOf, sourceLine } from './sections.js'
+import { sectionOf, sectionsOf, sourceLink } from './sections.js'
 
 const c = (id, section, summary = '') => ({ id, section, summary })
 describe('sections', () => {
@@ -21,10 +21,11 @@ describe('sections', () => {
     expect(sectionsOf({ pack: {}, concepts: [c('a', 'Arrays'), c('b', 'Arrays')] })).toBeNull()
   })
   it('names the source quietly, with no link', () => {
-    expect(sourceLine({ pack: { owner: 'neetcode-gh', repo: 'leetcode' } })).toBe('neetcode-gh/leetcode on GitHub')
-    expect(sourceLine({ pages: [{ url: 'https://www.blog.example/attention' }] })).toBe('From blog.example')
-    expect(sourceLine({ pages: [{ url: 'https://a.example/1' }, { url: 'https://b.example/2' }] })).toBe('From 2 posts')
-    expect(sourceLine({ objective: 'Learn attention' })).toBe('')
-    expect(sourceLine({ pack: { owner: 'a_b', repo: 'c*d' } })).toBe('a\\_b/c\\*d on GitHub')
+    expect(sourceLink({ pack: { owner: 'neetcode-gh', repo: 'leetcode', url: 'https://github.com/neetcode-gh/leetcode' } })).toEqual({ href: 'https://github.com/neetcode-gh/leetcode', label: 'neetcode-gh/leetcode on GitHub' })
+    expect(sourceLink({ pack: { owner: 'a_b', repo: 'c d' } }).href).toBe('https://github.com/a_b/c%20d')
+    expect(sourceLink({ pages: [{ url: 'https://www.blog.example/attention' }] })).toEqual({ href: 'https://www.blog.example/attention', label: 'blog.example' })
+    expect(sourceLink({ pages: [{ url: 'https://a.example/1' }, { url: 'https://b.example/2' }] })).toBeNull()
+    expect(sourceLink({ pages: [{ url: 'javascript:alert(1)' }] })).toBeNull()
+    expect(sourceLink({ objective: 'Learn attention' })).toBeNull()
   })
 })
