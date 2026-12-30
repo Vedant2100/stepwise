@@ -885,7 +885,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 @media (min-width: 761px) { .earth-head { left: 88px; } }
 @media (max-width: 760px) {
   /* Phone: an idea is still a dot until tapped; a tapped idea's name shows as plain text. */
-  .earth-label.idea:not(.on) { text-shadow: none; }
+  .earth-label.idea:not(.on) { text-shadow: none; max-width: none; }
 }
 
 /* The note for a page saved from the browser is the floating nudge (aside.nudge), set short and centred. */
