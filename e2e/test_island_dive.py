@@ -59,6 +59,12 @@ with sync_playwright() as pw:
         w = p.get_by_role('dialog', name='Your world')
         expect(w.locator('.earth-head > .earth-meta')).to_have_text('2 saved links', timeout=20000)
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
+        box = w.locator('canvas').bounding_box()
+        p.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        if width < 761:
+            # A phone starts further back, where islands wear their names; come in close first.
+            expect(w.locator('.earth-label.region.isle-bubble')).to_be_visible(timeout=15000)
+            for _ in range(8): p.mouse.wheel(0, -600); p.wait_for_timeout(120)
         # Up close the map labels each link; its card takes the whole island in.
         label = w.locator('.earth-label.idea', has_text='Why agents forget memory')
         expect(label).to_be_visible(timeout=15000)
@@ -70,8 +76,6 @@ with sync_playwright() as pw:
         card.get_by_role('button', name='Close this idea').click()
         print(f'0. at {width}px, a saved link’s card offers its whole island, or just the post')
         # Zoomed out, the island wears its bubble.
-        box = w.locator('canvas').bounding_box()
-        p.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
         for _ in range(8): p.mouse.wheel(0, 900); p.wait_for_timeout(120)
         bubble = w.locator('.earth-label.region.isle-bubble')
         expect(bubble).to_have_count(1)
