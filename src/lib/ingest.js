@@ -130,3 +130,17 @@ export async function packExercise(source, id) {
     hints: [],
   }
 }
+
+// A saved link's page title, looked up without reading the page; '' when there is none or no code or sign-in.
+export async function fetchTitle(url) {
+  try {
+    const res = await fetch('/api/ingest?title', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
+      body: JSON.stringify({ titleOf: url }),
+    })
+    return res.ok ? String((await res.json()).title ?? '') : ''
+  } catch {
+    return ''
+  }
+}

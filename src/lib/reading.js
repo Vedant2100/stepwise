@@ -73,7 +73,9 @@ export const findPost = (tracks, url) => {
 // ("2021-07-11-diffusion-models/" → "Diffusion models"); otherwise show the
 // address without its scheme.
 const BARE = new Set(['index', 'post', 'posts', 'blog', 'article', 'articles', 'p', 'status', 'watch', 'html'])
-const ACRONYMS = new Set(['ai', 'ml', 'rl', 'llm', 'llms', 'gpt', 'rag', 'nlp', 'gpu', 'gpus', 'cpu', 'api', 'ui', 'ux', 'rlhf', 'dpo', 'ppo', 'vit', 'cnn', 'rnn', 'lstm', 'moe', 'sql', 'css', 'html', 'js', 'mcp', 'kv', 'sft', 'gan', 'vae'])
+const ACRONYMS = new Set(['ai', 'ml', 'rl', 'llm', 'gpt', 'rag', 'nlp', 'gpu', 'tpu', 'cpu', 'api', 'ui', 'ux', 'rlhf', 'rlvr', 'dpo', 'ppo', 'grpo', 'vit', 'cnn', 'rnn', 'gnn', 'mlp', 'lstm', 'moe', 'sql', 'css', 'html', 'js', 'mcp', 'kv', 'sft', 'gan', 'vae', 'sae', 'dqn', 'pca', 'svm', 'ocr', 'asr', 'tts', 'agi'])
+// An acronym, or its plural ("rnns" → "RNNs"), in capitals; null for other words.
+const acronym = (low) => (ACRONYMS.has(low) ? low.toUpperCase() : low.length > 2 && low.endsWith('s') && ACRONYMS.has(low.slice(0, -1)) ? `${low.slice(0, -1).toUpperCase()}s` : null)
 const plainPart = (p) => { try { return decodeURIComponent(p) } catch { return p } }
 export function linkTitle(t) {
   const title = (t.title || '').trim()
@@ -88,10 +90,10 @@ export function linkTitle(t) {
   const last = plainPart(u.pathname.split('/').filter(Boolean).pop() || '')
     .replace(/\.(html?|php|aspx?|md|pdf)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
   const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
-  if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/u.test(w) || ACRONYMS.has(w.toLowerCase()))) return address
+  if (!words.length || BARE.has(last.toLowerCase()) || !words.some((w) => /\p{L}{3,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/u.test(w) || acronym(w.toLowerCase()))) return address
   const name = words.map((w, i) => {
     const low = w.toLowerCase()
-    if (ACRONYMS.has(low)) return low === 'llms' ? 'LLMs' : low === 'gpus' ? 'GPUs' : low.toUpperCase()
+    if (acronym(low)) return acronym(low)
     // A word the address already capitalizes (Karpathy, BERT, PageRank) keeps its own case.
     if (w !== low) return w
     return i === 0 ? low[0].toUpperCase() + low.slice(1) : low

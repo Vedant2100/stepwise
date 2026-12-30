@@ -125,6 +125,39 @@ export async function readPublicLink(link, ms = 10000) {
   }
 }
 
+// A public page's own title (its og:title, else <title>), by a plain fetch with no
+// model call, for naming a link saved without its page. The site's name after a
+// " | " or " - " is dropped when what's left still reads as a title. '' when the
+// page can't be fetched or has no title.
+export function titleFrom(html) {
+  const meta = html.match(/<meta\b[^>]*\bproperty=["']og:title["'][^>]*>/i)?.[0] ?? ''
+  const og = meta.match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i)?.slice(1).find((v) => v != null) ?? ''
+  let title = decode((og || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/\s+/g, ' ').trim())
+  const cut = title.match(/^(.{8,}?)\s+[|\-\u2013\u2014]\s+([^|\-\u2013\u2014]{1,40})$/)
+  if (cut) title = cut[1].trim()
+  return title.slice(0, 300)
+}
+export async function pageTitle(link, ms = 4000) {
+  try {
+    const { res } = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,*/*;q=0.5' }, ms)
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('html')) return ''
+    if (+(res.headers.get('content-length') ?? 0) > MAX_BODY) return ''
+    return titleFrom((await res.text()).slice(0, 300_000))
+  } catch {
+    return ''
+  }
+}
+// The title for a saved link, for a learner with an access code or a Stepwise sign-in.
+export async function handleTitle(body, accessCode, cookie, env, db) {
+  const coded = env.STEPWISE_ACCESS_CODE && accessCode === env.STEPWISE_ACCESS_CODE
+  if (!coded && !(await getSession(db, cookie))) return { status: 401, data: { error: 'Sign in or add your access code to name saved links.' } }
+  const url = typeof body?.titleOf === 'string' && body.titleOf.length <= 2000 ? body.titleOf : ''
+  let ok = false
+  try { ok = /^https?:$/.test(new URL(url).protocol) } catch { ok = false }
+  if (!ok) return { status: 400, data: { error: 'That doesn’t look like a valid link.' } }
+  return { status: 200, data: { title: X_STATUS.test(url) ? '' : await pageTitle(url) } }
+}
+
 // X serves no post to servers, but its public embed (oEmbed) gives a post's
 // text and links. A post that links to an article is read as that article; an
 // X article or a long post needs the learner's browser (Dock's Send to Stepwise).
@@ -272,6 +305,8 @@ export async function handleSave(body, cookie, db) {
     const read = readPage(body.html, url)
     if (read.text.length >= 200) { text = read.text.slice(0, READING_TEXT_MAX); title = title || read.title }
   }
+  // A link sent by itself is named from its page's own title, when the page gives one.
+  if (!title && !text && !X_STATUS.test(url)) title = await pageTitle(url)
   for (let attempt = 0; attempt < 3; attempt++) {
     const cur = await loadAccount(db, s.userId)
     const tracks = cur.tracks ?? []
@@ -293,7 +328,10 @@ let accounts
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only.' })
   const save = req.body?.save === true
-  const { status, data } = await safely(() => (save ? handleSave(req.body, req.headers.cookie ?? '', (accounts ??= sharedStore())) : handleIngest(req.body, req.headers['x-access-code'])), save ? 'saving a page' : 'reading a link')
+  const naming = typeof req.body?.titleOf === 'string'
+  const { status, data } = await safely(() => (save ? handleSave(req.body, req.headers.cookie ?? '', (accounts ??= sharedStore()))
+    : naming ? handleTitle(req.body, req.headers['x-access-code'], req.headers.cookie ?? '', process.env, (accounts ??= sharedStore()))
+      : handleIngest(req.body, req.headers['x-access-code'])), save ? 'saving a page' : naming ? 'naming a link' : 'reading a link')
   res.setHeader('cache-control', 'no-store')
   res.status(status).json(data)
 }
