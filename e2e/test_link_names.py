@@ -22,7 +22,7 @@ def library(page):
 
 def context(b, width, height, data):
     ctx = b.new_context(viewport={'width': width, 'height': height})
-    ctx.add_init_script("try { if (!localStorage.getItem('e2e.seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); localStorage.setItem('stepwise.v1', " + json.dumps(json.dumps(data)) + "); localStorage.setItem('e2e.seeded', '1') } } catch {}")
+    ctx.add_init_script("try { if (!localStorage.getItem('e2e.seeded')) { localStorage.clear(); localStorage.setItem('stepwise.access', 'x'); localStorage.setItem('stepwise.v1', " + json.dumps(json.dumps(data)) + "); localStorage.setItem('e2e.seeded', '1') } } catch {}")
     ctx.route('**/api/llm', lambda r: r.fulfill(status=503, json={'error': 'Not mocked in this test.'}))
     return ctx
 
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         asked.clear()
         ctx = context(b, width, height, seed([unread(0, RECIPE), unread(1, AGENT), unread(2, XS[0])]))
         ctx.route('**/api/ingest', lambda r: r.fulfill(status=500, json={'error': 'Not mocked.'}))
-        ctx.route('**/api/ingest?title', title)
+        ctx.route(lambda u: u.endswith('/api/ingest?title'), title)
         p = ctx.new_page()
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/')
