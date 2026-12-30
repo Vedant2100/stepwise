@@ -107,12 +107,6 @@
   .settings-card .li-group + label.li::before { left: 0; }
 }
 
-/* Steps and progress in the side sheet: the step's practice icon, its full name, and its state. */
-.history-card .pg-step { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; }
-.history-card .pg-env { order: -1; font-size: 0; color: var(--mute); display: inline-flex; }
-.history-card .pg-env svg { width: 16px; height: 16px; }
-.history-card .pg-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
-.history-card .pg-state { color: var(--mute); font-size: 13.5px; text-align: right; }
 
 /* Goals: every row, goals included, sits on the panel's left edge and carries a chevron. */
 .app.bar-app .side.settings-card .goal { padding-inline: 16px; border-radius: 0; }

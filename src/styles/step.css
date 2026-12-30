@@ -9,7 +9,6 @@
 .now-line.many i { border-radius: 0; }
 .now-line.many i:first-child { border-radius: 3px 0 0 3px; }
 .now-line.many i:last-child { border-radius: 0 3px 3px 0; }
-.now-climb p { font-size: 14px; color: var(--ink-2); }
 
 /* Readable text in a step: body 16px, a wider column. */
 .ws-body { font-size: 16px; line-height: 1.55; }
@@ -42,7 +41,7 @@
 .ws-ahead li.current .ws-ahead-mark { color: var(--ink) !important; }
 
 /* Meta text is never below 13px or lighter than the secondary ink. */
-.ws .why, .ws .label, .reps-kind, .now-climb p, .ws-ahead small, .ws .dots-row + .why { font-size: 14px; color: var(--ink-2); }
+.ws .why, .ws .label, .reps-kind, .ws-ahead small, .ws .dots-row + .why { font-size: 14px; color: var(--ink-2); }
 
 /* Sort: plain rows with hairlines, no gray boxes. */
 .sortitem { background: none; border: 0; border-top: 1px solid var(--edge); border-radius: 0; padding: 12px 4px; }

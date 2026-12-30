@@ -7,7 +7,6 @@ export const COMMANDS = [
   { name: 'import', args: 'a GitHub link', hint: 'Import coding exercises from a GitHub repository' },
   { name: 'reps', args: '', hint: 'Quick reps on this goal', needsGoal: true },
   { name: 'next', args: '', hint: 'The next step on this goal', needsGoal: true },
-  { name: 'progress', args: '', hint: 'Steps and progress' },
   { name: 'resume', args: 'with your resume attached', hint: 'Grade interview answers against your resume', needsGoal: true },
 ]
 

@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice, open_steps
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
 
 STEPS = [
     ('Feel the learning rate', 'Simulation'),
@@ -69,17 +69,16 @@ with sync_playwright() as pw:
     side.locator('.goal', has_text='Gradient descent').click()
     expect(p.locator('.ws-ahead li').first).to_be_visible()
     expect(p.locator('.land-manage').get_by_role('button')).to_have_text(['Reset progress', 'Delete climb'])
-    open_steps(p)
-    sheet = p.get_by_role('dialog', name='Steps and progress')
-    expect(sheet.locator('.pg-step')).to_have_count(8)
-    expect(sheet.locator('.pg-env svg')).to_have_count(8)
-    p.wait_for_timeout(600); p.screenshot(path=f'{OUT}/progress-sheet.png')
-    sheet.get_by_role('button', name='Reset progress').click()
-    expect(sheet.locator('.pg-count')).to_have_text('0/8')
-    expect(sheet.locator('.pg-state').first).to_have_text('Not started')
-    p.keyboard.press('Escape')
-    expect(sheet).to_have_count(0)
-    print('4. All progress opens a sheet; Reset progress starts a climb over')
+    expect(p.locator('.ws-ahead li')).to_have_count(8)
+    p.wait_for_timeout(600); p.screenshot(path=f'{OUT}/climb-page.png')
+    p.locator('.land-manage').get_by_role('button', name='Reset progress').click()  # its confirm is accepted by the handler set above
+    expect(p.locator('.ws-ahead li.mastered')).to_have_count(0)
+    expect(p.locator('.now-line')).to_have_attribute('aria-label', 'Progress up the climb: 0 of 8 mastered')
+    # The all-climbs sheet is gone: neither its shortcut nor its address opens it.
+    p.evaluate('document.activeElement && document.activeElement.blur()'); p.keyboard.press('p')
+    p.wait_for_timeout(300)
+    expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
+    print('4. a climb page lists its steps and resets its progress; P opens nothing')
 
     p.get_by_role('button', name='New goal', exact=True).click()
     expect(p.get_by_role('heading', name='What do you want to learn next?')).to_be_visible()

@@ -6,14 +6,14 @@ export const ACTIONS = {
   next: 'move on / give me something to practice',
   skip: 'skip the current exercise',
   switch: 'redo the current exercise in another environment ("env")',
-  progress: 'they ask what they are learning, how they are doing, or what is due',
+  progress: 'they ask what they are learning, how they are doing, or what is due: answer in "say" from OBJECTIVES; give "trackId" when they ask about one objective',
   focus: 'they want to practice a specific objective now ("trackId")',
   delete: 'they explicitly ask to remove an objective ("trackId")',
   help: 'they ask about the content of the current exercise or try to answer it; help Socratically in "say", never give the full solution. Not for requests to change what they practice (that is adjust)',
   chat: 'greetings, thanks, small talk, questions about Stepwise or anything else. Never reply that you will change the plan: if they want it changed, that is adjust',
 }
 
-export const SUGGESTIONS = { next: 'Next exercise', progress: 'How am I doing?', new: 'Start something new', review: 'Review now' }
+export const SUGGESTIONS = { next: 'Next exercise', new: 'Start something new', review: 'Review now' }
 
 export const routeSystem = (tracks, current) => `You are the learner's personal teacher inside Stepwise: warm, brief and direct, in plain words.
 Greet back when greeted. Answer questions. Keep replies to 1-3 sentences, and end with one concrete next step when there is one.
