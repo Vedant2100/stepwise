@@ -75,7 +75,11 @@ export function linkTitle(t) {
   if (!/^https?:\/\//i.test(title)) return t.title
   try {
     const u = new URL(title)
-    return u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')
+    const host = u.hostname.replace(/^(www|mobile)\./, '')
+    // A post on X goes by its author, since its address is a long number.
+    const x = /^(x|twitter)\.com$/.test(host) && u.pathname.match(/^\/([\w]{1,15})\/status\/\d+/)
+    if (x) return `X post by @${x[1]}`
+    return host + u.pathname.replace(/\/+$/, '')
   } catch { return t.title }
 }
 

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
+  it('names a bare link by its site and path, and a post on X by its author', () => {
+    expect(linkTitle({ title: 'https://www.blog.example/posts/memory/' })).toBe('blog.example/posts/memory')
+    expect(linkTitle({ title: 'https://x.com/someone/status/2131450862342173006?s=20' })).toBe('X post by @someone')
+    expect(linkTitle({ title: 'https://mobile.twitter.com/a_b/status/1' })).toBe('X post by @a_b')
+    expect(linkTitle({ title: 'Agents and memory' })).toBe('Agents and memory')
+  })
+
+
   it('holds back a link whose page can’t be read until its page arrives, and keeps it valid data', () => {
     const link = unreadItem({ title: 'https://x.com/a/status/1', url: 'https://x.com/a/status/1', text: '' })
     const stuck = stuckOn(link, 'X shows it only to signed-in browsers.', 5)
