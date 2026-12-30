@@ -20,6 +20,15 @@ describe('MultiIngest', () => {
     expect(html).toMatch(/About \d+ (seconds|minutes?) left/)
   })
 
+  it('names the step of an island opened on the ideas themselves, and offers comics or a video on it later', () => {
+    const run = { plan: [{ stage: 'read', units: 2 }, { stage: 'merge', units: 1 }, { stage: 'cards', units: 1 }], at: 2, startedAt: 0, done: 0 }
+    expect(renderToStaticMarkup(<Progress run={run} posts={posts} now={0} />)).toContain('Write each new idea in a sentence')
+    const saved = manyItem({ posts, theme: 'agent memory', ideas, mode: 'cards' })
+    expect(renderToStaticMarkup(<MultiIngest saved={saved} tracks={[saved]} onClose={() => {}} />)).toContain('Comics or video')
+    const video = manyItem({ posts, theme: 'agent memory', ideas, mode: 'watch' })
+    expect(renderToStaticMarkup(<MultiIngest saved={video} tracks={[video]} onClose={() => {}} />)).not.toContain('Comics or video')
+  })
+
   it('starts reading fresh posts right away, with one post at a time still on offer', () => {
     const html = renderToStaticMarkup(<MultiIngest pages={posts.map((p) => ({ ...p, text: 't' }))} tracks={[]} onOneByOne={() => {}} onClose={() => {}} />)
     expect(html).toContain('One post at a time')
