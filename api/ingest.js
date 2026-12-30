@@ -108,6 +108,23 @@ async function fetchPublic(link, headers, ms) {
   return { res, link }
 }
 
+// A public web page's text by a plain fetch, with no model call: what the
+// scheduled pass (server/dream.js) uses to keep a saved link's text while
+// Stepwise is closed. Null when the page can't be read this way.
+export async function readPublicLink(link, ms = 10000) {
+  try {
+    const { res, link: at } = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,*/*;q=0.5' }, ms)
+    const type = res.headers.get('content-type') ?? ''
+    if (!res.ok || !(type.includes('html') || type.includes('text/plain'))) return null
+    if (+(res.headers.get('content-length') ?? 0) > MAX_BODY) return null
+    const body = await res.text()
+    const read = type.includes('html') ? readPage(body, at) : { title: '', text: body }
+    return read.text.length >= 500 ? { title: read.title || '', text: read.text } : null
+  } catch {
+    return null
+  }
+}
+
 // X serves no post to servers, but its public embed (oEmbed) gives a post's
 // text and links. A post that links to an article is read as that article; an
 // X article or a long post needs the learner's browser (Send to Stepwise).

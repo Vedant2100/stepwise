@@ -69,10 +69,12 @@ with sync_playwright() as pw:
     n.goto(BASE + '/earth')
     w = n.get_by_role('dialog', name='Your world')
     expect(w.locator('.earth-head > .earth-meta')).to_have_text('5 saved links', timeout=20000)
+    places = json.loads(n.evaluate("localStorage.getItem('stepwise.v1')")).get('places', {})
+    assert len([k for k in places if k.endswith(':link')]) == 5, places
     n.wait_for_timeout(800)
     n.screenshot(path=f'{OUT}/intake-world.png')
     n.close()
-    print('5. every saved link is on World before it has been read')
+    print('5. every saved link is on World before it has been read, and its spot is kept with the synced data')
 
     n = ctx.new_page()
     n.on('pageerror', lambda e: errors.append(str(e)))

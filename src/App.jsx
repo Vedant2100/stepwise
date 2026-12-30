@@ -1310,6 +1310,8 @@ export default function App() {
       {earthOpen && (
         <Earth
           tracks={data.tracks}
+          places={data.places}
+          onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...fresh, ...cur.places } }; dataRef.current = next; setData(next) }}
           dark={dark}
           covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
