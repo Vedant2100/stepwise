@@ -12,6 +12,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/probe-ingest.mjs
-        env:
-          CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Start the app
+        run: |
+          npx vite --port 5179 --strictPort > vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
+          cat vite.log; exit 1
+      - run: cd e2e && python3 test_take_in.py
+      - name: Print the shots
+        if: always()
+        run: for f in e2e/out/take-in-*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
