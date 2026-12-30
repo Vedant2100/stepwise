@@ -1,3 +1,4 @@
+import LoadProgress from './LoadProgress.jsx'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
@@ -26,21 +27,14 @@ function Options({ q, picked, onPick }) {
 
 const STATE_WORDS = { read: 'Read', cur: 'Now', ok: 'Recalled', miss: 'Missed' }
 
-function ReadingProgress({ title, words, since, step }) {
+function ReadingProgress({ words, since, step, title }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
   const expected = 12 + Math.min(words, 4000) / 120 + (step?.total > 1 ? 10 : 0)
   const t = (now - since) / 1000
   const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / (expected / 2)))))
   const phase = step?.phase === 'claims' ? `Reading the whole post (${step.done} of ${step.total} sections)` : pct < 25 ? 'Reading the post' : pct < 60 ? 'Finding its key ideas' : pct < 85 ? 'Writing your questions' : 'Almost there'
-  return (
-    <div className="read-progress">
-      <p className="read-progress-title">{title}</p>
-      <div className="read-progress-row"><span>{phase}</span><b>{pct}%</b></div>
-      <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Reading the post"><i style={{ width: `${pct}%` }} /></div>
-      <p className="read-progress-note">{words.toLocaleString()} words</p>
-    </div>
-  )
+  return <LoadProgress title={title} line={phase} pct={pct} label="Reading the post" />
 }
 
 export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onGlosses, onProgress, onClose, onDone }) {

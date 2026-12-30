@@ -1,3 +1,4 @@
+import LoadProgress from './LoadProgress.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
@@ -522,8 +523,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
             </section>
           ) : (
             <section className="earth-card" role="status">
-              <h2>Charting your world</h2>
-              <div className="read-progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Downloading the map’s language model"><i style={{ width: `${pct}%` }} /></div>
+              <LoadProgress title="Charting your world" line="Downloading the map’s language model" pct={pct} label="Downloading the map’s language model" />
             </section>
           )}
         </div>

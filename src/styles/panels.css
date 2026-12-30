@@ -1,8 +1,7 @@
 /* One panel look: Goals uses the Settings rows, and every panel opens the same way. */
 
 /* Colors that read as active in both themes (pine-2 is dim on dark). */
-.settings-card .li.accent, .settings-card .link-btn:not(:disabled), .settings-card .li .tick, .settings-card .drag-chip { color: var(--accent); }
-.settings-card .drag-chip { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.settings-card .li.accent, .settings-card .link-btn:not(:disabled), .settings-card .li .tick { color: var(--accent); }
 /* Every row label stays on one line, phone included. */
 .settings-card label.li > span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .settings-card label.li select { max-width: 50%; }
@@ -58,10 +57,6 @@
 .side.settings-card section.side-shelf:has(.side-grand[aria-expanded="false"]) { margin-bottom: 8px; }
 
 /* Today: the count on the right, a thin line under the row. */
-.side.settings-card .side-today { flex-wrap: wrap; padding-top: 8px; padding-bottom: 10px; }
-.side.settings-card .side-today small { max-width: none; }
-.side.settings-card .side-today-bar { flex: 1 0 100%; height: 3px; margin: 2px 0 0; border-radius: 2px; background: var(--edge); overflow: hidden; }
-.side.settings-card .side-today-bar i { display: block; height: 100%; background: var(--accent); }
 
 /* Search: a row with a magnifier, no field box. */
 .side.settings-card .side-search-row { gap: 10px; color: var(--mute); cursor: text; flex-direction: row; margin: 0; }
@@ -104,15 +99,12 @@
 .flash .flash-front :is(ul, ol) { margin: 8px 0 0; padding-left: 22px; font-weight: 400; font-size: 17px; }
 
 /* Goals rows line up on one left edge with the title and the section names, like Settings on a computer. */
-.side.settings-card .side-today { flex-direction: row; align-items: center; gap: 8px 10px; padding-left: 16px; padding-right: 16px; }
-.side.settings-card .side-today > span { flex: 1; font-size: 15.5px; color: var(--ink); }
-.side.settings-card .side-today small { font-size: 14px; color: var(--mute); }
 .side.settings-card .goal[aria-current="true"] > span::before { content: none; }
 .side.settings-card .goal[aria-current="true"] { color: var(--accent); font-weight: 500; }
 @media (min-width: 761px) {
   .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
-  .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; }
-  .side.settings-card .goal, .side.settings-card .side-today { padding-right: 0; }
+  .side.settings-card .goal, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; }
+  .side.settings-card .goal { padding-right: 0; }
   .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
   .side.settings-card .goal .meter { left: 0; right: 0; }
   .settings-card .li-group + label.li::before { left: 0; }
@@ -143,7 +135,7 @@
   .settings-card .list, .side.settings-card .goals { background: none; box-shadow: none; border-radius: 0; }
   .auth-card.settings-card section { background: none; padding: 0; }
   .settings-card section h2, .auth-card.settings-card section h2 { margin-left: 0; }
-  .settings-card .list .li, .app.bar-app .side.settings-card .goal, .side.settings-card .side-today, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; padding-right: 0; }
+  .settings-card .list .li, .app.bar-app .side.settings-card .goal, .side.settings-card .side-read-open, .side.settings-card .side-grand { padding-left: 0; padding-right: 0; }
   .settings-card .list .li + .li::before, .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { left: 0; }
   .side.settings-card .goal .meter { left: 0; right: 0; }
 }

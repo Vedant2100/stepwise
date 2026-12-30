@@ -37,7 +37,10 @@ with sync_playwright() as pw:
     expect(p.get_by_role('heading', name='Your goals')).to_have_count(0)
     open_goals(p)
     p.get_by_role('complementary', name='Objectives').locator('.goal').first.click()
+    expect(p.locator('.pg-solo')).to_be_visible()
+    assert '/steps' in p.url, p.url
+    p.keyboard.press('Escape')
     expect(p.locator('.now-card')).to_be_visible()
-    print('2. with goals, Home opens your world; E toggles it; New goal shows only the ready-made climbs, and your goals open from the bar')
+    print('2. with goals, Home opens your world; E toggles it; New goal shows only the ready-made climbs, and a goal from the bar opens its steps, then the goal')
     b.close()
 check_errors(errs)

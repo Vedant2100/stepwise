@@ -55,8 +55,6 @@
 .settings-card .li :is(b, strong) { font-weight: 400 !important; }
 .settings-card .btn { font: var(--row-font) !important; letter-spacing: 0 !important; }
 
-/* Settings: the bookmarklet chip and the Save action read as row text. */
-.settings-card .drag-chip { background: var(--fill) !important; color: var(--ink) !important; font: var(--row-font) !important; }
 /* The goal you're on keeps the row style and is marked with a small accent dot. */
 .side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { content: ''; position: absolute; left: -12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 760px) { .side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { left: -11px; } }

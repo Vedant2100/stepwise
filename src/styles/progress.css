@@ -1,0 +1,29 @@
+/* Progress, one look everywhere.
+   Every bar: a 12% ink track and an accent fill. No gold.
+   Screens that wait on measured work (charting the world, reading a post) use LoadProgress:
+   a title, one muted line with the stage and percentage, then the bar. */
+:root { --bar-track: color-mix(in srgb, var(--ink) 12%, transparent); }
+
+.load-progress { display: grid; gap: 10px; width: min(380px, 100%); margin-inline: auto; text-align: left; }
+.load-title { margin: 0; font: 600 20px/1.25 var(--display); letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+.load-line { display: flex; justify-content: space-between; gap: 16px; font: 400 14px/1.35 var(--body); color: var(--ink-2); }
+.load-line span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.load-bar { height: 6px; border-radius: 3px; background: var(--bar-track); overflow: hidden; }
+.load-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s linear; }
+.earth-status .earth-card .load-progress { width: min(380px, calc(100vw - 48px)); }
+
+/* The other bars. */
+.pg-bar, .watch-bar { background: var(--bar-track) !important; }
+.pg-bar i, .watch-bar i, .skim-progress i { background: var(--accent) !important; }
+.reps-progress li { background: var(--bar-track); }
+.reps-progress li.ok { background: var(--accent); }
+.reps-progress li.read { background: color-mix(in srgb, var(--accent) 45%, var(--bar-track)); }
+
+/* A workspace that is still being built says so in the muted line style. */
+.ws-loading p { font: 400 14px/1.35 var(--body); color: var(--ink-2); }
+
+/* Steps and progress for one climb (opened by tapping it in Goals): its name is the sheet's title,
+   so the climb's own row is hidden and its count sits under the title in the muted style. */
+.settings-card .pg-solo-count { margin: -6px 0 10px; font: var(--muted-font, 400 14px/1.35 var(--body)) !important; color: var(--ink-2) !important; }
+.pg-solo > .pg-climb > summary { display: none; }
+.pg-solo > .pg-climb { border: 0; padding: 0; margin: 0; background: none; }

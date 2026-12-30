@@ -69,7 +69,12 @@ function GrandClimb({ title = 'Grand climb', tracks, inOrder, actions, busy, onC
   )
 }
 
-export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick }) {
+export function ProgressSheet({ tracks, activeId, only, actions, busy, onClose, onPick }) {
+  // Opened by tapping a climb: that climb's steps alone, under its own name.
+  const solo = only ? tracks.find((t) => t.id === only) : null
+  const soloDone = solo ? solo.concepts.filter(isMastered).length : 0
+  // A climb deleted from its own sheet closes the sheet.
+  useEffect(() => { if (only && !solo) onClose() }, [only, solo, onClose])
   const close = useRef(null)
   const [openIds, setOpenIds] = useState(() => new Set(activeId ? [activeId] : []))
   const allOpen = tracks.length > 0 && tracks.every((t) => openIds.has(t.id))
@@ -90,17 +95,26 @@ export function ProgressSheet({ tracks, activeId, actions, busy, onClose, onPick
     <div className="auth settings" role="dialog" onClick={(e) => e.target === e.currentTarget && onClose()} aria-modal="true" aria-labelledby="progress-title">
       <div className="auth-card settings-card history-card">
         <div className="card-head">
-          <h1 id="progress-title">Steps and progress</h1>
-          {tracks.length > 1 && <button className="btn ghost sm pg-all" onClick={() => setOpenIds(allOpen ? new Set() : new Set(tracks.map((t) => t.id)))}>{allOpen ? 'Collapse all' : 'Expand all'}</button>}
+          <h1 id="progress-title">{solo ? <Md inline>{solo.title}</Md> : 'Steps and progress'}</h1>
+          {!solo && tracks.length > 1 && <button className="btn ghost sm pg-all" onClick={() => setOpenIds(allOpen ? new Set() : new Set(tracks.map((t) => t.id)))}>{allOpen ? 'Collapse all' : 'Expand all'}</button>}
           <button ref={close} className="icon-btn" onClick={onClose} aria-label="Close steps and progress" title="Close (Esc)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
-        {groups.map((g) => <GrandClimb key={g.id} title={g.title} tracks={g.tracks} inOrder actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />)}
-        {loose.length > 1 && <GrandClimb title={groups.length ? 'Your other climbs' : 'Grand climb'} tracks={loose} actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />}
-        {tracks.length
-          ? <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={onClose} open={openIds.has(t.id)} onToggle={(on) => toggle(t.id, on)} onPick={onPick} />)}</div>
-          : <p className="why">No climbs yet.</p>}
+        {solo ? (
+          <>
+            <p className="pg-solo-count">{soloDone} of {solo.concepts.length} mastered</p>
+            <div className="pg pg-solo"><Climb t={solo} actions={actions} busy={busy} onClose={onClose} open onToggle={() => {}} onPick={onPick} /></div>
+          </>
+        ) : (
+          <>
+            {groups.map((g) => <GrandClimb key={g.id} title={g.title} tracks={g.tracks} inOrder actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />)}
+            {loose.length > 1 && <GrandClimb title={groups.length ? 'Your other climbs' : 'Grand climb'} tracks={loose} actions={actions} busy={busy} onClose={onClose} onOpen={openClimb} />}
+            {tracks.length
+              ? <div className="pg">{tracks.map((t) => <Climb key={t.id} t={t} actions={actions} busy={busy} onClose={onClose} open={openIds.has(t.id)} onToggle={(on) => toggle(t.id, on)} onPick={onPick} />)}</div>
+              : <p className="why">No climbs yet.</p>}
+          </>
+        )}
       </div>
     </div>
   )

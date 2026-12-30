@@ -95,8 +95,6 @@ def shots(b, name, width, height):
         if g.count(): g.click(); p.wait_for_timeout(300)
     snap('10b-sidebar')
     p.goto(BASE + '/settings'); p.wait_for_timeout(500)
-    sec = p.get_by_text('Send pages to Stepwise').first
-    if sec.is_visible(): sec.scroll_into_view_if_needed()
     snap('11-settings')
     p.close()
 

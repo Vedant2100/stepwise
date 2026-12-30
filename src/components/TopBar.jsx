@@ -16,7 +16,7 @@ const DownIcon = () => icon(<path d="m6 9 6 6 6-6" />)
 // Quick add opens the command box: a keyboard-command mark, not a magnifier, since it doesn't search.
 const QuickIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z" /></svg>
 
-export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, day, hasGoals, current, onQuick }) {
+export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goalsOpen, onWorld, hasWorld, onSettings, current, onQuick }) {
   const phone = usePhone()
   if (hidden && !phone) {
     return <button className="bar-handle" onClick={() => setHidden(false)} aria-label="Show the bar" data-tip={"Show the bar   \\"} aria-keyshortcuts={"\\"}><DownIcon /></button>
@@ -29,7 +29,7 @@ export default function TopBar({ hidden, setHidden, onHome, onNew, onGoals, goal
       {b('Home', onHome, <><Mark size={22} /><HomeIcon /></>, { className: 'bar-btn bar-brand' }, 'H')}
       <span className="bar-sep" aria-hidden="true" />
       {b('New goal', onNew, <PlusIcon />, { className: 'bar-btn bar-new' }, 'N', 'New')}
-      {b('Goals', onGoals, <GoalsIcon />, { 'aria-expanded': goalsOpen, title: hasGoals && day ? `${Math.min(day.done, day.goal)} of ${day.goal} steps today${day.streak > 0 ? `, ${day.streak}-day streak` : ''}` : undefined }, 'G')}
+      {b('Goals', onGoals, <GoalsIcon />, { 'aria-expanded': goalsOpen }, 'G')}
       <span className="bar-sep" aria-hidden="true" />
       {onQuick && !phone && b('Quick add', onQuick, <QuickIcon />, {}, MAC ? '⌘K' : 'Ctrl K')}
       {hasWorld && b('Your world', onWorld, <WorldIcon />, {}, 'E', 'World')}
