@@ -22,8 +22,3 @@
 /* A workspace that is still being built says so in the muted line style. */
 .ws-loading p { font: 400 14px/1.35 var(--body); color: var(--ink-2); }
 
-/* Steps and progress for one climb (opened by tapping it in Goals): its name is the sheet's title,
-   so the climb's own row is hidden and its count sits under the title in the muted style. */
-.settings-card .pg-solo-count { margin: -6px 0 10px; font: var(--muted-font, 400 14px/1.35 var(--body)) !important; color: var(--ink-2) !important; }
-.pg-solo > .pg-climb > summary { display: none; }
-.pg-solo > .pg-climb { border: 0; padding: 0; margin: 0; background: none; }

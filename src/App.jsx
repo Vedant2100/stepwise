@@ -1097,7 +1097,7 @@ export default function App() {
       : ingesting ? (readId ? `/read/${readId}` : '/read')
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
-            : progressOpen ? (typeof progressOpen === 'string' ? `/goal/${progressOpen}/steps` : '/progress')
+            : progressOpen ? '/progress'
               : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
               : adding === 'new' ? '/new'
@@ -1134,7 +1134,7 @@ export default function App() {
     }
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
-    setProgressOpen(top === 'progress' ? true : top === 'goal' && sub === 'steps' && id ? id : false)
+    setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
     setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
@@ -1309,7 +1309,7 @@ export default function App() {
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
-      {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} only={typeof progressOpen === 'string' ? progressOpen : null} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
+      {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       {earthOpen && (
         <Earth
@@ -1360,7 +1360,7 @@ export default function App() {
         onOpenReading={openReading}
         onRemoveReading={(id) => changeTracks((ts) => ts.filter((t) => t.id !== id))}
         activeId={activeId}
-        setActiveId={(id) => { setActiveId(id); setAdding(false); setSideOpen(false); setProgressOpen(id) }}
+        setActiveId={(id) => { setActiveId(id); setAdding(false); setSideOpen(false) }}
         open={sideOpen}
         onClose={() => setSideOpen(false)}
         account={account}
