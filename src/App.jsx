@@ -385,8 +385,9 @@ export default function App() {
     setData(next)
   }
   // The access code is entered only in Settings; anywhere else a missing or wrong code is a plain error.
+  // A missing code is an error, so it shows where the learner is (Home or New goal) instead of opening a climb.
   function needCode() {
-    setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access')]))
+    setFeed((f) => (f[f.length - 1]?.kind === 'access' ? f : [...f, item('access', { err: true })]))
   }
   const openExercise = () => [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done)
 
