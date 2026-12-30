@@ -121,7 +121,7 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .feed { display: flex; flex-direction: column; gap: 18px; }
 .msg { max-width: 68ch; line-height: 1.6; }
 .msg.t { align-self: flex-start; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
-.msg.t > .body { padding-top: 3px; }
+.msg.t > .body { padding-top: 3px; overflow-wrap: break-word; }
 .msg.t > .body > :last-child { margin-bottom: 0; }
 .avatar { width: 30px; height: 30px; border-radius: 9px; background: var(--pine); display: grid; place-items: center; }
 .msg.err .body { color: var(--brick); }
