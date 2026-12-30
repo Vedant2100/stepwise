@@ -21,10 +21,6 @@ with sync_playwright() as pw:
     p.keyboard.press(','); expect(p).not_to_have_url(BASE + '/settings')
     p.keyboard.press('p'); p.wait_for_timeout(300); expect(p).not_to_have_url(BASE + '/progress')  # P no longer opens an all-climbs sheet
     expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
-    here = p.url
-    p.goto(BASE + '/progress'); p.wait_for_timeout(500); expect(p).not_to_have_url(BASE + '/progress')  # an old /progress address opens the app, not a sheet
-    expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
-    p.goto(here)
     p.keyboard.press('/'); expect(p.get_by_role('listbox', name='Commands')).to_be_visible()
     message(p).fill('hg'); expect(p.locator('.topbar-glass')).to_be_visible()
     message(p).fill(''); p.keyboard.press('Escape')
@@ -43,5 +39,9 @@ with sync_playwright() as pw:
     p.get_by_role('complementary', name='Objectives').locator('.goal').first.click()
     expect(p.locator('.now-card')).to_be_visible()
     print('2. with goals, Home opens your world; E toggles it; New goal shows only the ready-made climbs, and your goals open from the bar')
+    p.goto(BASE + '/progress'); p.wait_for_timeout(500)
+    expect(p).not_to_have_url(BASE + '/progress')  # an old /progress address opens the app, not a sheet
+    expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
+    print('3. an old /progress address opens the app, with no all-climbs sheet')
     b.close()
 check_errors(errs)
