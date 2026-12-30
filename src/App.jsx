@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isTaken, isUnread, postKey, readingItem, remembered, takenInto, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
 import { keepSource, wholeSource } from './lib/sources.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
@@ -72,7 +72,7 @@ const Summit = later(() => import('./components/Summit.jsx'))
 
 const SOURCE_MAX = 15_000
 const POST_MAX = 150_000
-// Saved posts waiting to be read: from this many, Home shows a row that opens Library.
+// Saved posts waiting to be read: from this many, Home offers to take them in.
 const SAVED_OFFER = 3
 const PASTE_AS_SOURCE = 800
 let seq = 0
@@ -276,7 +276,15 @@ export default function App() {
   }
   function quietSave(page, whole = page.text) {
     const had = findPost(dataRef.current.tracks, page.url)
-    if (had) { keepText(page.url, whole); return notify(`Already in **Library**: ${had.title}`) }
+    if (had) {
+      keepText(page.url, whole)
+      // A link kept without its page (sent as a bare link, or a page Stepwise couldn't read) gets the page now.
+      if (isUnread(had) && !had.source && page.text) {
+        changeTracks((ts) => ts.map((t) => (t.id === had.id ? filledIn(t, page) : t)))
+        return notify(`Saved the page to **Library**: ${page.title || had.title}`)
+      }
+      return notify(`Already in **Library**: ${had.title}`)
+    }
     const item = unreadItem(page)
     changeTracks((ts) => [item, ...ts])
     if (whole) keepSource(item.id, whole, signedIn())
@@ -972,17 +980,35 @@ export default function App() {
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) { needCode(false); return { pages: [], failed: [] } }
     const text = new Map(missing.flatMap((t, k) => (got[k].status === 'fulfilled' && got[k].value.text?.trim() ? [[t.id, got[k].value]] : [])))
     for (const [id, pg] of text) keepSource(id, pg.text, signedIn())
-    if (text.size) changeTracks((ts) => ts.map((t) => (text.has(t.id) ? { ...t, title: t.title === t.reading.url ? text.get(t.id).title || t.title : t.title, source: text.get(t.id).text.slice(0, READING_TEXT_MAX) } : t)))
+    // Each link that couldn't be read says why. One the page itself refused (not a
+    // dropped connection or a busy server) waits for its page to be sent from the
+    // browser, so it isn't offered again until then.
+    const failed = missing.filter((t) => !text.has(t.id)).map((t) => {
+      const r = got[missing.indexOf(t)]
+      const e = r.status === 'rejected' ? r.reason : null
+      return { id: t.id, url: t.reading.url, title: linkTitle(t), reason: e?.message || 'Its page has no text Stepwise can read.', lasting: !e || [400, 403, 404, 410, 413, 415, 422].includes(e.status) }
+    })
+    const stuck = new Map(failed.filter((f) => f.lasting).map((f) => [f.id, f.reason]))
+    if (text.size || stuck.size) changeTracks((ts) => ts.map((t) => (text.has(t.id) ? filledIn(t, text.get(t.id)) : stuck.has(t.id) ? stuckOn(t, stuck.get(t.id)) : t)))
     const ready = items.filter((t) => t.source || text.has(t.id))
     return {
       pages: ready.map((t) => (text.has(t.id) ? { title: text.get(t.id).title || t.title, url: t.reading.url, text: text.get(t.id).text.slice(0, POST_MAX) } : asPage(t))),
-      failed: missing.filter((t) => !text.has(t.id)).map((t) => t.reading.url),
+      failed,
     }
   }
-  const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Library.`, { err: true })
+  // Names each link that couldn't be read, with the reason, so it's clear what to do.
+  const sayFailed = (failed) => {
+    if (!failed.length) return
+    const line = (f) => `**${f.title}**: ${f.reason.replace(/\s+$/, '')}`
+    if (failed.length === 1) return say(`${line(failed[0])} It’s still in **Library**.`, { err: true })
+    const shown = failed.slice(0, 5).map((f) => `- ${line(f)}`)
+    if (failed.length > 5) shown.push(`- ${failed.length - 5} more, for the same kinds of reason.`)
+    say(`${failed.length} links couldn’t be read, and they’re still in **Library**.\n\n${shown.join('\n')}`, { err: true })
+  }
   // Every saved link, or one island's (from World, which opens on one distillation, with comics or video on request).
   async function takeInSaved(ids = null, first) {
-    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (!ids || ids.includes(t.id)))
+    // Home's offer leaves out links waiting for their page to be sent; an island or a link opened on purpose tries again.
+    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (ids ? ids.includes(t.id) : !isStuck(t)))
     const { pages, failed } = await withText(items)
     sayFailed(failed)
     if (pages.length === 1) return startIngest(pages)
@@ -1181,7 +1207,7 @@ export default function App() {
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
-  const unread = data.tracks.filter(isUnread)
+  const unread = data.tracks.filter((t) => isUnread(t) && !isStuck(t))
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   // Open steps. Those of the goal on screen live inside the goal page (so they
@@ -1375,7 +1401,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onLibrary={openLibrary} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (

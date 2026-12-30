@@ -149,12 +149,15 @@ with sync_playwright() as pw:
     expect(n.locator('.side-read-open').first).to_be_focused()
     n.keyboard.press('Escape')
     expect(n.locator('.side.open')).to_have_count(0)
-    # No "Take in" anywhere: the row only opens Library, and Home reads none of the saved links.
-    expect(card.get_by_role('button')).to_have_count(1)
-    expect(n.get_by_text('Take them in')).to_have_count(0)
+    # Home itself reads none of the saved links; Take them in does.
     fetched = {s.get('url') for s in sent[before_home:]}
     assert not fetched & {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'}, fetched
+    before = len(sent)
+    card.get_by_role('button', name='Take them in').click()
+    expect(n.locator('.many[role="dialog"]')).to_be_visible(timeout=15000)
+    fetched = {s.get('url') for s in sent[before:]}
+    assert {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'} <= fetched, fetched
     n.close()
-    print('11. with a few saved, Home shows one row that opens Library, and reads none of the saved links')
+    print('11. with a few saved, Home shows a row that opens Library and offers to take them in, and reads the saved links only then')
     check_errors(errors)
     b.close()

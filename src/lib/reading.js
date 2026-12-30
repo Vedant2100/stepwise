@@ -80,7 +80,11 @@ export function linkTitle(t) {
   if (!/^https?:\/\//i.test(title)) return t.title
   let u
   try { u = new URL(title) } catch { return title.replace(/^https?:\/\//i, '') }
-  const address = u.hostname.replace(/^www\./, '') + plainPart(u.pathname).replace(/\/+$/, '')
+  const host = u.hostname.replace(/^(www|mobile)\./, '')
+  // A post on X goes by its author, since its address is a long number.
+  const x = /^(x|twitter)\.com$/.test(host) && u.pathname.match(/^\/([\w]{1,15})\/status\/\d+/)
+  if (x) return `X post by @${x[1]}`
+  const address = host + plainPart(u.pathname).replace(/\/+$/, '')
   const last = plainPart(u.pathname.split('/').filter(Boolean).pop() || '')
     .replace(/\.(html?|php|aspx?|md|pdf)$/i, '').replace(/^\d{4}[-_]\d{1,2}[-_]\d{1,2}[-_]?/, '')
   const words = last.split(/[-_+\s]+/).filter((w) => w && !/^(?=.*\d)[0-9a-f]{8,}$/i.test(w))
@@ -96,6 +100,15 @@ export function linkTitle(t) {
 }
 
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
+// A saved link whose page can't be read from here (X shows it only to signed-in
+// browsers, the site turns servers away) waits for its page to be sent from
+// the browser, so Home doesn't keep offering it. The page arriving clears this.
+export const isStuck = (t) => isUnread(t) && Boolean(t.reading.stuck) && !t.source
+export const stuckOn = (t, reason, now = Date.now()) => ({ ...t, reading: { ...t.reading, stuck: { reason, at: now } } })
+export function filledIn(t, { title, text }) {
+  const { stuck, ...reading } = t.reading // eslint-disable-line no-unused-vars
+  return { ...t, title: title && t.title === t.reading.url ? title : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
+}
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.
 export const isTaken = (t) => isReading(t) && t.reading.status === 'taken'

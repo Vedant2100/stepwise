@@ -9,7 +9,7 @@ import { readable } from '../server/readable.js'
 import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { load as loadAccount, save as saveAccount } from '../server/sync.js'
-import { READING_TEXT_MAX, findPost, isUnread, unreadItem } from '../src/lib/reading.js'
+import { READING_TEXT_MAX, filledIn, findPost, isUnread, unreadItem } from '../src/lib/reading.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -277,9 +277,11 @@ export async function handleSave(body, cookie, db) {
     const tracks = cur.tracks ?? []
     const had = findPost(tracks, url)
     const waiting = (list) => list.filter(isUnread).length
-    if (had) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
-    const item = unreadItem({ title: title || url, url, text })
-    const next = [item, ...tracks]
+    // A link kept without its page (sent bare, or one that couldn't be read) takes the page when it's sent.
+    const fill = had && text && isUnread(had) && !had.source && !had.away
+    if (had && !fill) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
+    const item = fill ? { ...filledIn(had, { title, text }), updatedAt: Date.now() } : unreadItem({ title: title || url, url, text })
+    const next = fill ? tracks.map((t) => (t.id === had.id ? item : t)) : [item, ...tracks]
     const r = await saveAccount(db, s.userId, { version: cur.version ?? 0, tracks: next, deleted: cur.deleted ?? [], ...(cur.prefs && { prefs: cur.prefs }) })
     if (r.status === 200) return { status: 200, data: { saved: true, title: item.title, waiting: waiting(next) } }
     if (r.status !== 409) return r
