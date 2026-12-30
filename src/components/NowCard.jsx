@@ -30,8 +30,8 @@ export default function NowCard({ open, pick, track, nextReview, busy, onResume,
               {away && goal && <p className="now-env"><span className="now-goal"><Md inline>{goal.title}</Md></span></p>}
               <div className="row">
                 {compact ? null : open
-                  ? <button className="btn play" onClick={onResume} disabled={busy} aria-label={open ? 'Resume' : 'Start'} title={open ? 'Resume' : 'Start'}><PlayFill size={22} /></button>
-                  : <button className="btn play" onClick={onStart} disabled={busy} aria-label={open ? 'Resume' : 'Start'} title={open ? 'Resume' : 'Start'}><PlayFill size={22} /></button>}
+                  ? <button className="btn play" onClick={onResume} disabled={busy} aria-label="Resume" title="Resume"><PlayFill size={22} /></button>
+                  : <button className="btn play" onClick={onStart} disabled={busy} aria-label="Start" title="Start"><PlayFill size={22} /></button>}
                 {goal && <button className="btn ghost reps-btn icon-only" onClick={() => onReps(goal)} disabled={busy} aria-label="Quick reps" title="Quick reps"><BoltIcon /></button>}
               </div>
             </>

@@ -21,6 +21,10 @@ with sync_playwright() as pw:
     p.keyboard.press(','); expect(p).not_to_have_url(BASE + '/settings')
     p.keyboard.press('p'); p.wait_for_timeout(300); expect(p).not_to_have_url(BASE + '/progress')  # P no longer opens an all-climbs sheet
     expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
+    here = p.url
+    p.goto(BASE + '/progress'); p.wait_for_timeout(500); expect(p).not_to_have_url(BASE + '/progress')  # an old /progress address opens the app, not a sheet
+    expect(p.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
+    p.goto(here)
     p.keyboard.press('/'); expect(p.get_by_role('listbox', name='Commands')).to_be_visible()
     message(p).fill('hg'); expect(p.locator('.topbar-glass')).to_be_visible()
     message(p).fill(''); p.keyboard.press('Escape')

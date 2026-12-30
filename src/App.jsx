@@ -874,7 +874,15 @@ export default function App() {
     if (r.action === 'focus') return next(r.trackId ?? activeId)
     if (r.action === 'switch' && r.env) return switchEnv(r.env)
     // How they're doing is answered in words; asked about one climb, its page (steps and progress) opens too.
-    if (r.action === 'progress' && r.trackId) return setActiveId(r.trackId)
+    // When the reply has no words of its own, the counts are said here, so the question is never left unanswered.
+    if (r.action === 'progress') {
+      if (!r.say) {
+        const shown = (r.trackId ? goals.filter((t) => t.id === r.trackId) : goals).slice(0, 5)
+        say(shown.length ? shown.map((t) => `**${t.title}**: ${t.concepts.filter(isMastered).length} of ${t.concepts.length} steps mastered`).join('\n\n') : 'You have no climbs yet.')
+      }
+      if (r.trackId) { setActiveId(r.trackId); setAdding(false) }
+      return
+    }
     if (r.action === 'delete' && r.trackId) return push(item('confirmDelete', { trackId: r.trackId }))
   }
 
@@ -1144,6 +1152,12 @@ export default function App() {
     }
     const tracks = dataRef.current.tracks
     // With no goals there is no world to show, so /earth falls back to Home.
+    // The all-climbs progress sheet is gone; an old /progress address opens Home.
+    if (top === 'progress') {
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     if (top === 'earth' && !tracks.length) {
       history.replaceState(null, '', '/')
       routing.current = null
@@ -1406,7 +1420,7 @@ export default function App() {
                   const src = sourceLink(active)
                   return (
                     <h1>
-                      <Md inline>{active.title}</Md>
+                      <span><Md inline>{active.title}</Md></span>
                       {src && <a className="land-source" href={src.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${src.label}`} title={src.label}><LinkIcon /></a>}
                     </h1>
                   )

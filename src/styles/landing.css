@@ -2,7 +2,9 @@
    Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
 .main-head { align-items: flex-start !important; }
 .main-head h1 { font-size: 28px !important; line-height: 1.2; }
-.main-head h1 .land-source { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 0 0 4px; vertical-align: middle; position: relative; top: -2px; border-radius: 50%; color: var(--ink-2); }
+/* The source icon stays beside the title's first line, even when a long title wraps. */
+.main-head h1:has(> .land-source) { display: flex; align-items: flex-start; gap: 4px; }
+.main-head h1 .land-source { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: calc((1.2em - 32px) / 2); border-radius: 50%; color: var(--ink-2); }
 @media (hover: hover) { .main-head h1 .land-source:hover { background: var(--hover); color: var(--ink); } }
 .main-head h1 .land-source:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
@@ -45,7 +47,8 @@
 .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; }
 .wrap.now .ws-ahead li::before, .outline-part > summary::before { content: ""; position: absolute; inset: 0 -12px; border-radius: 10px; z-index: -1; pointer-events: none; }
 @media (hover: hover) {
-  .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: var(--fill); }
+  .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: color-mix(in srgb, var(--fill) 55%, transparent); }
+  .wrap.now .ws-ahead li.current:has(.row-go:hover:not(:disabled))::before { background: var(--fill); }
   .outline-part > summary:hover .outline-chev { color: var(--ink); }
 }
 .outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
@@ -56,10 +59,11 @@
 aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-index: 60; border: 0 !important; box-shadow: none !important; background: var(--panel); color: var(--ink); text-align: left; text-wrap: balance; }
 @media (max-width: 760px) { .app:not(:has(.ingest, .reps, .ws.open)) aside.nudge.saved-note { bottom: calc(var(--tabbar) + 38px); } }
 
-/* Rows keep one weight and colour; the step you're on is marked the way a selected row is: the row's fill stays on. */
+/* Rows keep one weight and colour; the step you're on is marked the way a selected row is: the row's full fill stays on
+   (a hovered row gets a lighter one), and its number and chevron are in ink. */
 .wrap.now .ws-ahead li.current .grow { font-weight: 400 !important; }
 .wrap.now .ws-ahead li.current::before { background: var(--fill); }
-.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--ink) !important; }
+.wrap.now .ws-ahead li.current .ws-ahead-mark, .wrap.now .ws-ahead li.current .row-go { color: var(--ink) !important; }
 
 /* One muted style on the landing: section counts, step states and numbers. */
 .outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }

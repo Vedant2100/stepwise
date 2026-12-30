@@ -1003,7 +1003,6 @@ b, strong { font-weight: 600; }
 }
 .reps-option p, .reps-option .md { margin: 0; }
 
-.pg { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 8px; }
 
 .demo-card { width: min(1040px, 100%); }
 .demo-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 12px; border-radius: 10px; background: #141617; border: 1px solid var(--line); }
@@ -1915,7 +1914,7 @@ a.feature { text-decoration: none; }
 .auth-card { padding: 26px 28px 22px; }
 .auth-card h1, .card-head h1 { margin: 0 0 4px; font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; }
 .card-head { padding-bottom: 12px; }
-.settings-card section, .pg { border-color: var(--glass-line); }
+.settings-card section { border-color: var(--glass-line); }
 .auth-switch { margin-top: 14px; }
 .earth-learn::after { background: var(--glass-bg); border-color: var(--glass-border); }
 
