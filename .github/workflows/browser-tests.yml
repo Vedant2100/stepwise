@@ -31,8 +31,8 @@ jobs:
       - name: TEMP landing pictures
         continue-on-error: true
         run: |
-          cd e2e && python3 shots_landing.py
-          for f in out/land-*.png; do echo "IMG-BEGIN $(basename $f .png)"; base64 -w 4000 $f; echo "IMG-END"; done
+          cd e2e && python3 shots_landing.py; python3 shots_sheets.py
+          for f in out/land-*.png out/sheet-*.png; do echo "IMG-BEGIN $(basename $f .png)"; base64 -w 4000 $f; echo "IMG-END"; done
       - run: e2e/run.sh
       # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
       - if: always()
