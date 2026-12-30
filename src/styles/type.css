@@ -1,0 +1,48 @@
+/* Side sheets (Goals, Steps and progress, Climbs, Settings, History) use three text styles and no others:
+   1. the sheet's title;
+   2. row text, one size and one weight for every row, goals and links included;
+   3. muted text for section labels, counts, states and hints. */
+.settings-card { --row-font: 400 16px/1.35 var(--body); --muted-font: 400 14px/1.35 var(--body); }
+
+/* 1. Title */
+.settings-card :is(h1, .side-title) { font: 600 26px/1.15 var(--display) !important; letter-spacing: -0.015em !important; color: var(--ink) !important; }
+
+/* 2. Row text */
+.settings-card :is(.li, .goal, .side-grand, .side-read-open, .pg-name, .pg-title, .climbs-list button, .climbs-list a, .li select, .side-search, input, textarea) { font: var(--row-font) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.settings-card :is(.li, .goal, .side-grand, .side-read-open, .pg-name, .pg-title) { color: var(--ink); }
+.settings-card :is(.goal, .side-grand, .li, .side-read-open) > span { font: inherit !important; color: inherit; }
+.settings-card .goal[aria-current="true"] { font-weight: 400 !important; }
+/* Links read as rows: no green. */
+.settings-card :is(.li.accent, .link-btn:not(:disabled), .shelf-more) { color: var(--ink) !important; font: var(--row-font) !important; }
+.settings-card .li.danger { color: var(--ink) !important; }
+
+/* 3. Muted text */
+.settings-card :is(h2, small, .why, .pg-count, .pg-state, .pg-env, .grand-count, .side-read-meta, .side-none, .side-empty, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
+.settings-card :is(h2, small, .why, .side-read-meta, .bad) :is(span, b, strong) { font: inherit !important; color: inherit !important; }
+.settings-card ::placeholder { font: var(--row-font); color: var(--ink-2); opacity: 1; }
+.settings-card section > h2, .settings-card .climbs-h { margin: 0 0 6px; padding: 0 16px; }
+
+/* Goals sheet rows. */
+.side.settings-card .side-grand { min-height: 46px; padding: 0 16px; color: var(--ink); }
+@media (hover: hover) { .side.settings-card .side-grand:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); } }
+.side.settings-card .side-read-open { flex-direction: row !important; align-items: center !important; text-align: left; }
+.side.settings-card .side-read-open > span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side.settings-card .side-read-meta { margin-left: auto; flex: none; }
+.side.settings-card .side-read:hover { background: none; }
+/* No fill on a row until it is hovered with a mouse or focused from the keyboard. */
+.side.settings-card .li.go:focus:not(:focus-visible), .side.settings-card .goal:focus:not(:focus-visible) { background: none; }
+@media (hover: none) { .side.settings-card :is(.li, .goal, .side-grand):hover { background: none; } }
+
+/* Climbs sheet: the climb's name is row text, its line under it muted. */
+.settings-card .climbs-list b { font: var(--row-font) !important; color: var(--ink); }
+.settings-card .climbs-list span { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+
+/* Steps and progress: section labels and counts muted, names row text, the next climb a plain row, not a box. */
+.settings-card .grand-head h2 { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+.settings-card .btn.grand-next { width: 100%; justify-content: flex-start; min-height: 46px; padding: 0 16px !important; border: 0 !important; border-radius: 10px; background: none !important; box-shadow: none !important; color: var(--ink) !important; font: var(--row-font) !important; text-align: left; white-space: normal; }
+@media (hover: hover) { .settings-card .btn.grand-next:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; } }
+.settings-card .card-head .pg-all { font: var(--muted-font) !important; color: var(--ink-2) !important; border: 0; background: none; box-shadow: none; }
+.settings-card .btn { font: var(--row-font) !important; letter-spacing: 0 !important; }
+
+/* Settings: the bookmarklet chip and the Save action read as row text. */
+.settings-card .drag-chip { background: var(--fill) !important; color: var(--ink) !important; font: var(--muted-font) !important; }

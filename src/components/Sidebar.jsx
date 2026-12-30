@@ -122,13 +122,15 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
             const all = x.items.reduce((n, i) => n + i.track.concepts.length, 0)
             return (
               <section key={x.key} className="side-shelf">
-                <h2>{shelfHead(x, open, done, all)}</h2>
-                {open && (
-                  <div className="list goals">
-                    {shelfItems(x).map((i) => goal(i.track, i.name, true))}
-                    {x.items.length > LONG_SHELF && <button className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer climbs' : `Show all ${x.items.length} climbs`}</button>}
-                  </div>
-                )}
+                <div className="list goals">
+                  {shelfHead(x, open, done, all)}
+                  {open && shelfItems(x).map((i) => goal(i.track, i.name, true))}
+                  {open && (
+                    <>
+                      {x.items.length > LONG_SHELF && <button className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer climbs' : `Show all ${x.items.length} climbs`}</button>}
+                    </>
+                  )}
+                </div>
               </section>
             )
           })}
@@ -162,7 +164,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           {tracks.length > 0 && onSteps && <button className="li go" onClick={onSteps}>Steps and progress<Chevron /></button>}
           {onClimbs && <button className="li go" onClick={onClimbs}>Browse climbs<Chevron /></button>}
           {account.username
-            ? <button className="li go who" onClick={onAccount} title={SYNC_LABEL[account.status]}><span>{account.username}</span>{SYNC_LABEL[account.status] && <small className={`sync-${account.status}`}>{SYNC_LABEL[account.status]}</small>}<Chevron /></button>
+            ? <button className="li go who" onClick={onAccount} title={SYNC_LABEL[account.status]}><span>Account</span><small className={`pair sync-${account.status}`}><span>{account.username}</span>{SYNC_LABEL[account.status] && <span>{SYNC_LABEL[account.status]}</span>}</small><Chevron /></button>
             : <button className="li go sync-signin" onClick={onAccount}>Sign in to sync<Chevron /></button>}
         </div>
       </section>
