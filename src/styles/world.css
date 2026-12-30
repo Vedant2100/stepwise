@@ -70,10 +70,18 @@
 
 /* Idea names on the map: whole, crisp text on a small plate that stays readable over cloud. The picked one is
    ink on a light plate in dark mode and the reverse in light mode. */
+@media (min-width: 761px) {
 .earth .earth-label.idea { white-space: normal; max-width: 26ch; padding: 2px 7px; border-radius: 6px; line-height: 1.3; text-shadow: none;
   background: color-mix(in srgb, var(--bg) 90%, transparent); color: var(--ink); text-decoration: none; }
 .earth .earth-label.idea.is-fog { color: var(--ink-2); }
 .earth .earth-label.idea.on { background: var(--ink); color: var(--bg); text-decoration: none; }
+}
+/* On a phone an idea is a dot until tapped: ink, lighter under cloud; the tapped one shows its name on a plate. */
+@media (max-width: 760px) {
+  .earth .earth-label.idea:not(.on) { background: color-mix(in srgb, var(--ink) 75%, var(--bg)); }
+  .earth .earth-label.idea.is-fog:not(.on) { background: color-mix(in srgb, var(--ink) 35%, var(--bg)); }
+  .earth .earth-label.idea.on { white-space: normal; max-width: calc(100vw - 32px); overflow: visible; text-overflow: clip; padding: 2px 7px; border-radius: 6px; text-shadow: none; background: var(--ink); color: var(--bg); text-decoration: none; }
+}
 
 /* The one shared sheet: full height beside the bar on a computer, a bottom sheet on a phone. */
 .earth-sheet { position: absolute; z-index: 5; top: 12px; bottom: 12px; left: 72px; width: 420px; box-sizing: border-box; overflow-y: auto;
@@ -96,3 +104,10 @@
 @media (prefers-reduced-motion: reduce) { .earth-sheet { animation: none; } }
 @keyframes sheet-up { from { transform: translateY(60px); } }
 .earth-dock.is-busy { display: none; }
+/* A note from the app on World: one line of text on the map, no card. */
+.earth-message { margin: 0 auto; width: fit-content; max-width: 100%; padding: 6px 12px; border-radius: 10px; font-size: 15px; color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 90%, transparent); border: 0; box-shadow: none; }
+.earth-message p { margin: 0; }
+/* World's buttons stay ink in every state; a pressed one is ink with light text. */
+.earth .earth-tools .btn.ghost, .earth .earth-tools .btn.ghost:hover:not(:disabled), .earth .earth-sheet .btn.ghost, .earth .earth-sheet .btn.ghost:hover:not(:disabled) { color: var(--ink); }
+.earth .earth-tools .btn:is([aria-expanded="true"], [aria-pressed="true"]), .earth .earth-tools .btn:is([aria-expanded="true"], [aria-pressed="true"]):hover:not(:disabled) { background: var(--ink); color: var(--bg); }

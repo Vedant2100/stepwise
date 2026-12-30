@@ -149,8 +149,8 @@ with sync_playwright() as pw:
         print('6. practising opens over the map; a passed explanation brings you back to the idea, sharpened, with its gist unlocked')
 
         card.get_by_role('button', name='Close', exact=True).click()
-        expect(w.locator('.earth-dock').get_by_label('Message')).to_be_visible()
-        print('7. the composer sits on the map, so new goals and links start here')
+        expect(w.get_by_label('Message')).to_have_count(0)
+        print('7. World has no message bar; new goals and links start on Home')
         p.close()
     for dark in (False, True):
         p = b.new_page(viewport={'width': 390, 'height': 844}, color_scheme='dark' if dark else 'light', is_mobile=True, has_touch=True)

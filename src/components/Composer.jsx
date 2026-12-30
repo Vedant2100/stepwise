@@ -178,7 +178,7 @@ export default function Composer({ busy, source, setSource, onSend, onStarter, o
           rows={1}
           onPaste={dropped}
           value={text}
-          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (hasTracks || innerWidth < 600 ? 'Name a goal' : 'e.g. Understand how transformers use attention')}
+          placeholder={feature ? feature.hint : source ? 'Say what you want to do with it' : placeholder ?? (innerWidth < 600 ? (hasTracks ? 'Add a goal or a change' : 'Name a goal') : hasTracks ? 'Add a goal, notes or links, or say what to change' : 'e.g. Understand how transformers use attention')}
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError('')

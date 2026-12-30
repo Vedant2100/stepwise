@@ -49,7 +49,8 @@ function cardOf(x, idx) {
 // "X post by" someone) has nothing to place it by, so it waits in Library until
 // its page comes in.
 const SAVED = (t) => (isUnread(t) || isTaken(t)) && Boolean(t.reading.url)
-const placeable = (t) => Boolean(t.source?.trim()) || (Boolean(t.title?.trim()) && t.title !== t.reading.url)
+const ADDRESS = /^(https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i
+const placeable = (t) => Boolean(t.source?.trim()) || (Boolean(t.title?.trim()) && t.title !== t.reading.url && !ADDRESS.test(t.title.trim()))
 const LINK_TEXT = 600
 
 export function worldItems(tracks, now = Date.now()) {

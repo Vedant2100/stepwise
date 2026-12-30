@@ -1,4 +1,4 @@
-import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
@@ -1319,7 +1319,6 @@ export default function App() {
           dark={dark}
           covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
-          composer={cloneElement(composer, { palette: false, round: true })}
           onClose={() => setEarthOpen(false)}
           onCheck={(trackId, conceptId, headStart) => {
             const track = data.tracks.find((t) => t.id === trackId)

@@ -96,7 +96,15 @@ WORLD_RULES = r"""() => {
   const name = (n) => (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : n.tagName) + ' "' + (n.innerText || '').trim().slice(0, 40) + '"'
   // 1. No green text anywhere on World.
   const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number)
-  const green = (c) => { const [r, g, b, a = 1] = rgb(c); if (a < 0.3) return false; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return g === mx && mx - mn > 40 && g - Math.max(r, b) > 18 }
+  // Green is any hue from yellow-green to teal with some colour in it.
+  const green = (c) => {
+    const [r, g, b, a = 1] = rgb(c); if (a < 0.3) return false
+    const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, d = mx - mn, l = (mx + mn) / 2
+    if (d < 0.06) return false
+    const sat = d / (1 - Math.abs(2 * l - 1))
+    const h = mx === g / 255 ? 60 * ((b - r) / 255 / d + 2) : mx === r / 255 ? 60 * (((g - b) / 255 / d) % 6) : 60 * ((r - g) / 255 / d + 4)
+    return sat > 0.15 && h >= 85 && h <= 175
+  }
   for (const n of earth.querySelectorAll('*')) {
     if (!seen(n) || n.closest('svg')) continue
     const own = [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
@@ -119,7 +127,9 @@ WORLD_RULES = r"""() => {
   // 4. Names are whole, never cut with an ellipsis.
   for (const [n] of boxes) for (const t of [n, ...n.querySelectorAll('*')]) {
     if (!seen(t)) continue
-    if (t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).textOverflow === 'ellipsis') out.push('cut short: ' + name(t))
+    const st = getComputedStyle(t)
+    if (st.fontSize === '0px') continue // a phone shows ideas as dots until tapped
+    if (t.scrollWidth > t.clientWidth + 1 && st.textOverflow === 'ellipsis') out.push('cut short: ' + name(t))
   }
   // 5. No subtitles, dot separators or dot rows; every button says what it does.
   const text = earth.innerText

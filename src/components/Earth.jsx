@@ -144,7 +144,7 @@ function IdeaCard({ idea, world, onLearn, onStreet, onCheck, onRead, onOpen, onT
   )
 }
 
-export default function Earth({ tracks, places: stored = {}, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
+export default function Earth({ tracks, places: stored = {}, dark, covered, message, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
   const [places, setPlaces] = useState(null)
   // Spots already given (here, on another device or by the server's pass) are kept as they are.
   const storedRef = useRef(stored)
@@ -587,10 +587,10 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
         </Sheet>
       )}
 
-      {!street && (
+      {/* World has no message bar: goals and links start on Home. A note from the app still shows here. */}
+      {!street && message && (
         <div className={`earth-dock${idea || isle || lesson ? ' is-busy' : ''}`}>
-          {message && <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>}
-          {composer}
+          <div className="earth-message" role="status"><Md>{message}</Md></div>
         </div>
       )}
     </div>
