@@ -31,7 +31,7 @@
 .side.settings-card .side-read-open > span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side.settings-card .side-read-meta { margin-left: auto; flex: none; }
 .side.settings-card .side-read { padding-right: 0 !important; border-radius: 0; }
-.side.settings-card .side-read-x { width: 22px !important; justify-content: flex-end; display: inline-flex; align-items: center; }
+.side.settings-card .side-read-x { width: 14px !important; margin-left: 10px; justify-content: flex-end; display: inline-flex; align-items: center; }
 .side.settings-card .side-read:hover { background: none; }
 @media (hover: hover) { .side.settings-card .side-read:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
 /* A grand climb's own climbs sit one step in under its row. */
@@ -65,8 +65,18 @@
 /* The dot for the goal you're on hangs in the gutter, so it needs room outside the row. */
 .side.settings-card .list.goals, .side.settings-card .list.goals > .goal { overflow: visible; }
 /* Next rows: the name, then the chevron on the right edge. */
-.settings-card .btn.grand-next { display: flex !important; align-items: center; gap: 8px; }
+.settings-card .btn.grand-next { display: flex !important; align-items: center; gap: 0; }
+.settings-card .btn.grand-next .chev { margin-left: 8px; }
 .settings-card .btn.grand-next > :not(.chev) { flex: 0 1 auto; }
 .settings-card .btn.grand-next > .grow { flex: 1; min-width: 0; }
-.side.settings-card .goal.side-grand { margin: 0 !important; display: flex !important; }
-.side.settings-card .goal + .goal.side-grand::before, .side.settings-card .goal.side-grand + .goal::before { content: '' !important; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); transform: none; }
+.side.settings-card .goal.side-grand { margin: 0 !important; display: flex !important; gap: 10px; border-radius: 0; }
+.side.settings-card .goal + .goal.side-grand::before { content: '' !important; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); justify-self: normal; transform: none; }
+
+/* Settings footer links are muted text like every other hint. */
+.settings-card .info-links, .settings-card .info-links a { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+/* A climb's meter inside a grand climb is indented with its row. */
+.side.settings-card .goal.in-grand .meter { left: 16px; }
+/* Climbs search: magnifier and input on one row, like the Goals search. */
+.settings-card .climbs-search-row { display: flex; align-items: center; gap: 10px; color: var(--ink-2); border-bottom: 0.5px solid var(--edge); margin-bottom: 8px; cursor: text; }
+.settings-card .climbs-search-row svg { flex: none; }
+.settings-card .climbs-search-row .climbs-search { flex: 1; min-width: 0; height: 44px; margin: 0 !important; outline: none; color: var(--ink); }

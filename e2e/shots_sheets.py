@@ -37,6 +37,7 @@ with sync_playwright() as pw:
         side.evaluate('(e) => e.scrollTo(0, e.scrollHeight)'); p.wait_for_timeout(300); p.screenshot(path=f'{OUT}/sheet-{label}-goals-end.png')
         side.get_by_role('button', name='Steps and progress').click(); p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/sheet-{label}-progress.png')
         p.keyboard.press('Escape'); p.wait_for_timeout(400)
+        p.goto(BASE + '/goal/sd1'); p.wait_for_timeout(1200); open_goals(p); p.wait_for_timeout(700); p.screenshot(path=f'{OUT}/sheet-{label}-shelf.png')
         p.goto(BASE + '/climbs'); p.wait_for_timeout(1500); p.screenshot(path=f'{OUT}/sheet-{label}-climbs.png')
         p.goto(BASE + '/settings'); p.wait_for_timeout(1500); p.screenshot(path=f'{OUT}/sheet-{label}-settings.png')
         p.close()

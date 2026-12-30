@@ -185,7 +185,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
             <div className="list">
               {!phone && (
                 <div className="li">
-                  <span>Drag this to your bookmarks bar</span>
+                  <span>Drag to your bookmarks bar</span>
                   <a className="drag-chip" ref={(a) => a?.setAttribute('href', bookmarklet(location.origin))} onClick={(e) => e.preventDefault()} draggable="true" title="Drag to your bookmarks bar, then click it on any page to add that page">Send to Stepwise</a>
                 </div>
               )}

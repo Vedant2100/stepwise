@@ -5,7 +5,7 @@
 .main-head .land-source { margin: 6px 0 0; }
 .main-head .land-source p { margin: 0; }
 .main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
-.main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { .main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); } }
 
 /* Past a few dozen steps the climb bar is one solid track with a fill. */
 .now-line.solid { display: block; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
@@ -13,7 +13,7 @@
 .now-line.solid i:hover { background: var(--accent); }
 /* One grey for what's still ahead, in segments or the solid track. */
 .now-line:not(.solid) i:not(.done):not(.here) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
-.now-line:not(.solid) i:not(.done):not(.here):hover { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+@media (hover: hover) { .now-line:not(.solid) i:not(.done):not(.here):hover { background: color-mix(in srgb, var(--ink) 30%, transparent); } }
 
 /* With a step open, the climb bar runs the full width, to the same right edge. */
 .now-card.compact { display: flex !important; grid-template-columns: none !important; }
