@@ -1,7 +1,7 @@
 import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { vercel } from '../server/http.js'
-import { load, save } from '../server/sync.js'
+import { awayKey, load, save } from '../server/sync.js'
 
 const store = sharedStore()
 
@@ -10,7 +10,6 @@ const store = sharedStore()
 // saving a link never runs into that limit. The synced copy carries `away`.
 export const AWAY_MAX = 2_000_000
 const ITEM_ID = /^[\w-]{1,80}$/
-export const awayKey = (userId, id) => `away:${userId}:${id}`
 
 async function handleAway({ method, body, id }, userId, db) {
   if (!ITEM_ID.test(id)) return { status: 400, data: { error: 'That is not a saved item.' } }
