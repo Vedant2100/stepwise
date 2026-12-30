@@ -89,10 +89,12 @@ with sync_playwright() as pw:
         assert sum('SECTION 1 OF 1' in x for x in prompts) == 2, 'both posts are read'
         assert not any('comic strip a learner takes in' in x or 'diagram that draws itself' in x for x in prompts), 'no comic or video is made unasked'
         assert len(sessions(p)) == 1, 'one session is saved'
-        left = [t for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
-        assert left == [], 'the island’s saved links become that session'
+        tracks = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
+        originals = {t['reading']['url']: t for t in tracks if t.get('reading', {}).get('status') == 'taken'}
+        assert set(originals) == set(TEXTS), 'the original links stay in Library'
+        assert all(originals[u]['source'] == TEXTS[u][1] and originals[u]['reading']['manyId'] == sessions(p)[0]['id'] for u in TEXTS), 'each keeps its text, tied to the session'
         p.screenshot(path=f'{OUT}/island-distillation-{width}.png')
-        print(f'2. at {width}px, taking in the island opens on one distillation, with no comic or video made')
+        print(f'2. at {width}px, taking in the island opens on one distillation, with no comic or video made, and the original links stay in Library')
 
         d.get_by_role('button', name='Comics or video').click()
         d.locator('.reps-option', has_text='Comic strips').click()

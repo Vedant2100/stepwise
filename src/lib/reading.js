@@ -69,6 +69,10 @@ export const findPost = (tracks, url) => {
 // A post saved the moment it arrives, before Stepwise has read it, so closing
 // Stepwise mid-read keeps it. Reading it fills in this same item.
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
+// A saved post taken in with others: it stays in Library, whole, beside the
+// session made from it (reading.manyId), which only adds to it.
+export const isTaken = (t) => isReading(t) && t.reading.status === 'taken'
+export const takenInto = (item, manyId) => ({ ...item, reading: { ...item.reading, status: 'taken', manyId } })
 export function unreadItem({ title, url, text }, now = Date.now()) {
   return {
     id: crypto.randomUUID(),

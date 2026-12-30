@@ -1,5 +1,5 @@
 import { BKT, MASTERED, PASS } from './learner.js'
-import { isReading, isUnread } from './reading.js'
+import { isReading, isTaken, isUnread } from './reading.js'
 import { islands } from './semantic.js'
 import { slug } from './ingestion.js'
 
@@ -41,10 +41,11 @@ function cardOf(x, idx) {
   return { idx, predict: x.predict, recall: x.recall, excerpt: x.excerpt, takeaway: x.takeaway, gloss: x.gloss ?? '' }
 }
 
-// A saved link Stepwise hasn't read yet is one point on the map, placed by its
-// title and opening text, so it joins the island of posts like it the moment
-// it's saved. Reading it later puts its ideas there.
-const SAVED = (t) => isUnread(t) && Boolean(t.reading.url)
+// A saved link Stepwise hasn't read on its own is one point on the map, placed
+// by its title and opening text, so it joins the island of posts like it the
+// moment it's saved, and stays there once taken in with others. Reading it on
+// its own puts its ideas there instead.
+const SAVED = (t) => (isUnread(t) || isTaken(t)) && Boolean(t.reading.url)
 const LINK_TEXT = 600
 
 export function worldItems(tracks, now = Date.now()) {
@@ -55,7 +56,7 @@ export function worldItems(tracks, now = Date.now()) {
       const read = t.reading?.ideas ?? []
       const ids = isReading(t) ? read.map((x, j) => `${t.id}:${slug(x.name, j)}`) : []
       const ideas = SAVED(t)
-        ? [{ id: `${t.id}:link`, conceptId: null, link: true, name: t.title, summary: t.source.slice(0, LINK_TEXT), quote: '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }]
+        ? [{ id: `${t.id}:link`, conceptId: null, link: true, taken: isTaken(t), name: t.title, summary: t.source.slice(0, LINK_TEXT), quote: '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }]
         : isReading(t)
         ? read.map((x, j) => ({
           id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],

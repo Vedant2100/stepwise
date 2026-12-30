@@ -66,6 +66,23 @@ describe('synced data', () => {
     expect(stale.data).toMatchObject({ version: 1, tracks: [{ id: 't1' }] })
   })
 
+  it('keeps each Library item’s whole text apart from the synced data, never shortening it', async () => {
+    const db = createStore({})
+    const e = await signedIn(db, 'erin')
+    const f = await signedIn(db, 'frank')
+    const put = (cookie, id, text) => handleData({ method: 'PUT', cookie, query: { source: id }, body: { text } }, db)
+    const get = (cookie, id) => handleData({ method: 'GET', cookie, query: { source: id } }, db)
+    const whole = 'Agents need memory. '.repeat(5000)
+    expect((await put(e, 'item-1', whole)).status).toBe(200)
+    expect((await get(e, 'item-1')).data.text).toBe(whole)
+    await put(e, 'item-1', 'A shorter copy.')
+    expect((await get(e, 'item-1')).data.text).toBe(whole)
+    expect((await get(f, 'item-1')).status).toBe(404)
+    expect((await put(e, '../x', 'x')).status).toBe(400)
+    expect((await put(e, 'item-2', '   ')).status).toBe(400)
+    expect((await handleData({ method: 'GET', cookie: e }, db)).data.tracks).toEqual([])
+  })
+
   it('rejects malformed data', async () => {
     const db = createStore({})
     const c = await signedIn(db, 'dave')

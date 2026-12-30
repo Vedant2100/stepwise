@@ -5,7 +5,8 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, postKey, readingItem, remembered, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isTaken, isUnread, postKey, readingItem, remembered, takenInto, unreadItem } from './lib/reading.js'
+import { keepSource, wholeSource } from './lib/sources.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill } from './components/Icons.jsx'
@@ -266,10 +267,18 @@ export default function App() {
     setToast({ text, err })
     toastTimer.current = setTimeout(() => setToast(null), err ? 6000 : 3000)
   }
-  function quietSave(page) {
+  const signedIn = () => Boolean(dataRef.current.sync.username)
+  // The whole text of a page in Library, kept apart from its trimmed copy (see sources.js).
+  function keepText(url, text) {
+    const item = findPost(dataRef.current.tracks, url)
+    if (item && text) keepSource(item.id, text, signedIn())
+  }
+  function quietSave(page, whole = page.text) {
     const had = findPost(dataRef.current.tracks, page.url)
-    if (had) return notify(`Already in **Library**: ${had.title}`)
-    changeTracks((ts) => [unreadItem(page), ...ts])
+    if (had) { keepText(page.url, whole); return notify(`Already in **Library**: ${had.title}`) }
+    const item = unreadItem(page)
+    changeTracks((ts) => [item, ...ts])
+    if (whole) keepSource(item.id, whole, signedIn())
     const waiting = dataRef.current.tracks.filter(isUnread).length
     notify(`${page.text ? 'Saved' : 'Saved the link'} to **Library**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
   }
@@ -303,7 +312,7 @@ export default function App() {
         if (e.status === 401) needCode(false)
         return
       }
-      quietSave({ title: page.title || cap.title || cap.url, url: cap.url, text: page.text.slice(0, READING_TEXT_MAX) })
+      quietSave({ title: page.title || cap.title || cap.url, url: cap.url, text: page.text.slice(0, READING_TEXT_MAX) }, page.text)
     }, {
       onTimeout: () => {
         wantsCapture.current = null
@@ -687,7 +696,7 @@ export default function App() {
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
     const extra = articles.length - tried.length
     setBusy(`Reading ${tried.length} link${tried.length > 1 ? 's' : ''}`)
-    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => ({ title: pg.title, url: u, text: pg.text.slice(0, POST_MAX), partial: Boolean(pg.partial) }))))
+    const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => { keepText(u, pg.text); return { title: pg.title, url: u, text: pg.text.slice(0, POST_MAX), partial: Boolean(pg.partial) } })))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
@@ -813,6 +822,7 @@ export default function App() {
         return e.status === 401 ? needCode(again) : say(`${e.message}\n\nThe link is saved in **Library**.`, { err: !e.code || ['out_of_credit', 'busy', 'key', 'too_long', 'failed'].includes(e.code) })
       }
       setBusy('')
+      keepText(link[0], page.text)
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
       if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
@@ -955,7 +965,10 @@ export default function App() {
   }
   // Saved links Stepwise hasn't read yet get their text now, when they're taken in.
   const asPage = (t) => ({ title: t.title, url: t.reading.url, text: t.source })
-  async function withText(items) {
+  async function withText(saved) {
+    // Taken in from the whole text kept for each post, not its trimmed copy.
+    const whole = await Promise.all(saved.map((t) => wholeSource(t.id, signedIn()).catch(() => null)))
+    const items = saved.map((t, k) => (whole[k] && whole[k].length > t.source.length ? { ...t, source: whole[k].slice(0, POST_MAX) } : t))
     const missing = items.filter((t) => !t.source)
     if (!missing.length) return { pages: items.map(asPage), failed: [] }
     setBusy(`Reading ${missing.length} saved link${missing.length > 1 ? 's' : ''}`)
@@ -963,6 +976,7 @@ export default function App() {
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) { needCode(false); return { pages: [], failed: [] } }
     const text = new Map(missing.flatMap((t, k) => (got[k].status === 'fulfilled' && got[k].value.text?.trim() ? [[t.id, got[k].value]] : [])))
+    for (const [id, pg] of text) keepSource(id, pg.text, signedIn())
     if (text.size) changeTracks((ts) => ts.map((t) => (text.has(t.id) ? { ...t, title: t.title === t.reading.url ? text.get(t.id).title || t.title : t.title, source: text.get(t.id).text.slice(0, READING_TEXT_MAX) } : t)))
     const ready = items.filter((t) => t.source || text.has(t.id))
     return {
@@ -982,7 +996,11 @@ export default function App() {
   function openReading(item) {
     setSideOpen(false)
     if (isMany(item)) return setMany({ saved: item })
-    if (isUnread(item) && !item.source) {
+    if (isTaken(item)) {
+      const session = dataRef.current.tracks.find((t) => t.id === item.reading.manyId)
+      if (session) return setMany({ saved: session })
+    }
+    if (isUnread(item) || isTaken(item)) {
       return withText([item]).then(({ pages, failed }) => {
         sayFailed(failed)
         if (!pages.length) return
@@ -991,13 +1009,13 @@ export default function App() {
       })
     }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && { saved: item.reading }) }], at: 0 })
+    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
     const run = ingestRun.current
     const had = dataRef.current.tracks.find((t) => t.id === run.ids[ingesting.at])
-    if (had && !isUnread(had)) return
+    if (had && !isUnread(had) && !isTaken(had)) return
     const item = had ? { ...readingItem(post), id: had.id, createdAt: had.createdAt } : readingItem(post)
     run.ids[ingesting.at] = item.id
     run.read += 1
@@ -1277,7 +1295,7 @@ export default function App() {
           saved={many.saved}
           first={many.first}
           tracks={data.tracks}
-          onSave={(item) => changeTracks((ts) => [item, ...ts.filter((t) => !many.unreadIds?.includes(t.id))])}
+          onSave={(item) => changeTracks((ts) => [item, ...ts.map((t) => (many.unreadIds?.includes(t.id) ? takenInto(t, item.id) : t))])}
           onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
           onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
           onPractice={practiceClimb}

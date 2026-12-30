@@ -95,15 +95,17 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
 function Primary({ idea, onLearn, onCheck, onRead }) {
   if (idea.card && idea.level < GIST) return <button className="btn" onClick={onLearn}>Learn it here</button>
   if (idea.conceptId) return <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
-  return <button className="btn" onClick={() => onRead(idea.trackId)}>Take in this post</button>
+  return <button className="btn" onClick={() => onRead(idea.trackId)}>{idea.taken ? 'Open what you took in' : 'Take in this post'}</button>
 }
 
 // An island's saved links, and one action that takes them in together: the
 // posts are read and merged into one distillation, where they disagree too.
 const ISLE_LINKS = 5
-function IsleCard({ isle, onTakeIn, onClose }) {
-  const links = isle.ideas.filter((x) => x.link)
-  const ideas = isle.ideas.length - links.length
+function IsleCard({ isle, onTakeIn, onRead, onClose }) {
+  const all = isle.ideas.filter((x) => x.link)
+  const links = all.filter((x) => !x.taken)
+  const taken = all.filter((x) => x.taken)
+  const ideas = isle.ideas.length - all.length
   return (
     <section className="earth-card earth-idea" aria-label={plain(isle.name)}>
       <div className="earth-card-head">
@@ -111,16 +113,17 @@ function IsleCard({ isle, onTakeIn, onClose }) {
         <button className="icon-btn" onClick={onClose} aria-label="Close this island">×</button>
       </div>
       <h2><Md inline>{isle.name}</Md></h2>
-      <p className="earth-meta">{[links.length > 0 && `${links.length} saved link${links.length > 1 ? 's' : ''}`, ideas > 0 && `${ideas} idea${ideas > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</p>
-      {links.length > 0 && (
+      <p className="earth-meta">{[links.length > 0 && `${links.length} saved link${links.length > 1 ? 's' : ''}`, taken.length > 0 && `${taken.length} taken in`, ideas > 0 && `${ideas} idea${ideas > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</p>
+      {all.length > 0 && (
         <ul className="earth-isle-links">
-          {links.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
-          {links.length > ISLE_LINKS && <li>{links.length - ISLE_LINKS} more</li>}
+          {all.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
+          {all.length > ISLE_LINKS && <li>{all.length - ISLE_LINKS} more</li>}
         </ul>
       )}
-      {links.length > 0 && (
+      {(links.length > 0 || taken.length > 0) && (
         <div className="earth-actions">
-          <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>{links.length > 1 ? `Take in ${links.length} links` : 'Take in this post'}</button>
+          {links.length > 0 && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>{links.length > 1 ? `Take in ${links.length} links` : 'Take in this post'}</button>}
+          {taken.length > 0 && <button className={`btn${links.length ? ' ghost' : ''}`} onClick={() => onRead(taken[0].trackId)}>Open what you took in</button>}
         </div>
       )}
     </section>
@@ -133,11 +136,11 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   const next = LEVELS[idea.earned + 1]
   const linked = idea.level >= OUTLINE || idea.revealed
   // A saved link that shares its island with others can take them all in together.
-  const isleLinks = idea.link && onTakeIn ? world.ideas.filter((x) => x.link && x.island === idea.island) : []
+  const isleLinks = idea.link && !idea.taken && onTakeIn ? world.ideas.filter((x) => x.link && !x.taken && x.island === idea.island) : []
   return (
     <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
       <div className="earth-card-head">
-        <p className="now-label">{idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
+        <p className="now-label">{idea.taken ? 'Taken in' : idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
         <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
       </div>
       <h2><Md inline>{idea.name}</Md></h2>
@@ -588,7 +591,7 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
           onClose={() => setPicked(null)}
         />
       )}
-      {isle && !lesson && !street && onTakeIn && <IsleCard isle={isle} onTakeIn={onTakeIn} onClose={() => setIsleId(null)} />}
+      {isle && !lesson && !street && onTakeIn && <IsleCard isle={isle} onTakeIn={onTakeIn} onRead={onRead} onClose={() => setIsleId(null)} />}
       {lesson?.card && (
         <LearnCard
           key={lesson.id}

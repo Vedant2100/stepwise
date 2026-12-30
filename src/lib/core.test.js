@@ -407,6 +407,17 @@ describe('knowledge earth', async () => {
     expect(world.fuzzy.some((x) => x.link)).toBe(false)
     expect(buildWorld(tracks, await layoutFor(tracks), Date.now(), { summit: true }).ideas.find((x) => x.link).level).toBe(FOG)
   })
+
+  it('keeps a link on its island after it is taken in with others', async () => {
+    const { takenInto } = await import('./reading.js')
+    const item = { id: 'a', kind: 'reading', objective: 'https://p.example/a', title: 'Agent memory notes', source: 'agents write memory notes', createdAt: 1, concepts: [], log: [], reading: { url: 'https://p.example/a', ideas: [], status: 'unread' } }
+    const taken = takenInto(item, 'm1')
+    expect(taken).toMatchObject({ source: item.source, title: item.title, reading: { url: item.reading.url, status: 'taken', manyId: 'm1' } })
+    const places = await layoutFor([item])
+    const world = buildWorld([taken], places)
+    expect(world.ideas).toHaveLength(1)
+    expect(world.ideas[0]).toMatchObject({ id: 'a:link', link: true, taken: true })
+  })
 })
 
 describe('learning on the map', async () => {
