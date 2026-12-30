@@ -104,7 +104,8 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     setError('')
     try {
       let done = 0
-      setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, { stage: first, units: 1 }], at: 0, startedAt: Date.now(), done: 0 })
+      // The ideas themselves need no step of their own after the merge.
+      setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, ...(first === 'cards' ? [] : [{ stage: first, units: 1 }])], at: 0, startedAt: Date.now(), done: 0 })
       const got = await mapLimit(pages, READ_AT_ONCE, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
       const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
@@ -300,6 +301,7 @@ const STEP_NAMES = {
   merge: () => 'Merge the ideas and check them against what you know',
   watch: () => 'Write the video: a picture and a diagram for each group of ideas',
   comic: () => 'Draw a comic strip for each idea',
+  cards: () => 'Write each new idea in a sentence',
   worked: () => 'Write worked examples to practice in the workspace',
 }
 
