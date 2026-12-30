@@ -1,13 +1,12 @@
-/* World. No boxed panel: the island you are over is a floating title with one short line and three round
-   buttons (next stop, see it mastered, key). Each island wears a comic speech bubble with its name and a dot
-   per idea, coloured by how well it is known, so the bubbles are the map's key. Opening the key shows the five
-   levels as a bubble of coloured dots. The message bar ends in a round send arrow. */
+/* World. No boxed panel: the island you are over is a floating title with three labelled buttons (next stop,
+   see it mastered, key). Each island wears a speech bubble with its whole name. Anything you open (an idea, an
+   island, a lesson, a walk) is the one shared sheet the other panels use. Text is ink, never green. */
 
 .earth .lv { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.earth .lv0 { background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.earth .lv1 { background: color-mix(in srgb, var(--pine-2) 35%, var(--surface)); }
-.earth .lv2 { background: color-mix(in srgb, var(--pine-2) 65%, var(--surface)); }
-.earth .lv3 { background: var(--pine-2); }
+.earth .lv0 { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.earth .lv1 { background: color-mix(in srgb, var(--ink) 38%, transparent); }
+.earth .lv2 { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.earth .lv3 { background: color-mix(in srgb, var(--ink) 82%, transparent); }
 .earth .lv4 { background: var(--gold); }
 .earth .lv.fading { outline: 1.5px dashed var(--gold); outline-offset: 1px; }
 
@@ -20,13 +19,18 @@
 .earth-title .icon-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; margin-top: -2px;
   background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-2); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
 .earth-head > .earth-meta { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg); }
-.earth-tools { display: flex; gap: 8px; margin-top: 12px; }
-.earth-tools .btn.round.ghost { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); }
-.earth-tools .btn.round[aria-pressed="true"], .earth-tools .btn.round[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
+.earth-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.earth-tools .btn { gap: 6px; }
+.earth-tools .btn svg { width: 16px; height: 16px; }
+.earth-tools .btn.ghost { background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); border-color: transparent; }
+.earth-tools .btn[aria-pressed="true"], .earth-tools .btn[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
 .earth-head.is-compact h1 { font-size: 18px; }
 
 /* The key as a speech bubble under the buttons. */
-.earth-key-bubble { position: relative; display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 14px 0 0; padding: 10px 14px;
+.earth-key-bubble ul { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; }
+.earth-key-bubble p { margin: 8px 0 0; color: var(--ink-2); font-weight: 400; }
+.earth-key-bubble kbd { font: 500 12px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--fill); }
+.earth-key-bubble { position: relative; margin: 14px 0 0; padding: 10px 14px;
   width: max-content; max-width: 100%; border-radius: 18px; background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500;
   box-shadow: 0 6px 20px rgb(0 0 0 / .18); animation: isle-pop .22s cubic-bezier(.3, 1.5, .6, 1); }
 .earth-key-bubble::before { content: ""; position: absolute; left: 22px; top: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
@@ -40,9 +44,7 @@
   transform: rotate(45deg); border-radius: 2px; box-shadow: 3px 3px 5px rgb(0 0 0 / .08); }
 .earth-label.isle-bubble:hover { scale: 1.05; }
 .earth-label.isle-bubble:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.isle-name { display: block; max-width: 196px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--body); }
-.isle-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
-.isle-dots b { margin-left: 3px; font: 500 11px var(--body); color: var(--mute); }
+.isle-name { display: block; max-width: 220px; white-space: normal; overflow-wrap: break-word; font: 600 14px/1.25 var(--body); }
 @keyframes isle-pop { from { opacity: 0; scale: .8; } }
 
 /* The World message bar's send button is a round arrow, like New goal's. */
@@ -53,8 +55,8 @@
   .earth-head { max-width: none; display: block; padding: 0; }
   .earth-head h1 { font-size: 20px; }
   .earth-head .earth-tools { margin-top: 8px; }
-  .earth-label.isle-bubble { max-width: 160px; padding: 5px 10px 6px; }
-  .isle-name { max-width: 140px; font-size: 13px; }
+  .earth-label.isle-bubble { max-width: 170px; padding: 5px 10px 6px; }
+  .isle-name { max-width: 150px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .earth-key-bubble { animation: none; } }
 @media (max-width: 760px) { .earth-head .btn.round { width: 36px; height: 36px; min-height: 36px; padding: 0; } }
@@ -65,3 +67,32 @@
 .earth-status .earth-actions { justify-content: center; gap: 20px; margin-top: 14px; }
 .earth-status .earth-actions .btn { border: 0; background: none; box-shadow: none; padding: 0; min-height: 32px; color: var(--accent); font-weight: 500; }
 .earth-status .earth-actions .btn.ghost { color: var(--ink-2); }
+
+/* Idea names on the map: whole, crisp text on a small plate that stays readable over cloud. The picked one is
+   ink on a light plate in dark mode and the reverse in light mode. */
+.earth .earth-label.idea { white-space: normal; max-width: 26ch; padding: 2px 7px; border-radius: 6px; line-height: 1.3; text-shadow: none;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); color: var(--ink); text-decoration: none; }
+.earth .earth-label.idea.is-fog { color: var(--ink-2); }
+.earth .earth-label.idea.on { background: var(--ink); color: var(--bg); text-decoration: none; }
+
+/* The one shared sheet: full height beside the bar on a computer, a bottom sheet on a phone. */
+.earth-sheet { position: absolute; z-index: 5; top: 12px; bottom: 12px; left: 72px; width: 420px; box-sizing: border-box; overflow-y: auto;
+  padding: 22px 22px 18px; border-radius: var(--r-float); border: 1px solid var(--edge); background: var(--bg); box-shadow: var(--float-shadow);
+  color: var(--ink); animation: sheet-slide .2s ease-out; }
+.earth-sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.earth-sheet h2 { margin: 0; font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; color: var(--ink); }
+.earth-sheet-top .icon-btn { flex: none; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); font-size: 18px; display: grid; place-items: center; }
+.earth-sheet p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.earth-sheet .earth-links { color: var(--ink-2); }
+.earth-sheet blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--edge); color: var(--ink-2); }
+.earth-sheet kbd { font: 500 12px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--fill); }
+.earth-sheet .earth-actions { margin-top: 18px; }
+@media (max-width: 760px) {
+  .earth-sheet { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 62dvh; border: 0; border-radius: 14px 14px 0 0;
+    padding: 6px 16px calc(16px + var(--tabbar, 0px)); box-shadow: 0 -8px 30px rgb(0 0 0 / .14); animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); }
+  .earth-sheet::before { content: ''; display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .earth-sheet h2 { font-size: 20px; line-height: 1.2; }
+}
+@media (prefers-reduced-motion: reduce) { .earth-sheet { animation: none; } }
+@keyframes sheet-up { from { transform: translateY(60px); } }
+.earth-dock.is-busy { display: none; }

@@ -1,6 +1,6 @@
 import json, re, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, FAKE_EMBED, check_errors, route_reply
+from _env import BASE, LAUNCH, OUT, FAKE_EMBED, check_errors, check_world, route_reply
 
 # Saved links that sit together on World form an island. Tapping its bubble
 # shows its links and takes them in together, opening on one distillation:
@@ -57,7 +57,6 @@ with sync_playwright() as pw:
         del prompts[:]
         p.goto(BASE + '/earth')
         w = p.get_by_role('dialog', name='Your world')
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text('2 saved links', timeout=20000)
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
         box = w.locator('canvas').bounding_box()
         p.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
@@ -67,22 +66,25 @@ with sync_playwright() as pw:
             label = w.locator('.earth-label.idea', has_text='Why agents forget memory')
             expect(label).to_be_visible(timeout=15000)
             label.dispatch_event('click')
-            card = w.locator('.earth-idea')
-            expect(card.locator('.now-label')).to_have_text('Saved link')
+            card = w.locator('.earth-sheet')
+            expect(card.locator('h2')).to_have_text('Why agents forget memory')
             expect(card.get_by_role('button', name='Take in 2 links on this island')).to_be_visible()
             expect(card.get_by_role('button', name='Just this post')).to_be_visible()
-            card.get_by_role('button', name='Close this idea').click()
+            check_world(p, f'with a saved link open at {width}px')
+            card.get_by_role('button', name='Close', exact=True).click()
             print(f'0. at {width}px, a saved link’s card offers its whole island, or just the post')
         # Zoomed out, the island wears its bubble.
         for _ in range(8): p.mouse.wheel(0, 900); p.wait_for_timeout(120)
         bubble = w.locator('.earth-label.region.isle-bubble')
         expect(bubble).to_have_count(1)
         expect(bubble).to_be_visible(timeout=15000)
+        check_world(p, f'zoomed out at {width}px')
         bubble.dispatch_event('click')
-        isle = w.locator('.earth-idea')
+        isle = w.locator('.earth-sheet')
         expect(isle.locator('.earth-isle-links li')).to_have_count(2)
-        expect(isle).to_contain_text('2 saved links')
+        p.wait_for_timeout(700)
         p.screenshot(path=f'{OUT}/island-card-{width}.png')
+        check_world(p, f'with the island open at {width}px')
         print(f'1. at {width}px, the two saved links sit on one island, and its bubble lists them')
 
         isle.get_by_role('button', name='Take in 2 links').click()

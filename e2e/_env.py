@@ -85,3 +85,55 @@ def fake_voice(p, said=None, heard=lambda n: 'the halving step assumes order'):
         return route.fulfill(json={'text': heard(pieces[0])})
     p.route('**/api/voice?*', answer)
     return said
+
+
+WORLD_RULES = r"""() => {
+  const out = []
+  const earth = document.querySelector('.earth')
+  if (!earth) return ['World is not open']
+  const W = innerWidth, H = innerHeight, phone = W <= 760
+  const seen = (n) => { const s = getComputedStyle(n); const b = n.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && b.width > 0 && b.height > 0 && b.right > 0 && b.bottom > 0 && b.left < W && b.top < H }
+  const name = (n) => (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : n.tagName) + ' "' + (n.innerText || '').trim().slice(0, 40) + '"'
+  // 1. No green text anywhere on World.
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number)
+  const green = (c) => { const [r, g, b, a = 1] = rgb(c); if (a < 0.3) return false; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return g === mx && mx - mn > 40 && g - Math.max(r, b) > 18 }
+  for (const n of earth.querySelectorAll('*')) {
+    if (!seen(n) || n.closest('svg')) continue
+    const own = [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
+    if (own && green(getComputedStyle(n).color)) out.push('green text: ' + name(n))
+  }
+  // 2. Panels are the one shared sheet: full height beside the bar on a computer, a bottom sheet on a phone.
+  for (const n of earth.querySelectorAll('section, aside, [role="region"]')) {
+    if (!seen(n) || n.closest('.earth-head')) continue
+    if (!n.matches('.earth-sheet')) { const s = getComputedStyle(n); if (s.position === 'absolute' || s.position === 'fixed') out.push('floating panel: ' + name(n)) ; continue }
+    const b = n.getBoundingClientRect()
+    if (phone ? Math.abs(b.bottom - H) > 2 || b.width < W - 2 : b.top > 16 || H - b.bottom > 16 || b.left > 80) out.push('sheet not docked: ' + name(n) + ` ${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.right)},${Math.round(b.bottom)}`)
+  }
+  // 3. Nothing on the map overlaps: names, the title, the message bar and the sheet.
+  const boxes = [...earth.querySelectorAll('.earth-label, .earth-head, .earth-dock, .earth-sheet')].filter(seen).map((n) => [n, n.getBoundingClientRect()])
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const [a, A] = boxes[i], [b, B] = boxes[j]
+    if (a.contains(b) || b.contains(a)) continue
+    if (A.left < B.right - 1 && A.right > B.left + 1 && A.top < B.bottom - 1 && A.bottom > B.top + 1) out.push('overlap: ' + name(a) + ' and ' + name(b))
+  }
+  // 4. Names are whole, never cut with an ellipsis.
+  for (const [n] of boxes) for (const t of [n, ...n.querySelectorAll('*')]) {
+    if (!seen(t)) continue
+    if (t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).textOverflow === 'ellipsis') out.push('cut short: ' + name(t))
+  }
+  // 5. No subtitles, dot separators or dot rows; every button says what it does.
+  const text = earth.innerText
+  for (const bad of ['·', 'To reach', 'New land', 'at the summit', 'Saved link\n', 'scroll to zoom']) if (text.includes(bad)) out.push('banned text: ' + bad)
+  if ([...earth.querySelectorAll('.isle-dots, .now-label, .earth-meta, .earth-change')].some(seen)) out.push('subtitle or dot row on World')
+  // The close cross and the message bar's own buttons are the app's shared controls.
+  for (const n of earth.querySelectorAll('button')) if (seen(n) && !(n.innerText || '').trim() && !n.closest('.earth-dock') && !/^Close/.test(n.getAttribute('aria-label') || '')) out.push('button without words: ' + (n.getAttribute('aria-label') || name(n)))
+  return out
+}"""
+
+
+def check_world(p, where=''):
+    """Fails on anything World's rules forbid: green text, a floating panel, overlaps, cut names, subtitles, wordless buttons."""
+    p.wait_for_timeout(400)
+    broken = p.evaluate(WORLD_RULES)
+    if broken:
+        raise AssertionError(f'World rules broken {where}:\n  ' + '\n  '.join(broken))
