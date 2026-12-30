@@ -3,7 +3,8 @@ import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
-export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose, onSignedIn = onClose }) {
+export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose, onSignedIn = onClose, page = false, closeLabel = 'Close' }) {
+  // page: the sign-in is the whole page (an agent asking to connect), so it stays a centered card and a click outside does nothing.
   const [mode, setMode] = useState(initial)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -65,11 +66,11 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
   const title = register ? 'Create your account' : forgot ? 'Reset your password' : reset ? 'Set a new password' : 'Sign in'
 
   return (
-    <div className="auth settings" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="auth-card settings-card account-card">
+    <div className={page ? 'auth' : 'auth settings'} role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => !page && e.target === e.currentTarget && onClose()}>
+      <div className={page ? 'auth-card account-card' : 'auth-card settings-card account-card'}>
         <div className="card-head">
           <h1 id="auth-title">{account.username ? `Signed in as ${account.username}` : title}</h1>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
+          <button className="icon-btn" onClick={onClose} aria-label={closeLabel} title={`${closeLabel} (Esc)`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
