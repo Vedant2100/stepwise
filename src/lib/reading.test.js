@@ -1,8 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { findPost, isUnread, postKey, readingItem, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
+  it('names a bare link by its site and path, and a post on X by its author', () => {
+    expect(linkTitle({ title: 'https://www.blog.example/posts/memory/' })).toBe('blog.example/posts/memory')
+    expect(linkTitle({ title: 'https://x.com/someone/status/2131450862342173006?s=20' })).toBe('X post by @someone')
+    expect(linkTitle({ title: 'https://mobile.twitter.com/a_b/status/1' })).toBe('X post by @a_b')
+    expect(linkTitle({ title: 'Agents and memory' })).toBe('Agents and memory')
+  })
+
+
+  it('holds back a link whose page can’t be read until its page arrives, and keeps it valid data', () => {
+    const link = unreadItem({ title: 'https://x.com/a/status/1', url: 'https://x.com/a/status/1', text: '' })
+    const stuck = stuckOn(link, 'X shows it only to signed-in browsers.', 5)
+    expect(isStuck(stuck)).toBe(true)
+    expect(stuck.reading.stuck).toEqual({ reason: 'X shows it only to signed-in browsers.', at: 5 })
+    expect(validTracks([stuck])).toBe(true)
+    const filled = filledIn(stuck, { title: 'Agents and memory', text: 'Agents need memory. '.repeat(30) })
+    expect(isStuck(filled)).toBe(false)
+    expect(filled.reading.stuck).toBeUndefined()
+    expect(filled).toMatchObject({ title: 'Agents and memory', reading: { status: 'unread', url: link.reading.url } })
+    expect(filled.source.startsWith('Agents need memory.')).toBe(true)
+    expect(filledIn({ ...link, title: 'Kept name' }, { title: 'Page title', text: 'x' }).title).toBe('Kept name')
+  })
+
+
   it('treats the same post at slightly different addresses as one post', () => {
     const k = postKey('https://huggingface.co/blog/smolagents')
     for (const u of ['https://www.huggingface.co/blog/smolagents/', 'https://huggingface.co/blog/smolagents#how', 'https://huggingface.co/blog/smolagents?utm_source=x&ref=feed', 'https://huggingface.co/blog/smolagents?s=20&t=abc']) expect(postKey(u)).toBe(k)
