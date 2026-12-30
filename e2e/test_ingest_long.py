@@ -71,7 +71,8 @@ with sync_playwright() as pw:
 
     message(p).fill('https://x.com/someone/status/123'); message(p).press('Enter')
     expect(p.get_by_text('X shows only to signed-in browsers')).to_be_visible()
-    print('4. an X article the server can’t read explains how to send it from the browser')
+    assert any(t.get('reading', {}).get('url') == 'https://x.com/someone/status/123' for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']), 'the X link is kept'
+    print('4. an X article the server can’t read explains how to send it from the browser, and the link is kept in Library')
 
     p.goto(BASE + '/settings')
     link = p.get_by_role('link', name='Send to Stepwise')
@@ -83,7 +84,7 @@ with sync_playwright() as pw:
         p.evaluate(code)
     popup = popup_info.value
     popup.on('pageerror', lambda e: errors.append(str(e)))
-    expect(popup.locator('.saved-note')).to_contain_text('Saved to Reading', timeout=15000)
+    expect(popup.locator('.saved-note')).to_contain_text('Saved to Library', timeout=15000)
     expect(popup.locator('.ingest')).to_have_count(0)
     cap = next(s for s in sent if 'html' in s)
     assert 'Agents need memory they can edit.' in cap['html'], 'the page text is sent'
@@ -94,9 +95,9 @@ with sync_playwright() as pw:
         return [t for t in json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
     assert saved(popup)[0]['reading']['url'] == cap['url'] and sentence(0, 0) in saved(popup)[0]['source']
     popup.close()
-    print('5. Send to Stepwise hands over the page you are looking at, scripts stripped, and Stepwise saves it under Reading without reading it yet')
+    print('5. Send to Stepwise hands over the page you are looking at, scripts stripped, and Stepwise saves it in Library without reading it yet')
 
-    def saves(path, link, said='Saved the link to Reading'):
+    def saves(path, link, said='Saved the link to Library'):
         n = ctx.new_page()
         n.on('pageerror', lambda e: errors.append(str(e)))
         before = len(sent)
@@ -110,10 +111,10 @@ with sync_playwright() as pw:
     assert saves('/#capture=' + quote('https://blog.example/cut', safe=''), 'https://blog.example/cut') == []
     print('6. when a site cuts the tie between its tab and Stepwise’s window (Hugging Face, GitHub), Stepwise keeps the link to read later and opens nothing')
     assert saves('/?add=' + quote('https://blog.example/added', safe=''), 'https://blog.example/added') == []
-    print('7. /?add=<link> saves the link under Reading')
+    print('7. /?add=<link> saves the link in Library')
     assert saves('/?share_title=A+post&share_text=' + quote('Worth reading https://blog.example/shared', safe='') + '&share_url=', 'https://blog.example/shared') == []
     print('8. the phone’s Share menu hands over the link, even inside the shared text as Android does, and it is saved')
-    saves('/?add=' + quote('https://www.blog.example/added/?utm_source=x', safe=''), 'https://blog.example/added', 'Already in Reading')
+    saves('/?add=' + quote('https://www.blog.example/added/?utm_source=x', safe=''), 'https://blog.example/added', 'Already in Library')
     print('9. the same post sent twice is kept once')
 
     # An older Dock's content script, as the page sees it: it marks the page before the app runs and answers on the window itself.
@@ -125,7 +126,7 @@ with sync_playwright() as pw:
     n.on('pageerror', lambda e: errors.append(str(e)))
     n.add_init_script(extension("{ type: 'stepwise-capture', title: 'From Dock', url: 'https://blog.example/dock', html: '<article><h1>From Dock</h1><p>' + 'Agents need memory they can edit. '.repeat(40) + '</p></article>' }"))
     n.goto(BASE + '/#capture=' + quote('https://blog.example/dock', safe='') + '&n=abc')
-    expect(n.locator('.saved-note')).to_contain_text('Saved to Reading', timeout=15000)
+    expect(n.locator('.saved-note')).to_contain_text('Saved to Library', timeout=15000)
     cap = [s for s in sent if s.get('url') == 'https://blog.example/dock']
     assert cap and 'html' in cap[-1] and 'Agents need memory they can edit.' in cap[-1]['html'], cap
     n.close()
@@ -136,7 +137,8 @@ with sync_playwright() as pw:
     n.on('pageerror', lambda e: errors.append(str(e)))
     n.goto(BASE + '/')
     card = n.locator('.saved-posts')
-    expect(card).to_contain_text('5 saved posts')
+    # The five sent pages, and the X link from step 4, which was kept in Library though it couldn't be read.
+    expect(card).to_contain_text('6 saved posts')
     n.screenshot(path=f'{OUT}/saved-posts.png')
     before = len(sent)
     card.get_by_role('button', name='Take them in').click()

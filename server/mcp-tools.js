@@ -222,7 +222,7 @@ export function registerExtendedTools(server, ctx) {
         },
         ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
         ...(saved.warning ? { warnings: [saved.warning] } : {}),
-        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It will appear under Reading.',
+        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It will appear in Library.',
         importJson,
       })
     },
@@ -233,7 +233,7 @@ export function registerExtendedTools(server, ctx) {
     {
       annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Illustrated Video from Posts',
-      description: 'Turn several posts you have read into a Stepwise illustrated video: the merged ideas, each tied to quotes from its posts, and a script of scenes, each a picture brief plus a diagram that builds step by step while a narrator reads each step. Stepwise draws the pictures and reads the script aloud in the app. Returns JSON for Settings -> Import JSON; it appears under Reading and opens as the video, followed by a worked example and recall checks a day and a week later.',
+      description: 'Turn several posts you have read into a Stepwise illustrated video: the merged ideas, each tied to quotes from its posts, and a script of scenes, each a picture brief plus a diagram that builds step by step while a narrator reads each step. Stepwise draws the pictures and reads the script aloud in the app. Returns JSON for Settings -> Import JSON; it appears in Library and opens as the video, followed by a worked example and recall checks a day and a week later.',
       inputSchema: {
         posts: z.array(z.object({
           title: z.string().min(1),
@@ -317,7 +317,7 @@ export function registerExtendedTools(server, ctx) {
         stats: { keptIdeas: merged.ideas.length, droppedIdeas: ideas.length - merged.ideas.length, droppedQuotes: dropped, scenes: watch.scenes.length, droppedScenes: video.scenes.length - watch.scenes.length, ideasNotInVideo: watch.missing.length },
         ...(saved.savedTo ? { savedTo: saved.savedTo } : {}),
         ...(saved.warning ? { warnings: [saved.warning] } : {}),
-        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It appears under Reading and opens as the illustrated video.',
+        instructions: 'Import this JSON in Stepwise via Settings -> Your data -> Import JSON. It appears in Library and opens as the illustrated video.',
         importJson,
       })
     },
