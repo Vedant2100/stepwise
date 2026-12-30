@@ -1016,7 +1016,7 @@ export default function App() {
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
     // A short note that passes, so the climb's landing doesn't open on a chat bubble. A post that became this climb needs only where it was kept.
     const onlyThis = run.remembered && run.read === run.remembered && !run.added && !later
-    notify(onlyThis ? 'Saved to **Reading**.' : `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
+    notify(onlyThis ? 'Saved to Reading.' : `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 
   function finishReps(trackId, results) {

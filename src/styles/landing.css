@@ -2,7 +2,7 @@
    Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
 .main-head { align-items: flex-start !important; }
 .main-head h1 { font-size: 28px !important; line-height: 1.2; }
-.main-head .land-source { margin: 6px 0 0; font: 400 15px/1.4 var(--body); color: var(--ink-2); }
+.main-head .land-source { margin: 6px 0 0; }
 .main-head .land-source p { margin: 0; }
 .main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
 .main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); }
@@ -24,7 +24,7 @@
 .now-card:not(.compact) .now-climb { order: -1; display: flex !important; align-items: center; gap: 14px; width: 100% !important; max-width: none !important; margin: 0 !important; }
 .now-card:not(.compact) .now-line { flex: 1; }
 .now-card:not(.compact) .now-climb p { margin: 0 !important; white-space: nowrap; }
-.now-card:not(.compact) h2 { font: 600 22px/1.25 var(--display) !important; letter-spacing: -0.015em; margin: 0 0 16px !important; }
+.now-card:not(.compact) h2 { font: 400 16px/1.35 var(--body) !important; letter-spacing: 0; color: var(--ink); margin: 0 0 12px !important; }
 
 /* One gap between where to start and what's inside, for an outline or a plain list. */
 .wrap.now .ws-ahead { margin-top: 8px !important; } /* plus the column's 24px gap */
@@ -40,13 +40,14 @@
 .outline-part > summary small { font: 400 14px var(--body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .outline-part > summary .outline-chev { flex: none; color: var(--mute); transition: transform .15s, color .15s; margin-right: 0; }
 .outline-part[open] > summary .outline-chev { transform: rotate(180deg); }
-.outline-part > summary:hover .outline-chev { color: var(--ink); }
-.outline-part > summary:hover small { color: var(--ink); }
 /* One hover for step and section rows: a fill that reaches past the text, so the text and chevrons stay on the edge. */
 .wrap.now .ws-ahead li, .outline-part > summary { position: relative; isolation: isolate; }
 .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; }
 .wrap.now .ws-ahead li::before, .outline-part > summary::before { content: ""; position: absolute; inset: 0 -12px; border-radius: 10px; z-index: -1; pointer-events: none; }
-.wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: var(--fill); }
+@media (hover: hover) {
+  .wrap.now .ws-ahead li:has(.row-go:hover:not(:disabled))::before, .outline-part > summary:hover::before { background: var(--fill); }
+  .outline-part > summary:hover .outline-chev { color: var(--ink); }
+}
 .outline-part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
 .outline-part > ol { margin: 0 0 8px !important; }
 .outline-part > ol > li:first-child { border-top: 1px solid var(--edge); }
@@ -57,4 +58,8 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 
 /* Rows keep one weight; the step you're on is marked by its number in the accent colour. */
 .wrap.now .ws-ahead li.current .grow { font-weight: 400 !important; }
-.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--accent) !important; font-weight: 600 !important; }
+.wrap.now .ws-ahead li.current .ws-ahead-mark { color: var(--accent) !important; }
+
+/* One muted style on the landing: source line, the bar's count, section counts, step states and numbers. */
+.main-head .land-source, .now-card .now-climb p, .outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }
+.wrap.now .ws-ahead-mark { font-weight: 400 !important; color: var(--ink-2) !important; }

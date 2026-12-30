@@ -114,7 +114,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           <div className="list">
             {account.username ? (
               <>
-                <div className="li"><span>Signed in as <b>{account.username}</b></span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
+                <div className="li"><span>Signed in as {account.username}</span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
                 {account.status === 'refused' && account.syncError && <p className="bad li-note" role="status">{account.syncError}</p>}
                 <button className="li go" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password<Chevron /></button>
                 <button className="li go" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email<small>{account.email ?? 'None'}</small><Chevron /></button>

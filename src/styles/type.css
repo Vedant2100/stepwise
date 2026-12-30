@@ -19,7 +19,9 @@
 /* 3. Muted text */
 .settings-card :is(h2, small, .why, .pg-count, .pg-state, .grand-count, .side-read-meta, .side-none, .side-empty, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
 .settings-card :is(h2, small, .why, .side-read-meta, .bad) :is(span, b, strong) { font: inherit !important; color: inherit !important; }
-.settings-card ::placeholder { font: var(--row-font); color: var(--ink-2); opacity: 1; }
+.settings-card ::placeholder { font: var(--muted-font); color: var(--ink-2); opacity: 1; }
+.settings-card .li select { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+.settings-card .climbs-search { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; }
 .settings-card section > h2, .settings-card .climbs-h { padding-left: 0 !important; padding-right: 0 !important; }
 
 /* Goals sheet rows. */
@@ -28,23 +30,33 @@
 .side.settings-card .side-read-open { flex-direction: row !important; align-items: center !important; text-align: left; }
 .side.settings-card .side-read-open > span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side.settings-card .side-read-meta { margin-left: auto; flex: none; }
+.side.settings-card .side-read { padding-right: 0 !important; border-radius: 0; }
+.side.settings-card .side-read-x { width: 22px !important; justify-content: flex-end; display: inline-flex; align-items: center; }
 .side.settings-card .side-read:hover { background: none; }
-/* No fill on a row until it is hovered with a mouse or focused from the keyboard. */
-.side.settings-card .li.go:focus:not(:focus-visible), .side.settings-card .goal:focus:not(:focus-visible) { background: none; }
-@media (hover: none) { .side.settings-card :is(.li, .goal, .side-grand):hover { background: none; } }
+@media (hover: hover) { .side.settings-card .side-read:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
+/* A grand climb's own climbs sit one step in under its row. */
+.side.settings-card .goal.in-grand { padding-left: 16px !important; }
+.side.settings-card .goal + .goal.in-grand::before { left: 16px; }
 
 /* Climbs sheet: the climb's name is row text, its line under it muted. */
 .settings-card .climbs-list b { font: var(--row-font) !important; color: var(--ink); }
-.settings-card .climbs-list span { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+.settings-card .climbs-list button > span { font: var(--muted-font) !important; color: var(--ink-2) !important; }
+.settings-card .climbs-list button:not(:has(> span)) > b { grid-row: 1 / span 2; align-self: center; }
+.settings-card :is(.pg-climb > summary, .climbs-list button) { padding-left: 0 !important; padding-right: 0 !important; }
 
 /* Steps and progress: section labels and counts muted, names row text, the next climb a plain row, not a box. */
 .settings-card .grand-head h2 { font: var(--muted-font) !important; color: var(--ink-2) !important; }
 .settings-card .btn.grand-next { width: 100%; justify-content: flex-start; min-height: 46px; padding: 0 !important; border: 0 !important; border-radius: 10px; background: none !important; box-shadow: none !important; color: var(--ink) !important; font: var(--row-font) !important; text-align: left; white-space: normal; }
 @media (hover: hover) { .settings-card .btn.grand-next:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; } }
-.settings-card .card-head .pg-all { font: var(--muted-font) !important; color: var(--ink-2) !important; border: 0; background: none; box-shadow: none; }
+.settings-card .card-head .pg-all { font: var(--row-font) !important; color: var(--ink) !important; border: 0; background: none; box-shadow: none; }
+@media (max-width: 600px) { .settings-card .card-head .pg-all { order: 0 !important; margin-left: auto !important; } }
+.settings-card .btn.ghost.danger { color: var(--ink) !important; }
+.settings-card .btn.grand-next .chev { margin-left: auto; flex: none; color: var(--mute); }
+.settings-card .li :is(b, strong) { font-weight: 400 !important; }
 .settings-card .btn { font: var(--row-font) !important; letter-spacing: 0 !important; }
 
 /* Settings: the bookmarklet chip and the Save action read as row text. */
-.settings-card .drag-chip { background: var(--fill) !important; color: var(--ink) !important; font: var(--muted-font) !important; }
+.settings-card .drag-chip { background: var(--fill) !important; color: var(--ink) !important; font: var(--row-font) !important; }
 /* The goal you're on keeps the row style and is marked with a small accent dot. */
-.side.settings-card .goal[aria-current="true"]:not(.side-grand) > span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { content: ''; position: absolute; left: -12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+@media (max-width: 760px) { .side.settings-card .goal[aria-current="true"]:not(.side-grand)::after { left: -11px; } }

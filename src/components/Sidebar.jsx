@@ -56,7 +56,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
     )
   }
   const shelfHead = (x, open, done, all) => (
-    <button className="goal side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
+    <button key={x.key} className="goal side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
       <span><Md inline>{x.title}</Md></span>
       <small className="pair"><span>{x.items.length} climbs</span><span>{done}/{all}</span></small>
       <Chevron down={open} />
@@ -110,31 +110,23 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       )}
       {tracks.length > 0 && !found && (
         <>
-          {singles.length > 0 && (
-            <section>
-              <h2>Your goals</h2>
-              <div className="list goals">{singles.map((x) => goal(x.track, x.track.title, false))}</div>
-            </section>
-          )}
-          {grands.map((x) => {
-            const open = holds(x, activeId) !== openShelf.has(x.key)
-            const done = x.items.reduce((n, i) => n + i.track.concepts.filter(isMastered).length, 0)
-            const all = x.items.reduce((n, i) => n + i.track.concepts.length, 0)
-            return (
-              <section key={x.key} className="side-shelf">
-                <div className="list goals">
-                  {shelfHead(x, open, done, all)}
-                  {open && shelfItems(x).map((i) => goal(i.track, i.name, true))}
-                  {open && (
-                    <>
-                      {x.items.length > LONG_SHELF && <button className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer climbs' : `Show all ${x.items.length} climbs`}</button>}
-                    </>
-                  )}
-                </div>
-              </section>
-            )
-          })}
-          {list.length > SHOWN && <section><div className="list"><button className="li accent" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button></div></section>}
+          <section>
+            {singles.length > 0 && <h2>Your goals</h2>}
+            <div className="list goals">
+              {singles.map((x) => goal(x.track, x.track.title, false))}
+              {grands.map((x) => {
+                const open = holds(x, activeId) !== openShelf.has(x.key)
+                const done = x.items.reduce((n, i) => n + i.track.concepts.filter(isMastered).length, 0)
+                const all = x.items.reduce((n, i) => n + i.track.concepts.length, 0)
+                return [
+                  shelfHead(x, open, done, all),
+                  ...(open ? shelfItems(x).map((i) => goal(i.track, i.name, true)) : []),
+                  open && x.items.length > LONG_SHELF && <button key={`${x.key}-more`} className="li accent shelf-more" onClick={() => setFullShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>{fullShelf.has(x.key) ? 'Show fewer climbs' : `Show all ${x.items.length} climbs`}</button>,
+                ]
+              })}
+              {list.length > SHOWN && <button className="li accent" onClick={() => setAllGoals(!allGoals)}>{allGoals ? 'Show fewer' : `Show all ${list.length}`}</button>}
+            </div>
+          </section>
         </>
       )}
       {readings.length > 0 && (

@@ -63,7 +63,7 @@ function GrandClimb({ title = 'Grand climb', tracks, inOrder, actions, busy, onC
         ))}
       </div>
       {g.next
-        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next on {inOrder ? title : 'the grand climb'}: <Md inline>{g.next.title}</Md></button>
+        ? <button className="btn sm grand-next" onClick={() => { onClose(); actions.next(g.next.id) }} disabled={busy}>Next: <Md inline>{g.next.title}</Md><svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
         : <p className="why">Every climb topped.</p>}
     </section>
   )
