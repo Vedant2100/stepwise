@@ -97,6 +97,25 @@ describe('synced data', () => {
     expect((await handleData({ method: 'PUT', cookie: e, body: { version: 0, tracks: many, deleted: [] } }, db)).status).toBe(200)
   })
 
+  it('fills in a link saved without its page when Dock sends the page, instead of saying it’s already saved', async () => {
+    const { handleSave } = await import('../api/ingest.js')
+    const db = createStore({})
+    const k = await signedIn(db, 'kai')
+    const url = 'https://x.com/someone/status/123'
+    expect((await handleSave({ url, title: '' }, k, db)).data).toMatchObject({ saved: true })
+    const userId = (await db.get('user:kai')).id
+    const before = (await db.get(`data:${userId}`)).tracks[0]
+    await db.set(`data:${userId}`, { ...(await db.get(`data:${userId}`)), tracks: [{ ...before, reading: { ...before.reading, stuck: { reason: 'X shows it only to signed-in browsers.', at: 1 } } }] })
+    const html = `<article><p>${'Agents need memory they can edit. '.repeat(30)}</p></article>`
+    expect((await handleSave({ url, title: 'Memory for agents', html }, k, db)).data).toMatchObject({ saved: true, title: 'Memory for agents' })
+    const after = await db.get(`data:${userId}`)
+    expect(after.tracks).toHaveLength(1)
+    expect(after.tracks[0]).toMatchObject({ id: before.id, title: 'Memory for agents', reading: { status: 'unread' } })
+    expect(after.tracks[0].reading.stuck).toBeUndefined()
+    expect(after.tracks[0].source).toContain('Agents need memory')
+    expect((await handleSave({ url, title: 'Again', html }, k, db)).data).toMatchObject({ saved: false })
+  })
+
   it('saves a page from Dock into an account already past the size limit, and makes room by moving big text out', async () => {
     const { handleSave } = await import('../api/ingest.js')
     const db = createStore({})
