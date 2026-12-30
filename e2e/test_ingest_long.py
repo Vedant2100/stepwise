@@ -1,3 +1,4 @@
+import os, subprocess
 import json, re
 from urllib.parse import quote, unquote
 from playwright.sync_api import sync_playwright, expect
@@ -45,7 +46,7 @@ with sync_playwright() as pw:
     def ingest(route):
         body = json.loads(route.request.post_data); sent.append(body)
         if body.get('url', '').startswith('https://x.com'):
-            return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and use the Send to Stepwise button."})
+            return route.fulfill(status=422, json={"code": "x_article", "error": "That’s an X article, which X shows only to signed-in browsers. Open it and send it from Dock, or copy its text and paste it here."})
         route.fulfill(json={"title": "Memory agents", "text": POST})
     ctx.route('**/api/ingest', ingest)
     p = ctx.new_page()
@@ -74,10 +75,10 @@ with sync_playwright() as pw:
     assert any(t.get('reading', {}).get('url') == 'https://x.com/someone/status/123' for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']), 'the X link is kept'
     print('4. an X article the server can’t read explains how to send it from the browser, and the link is kept in Library')
 
-    p.goto(BASE + '/settings')
-    link = p.get_by_role('link', name='Send to Stepwise')
-    expect(link).to_be_visible()
-    code = unquote(link.get_attribute('href')[len('javascript:'):])
+    # Settings no longer offers the bookmark, but bookmarks people already made keep working: build the same one.
+    js = "import('./src/lib/capture.js').then((m) => process.stdout.write(m.bookmarklet(process.argv[1])))"
+    href = subprocess.run(['node', '--input-type=module', '-e', js, BASE], capture_output=True, text=True, check=True, cwd=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')).stdout
+    code = unquote(href[len('javascript:'):])
     p.goto(BASE + '/?article')
     p.evaluate("document.body.insertAdjacentHTML('beforeend', '<article><h1>An X article</h1><p>' + 'Agents need memory they can edit. '.repeat(40) + '</p></article>')")
     with ctx.expect_page() as popup_info:
@@ -95,7 +96,7 @@ with sync_playwright() as pw:
         return [t for t in json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
     assert saved(popup)[0]['reading']['url'] == cap['url'] and sentence(0, 0) in saved(popup)[0]['source']
     popup.close()
-    print('5. Send to Stepwise hands over the page you are looking at, scripts stripped, and Stepwise saves it in Library without reading it yet')
+    print('5. an older Send to Stepwise bookmark still hands over the page you are looking at, scripts stripped, and Stepwise saves it in Library without reading it yet')
 
     def saves(path, link, said='Saved the link to Library'):
         n = ctx.new_page()

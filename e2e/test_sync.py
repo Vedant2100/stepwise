@@ -1,6 +1,6 @@
 import json, secrets, re
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals, message
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, route_reply, open_goals, message, open_steps
 C = lambda i, n, t: {"id": i, "name": n, "type": t, "summary": f"About {n}.", "prereqs": []}
 PLANS = {"Laptop goal": {"title": "Laptop goal", "concepts": [C("x", "Term one", "recall")]},
          "Phone goal": {"title": "Phone goal", "concepts": [C("y", "Term two", "recall")]}}
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     assert all('updatedAt' in t for t in data['tracks'])
     open_goals(laptop)
     laptop.locator('.goal', has_text='Phone goal').click()
-    open_goals(laptop); laptop.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_steps(laptop)
     laptop.once('dialog', lambda d: d.accept())
     laptop.locator('details.pg-climb', has_text='Phone goal').get_by_role('button', name='Delete').click()
     laptop.keyboard.press('Escape')

@@ -60,7 +60,7 @@ The planner tags each step with the kind of knowledge it is, and that picks the 
 **Progress**
 - The home screen shows the one step that matters now: a due review first, then the next unlocked step.
 - Bayesian knowledge tracing per step (mastered at 95%), prerequisites, and SM-2 spaced reviews aimed at what you missed.
-- A daily climb and streak, reminders when reviews are due (in the phone apps and in the browser), and a summit animation when you finish a whole climb.
+- Reminders when reviews are due (in the phone apps and in the browser), and a summit animation when you finish a whole climb.
 
 **Sharing and accounts**
 - Share a climb as a read-only page anyone can start a copy of; publish it to **Climbs**, ranked by how many people finish. Climbs built from your own files, notes or resume can't be published.

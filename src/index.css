@@ -1046,13 +1046,6 @@ b, strong { font-weight: 600; }
 .side-new { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 500 15px var(--body); cursor: pointer; }
 .side-new span { font-size: 20px; line-height: 1; color: var(--ink-2); width: 18px; text-align: center; }
 .side-new:hover { border-color: var(--ink-2); }
-.side-today { padding: 2px 4px; display: flex; flex-direction: column; gap: 8px; }
-.side-today-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
-.side-today-row b { font-weight: 500; }
-.side-today-row span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.side-today-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.side-today-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-.side-today small { font-size: 13px; color: var(--ink-2); }
 .side-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 15px var(--body); cursor: pointer; text-align: left; }
 .side-item svg { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
 .side-item:hover { background: var(--raised); }
