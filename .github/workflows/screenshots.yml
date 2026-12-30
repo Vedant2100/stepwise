@@ -2,8 +2,6 @@ name: Screenshots
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ['e2e/shots_ingest.py', 'e2e/shots_climbs.py', '.github/workflows/screenshots.yml']
 
 jobs:
   shots:
@@ -14,22 +12,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Start the app
-        run: |
-          npx vite --port 5179 --strictPort > vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
-          cat vite.log; exit 1
-      - run: python3 e2e/shots_ingest.py
-      - run: python3 e2e/shots_climbs.py
-      - name: Print the shots
-        run: for f in e2e/out/desk-*.png e2e/out/phone-*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
-      - uses: actions/upload-artifact@v5
-        with:
-          name: screenshots
-          path: e2e/out/
+      - run: node scripts/probe-ingest.mjs
+        env:
+          CODE: ${{ secrets.STEPWISE_ACCESS_CODE }}
