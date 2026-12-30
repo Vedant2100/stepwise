@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         x_line = msg.locator('li', has_text='X post by @alice')
         expect(x_line).to_contain_text('X post by @bob')
         assert msg.inner_text().count('signed-in browsers') == 1, msg.inner_text()
-        expect(msg.locator('li', has_text='busy-server')).to_contain_text('busy right now')
+        expect(msg.locator('li', has_text=re.compile('busy.server', re.I))).to_contain_text('busy right now')
         print(f'1. at {width}px, the two X links that failed for the same reason share one line, and the busy one has its own')
         expect(p.locator('.saved-posts')).to_contain_text('3 saved posts')
         print(f'2. at {width}px, Home stops offering the X links and, for this visit, the link that met a busy server')
