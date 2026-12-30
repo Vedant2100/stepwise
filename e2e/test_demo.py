@@ -68,6 +68,7 @@ with sync_playwright() as pw:
     expect(side.get_by_text('Steps today')).to_have_count(0)
     side.locator('.goal', has_text='Gradient descent').click()
     expect(p.locator('.ws-ahead li').first).to_be_visible()
+    expect(p.locator('.land-manage').get_by_role('button')).to_have_text(['Reset progress', 'Delete climb'])
     open_steps(p)
     sheet = p.get_by_role('dialog', name='Steps and progress')
     expect(sheet.locator('.pg-step')).to_have_count(8)

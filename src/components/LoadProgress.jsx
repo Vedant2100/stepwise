@@ -1,6 +1,6 @@
-// One look for every screen that waits on work it can measure (charting the
-// world, reading a post): a title, one muted line with the stage and the
-// percentage, and a bar. Three text styles at most, and the bar is the accent.
+// One look for a screen that waits on work it can measure (reading a post):
+// a title, one muted line with the stage and the percentage, and a bar.
+// Three text styles at most, and the bar is the accent.
 export default function LoadProgress({ title, line, pct, label }) {
   return (
     <div className="load-progress">

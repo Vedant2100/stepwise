@@ -35,7 +35,6 @@ import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
-import { today } from './lib/daily.js'
 import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
@@ -43,7 +42,6 @@ import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
 import { plain } from './lib/plain.js'
 import { sectionsOf, sourceLine } from './lib/sections.js'
-import './lib/install.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 // A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
@@ -624,11 +622,8 @@ export default function App() {
     }
     const summit = updated.concepts.every(isMastered) && !track.concepts.every(isMastered) && !track.summitAt
     if (summit) updated.summitAt = now
-    const dayBefore = today(goalsNow(), now)
     changeTracks((ts) => ts.map((t) => (t.id === track.id ? updated : t)))
     if (summit) setSummit(updated.id)
-    const dayAfter = today(goalsNow(), now)
-    const dayDone = dayBefore.done < dayBefore.goal && dayAfter.done >= dayBefore.goal
     retire(it.id)
     patch(it.id, { done: 'finished', score })
     setOpenWs(null)
@@ -645,7 +640,6 @@ export default function App() {
         badges: [
           ...(mastered ? [{ kind: 'mastered', text: `Mastered ${before.name}` }] : []),
           ...unlocked.map((c) => ({ kind: 'unlocked', text: `Unlocked ${c.name}` })),
-          ...(dayDone ? [{ kind: 'mastered', text: `Today’s climb done. ${dayAfter.streak}-day streak` }] : []),
         ],
       },
     )
@@ -1474,6 +1468,12 @@ export default function App() {
                   </section>
                 )
               })()}
+              {active && !planning && (
+                <div className="land-manage">
+                  <button onClick={() => confirm(`Reset your progress on "${plain(active.title)}"? Every step starts over.`) && reset(active.id)} disabled={Boolean(busy)}>Reset progress</button>
+                  <button onClick={() => confirm(`Delete "${plain(active.title)}" and its progress?`) && remove(active.id)} disabled={Boolean(busy)}>Delete climb</button>
+                </div>
+              )}
             </div>
             {composer}
           </>

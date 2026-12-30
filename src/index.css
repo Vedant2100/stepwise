@@ -1046,13 +1046,6 @@ b, strong { font-weight: 600; }
 .side-new { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 500 15px var(--body); cursor: pointer; }
 .side-new span { font-size: 20px; line-height: 1; color: var(--ink-2); width: 18px; text-align: center; }
 .side-new:hover { border-color: var(--ink-2); }
-.side-today { padding: 2px 4px; display: flex; flex-direction: column; gap: 8px; }
-.side-today-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
-.side-today-row b { font-weight: 500; }
-.side-today-row span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.side-today-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.side-today-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-.side-today small { font-size: 13px; color: var(--ink-2); }
 .side-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 15px var(--body); cursor: pointer; text-align: left; }
 .side-item svg { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
 .side-item:hover { background: var(--raised); }
@@ -1548,6 +1541,13 @@ body { font-family: var(--body); font-size: 15.5px; letter-spacing: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .topbar-glass { animation: none; } }
 .app:has(.ws.open) .topbar-glass, .app:has(.ws.open) .bar-handle { opacity: 0; pointer-events: none; }
+.read-progress { display: grid; gap: 10px; }
+.read-progress-title { margin: 0; font: 600 18px/1.3 var(--display); color: var(--ink); }
+.read-progress-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.read-progress-row b { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.read-progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.read-progress-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .5s linear; }
+.read-progress-note { margin: 0; font-size: 12.5px; color: var(--mute); }
 
 .composer { position: sticky; }
 .cmd-menu { list-style: none; margin: 0 0 8px; padding: 6px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
@@ -1878,7 +1878,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-street .earth-actions { margin-top: 0; flex-shrink: 0; }
 .earth-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
 .earth-status .earth-card { width: min(440px, 100%); }
-.earth-status .earth-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 15px; color: var(--ink-2); }
+.earth-status .read-progress-bar { margin-top: 16px; }
+.earth-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 15px; color: var(--ink-2); }
 @media (max-width: 900px) {
   .earth-head { top: 64px; left: 8px; right: 8px; width: auto; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
   .earth-head .earth-card-head { display: none; }

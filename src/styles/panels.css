@@ -56,8 +56,6 @@
 @media (hover: hover) { .side.settings-card .side-grand:hover { color: var(--ink-2); } }
 .side.settings-card section.side-shelf:has(.side-grand[aria-expanded="false"]) { margin-bottom: 8px; }
 
-/* Today: the count on the right, a thin line under the row. */
-
 /* Search: a row with a magnifier, no field box. */
 .side.settings-card .side-search-row { gap: 10px; color: var(--mute); cursor: text; flex-direction: row; margin: 0; }
 .side.settings-card .side-search { flex: 1; min-width: 0; height: 44px; border: 0; background: none; box-shadow: none; padding: 0; outline: none; font: inherit; color: var(--ink); }

@@ -63,3 +63,10 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 /* One muted style on the landing: source line, the bar's count, section counts, step states and numbers. */
 .main-head .land-source, .now-card .now-climb p, .outline-part > summary small, .wrap.now .ws-ahead small { font: 400 14px/1.35 var(--body) !important; color: var(--ink-2) !important; }
 .wrap.now .ws-ahead-mark { font-weight: 400 !important; color: var(--ink-2) !important; }
+
+/* A climb's page ends with its two quiet housekeeping actions, in the muted style. */
+.land-manage { display: flex; gap: 24px; margin: 32px 0 8px; }
+.land-manage button { all: unset; cursor: pointer; font: 400 14px/1.35 var(--body); color: var(--ink-2); min-height: 32px; display: inline-flex; align-items: center; }
+.land-manage button:disabled { opacity: .5; cursor: default; }
+.land-manage button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .land-manage button:hover:not(:disabled) { color: var(--ink); } }
