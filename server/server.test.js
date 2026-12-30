@@ -66,6 +66,54 @@ describe('synced data', () => {
     expect(stale.data).toMatchObject({ version: 1, tracks: [{ id: 't1' }] })
   })
 
+  it('keeps each item’s big text under its own key, so saving never hits the synced data’s size limit', async () => {
+    const db = createStore({})
+    const e = await signedIn(db, 'erin')
+    const f = await signedIn(db, 'frank')
+    const away = { source: 'Agents need memory. '.repeat(60000), pages: [{ url: 'u', text: 'x' }] }
+    expect(JSON.stringify(away).length).toBeGreaterThan(1_000_000)
+    expect((await handleData({ method: 'PUT', cookie: e, query: { away: 'p1' }, body: { away } }, db)).status).toBe(200)
+    expect((await handleData({ method: 'GET', cookie: e, query: { away: 'p1' } }, db)).data.away).toEqual(away)
+    expect((await handleData({ method: 'GET', cookie: f, query: { away: 'p1' } }, db)).status).toBe(404)
+    expect((await handleData({ method: 'PUT', cookie: e, query: { away: '../x' }, body: { away } }, db)).status).toBe(400)
+    const many = Array.from({ length: 40 }, (_, i) => track(`t${i}`, { kind: 'reading', source: '', away: true }))
+    expect((await handleData({ method: 'PUT', cookie: e, body: { version: 0, tracks: many, deleted: [] } }, db)).status).toBe(200)
+  })
+
+  it('saves a page from Dock into an account already past the size limit, and makes room by moving big text out', async () => {
+    const { handleSave } = await import('../api/ingest.js')
+    const db = createStore({})
+    const g = await signedIn(db, 'gina')
+    const r = await handleAuth({ method: 'GET', cookie: g }, db)
+    expect(r.data.username).toBe('gina')
+    const text = 'Agents need memory they can edit. '.repeat(1200)
+    const big = Array.from({ length: 40 }, (_, i) => track(`old-${i}`, { kind: 'reading', source: text, reading: { url: `https://blog.example/${i}`, ideas: [], status: 'unread' } }))
+    const userId = (await db.get('user:gina')).id
+    await db.set(`data:${userId}`, { version: 3, tracks: big, deleted: [] })
+    expect(JSON.stringify(await db.get(`data:${userId}`)).length).toBeGreaterThan(1_000_000)
+    const saved = await handleSave({ url: 'https://blog.example/new', title: 'New post', html: `<article><p>${'Fresh idea. '.repeat(100)}</p></article>` }, g, db)
+    expect(saved).toMatchObject({ status: 200, data: { saved: true } })
+    const after = await db.get(`data:${userId}`)
+    expect(JSON.stringify(after).length).toBeLessThan(100_000)
+    expect(after.tracks.find((t) => t.reading?.url === 'https://blog.example/new')).toBeTruthy()
+    expect((await handleData({ method: 'GET', cookie: g, query: { away: 'old-7' } }, db)).data.away.source).toBe(text)
+  })
+
+  it('removes an item’s kept text when the item is removed, and all of it with the account', async () => {
+    const db = createStore({})
+    const h = await signedIn(db, 'hana')
+    const text = 'x'.repeat(5000)
+    const one = await handleData({ method: 'PUT', cookie: h, body: { version: 0, tracks: [track('a', { source: text }), track('b', { source: text })], deleted: [] } }, db)
+    expect(one.status).toBe(200)
+    expect((await handleData({ method: 'GET', cookie: h, query: { away: 'a' } }, db)).status).toBe(200)
+    await handleData({ method: 'PUT', cookie: h, body: { version: 1, tracks: [track('b', { source: '', away: true })], deleted: [{ id: 'a', at: 2 }] } }, db)
+    expect((await handleData({ method: 'GET', cookie: h, query: { away: 'a' } }, db)).status).toBe(404)
+    expect((await handleData({ method: 'GET', cookie: h, query: { away: 'b' } }, db)).status).toBe(200)
+    const userId = (await db.get('user:hana')).id
+    expect((await handleAuth({ method: 'POST', cookie: h, body: { action: 'delete', password: 'longenough' } }, db)).status).toBe(200)
+    expect(await db.get(`away:${userId}:b`)).toBeNull()
+  })
+
   it('rejects malformed data', async () => {
     const db = createStore({})
     const c = await signedIn(db, 'dave')
