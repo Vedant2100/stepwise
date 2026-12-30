@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, open_steps
 
 calls = []
 def llm(route):
@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     print('1. Stanford CS336 is on the Climbs page, not the home page; Start opens its first step from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    open_goals(p); p.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_steps(p)
     sheet = p.get_by_role('dialog', name='Steps and progress')
     grand = sheet.get_by_role('region', name='CS336')
     expect(grand).to_contain_text('0 of 6 climbs topped, 0/123 steps')

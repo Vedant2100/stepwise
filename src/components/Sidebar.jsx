@@ -15,7 +15,7 @@ const Chevron = ({ down }) => (
   <svg className={`chev${down ? ' down' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
 )
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, day, readings = [], onOpenReading, onRemoveReading, onSteps, onClimbs }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, readings = [], onOpenReading, onRemoveReading, onClimbs }) {
   const [allGoals, setAllGoals] = useState(false)
   const [q, setQ] = useState('')
   const panel = useRef(null)
@@ -65,7 +65,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   )
   const singles = shown.filter((x) => !x.items)
   const grands = shown.filter((x) => x.items)
-  const today = day && Math.min(day.done, day.goal)
   return (
     <>
     {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
@@ -83,21 +82,14 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
-      {tracks.length > 0 && day && (
+      {many && (
         <section>
           <div className="list">
-            <div className="li side-today" aria-label={`Today: ${today} of ${day.goal} steps`}>
-              <span>Steps today</span>
-              <small className="pair">{day.streak > 0 && <span>{day.streak}-day streak</span>}<span>{today} of {day.goal}</span></small>
-              <div className="side-today-bar"><i style={{ width: `${(today / day.goal) * 100}%` }} /></div>
-            </div>
-            {many && (
-              <label className="li side-search-row">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                <input className="side-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search climbs" aria-label="Search your climbs"
-                  onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ('') } }} />
-              </label>
-            )}
+            <label className="li side-search-row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input className="side-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search climbs" aria-label="Search your climbs"
+                onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ('') } }} />
+            </label>
           </div>
         </section>
       )}
@@ -154,7 +146,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       {!tracks.length && <p className="side-empty">Your goals appear here</p>}
       <section>
         <div className="list side-links">
-          {tracks.length > 0 && onSteps && <button className="li go" onClick={onSteps}>Steps and progress<Chevron /></button>}
           {onClimbs && <button className="li go" onClick={onClimbs}>Browse climbs<Chevron /></button>}
           {account.username
             ? <button className="li go who" onClick={onAccount} title={SYNC_LABEL[account.status]}><span>Account</span><small className={`pair sync-${account.status}`}><span>{account.username}</span>{SYNC_LABEL[account.status] && <span>{SYNC_LABEL[account.status]}</span>}</small><Chevron /></button>

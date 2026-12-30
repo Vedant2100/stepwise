@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice, open_steps
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. ") * 6
@@ -137,7 +137,7 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    open_goals(page); page.get_by_role('complementary', name='Objectives').get_by_role('button', name='Steps and progress').click()
+    open_steps(page)
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
     page.keyboard.press('Escape')
     print('6. progress card + dark mode')
