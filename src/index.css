@@ -1840,6 +1840,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .earth-meta { color: var(--mute); }
 .earth-change { color: light-dark(var(--pine-2), #6fb59a); font-weight: 500; }
 .earth-links { color: var(--ink-2); }
+.earth-isle-links { list-style: none; margin: 12px 0 0; padding: 0; color: var(--ink-2); }
+.earth-isle-links li { padding: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .earth-card blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--line); font-size: 15px; color: var(--ink-2); }
 .earth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .earth-head { position: absolute; top: 80px; left: 24px; width: 340px; max-height: calc(100dvh - 220px); overflow-y: auto; }

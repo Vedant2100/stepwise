@@ -971,12 +971,13 @@ export default function App() {
     }
   }
   const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Library.`, { err: true })
-  async function takeInSaved() {
-    const items = dataRef.current.tracks.filter(isUnread)
+  // Every saved link, or one island's (from World, which opens on one distillation, with comics or video on request).
+  async function takeInSaved(ids = null, first) {
+    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (!ids || ids.includes(t.id)))
     const { pages, failed } = await withText(items)
     sayFailed(failed)
     if (pages.length === 1) return startIngest(pages)
-    if (pages.length > 1) setMany({ pages, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
+    if (pages.length > 1) setMany({ pages, first, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
   }
   function openReading(item) {
     setSideOpen(false)
@@ -1274,6 +1275,7 @@ export default function App() {
         <MultiIngest
           pages={many.pages}
           saved={many.saved}
+          first={many.first}
           tracks={data.tracks}
           onSave={(item) => changeTracks((ts) => [item, ...ts.filter((t) => !many.unreadIds?.includes(t.id))])}
           onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
@@ -1310,6 +1312,7 @@ export default function App() {
             changeTracks((ts) => ts.map((t) => (t.id !== trackId ? t : isReading(t) ? remembered(t, results) : withIngestResults(t, t.reading.ideas, results))))
           }}
           onRead={(trackId) => openReading(data.tracks.find((t) => t.id === trackId))}
+          onTakeIn={(ids) => takeInSaved(ids, 'cards')}
           onOpen={(trackId) => { setEarthOpen(false); setAdding(false); setActiveId(trackId) }}
         />
       )}
@@ -1356,7 +1359,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={takeInSaved} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} />
             {composer}
           </>
         ) : (

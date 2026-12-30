@@ -59,7 +59,9 @@ export function ModeStats({ stats }) {
 // made, they come as comic strips, and if those fail too, as the ideas
 // themselves; each switch is said on screen. Whichever way ran, worked
 // examples follow as a practice climb in the workspace, with the chat beside.
-export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
+// `first` is the way a fresh session opens on: the illustrated video for pasted
+// links, one distillation (the ideas themselves) for an island taken in from World.
+export default function MultiIngest({ pages, saved, first = 'watch', tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
   const sessions = manySessions(tracks)
   const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
   const [error, setError] = useState('')
@@ -102,7 +104,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
     setError('')
     try {
       let done = 0
-      setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, { stage: 'watch', units: 1 }], at: 0, startedAt: Date.now(), done: 0 })
+      setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, { stage: first, units: 1 }], at: 0, startedAt: Date.now(), done: 0 })
       const got = await mapLimit(pages, READ_AT_ONCE, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
       const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
@@ -114,7 +116,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
       setDraft(merged)
       if (!teachable(merged.ideas).length) return finish(merged, 'cards', {})
-      begin('watch', merged, true)
+      begin(first, merged, true)
     } catch (e) {
       fail(e)
     }
@@ -124,6 +126,13 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(merged, mode, work) {
+    // Another way asked for on a session already saved replaces its way in place, rather than saving a second session.
+    const cur = latest.current
+    if (cur) {
+      save({ ...cur, reading: { ...cur.reading, many: { ...cur.reading.many, mode, work } } })
+      setPhase('run')
+      return
+    }
     const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work })
     latest.current = next
     setItem(next)
@@ -208,6 +217,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
         <button className="icon-btn x-btn" onClick={onClose} aria-label={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'} title={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <span className="ingest-phase">{phase === 'worked' ? 'Practice' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
+        {many?.mode === 'cards' && taught.length > 0 && ['run', 'review', 'done'].includes(phase) && <button className="btn ghost sm" onClick={otherWays}>Comics or video</button>}
       </header>
       <div className="ingest-body"><main className="ingest-main">
         {busy && (
@@ -229,7 +239,7 @@ export default function MultiIngest({ pages, saved, tracks, onSave, onUpdate, on
             )}
           </div></div>
         )}
-        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m)} />}
+        {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m, draft ?? many)} />}
         {phase === 'run' && instead && <p className="many-instead" role="status">{instead}</p>}
         {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
         {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
