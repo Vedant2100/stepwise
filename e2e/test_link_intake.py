@@ -82,7 +82,6 @@ with sync_playwright() as pw:
     })()""")
     n.goto(BASE + '/?add=' + quote('https://blog.example/full', safe=''))
     expect(n.locator('.saved-note')).to_contain_text('out of storage', timeout=15000)
-    n.screenshot(path=f'{OUT}/intake-storage-full.png')
     n.close()
     print('6. a device with no room left says so instead of dropping the link silently')
 
