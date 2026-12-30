@@ -1,7 +1,20 @@
 const KEY = 'stepwise.v1'
 
+// Where each idea and saved link sits on World, synced with the account so
+// every device draws the same islands, and so the server can place new links
+// while Stepwise is closed. An older app kept it on the device alone.
+export const MAX_PLACES = 8_000
+const OLD_PLACES = 'stepwise.places.v3'
+export function validPlaces(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return {}
+  const out = {}
+  for (const [k, v] of Object.entries(p).slice(0, MAX_PLACES)) if (k.length <= 200 && isNum(v?.x) && isNum(v?.z)) out[k] = { x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100 }
+  return out
+}
+const oldPlaces = () => { try { return validPlaces(JSON.parse(localStorage.getItem(OLD_PLACES) || '{}')) } catch { return {} } }
+
 export function load() {
-  const fresh = { tracks: [], deleted: [], prefs: { at: 0 }, sync: { version: 0, username: null } }
+  const fresh = { tracks: [], deleted: [], prefs: { at: 0 }, places: oldPlaces(), sync: { version: 0, username: null } }
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!raw) return fresh
@@ -9,6 +22,7 @@ export function load() {
       tracks: parseData(JSON.stringify(raw)).tracks,
       deleted: Array.isArray(raw.deleted) ? raw.deleted.filter((d) => typeof d?.id === 'string' && isNum(d.at)) : [],
       prefs: validPrefs(raw.prefs) ?? { at: 0 },
+      places: { ...oldPlaces(), ...validPlaces(raw.places) },
       sync: { version: Number.isInteger(raw.sync?.version) ? raw.sync.version : 0, username: typeof raw.sync?.username === 'string' ? raw.sync.username : null },
     }
   } catch {

@@ -9,7 +9,6 @@ import { buildScene } from './earthScene.js'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
 
-const PLACES = 'stepwise.places.v3'
 const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and forest', 'Snow and a flag']
 
 // An island's bubble shows one dot per idea, coloured by how well it is known, most known first. Big islands
@@ -33,7 +32,6 @@ const NEAR = 34
 const MAX_LABELS = 10
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-const readPlaces = () => JSON.parse(localStorage.getItem(PLACES) || '{}')
 // Idea names are Markdown; a run of them reads as a comma list.
 const joined = (names) => names.map((n, k) => <span key={k}>{k > 0 && ', '}<Md inline>{n}</Md></span>)
 
@@ -164,8 +162,13 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   )
 }
 
-export default function Earth({ tracks, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn }) {
+export default function Earth({ tracks, places: stored = {}, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
   const [places, setPlaces] = useState(null)
+  // Spots already given (here, on another device or by the server's pass) are kept as they are.
+  const storedRef = useRef(stored)
+  storedRef.current = stored
+  const onPlacesRef = useRef(onPlaces)
+  onPlacesRef.current = onPlaces
   const [charting, setCharting] = useState({ progress: 0 })
   // Most opens find every idea already placed; only show the loading card if placing takes a moment.
   const [slow, setSlow] = useState(false)
@@ -202,8 +205,10 @@ export default function Earth({ tracks, dark, covered, message, composer, onClos
     vectorsFor(items.map(ideaText), (f) => { if (live) setCharting({ progress: f }) })
       .then((vecs) => {
         if (!live) return
-        const next = place(items, vecs, readPlaces())
-        localStorage.setItem(PLACES, JSON.stringify({ ...readPlaces(), ...next }))
+        const known = storedRef.current
+        const next = place(items, vecs, known)
+        const fresh = Object.fromEntries(Object.entries(next).filter(([id]) => !known[id]))
+        if (Object.keys(fresh).length) onPlacesRef.current?.(fresh)
         setPlaces(next)
         setCharting(null)
       })

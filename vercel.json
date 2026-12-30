@@ -18,6 +18,10 @@
     "api/mcp.js": {
       "maxDuration": 60,
       "includeFiles": "src/lib/harness*.py"
+    },
+    "api/remind.js": {
+      "maxDuration": 300,
+      "excludeFiles": "node_modules/{onnxruntime-node/bin/napi-v3/{darwin,win32,linux/arm64}/**,onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime{_providers_{cuda,tensorrt}.so,.so.1.21.0},kokoro-js/**}"
     }
   },
   "rewrites": [

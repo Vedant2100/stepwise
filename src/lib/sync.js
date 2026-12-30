@@ -1,4 +1,4 @@
-import { validPrefs } from './storage.js'
+import { validPlaces, validPrefs } from './storage.js'
 
 export function merge(a, b) {
   const deleted = new Map()
@@ -12,7 +12,9 @@ export function merge(a, b) {
   kept.sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0))
   const pa = validPrefs(a.prefs) ?? { at: 0 }
   const pb = validPrefs(b.prefs) ?? { at: 0 }
-  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa }
+  // A spot on World never moves once given; the account's copy wins when two devices placed the same point.
+  const places = { ...validPlaces(a.places), ...validPlaces(b.places) }
+  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places }
 }
 
 // Big text goes to the account under its own key (see api/data.js), and the
