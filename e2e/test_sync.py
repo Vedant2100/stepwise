@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     dlg.get_by_role('button', name='Create account').click()
     expect(dlg).to_have_count(0)
     expect(laptop.locator('.who')).to_contain_text(USER)
-    expect(laptop.locator('.who small')).to_have_text('Synced', timeout=10000)
+    expect(laptop.locator('.who small span').last).to_have_text('Synced', timeout=10000)
     print('1. laptop: progress made signed-out, then account created, synced')
 
     pctx, phone = setup(b, 'phone', {'width': 390, 'height': 844})
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     expect(dlg).to_have_count(0)
     open_goals(phone)
     expect(phone.locator('.goal')).to_have_count(2)
-    expect(phone.locator('.who small')).to_have_text('Synced', timeout=10000)
+    expect(phone.locator('.who small span').last).to_have_text('Synced', timeout=10000)
     print('2. phone: wrong password refused; signed in; both objectives present (merge)')
 
     laptop.reload(); expect(laptop.locator('.goal')).to_have_count(2, timeout=10000)
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     laptop.locator('details.pg-climb', has_text='Phone goal').get_by_role('button', name='Delete').click()
     laptop.keyboard.press('Escape')
     expect(laptop.locator('.goal')).to_have_count(1)
-    expect(laptop.locator('.who small')).to_have_text('Synced', timeout=10000)
+    expect(laptop.locator('.who small span').last).to_have_text('Synced', timeout=10000)
     phone.reload(); open_goals(phone)
     expect(phone.locator('.goal')).to_have_count(1, timeout=10000)
     print('3. laptop reload sees phone objective; deletion on laptop reaches phone')
