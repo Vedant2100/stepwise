@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
 import { keepSource, wholeSource } from './lib/sources.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
@@ -1022,8 +1022,7 @@ export default function App() {
       const why = f.reason.replace(/\s+$/, '')
       reasons.set(why, [...(reasons.get(why) ?? []), f.title])
     }
-    const bold = (list) => list.map((t) => `**${t}**`)
-    const names = (titles) => (titles.length > 3 ? `${bold(titles.slice(0, 2)).join(', ')} and ${titles.length - 2} more` : bold(titles).join(', ').replace(/, ([^,]*)$/, ' and $1'))
+    const names = joinNames
     if (failed.length === 1) return say(`**${failed[0].title}**: ${[...reasons.keys()][0]} It’s still in **Library**.`, { err: true })
     // One reason for all of them is a sentence, not a one-item list.
     if (reasons.size === 1) return say(`${names([...reasons.values()][0])}: ${[...reasons.keys()][0]} They’re still in **Library**.`, { err: true })

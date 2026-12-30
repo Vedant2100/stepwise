@@ -77,6 +77,13 @@ const ACRONYMS = new Set(['ai', 'ml', 'rl', 'llm', 'gpt', 'rag', 'nlp', 'gpu', '
 // An acronym, or its plural ("rnns" → "RNNs"), in capitals; null for other words.
 const acronym = (low) => (ACRONYMS.has(low) ? low.toUpperCase() : low.length > 2 && low.endsWith('s') && ACRONYMS.has(low.slice(0, -1)) ? `${low.slice(0, -1).toUpperCase()}s` : null)
 const plainPart = (p) => { try { return decodeURIComponent(p) } catch { return p } }
+// Bold names joined as "A, B and C", or "A, B and 3 more" past three. A name's own commas stay its own.
+export function joinNames(titles) {
+  const bold = titles.map((t) => `**${t}**`)
+  if (bold.length > 3) return `${bold.slice(0, 2).join(', ')} and ${bold.length - 2} more`
+  return bold.length > 1 ? `${bold.slice(0, -1).join(', ')} and ${bold[bold.length - 1]}` : bold[0] ?? ''
+}
+
 export function linkTitle(t) {
   const title = (t.title || '').trim()
   if (!/^https?:\/\//i.test(title)) return t.title

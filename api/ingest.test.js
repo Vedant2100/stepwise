@@ -216,6 +216,14 @@ describe('naming a saved link from its page', () => {
     expect(titleFrom('<title>Attention &amp; memory | Lil&#39;Log</title>')).toBe('Attention & memory')
     expect(titleFrom('<title>Docs - Acme</title>')).toBe('Docs - Acme')
     expect(titleFrom('<p>no title</p>')).toBe('')
+    expect(titleFrom("<title>Understanding LSTM Networks -- colah's blog</title>")).toBe('Understanding LSTM Networks')
+    expect(titleFrom('<title>Building effective agents \\ Anthropic</title>')).toBe('Building effective agents')
+    expect(titleFrom('<title>Why agents fail | by Ann Lee | Medium</title>')).toBe('Why agents fail')
+    expect(titleFrom('<title>Error-correcting codes - Wikipedia</title>')).toBe('Error-correcting codes')
+  })
+  it('skips titles that name nothing', () => {
+    for (const t of ['Just a moment...', 'Sign Up', 'Log in', 'Attention Required! | Cloudflare', '404 Not Found', 'Loading…']) expect(titleFrom(`<title>${t}</title>`)).toBe('')
+    expect(titleFrom('<title>Sign up for agents: a guide</title>')).toBe('Sign up for agents: a guide')
   })
   it('needs a code or a sign-in, looks the title up, and skips X', async () => {
     const page = '<html><head><title>A Recipe for Training Neural Networks</title></head><body>hi</body></html>'

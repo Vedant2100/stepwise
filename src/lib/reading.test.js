@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -87,4 +87,13 @@ describe('linkTitle', () => {
     expect(t('https://zh.wikipedia.org/wiki/%E6%9C%BA%E5%99%A8')).toBe('机器')
   })
   it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
+})
+
+describe('joining names', () => {
+  it('reads "A, B and C", keeps a name\'s own commas, and counts the rest past three', () => {
+    expect(joinNames(['A'])).toBe('**A**')
+    expect(joinNames(['A', 'B'])).toBe('**A** and **B**')
+    expect(joinNames(['A', 'B', 'Hello, world'])).toBe('**A**, **B** and **Hello, world**')
+    expect(joinNames(['A', 'B', 'C', 'D', 'E'])).toBe('**A**, **B** and 3 more')
+  })
 })
