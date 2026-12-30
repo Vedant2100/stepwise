@@ -179,7 +179,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
   const [isleId, setIsleId] = useState(null)
   const [change, setChange] = useState(null)
   const [ready, setReady] = useState(false)
-  const [glError, setGlError] = useState('')
+  const [glError, setGlError] = useState(false)
   const [keyOpen, setKeyOpen] = useState(false)
   const [moved, setMoved] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -213,7 +213,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
         setPlaces(next)
         setCharting(null)
       })
-      .catch((e) => { if (live) setCharting({ error: e.message }) })
+      .catch((e) => { console.warn('Charting the world failed:', e); if (live) setCharting({ error: e.message }) })
     return () => { live = false }
   }, [tracks, attempt])
 
@@ -249,7 +249,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true })
       } catch {
-        setGlError('Your steps and progress are still in Goals.')
+        setGlError(true)
         cantDrawMap()
         return
       }
@@ -515,7 +515,6 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
           {charting?.error ? (
             <section className="earth-card">
               <h2>The map couldn’t be charted</h2>
-              <p>{charting.error}</p>
               <div className="earth-actions">
                 <button className="btn" onClick={() => { setCharting({ progress: 0 }); setAttempt((n) => n + 1) }}>Try again</button>
                 <button className="btn ghost" onClick={onClose}>Close</button>
@@ -537,7 +536,6 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
         <div className="earth-status">
           <section className="earth-card" role="alert">
             <h2>The map can’t be drawn here</h2>
-            <p>{glError}</p>
             <div className="earth-actions"><button className="btn" onClick={onClose}>Close</button></div>
           </section>
         </div>

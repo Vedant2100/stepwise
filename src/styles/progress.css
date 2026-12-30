@@ -22,3 +22,6 @@
 /* A workspace that is still being built says so in the muted line style. */
 .ws-loading p { font: 400 14px/1.35 var(--body); color: var(--ink-2); }
 
+
+/* The world's waiting and error screens share the progress title size. */
+.earth-status .earth-card h2 { font: 600 20px/1.25 var(--display); letter-spacing: -0.01em; }
