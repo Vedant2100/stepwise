@@ -394,8 +394,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 
 .auth { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; overflow-y: auto;
   background: radial-gradient(120% 80% at 50% 0%, var(--pine-2), var(--pine) 70%); }
-.auth .auth-close { position: absolute; top: 18px; left: 18px; color: #fff; border-color: #ffffff40; }
-.auth .auth-close:hover:not(:disabled) { background: #ffffff14; }
 .auth-card { width: min(400px, 100%); background: var(--surface); color: var(--ink); border-radius: 22px; padding: 32px 30px 26px; box-shadow: 0 30px 80px -30px #0008; }
 .auth-card h1 { font-size: 30px; margin: 18px 0 4px; }
 .auth-card .why { margin: 0 0 20px; }
@@ -403,10 +401,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .auth-card label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-weight: 500; font-size: 15px; }
 .auth-card label small { font-weight: 400; }
 .auth-card .bad { margin: 0 0 12px; }
-.auth-card label.publish { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; font-size: 15px; line-height: 1.45; margin: 4px 0 18px; }
-.auth-card label.publish input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
-.auth-card label.publish.off { color: var(--mute); }
-.share-note { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .btn.wide { width: 100%; justify-content: center; margin-top: 4px; }
 .auth-switch { margin: 18px 0 0; text-align: center; color: var(--mute); font-size: 15px; }
 .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: light-dark(var(--pine-2), var(--gold)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -440,7 +434,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--f
 .climb-head h2 { margin: 0; }
 .side .climb-head .btn { color: #e7efe9; border-color: #ffffff33; }
 .side .climb-head .btn:hover:not(:disabled) { background: #ffffff12; }
-.share-url { width: 100%; margin: 4px 0 12px; font: 14px var(--mono); }
 .shared { min-height: 100dvh; background: radial-gradient(120% 60% at 50% 0%, var(--pine-2), var(--pine) 70%); color: #fff; padding: 22px clamp(16px, 4vw, 40px) 60px; }
 .shared .brand { text-decoration: none; margin-bottom: 28px; color: #fff; }
 .shared-card { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; }
@@ -858,7 +851,6 @@ b, strong { font-weight: 600; }
 .more .menu svg { color: var(--mute); }
 .steps-list .stair.done .dot { background: light-dark(var(--pine-2), #6fb59a); border-color: light-dark(var(--pine-2), #6fb59a); }
 .auth { background: rgb(10 10 10 / 0.45); }
-.auth .auth-close { color: #fff; }
 .auth-card { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 24px 64px rgb(0 0 0 / 0.18); }
 .auth-card h1 { font-weight: 500; }
 .hero h1 { font-weight: 500; letter-spacing: -0.025em; }
@@ -918,9 +910,6 @@ b, strong { font-weight: 600; }
 .ws-head { position: relative; z-index: 5; overflow: visible; }
 
 .ask-btn { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-.next-btn { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-.next-btn:disabled { background: var(--raised); border-color: var(--line); color: var(--mute); opacity: 1; }
-.next-btn + .ask-btn { margin-left: 0; }
 .ask-btn.on { background: var(--raised); }
 .ask-panel { position: fixed; z-index: 60; top: max(72px, 14vh); left: 50%; translate: -50% 0; width: min(640px, calc(100vw - 32px)); max-height: min(70dvh, 640px); display: flex; flex-direction: column; min-height: 0; border-radius: 18px; overflow: hidden; animation: ask-in .16s ease-out;
   border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
@@ -1771,9 +1760,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .climbs-list b { font: 500 16px var(--display); grid-column: 1; }
 .climbs-list span { color: var(--mute); font-size: 14px; grid-column: 1; }
 .climbs-list em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 600 14px var(--body); font-style: normal; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
-.publish { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 15px; cursor: pointer; }
-.publish input { width: auto; min-height: 0; margin-top: 3px; }
-.publish.off { color: var(--mute); cursor: default; }
 
 .summit { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: radial-gradient(120% 80% at 50% 20%, var(--pine-2), var(--pine) 70%); color: #fff; animation: summit-in .35s ease-out both; }
 .summit-card { max-width: 520px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -1902,8 +1888,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .oauth-consent li + li { margin-top: 6px; }
 .oauth-consent > .btn { align-self: stretch; }
 .oauth-consent > .btn + .btn { margin-top: 10px; }
-.prep-card h1 { margin-top: 0; }
-.prep-card > .link { align-self: center; margin-top: 16px; }
 @media (max-width: 460px) {
   .ready-head .ready-title span { display: none; }
   .ready-head .ready-title { text-transform: capitalize; }

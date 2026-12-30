@@ -170,3 +170,19 @@
   .app.bar-app .side.settings-card .goal { margin: 0; padding-inline: 0; }
 }
 .side.settings-card small.pair { display: inline-flex; gap: 14px; }
+
+/* Share this climb: the shared side sheet. One plain line on what the link shows, then list rows;
+   the link itself is a row in the row font, and the native share sheet is a round icon beside Copy link. */
+.settings-card .share-note { margin: 0 0 20px; font: var(--row-font); color: var(--ink); }
+.settings-card .share-error { margin: 0 0 16px; font: var(--row-font); color: var(--ink); }
+.settings-card .share-url { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-overflow: ellipsis; }
+.settings-card .share-url:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.settings-card .share-actions { display: flex; align-items: center; gap: 12px; }
+.settings-card .share-actions .li { flex: 1; width: auto; }
+.settings-card .share-native { flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
+@media (hover: hover) { .settings-card .share-native:hover { background: var(--hover); color: var(--ink); } }
+/* A role handed over by another app: its facts as plain rows, then Add as the sheet's one action. */
+.settings-card .prep-card .list, .settings-card.prep-card ul.list { list-style: none; margin: 0; padding: 0; }
+.settings-card.prep-card li:not(.li) { display: block; }
+/* An unread saved post is marked by one big yellow dot where its state would be; opening it clears the dot. */
+.side.settings-card .unread-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); vertical-align: middle; flex: none; }

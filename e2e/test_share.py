@@ -33,7 +33,13 @@ with sync_playwright() as pw:
     print('2. progress bar + Mastered and Unlocked badges; no steps-today line')
 
     me.get_by_role('button', name='Share').click()
-    dlg = me.get_by_role('dialog'); dlg.get_by_role('button', name='Create link').click()
+    dlg = me.get_by_role('dialog', name='Share this climb')
+    # The shared side sheet, not a centered pop-up: it sits against the right edge, with no count line and no Cancel.
+    card = dlg.locator('.settings-card').bounding_box()
+    assert card['x'] > me.viewport_size['width'] / 2 and card['x'] + card['width'] >= me.viewport_size['width'] - 24, card
+    expect(dlg.get_by_text('mastered')).to_have_count(0)
+    expect(dlg.get_by_role('button', name='Cancel')).to_have_count(0)
+    dlg.get_by_role('button', name='Create link').click()
     url = dlg.get_by_label('Link to this climb').input_value()
     me.screenshot(path=f'{OUT}/m3-share.png')
     assert '/c/' in url, url; print('3. link created:', url)

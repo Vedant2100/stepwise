@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     expect(ws()).to_have_count(1); expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Explain it back')
     expect(ws().locator('ul.points li', has_text='…')).to_have_count(2)
     nxt = ws().get_by_role('button', name='Next', exact=True)
-    expect(nxt).to_have_count(0)
+    expect(nxt).to_be_disabled()  # beside Back, live once the step is done
     expect(ws().get_by_role('button', name='Submit')).to_be_disabled()
     ws().get_by_label('Your explanation').fill('Attention mixes the values together.')
     expect(ws().get_by_role('button', name='Submit')).to_be_enabled()
@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     ws().locator('.points li.missed .point-row').click()
     expect(ws().get_by_text('never said they sum to one')).to_be_visible()
     expect(ws().get_by_text('From your source')).to_be_visible()
-    expect(nxt).to_be_visible()
+    expect(nxt).to_be_enabled()
     shot('explain'); nxt.click()
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Work it out')
     assert any(l['score'] == 85 and l['env'] == 'explain' for t in json.loads(page.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] for l in t['log'])

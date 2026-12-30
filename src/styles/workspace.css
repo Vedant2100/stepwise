@@ -58,12 +58,16 @@
 .more-list button:hover:not(:disabled) { background: var(--fill); }
 .more-list button:disabled { color: var(--mute); cursor: default; }
 
-/* The step bar: Back as a chevron, Next as a round arrow, and the ways to practice as one control that shows the
+/* The step bar: Back and Next as a pair of chevrons, and the ways to practice as one control that shows the
    current way and opens a glass menu with every way by name. */
 .ws-head > .btn.back-btn { color: var(--ink); }
 .ws-head > .btn.back-btn::before { content: none !important; }
 @media (max-width: 760px) { .ws-head > .btn.back-btn { width: 36px; height: 36px; padding: 0; justify-content: center; } .rail-extra { display: contents; } }
-.ws-head .next-btn.icon-only, .ws-head .next-btn.icon-only:not(:disabled) { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+/* Next is Back's pair: the same ghost chevron right beside it, faint until the step is done. */
+.ws-head > .btn.next-btn.icon-only, .ws-head > .btn.next-btn.icon-only:not(:disabled) { margin: 0 4px 0 -4px; background: none; border-color: transparent; color: var(--ink); }
+.ws-head > .btn.next-btn.icon-only:disabled { background: none; color: var(--ink); opacity: .3; }
+.ws-head > .btn.next-btn::before { content: none !important; }
+@media (max-width: 760px) { .ws-head > .btn.next-btn { order: 0 !important; width: 36px; height: 36px; padding: 0; justify-content: center; } }
 @media (min-width: 761px) {
   .ws.inline .ws-head { min-height: 52px; }
   .ways-menu { position: relative; margin-left: 4px; }

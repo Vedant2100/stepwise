@@ -1014,6 +1014,8 @@ export default function App() {
   }
   function openReading(item) {
     setSideOpen(false)
+    // Opening a saved post clears its unread dot in Library, even before it has been read through.
+    if (isUnread(item) && !item.reading.opened) changeTracks((ts) => ts.map((t) => (t.id === item.id ? { ...t, reading: { ...t.reading, opened: true } } : t)))
     if (isMany(item)) return setMany({ saved: item })
     if (isTaken(item)) {
       const session = dataRef.current.tracks.find((t) => t.id === item.reading.manyId)

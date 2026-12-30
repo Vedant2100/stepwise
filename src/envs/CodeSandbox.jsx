@@ -12,6 +12,7 @@ import { runTests } from '../lib/runner.js'
 import Record from '../components/Record.jsx'
 import { EDITOR_MATCH, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
 import { Check } from '../components/Act.jsx'
+import { yourCode } from '../lib/yourcode.js'
 
 const extensions = [python()]
 const THEMES = {
@@ -30,7 +31,7 @@ const appDark = () => {
 }
 
 export default function CodeWorkspace({ exercise, onDone, active }) {
-  const [code, setCode] = useState(exercise.starter || '')
+  const [code, setCode] = useState(yourCode(exercise.starter || ''))
   const [result, setResult] = useState(null)
   const [runs, setRuns] = useState(0)
   const [hints, setHints] = useState(0)

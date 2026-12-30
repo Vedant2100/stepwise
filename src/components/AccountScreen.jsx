@@ -65,25 +65,27 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
   const title = register ? 'Create your account' : forgot ? 'Reset your password' : reset ? 'Set a new password' : 'Sign in'
 
   return (
-    <div className="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <div className="auth-card">
-        <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
+    <div className="auth settings" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="auth-card settings-card account-card">
+        <div className="card-head">
+          <h1 id="auth-title">{account.username ? `Signed in as ${account.username}` : title}</h1>
+          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
         {account.username && reset ? (
           <>
-            <h1 id="auth-title">Signed in as {account.username}</h1>
             <p className="why">Sign out first to use this reset link.</p>
             <button className="btn wide" onClick={onClose}>Back</button>
           </>
         ) : account.username ? (
           <>
-            <h1 id="auth-title">Signed in as {account.username}</h1>
-            <p className="why">{SYNC_LABEL[account.status] ?? ''}</p>
+            {SYNC_LABEL[account.status] && <p className="why">{SYNC_LABEL[account.status]}</p>}
             {error && <p className="bad" role="alert">{error}</p>}
             <button ref={first} className="btn ghost wide" disabled={busy} onClick={() => run(account.signOut)}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </>
         ) : (
           <form onSubmit={submit} noValidate>
-            <h1 id="auth-title">{title}</h1>
             <div className="auth-fields">
               {!reset && (
                 <label className="auth-field">
