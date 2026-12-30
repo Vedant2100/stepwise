@@ -101,8 +101,8 @@ function IsleCard({ isle, onTakeIn, onRead, onPick, onClose }) {
   const all = isle.ideas.filter((x) => x.link)
   const links = all.filter((x) => !x.taken)
   const taken = all.filter((x) => x.taken)
-  // Its ideas first, the ones to work on at the top, then its saved links; each opens on tap.
-  const rows = [...isle.ideas.filter((x) => !x.link).sort((a, b) => b.fading - a.fading || a.level - b.level), ...all]
+  // Its ideas in the order of their climb, then its saved links; each opens on tap.
+  const rows = [...isle.ideas.filter((x) => !x.link), ...all]
   return (
     <Sheet title={isle.name} onClose={onClose}>
       <ul className="earth-isle-links">
@@ -248,6 +248,9 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
       if (view.current) {
         controls.target.fromArray(view.current.t)
         camera.position.fromArray(view.current.p)
+        // Land can grow under a kept view (See it mastered raises every hill), so the camera rises clear of it.
+        const ground = terrain.height(camera.position.x, camera.position.z).h
+        if (camera.position.y < ground + 6) camera.position.y = ground + 6
       } else {
         controls.target.copy(mid)
         camera.position.set(mid.x, (span * 0.6 + 8) * back, mid.z + (span * 0.55 + 8) * back)
