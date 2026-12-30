@@ -432,6 +432,17 @@ describe('knowledge earth', async () => {
     expect(buildWorld(tracks, await layoutFor(tracks), Date.now(), { summit: true }).ideas.find((x) => x.link).level).toBe(FOG)
   })
 
+  it('keeps a link on its island after it is taken in with others', async () => {
+    const { takenInto } = await import('./reading.js')
+    const item = { id: 'a', kind: 'reading', objective: 'https://p.example/a', title: 'Agent memory notes', source: 'agents write memory notes', createdAt: 1, concepts: [], log: [], reading: { url: 'https://p.example/a', ideas: [], status: 'unread' } }
+    const taken = takenInto(item, 'm1')
+    expect(taken).toMatchObject({ source: item.source, title: item.title, reading: { url: item.reading.url, status: 'taken', manyId: 'm1' } })
+    const places = await layoutFor([item])
+    const world = buildWorld([taken], places)
+    expect(world.ideas).toHaveLength(1)
+    expect(world.ideas[0]).toMatchObject({ id: 'a:link', link: true, taken: true })
+  })
+
   it('names an island of saved links for the word their titles share, never after one of them', async () => {
     const unread = (id, title, at) => ({ id, kind: 'reading', objective: title, title, source: '', createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
     const one = [unread('a', 'Why agents forget memory', 1), unread('b', 'Editable agent memory', 2)]

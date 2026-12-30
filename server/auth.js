@@ -110,7 +110,7 @@ export async function deleteAccount(store, cookieHeader, body) {
   // Each saved item's text is kept under its own key, so those go too.
   const data = await store.get(`data:${c.user.id}`)
   const ids = [...(data?.tracks ?? []).map((t) => t.id), ...(data?.deleted ?? []).map((d) => d.id)]
-  await Promise.all(ids.map((id) => store.del(`away:${c.user.id}:${id}`)))
+  await Promise.all(ids.flatMap((id) => [store.del(`away:${c.user.id}:${id}`), store.del(`source:${c.user.id}:${id}`)]))
   await Promise.all([`user:${c.user.username}`, `data:${c.user.id}`, `sessions:${c.user.id}`].map((k) => store.del(k)))
   return { status: 200, data: { ok: true, userId: c.user.id }, token: '' }
 }

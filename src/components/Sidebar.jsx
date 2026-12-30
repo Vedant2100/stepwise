@@ -26,7 +26,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   }, [open])
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
-  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', unread: 'Not read yet' }
+  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', unread: 'Not read yet', taken: 'Taken in' }
   const list = shelves(tracks)
   const [openShelf, setOpenShelf] = useState(() => new Set())
   const [fullShelf, setFullShelf] = useState(() => new Set())

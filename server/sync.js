@@ -32,7 +32,7 @@ export async function save(store, userId, body) {
   const prev = await load(store, userId)
   const before = new Set((prev.deleted ?? []).map((d) => d.id))
   const kept = new Set(tracks.map((t) => t.id))
-  await Promise.all(deleted.filter((d) => !before.has(d.id) && !kept.has(d.id)).map((d) => store.del(awayKey(userId, d.id))))
+  await Promise.all(deleted.filter((d) => !before.has(d.id) && !kept.has(d.id)).flatMap((d) => [store.del(awayKey(userId, d.id)), store.del(`source:${userId}:${d.id}`)]))
   const next = { version: version + 1, tracks: await stripHeavy(store, userId, tracks), deleted: deleted.slice(-500), ...(validPrefs(prefs) && { prefs: validPrefs(prefs) }) }
   if (JSON.stringify(next).length > MAX_BYTES) return { status: 413, data: { error: 'Your account couldn’t take this save. Everything is kept on this device.' } }
   if (!(await store.swapIfVersion(`data:${userId}`, version, next))) return { status: 409, data: await load(store, userId) }

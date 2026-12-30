@@ -66,6 +66,23 @@ describe('synced data', () => {
     expect(stale.data).toMatchObject({ version: 1, tracks: [{ id: 't1' }] })
   })
 
+  it('keeps each Library item’s whole text apart from the synced data, never shortening it', async () => {
+    const db = createStore({})
+    const e = await signedIn(db, 'erin')
+    const f = await signedIn(db, 'frank')
+    const put = (cookie, id, text) => handleData({ method: 'PUT', cookie, query: { source: id }, body: { text } }, db)
+    const get = (cookie, id) => handleData({ method: 'GET', cookie, query: { source: id } }, db)
+    const whole = 'Agents need memory. '.repeat(5000)
+    expect((await put(e, 'item-1', whole)).status).toBe(200)
+    expect((await get(e, 'item-1')).data.text).toBe(whole)
+    await put(e, 'item-1', 'A shorter copy.')
+    expect((await get(e, 'item-1')).data.text).toBe(whole)
+    expect((await get(f, 'item-1')).status).toBe(404)
+    expect((await put(e, '../x', 'x')).status).toBe(400)
+    expect((await put(e, 'item-2', '   ')).status).toBe(400)
+    expect((await handleData({ method: 'GET', cookie: e }, db)).data.tracks).toEqual([])
+  })
+
   it('keeps each item’s big text under its own key, so saving never hits the synced data’s size limit', async () => {
     const db = createStore({})
     const e = await signedIn(db, 'erin')
@@ -106,12 +123,16 @@ describe('synced data', () => {
     const one = await handleData({ method: 'PUT', cookie: h, body: { version: 0, tracks: [track('a', { source: text }), track('b', { source: text })], deleted: [] } }, db)
     expect(one.status).toBe(200)
     expect((await handleData({ method: 'GET', cookie: h, query: { away: 'a' } }, db)).status).toBe(200)
+    await handleData({ method: 'PUT', cookie: h, query: { source: 'a' }, body: { text } }, db)
+    await handleData({ method: 'PUT', cookie: h, query: { source: 'b' }, body: { text } }, db)
     await handleData({ method: 'PUT', cookie: h, body: { version: 1, tracks: [track('b', { source: '', away: true })], deleted: [{ id: 'a', at: 2 }] } }, db)
     expect((await handleData({ method: 'GET', cookie: h, query: { away: 'a' } }, db)).status).toBe(404)
+    expect((await handleData({ method: 'GET', cookie: h, query: { source: 'a' } }, db)).status).toBe(404)
     expect((await handleData({ method: 'GET', cookie: h, query: { away: 'b' } }, db)).status).toBe(200)
     const userId = (await db.get('user:hana')).id
     expect((await handleAuth({ method: 'POST', cookie: h, body: { action: 'delete', password: 'longenough' } }, db)).status).toBe(200)
     expect(await db.get(`away:${userId}:b`)).toBeNull()
+    expect(await db.get(`source:${userId}:b`)).toBeNull()
   })
 
   it('rejects malformed data', async () => {
