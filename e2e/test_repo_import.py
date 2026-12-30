@@ -39,7 +39,9 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
-    expect(p.get_by_text('Imported 2 exercises from Drills.', exact=True)).to_be_visible()
+    expect(p.locator('.main-head h1')).to_have_text('Drills')
+    expect(p.locator('.land-source')).to_have_text('acme/drills on GitHub')
+    p.get_by_role('button', name='Start', exact=True).click()
     ws = lambda: p.locator('.ws.open')
     expect(ws().locator('.tab.on')).to_have_attribute('aria-label', 'Code sandbox', timeout=120000)
     expect(ws().locator('.cm-content')).to_contain_text('def safe_div(a, b):')
@@ -79,7 +81,7 @@ with sync_playwright() as pw:
     ws().get_by_role('button', name='Record 100/100').click()
     print('2. a PyTorch exercise runs its own tests on the server, shows its errors, and signs in to Google inside the page when the local version uses Colab')
     message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
-    expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
+    expect(p.locator('.saved-note')).to_have_text('Drills was already imported.')
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
     assert len(t) == 1 and t[0]['pack']['ref'] == SHA and 'seeded' not in t[0] and len(json.dumps(t[0])) < 3000, t
     print('3. the climb stores only the repo and commit, not the files, and the same link opens it instead of importing twice')

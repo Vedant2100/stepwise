@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     expect(steps).to_have_count(6)
     assert [steps.nth(i).get_attribute('aria-label').split(' — ')[0] for i in range(6)] == [f'CS336 {n}' for n in range(1, 7)]
     expect(steps.nth(0)).to_have_class('grand-step here')
-    expect(grand.get_by_role('button', name='Next on CS336: CS336 1 — Transformer from Scratch')).to_be_visible()
+    expect(grand.get_by_role('button', name='Next: CS336 1 — Transformer from Scratch')).to_be_visible()
     expect(sheet.get_by_role('region', name='Grand climb')).to_have_count(0)
     expect(sheet.locator('details.pg-climb')).to_have_count(6)
     p.screenshot(path=f'{OUT}/grand-cs336.png')

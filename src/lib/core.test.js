@@ -186,6 +186,30 @@ describe('sync merge', async () => {
     expect(m.tracks.map((x) => x.id)).toEqual(['b'])
     expect(m.deleted).toEqual(expect.arrayContaining([{ id: 'a', at: 10 }]))
   })
+
+  it('sends big text apart, so the synced data stays small, and puts it back after a merge', async () => {
+    const { strip, heavy, awayOf, restoreAway, withAway } = await import('./sync.js')
+    const post = { ...t('p', 5), kind: 'reading', source: 'Agents need memory. '.repeat(2000), pages: [{ url: 'u', text: 'x'.repeat(5000) }] }
+    const small = { ...t('s', 5), source: 'short' }
+    expect(heavy(post)).toBe(true)
+    expect(heavy(small)).toBe(false)
+    const wire = strip(post)
+    expect(wire).toMatchObject({ id: 'p', source: '', away: true })
+    expect(wire.pages).toBeUndefined()
+    expect(strip(small)).toBe(small)
+    expect(JSON.stringify(wire).length).toBeLessThan(500)
+    // The account's copy is newer but stripped: this device's text fills it back in.
+    const remote = { tracks: [{ ...wire, updatedAt: 9, title: 'renamed' }], deleted: [] }
+    const { data, missing } = restoreAway(merge({ tracks: [post], deleted: [] }, remote), { tracks: [post] })
+    expect(missing).toEqual([])
+    expect(data.tracks[0]).toMatchObject({ title: 'renamed', source: post.source, pages: post.pages })
+    expect(data.tracks[0].away).toBeUndefined()
+    // A new device has no copy: the id is fetched, and the fetched text fills it in.
+    const fresh = restoreAway(merge({ tracks: [], deleted: [] }, remote), { tracks: [] })
+    expect(fresh.missing).toEqual(['p'])
+    expect(withAway(fresh.data.tracks[0], awayOf(post))).toMatchObject({ source: post.source, pages: post.pages })
+    expect(heavy(fresh.data.tracks[0])).toBe(false)
+  })
 })
 
 describe('daily climb', async () => {
