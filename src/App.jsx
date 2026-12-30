@@ -1041,6 +1041,8 @@ export default function App() {
       return withText([item]).then(({ pages, failed }) => {
         sayFailed(failed)
         if (!pages.length) return
+        // Once its page has opened, a saved post's unread dot in Library clears, even before it has been read through.
+        if (isUnread(item) && !item.reading.opened) changeTracks((ts) => ts.map((t) => (t.id === item.id ? { ...t, reading: { ...t.reading, opened: true } } : t)))
         ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
         setIngesting({ pages, at: 0 })
       })

@@ -90,6 +90,8 @@ describe('exercise packs', () => {
     expect(x.runtime).toBe('server')
     expect(x.files.problem.text).toMatch(/raise AssertionError\("TODO"\)\n$/)
     expect(x.files.problem.text).not.toMatch(/def test_shape/)
+    expect(x.files.problem.text).toMatch(/# YOUR CODE STARTS HERE\n/)
+    expect(x.files.problem.text).not.toMatch(/STUDENT/)
     expect(x.files.tests.text).toBe('from .solution import *\n\nN = 2\n\n\ndef test_shape():\n    assert patchify(N) == N\n')
     expect(x.files.solution).toBeNull()
     expect(x.tests).toEqual([{ name: 'shape', call: 'test_shape()' }])

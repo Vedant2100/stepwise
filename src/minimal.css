@@ -137,9 +137,6 @@ body { font-feature-settings: normal; }
 }
 .ws-head .btn.btn:hover:not(:disabled) { background: var(--hover); }
 .ws-head .ask-btn.on { background: var(--hover); }
-.ws-head .next-btn.next-btn:not(:disabled) { padding: 0 14px; background: var(--primary); color: var(--on-primary); }
-.ws-head .next-btn.next-btn:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
-.ws-head .next-btn.next-btn:disabled { background: transparent; color: var(--mute); }
 
 /* Practice modes: a flat column of icons on wide screens, a flat row on phones. */
 .ws-rail.env-tabs {
@@ -423,7 +420,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .climbs-list button { min-height: 48px; }
 
   /* Step nav bar */
-  .ws-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }
+  .ws-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 8px; min-height: 44px; }  /* Back, Next, the step title, Ask, full screen */
   .ws-head > .btn { color: var(--pine-2); background: none; border: 0; box-shadow: none; font-weight: 500; font-size: 16px; padding: 0 8px; height: 36px; }
   .ws-head > .btn:disabled { color: var(--mute); }
   .ws-head > .btn:first-child { display: inline-flex; align-items: center; gap: 4px; padding-left: 4px; }
@@ -556,11 +553,12 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .palette-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
 }
 
-/* New goal on computer screens: the same rounded message bar as everywhere else, with + on its left for imports, then the climbs. */
+/* New goal on computer screens: the ready-made climbs first, then the same rounded message bar as everywhere else below them,
+   with + on its left for imports. */
 @media (min-width: 761px) {
   .main:has(> .hero) > .hero { order: 0; }
-  .main:has(> .hero) > .composer.centered { order: 1; }
-  .main:has(> .hero) > :not(.hero, .composer) { order: 2; }
+  .main:has(> .hero) > :not(.hero, .composer) { order: 1; }
+  .main:has(> .hero) > .composer.centered { order: 2; margin-top: 8px; }
   .main > .composer.centered { position: static; margin: 0 auto 36px; padding: 0 24px; width: 100%; max-width: 720px; box-sizing: border-box; }
   .main > .composer.centered::before { content: none; }
   .main > .composer.centered > * { max-width: none; }
@@ -608,7 +606,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .ws-head .step-menu { flex: 0 1 auto; min-width: 0; }
   .ws-head .step-menu summary .title b { font: 600 15px var(--display); }
   .ws-head .ask-btn { order: 1; margin-left: auto; }
-  .ws-head .next-btn { order: 2; margin-left: 0; }
   .ws-head .focus-btn { order: 3; width: 32px; padding: 0; justify-content: center; color: var(--mute); }
   .ws-main { display: flex; flex-direction: column; }
   .ws-rail.env-tabs { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; width: auto; max-width: none; margin: 0; padding: 0 16px; gap: 2px 18px; border-bottom: 1px solid var(--edge); }
@@ -633,15 +630,19 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .climb-hero { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r-panel, 14px); }
   .climb-copy h2 { color: var(--ink); }
   .climb-copy p { color: var(--ink-2); }
-  .climb-start { background: var(--primary); color: var(--on-primary); border-radius: 8px; }
-  .climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+}
+/* The featured climb's Play and staircase take the same colours on every screen size (the phone used to show them orange). */
+.climb-start { background: var(--primary); color: var(--on-primary); }
+.climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+.climb-start:focus-visible, .climb-watch:focus-visible { outline-color: var(--focus); }
+.stairs li { background: color-mix(in srgb, var(--ink) calc(3% + var(--i) * 0.6%), transparent); border-top-color: color-mix(in srgb, var(--accent) calc(35% + var(--i) * 8%), transparent); }
+.stairs li:last-child { background: color-mix(in srgb, var(--gold) 16%, transparent); border-top-color: var(--gold); }
+.stairs svg { color: var(--accent); }
+.stairs span { color: var(--ink-2); }
+@media (min-width: 761px) {
+  .climb-start { border-radius: 8px; }
   .climb-watch { color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
   .climb-watch:hover { background: var(--hover); color: var(--ink); }
-  .climb-start:focus-visible, .climb-watch:focus-visible { outline-color: var(--focus); }
-  .stairs li { background: color-mix(in srgb, var(--ink) calc(3% + var(--i) * 0.6%), transparent); border-top-color: color-mix(in srgb, var(--accent) calc(35% + var(--i) * 8%), transparent); }
-  .stairs li:last-child { background: color-mix(in srgb, var(--gold) 16%, transparent); border-top-color: var(--gold); }
-  .stairs svg { color: var(--accent); }
-  .stairs span { color: var(--ink-2); }
 }
 
 /* Computer screens: the same floating bar, stood upright along the left edge. */
@@ -829,9 +830,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .auth-card .info-links { gap: 6px 16px; font-size: 13px; }
 .auth-card .info-links a { color: var(--mute); text-decoration: none; }
 .auth-card .info-links a:hover { color: var(--ink); }
-/* Back sits inside the window, top left, as plain text, like Cancel on an iOS sheet. */
-.auth .auth-card > .btn.auth-close { position: static; display: inline-flex; width: fit-content; align-self: flex-start; margin: -6px 0 6px -8px; padding: 4px 8px; border: 0; background: none; box-shadow: none; color: var(--pine-2); font-weight: 500; }
-.auth .auth-card > .btn.auth-close:hover { background: var(--hover); }
 
 /* Goals: search your climbs once there are many. A soft gray field, no outline. */
 .side-search { all: unset; box-sizing: border-box; display: block; width: calc(100% - 16px); margin: 2px 8px 10px; height: 36px; padding: 0 12px; border-radius: 10px;
