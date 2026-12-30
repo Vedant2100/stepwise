@@ -96,3 +96,7 @@
 @media (prefers-reduced-motion: reduce) { .earth-sheet { animation: none; } }
 @keyframes sheet-up { from { transform: translateY(60px); } }
 .earth-dock.is-busy { display: none; }
+/* A note from the app on World: one line of text on the map, no card. */
+.earth-message { margin: 0 auto; width: fit-content; max-width: 100%; padding: 6px 12px; border-radius: 10px; font-size: 15px; color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 90%, transparent); border: 0; box-shadow: none; }
+.earth-message p { margin: 0; }
