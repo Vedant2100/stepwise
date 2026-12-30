@@ -548,7 +548,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
         </section>
       )}
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
-      {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Reading then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
+      {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />
       <div className="row">
         {onPractice && <button className="btn" onClick={onPractice} autoFocus>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}

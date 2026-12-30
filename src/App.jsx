@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, readingItem, remembered, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, postKey, readingItem, remembered, unreadItem } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill } from './components/Icons.jsx'
@@ -197,9 +197,13 @@ export default function App() {
   const [sharing, setSharing] = useState(null)
   const closeShare = useCallback(() => setSharing(null), [])
 
+  // A full device can't keep changes: say so once, and where they're still kept, instead of dropping them silently.
+  const storageWarned = useRef(false)
   useEffect(() => {
     dataRef.current = data
-    save(data)
+    if (save(data) || storageWarned.current) return
+    storageWarned.current = true
+    notify(dataRef.current.sync.username ? 'This device is out of storage. Your changes are kept in your account.' : 'This device is out of storage, so recent changes aren’t kept here. Sign in to keep them in your account.', true)
   }, [data])
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)')
@@ -247,13 +251,14 @@ export default function App() {
     if (nudged.current) return
     nudged.current = true
     const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
-    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Reading.` : `${due.length} recall checks on posts you took in are due. Open them from Reading.`)
+    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on posts you took in are due. Open them from Library.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pages sent from the browser (the Send to Stepwise bookmark, the phone's
-  // Share menu, /?add=<link>) are saved under Reading quietly, unread: no model
-  // call and no chat, just a short note. Stepwise reads them when the learner
-  // takes them in, and offers that once a few are waiting.
+  // Pages sent from the browser (Dock, the Send to Stepwise bookmark, the
+  // phone's Share menu, /?add=<link>) are saved in Library quietly, unread: no
+  // model call and no chat, just a short note. Stepwise reads them when the
+  // learner takes them in, and offers that once a few are waiting. The link is
+  // always kept, even when its page can't be read right now.
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   function notify(text, err = false) {
@@ -263,11 +268,25 @@ export default function App() {
   }
   function quietSave(page) {
     const had = findPost(dataRef.current.tracks, page.url)
-    if (had) return notify(`Already in **Reading**: ${had.title}`)
+    if (had) return notify(`Already in **Library**: ${had.title}`)
     changeTracks((ts) => [unreadItem(page), ...ts])
     const waiting = dataRef.current.tracks.filter(isUnread).length
-    notify(`${page.text ? 'Saved' : 'Saved the link'} to **Reading**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
+    notify(`${page.text ? 'Saved' : 'Saved the link'} to **Library**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
   }
+  // Every link sent in the composer is kept in Library the moment it arrives,
+  // before anything reads it, so a failed fetch, a missing access code or a
+  // closed tab never loses it. Reading it later fills in the same entry.
+  function keepLinks(urls) {
+    const seen = new Set()
+    const fresh = urls.filter((u) => {
+      const k = postKey(u)
+      if (!k || seen.has(k) || findPost(dataRef.current.tracks, u)) return false
+      seen.add(k)
+      return true
+    })
+    if (fresh.length) changeTracks((ts) => [...fresh.map((u) => unreadItem({ title: u, url: u, text: '' })), ...ts])
+  }
+  const unreadIdsFor = (pages) => dataRef.current.tracks.filter((t) => isUnread(t) && pages.some((pg) => pg.url && postKey(pg.url) === postKey(t.reading.url))).map((t) => t.id)
   const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
     const link = wantsCapture.current
@@ -275,13 +294,16 @@ export default function App() {
     history.replaceState(null, '', location.pathname + location.search)
     return awaitCapture(async (cap) => {
       wantsCapture.current = null
+      let page
       try {
-        const page = await readCaptured(cap)
-        quietSave({ title: page.title, url: cap.url, text: page.text.slice(0, READING_TEXT_MAX) })
+        page = await readCaptured(cap)
       } catch (e) {
-        if (e.status === 401) return needCode(false)
-        notify(e.message, true)
+        // The page couldn't be read here: keep the link, and read it when it's taken in.
+        quietSave({ title: cap.title || cap.url, url: cap.url, text: '' })
+        if (e.status === 401) needCode(false)
+        return
       }
+      quietSave({ title: page.title || cap.title || cap.url, url: cap.url, text: page.text.slice(0, READING_TEXT_MAX) })
     }, {
       onTimeout: () => {
         wantsCapture.current = null
@@ -635,6 +657,7 @@ export default function App() {
   }
 
   async function readingList(urls, again) {
+    keepLinks(urls)
     let list
     setBusy(`Reading ${Math.min(urls.length, MAX_LINKS)} links`)
     try {
@@ -659,6 +682,7 @@ export default function App() {
   }
 
   async function readPages(urls, again, notes = '') {
+    keepLinks(urls)
     const { articles, skipped } = pickArticles(urls)
     const tried = (articles.length ? articles : urls).slice(0, MAX_LINKS)
     const extra = articles.length - tried.length
@@ -680,9 +704,9 @@ export default function App() {
       failed.length && `Couldn’t open: ${failed.join(', ')}`,
       (skipped || extra > 0) && `Skipped ${[skipped && `${skipped} that aren’t articles`, extra > 0 && `${extra} past the first ${MAX_LINKS}`].filter(Boolean).join(' and ')}`,
     ].filter(Boolean)
-    if (!pages.length) return say(said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`, { err: !send.length && !short.length })
+    if (!pages.length) return say((said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`) + `\n\n${tried.length > 1 ? 'They’re' : 'It’s'} saved in **Library**.`, { err: !send.length && !short.length })
     if (said.length) say(`Taking in ${postsLabel(pages)}.\n\n${said.join('.\n\n')}.`)
-    if (pages.length > 1) return setMany({ pages })
+    if (pages.length > 1) return setMany({ pages, unreadIds: unreadIdsFor(pages) })
     return startIngest(pages)
   }
 
@@ -756,6 +780,7 @@ export default function App() {
       return learn(waiting.objective, null, [waiting.context, more].filter(Boolean).join('\n\n').slice(0, SOURCE_MAX))
     }
     if (src && !src.pages && isReadingList(src.text)) {
+      keepLinks(findUrls(src.text))
       const list = await readingList(findUrls(src.text), again)
       if (!list) return
       setSource(null)
@@ -777,6 +802,7 @@ export default function App() {
     const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
     if (link && REPO_RE.test(link[0]) && text.trim() === link[0] && (await importRepo(link[0], again)) !== false) return
     if (link) {
+      keepLinks([link[0]])
       let page
       setBusy('Reading the link')
       try {
@@ -784,7 +810,7 @@ export default function App() {
       } catch (e) {
         setBusy('')
         if (adding === 'new') setAdding('new')
-        return e.status === 401 ? needCode(again) : say(e.message, { err: !e.code || ['out_of_credit', 'busy', 'key', 'too_long', 'failed'].includes(e.code) })
+        return e.status === 401 ? needCode(again) : say(`${e.message}\n\nThe link is saved in **Library**.`, { err: !e.code || ['out_of_credit', 'busy', 'key', 'too_long', 'failed'].includes(e.code) })
       }
       setBusy('')
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
@@ -904,7 +930,7 @@ export default function App() {
   }
 
   const ingestRun = useRef(null)
-  // Each post is saved under Reading the moment it arrives, so closing Stepwise
+  // Each post is saved in Library the moment it arrives, so closing Stepwise
   // mid-read keeps it. A post already read opens as saved: no model calls and
   // no second entry.
   function startIngest(pages) {
@@ -912,11 +938,11 @@ export default function App() {
     const tracks = dataRef.current.tracks
     const read = (pg) => { const had = findPost(tracks, pg.url); return had && !isUnread(had) ? had : null }
     if (pages.length === 1 && read(pages[0])) {
-      say('You already have this post in Reading, so I opened it.')
+      say('You already have this post in Library, so I opened it.')
       return openReading(read(pages[0]))
     }
     const fresh = pages.filter((pg) => !read(pg))
-    if (fresh.length < pages.length) say(fresh.length ? `Skipped ${pages.length - fresh.length} you already have in Reading.` : 'You already have all of these in Reading.')
+    if (fresh.length < pages.length) say(fresh.length ? `Skipped ${pages.length - fresh.length} you already have in Library.` : 'You already have all of these in Library.')
     if (!fresh.length) return
     const items = fresh.map((pg) => {
       const had = findPost(tracks, pg.url)
@@ -944,7 +970,7 @@ export default function App() {
       failed: missing.filter((t) => !text.has(t.id)).map((t) => t.reading.url),
     }
   }
-  const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Reading.`, { err: true })
+  const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Library.`, { err: true })
   async function takeInSaved() {
     const items = dataRef.current.tracks.filter(isUnread)
     const { pages, failed } = await withText(items)
@@ -1014,7 +1040,7 @@ export default function App() {
     if (run?.fresh) setAdding('new')
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
-    const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed under Reading`, later && `${later} saved under Reading to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
+    const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed in Library`, later && `${later} saved in Library to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)
     say(`${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()))
   }
 

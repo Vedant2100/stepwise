@@ -52,7 +52,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
       )}
       {saved.length > 0 && (
         <p className="saved-posts">
-          <span><Md inline>{`**${saved.length} saved posts** waiting in Reading`}</Md></span>
+          <span><Md inline>{`**${saved.length} saved posts** waiting in Library`}</Md></span>
           <button className="linkish" onClick={onTakeIn} disabled={busy}>Take them in</button>
         </p>
       )}

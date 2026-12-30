@@ -60,7 +60,7 @@ export function postKey(url = '') {
     return ''
   }
 }
-// A post already under Reading, whether read, made a climb or added to a goal.
+// A post already in Library, whether read, made a climb or added to a goal.
 export const findPost = (tracks, url) => {
   const k = postKey(url)
   return k ? tracks.find((t) => t.reading && !t.reading.many && postKey(t.reading.url) === k) ?? null : null

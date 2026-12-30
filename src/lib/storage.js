@@ -26,7 +26,24 @@ export function validPrefs(p) {
   return out
 }
 
-export const save = (data) => localStorage.setItem(KEY, JSON.stringify(data))
+// Returns false when the device has no room left. The cache of the model that
+// places ideas on World can be rebuilt, so it is cleared first to make room.
+export const EMBED_CACHE = 'stepwise.embed'
+export function save(data) {
+  const text = JSON.stringify(data)
+  try {
+    localStorage.setItem(KEY, text)
+    return true
+  } catch {
+    try {
+      localStorage.removeItem(EMBED_CACHE)
+      localStorage.setItem(KEY, text)
+      return true
+    } catch {
+      return false
+    }
+  }
+}
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x)
 export const validTracks = (tracks) =>

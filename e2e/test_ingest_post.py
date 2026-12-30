@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     print('1b. skim: ideas highlighted on the post, invented links and sentences dropped, the flow follows your reading')
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     assert [t.get('kind') for t in data['tracks']] == ['reading'] and data['tracks'][0]['concepts'] == []
-    print('1c. skimming files the post under Reading; no climb is made')
+    print('1c. skimming files the post in Library; no climb is made')
     d.get_by_role('button', name='Remember it', exact=True).first.click()
     print('2. remember it: straight from skimming to recall, no second read')
 
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     expect(p.locator('.skim-dot')).to_have_count(3)
     assert len(calls) == n, 'reopening a saved post called the model'
     p.get_by_role('button', name='Stop').click()
-    print('5. reopening a post from Reading is instant: no model call')
+    print('5. reopening a post from Library is instant: no model call')
 
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
     message(p).fill('https://blog.example/a https://blog.example/b'); message(p).press('Enter')
@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Add', exact=True).click()
     expect(d.locator('.skim-choose-help')).to_contain_text('Added its 3 ideas to “Attention, briefly”')
     d.get_by_role('button', name='Done').click()
-    expect(p.get_by_text('2 posts filed under Reading, 1 added to a goal.')).to_be_visible()
+    expect(p.get_by_text('2 posts filed in Library, 1 added to a goal.')).to_be_visible()
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     goals = [t for t in data['tracks'] if t.get('kind') != 'reading']
     reads = [t for t in data['tracks'] if t.get('kind') == 'reading']
@@ -118,13 +118,13 @@ with sync_playwright() as pw:
     assert {r['reading']['status'] for r in reads} == {'read', 'added'}
     expect(p.locator('.side-read')).to_have_count(3)
     p.screenshot(path=f'{OUT}/reading-sidebar.png')
-    print('6. two links: scroll past the first into the second; adding to a goal puts its ideas there; both stay under Reading')
+    print('6. two links: scroll past the first into the second; adding to a goal puts its ideas there; both stay in Library')
 
     n = len(calls)
     message(p).fill('https://www.blog.example/a/?utm_source=newsletter'); message(p).press('Enter')
     expect(p.locator('.skim-dot')).to_have_count(3)
-    expect(p.get_by_text('You already have this post in Reading, so I opened it.')).to_have_count(1)
-    assert len(calls) == n, 'a post already in Reading was read again'
+    expect(p.get_by_text('You already have this post in Library, so I opened it.')).to_have_count(1)
+    assert len(calls) == n, 'a post already in Library was read again'
     p.get_by_role('button', name='Stop').click()
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     assert len([t for t in data['tracks'] if t.get('reading')]) == 3
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     expect(p.locator('.ingest')).to_be_visible()
     p.wait_for_function("() => JSON.parse(localStorage.getItem('stepwise.v1')).tracks.some((t) => t.reading?.status === 'unread')")
     p.get_by_role('button', name='Stop').click()
-    expect(p.get_by_text('1 saved under Reading to read later.')).to_have_count(1)
+    expect(p.get_by_text('1 saved in Library to read later.')).to_have_count(1)
     open_goals(p)
     expect(p.locator('.side-read', has_text='Post c')).to_contain_text('Not read yet')
     try: held[0].abort()
@@ -146,6 +146,6 @@ with sync_playwright() as pw:
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     reads = [t for t in data['tracks'] if t.get('reading')]
     assert len(reads) == 4 and not [t for t in reads if t['reading']['status'] == 'unread'], [(t['title'], t['reading']['status']) for t in reads]
-    print('8. a post is saved the moment it arrives; closed mid-read it waits under Reading, and opening it reads it into the same entry')
+    print('8. a post is saved the moment it arrives; closed mid-read it waits in Library, and opening it reads it into the same entry')
     b.close()
 check_errors(errors)

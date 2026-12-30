@@ -137,7 +137,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       )}
       {readings.length > 0 && (
         <section className="side-reading">
-          <h2>Reading</h2>
+          <h2>Library</h2>
           <div className="list">
             {shownReading.map((r) => (
               <div key={r.id} className="li side-read">
@@ -147,7 +147,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                     ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
                     : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}<span>{STATUS[r.reading.status] ?? 'Read'}</span></small>}
                 </button>
-                <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Reading`} title="Remove">
+                <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${r.title} from Library`} title="Remove">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
               </div>

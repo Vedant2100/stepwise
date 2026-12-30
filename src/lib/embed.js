@@ -1,4 +1,4 @@
-const KEY = 'stepwise.embed'
+import { EMBED_CACHE as KEY } from './storage.js'
 let worker = null
 let seq = 0
 
@@ -28,7 +28,8 @@ export async function vectorsFor(texts, onProgress) {
       worker.postMessage({ id, texts: batch })
     })
     missing.forEach((k, i) => { cache[k] = btoa(String.fromCharCode(...Uint8Array.from(vecs[i], (x) => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255))) })
-    localStorage.setItem(KEY, JSON.stringify(cache))
+    // Only a cache: a full device just means the vectors are worked out again next time.
+    try { localStorage.setItem(KEY, JSON.stringify(cache)) } catch { /* no room */ }
   }
   return keys.map((k) => Float32Array.from(atob(cache[k]), (c) => ((c.charCodeAt(0) << 24) >> 24) / 127))
 }
