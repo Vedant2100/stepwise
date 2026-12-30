@@ -25,6 +25,7 @@ jobs:
           npx vite --port 5179 --strictPort > vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
+      - run: python3 e2e/diag_side.py
       - run: python3 e2e/shots_library.py
       - run: python3 e2e/test_island_dive.py || true
       - name: Print the shots
