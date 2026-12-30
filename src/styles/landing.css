@@ -65,7 +65,9 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 .wrap.now .ws-ahead-mark { font-weight: 400 !important; color: var(--ink-2) !important; }
 
 /* A climb's page ends with its two quiet housekeeping actions, in the muted style. */
-.land-manage { display: flex; gap: 24px; margin: 32px 0 8px; }
+.land-manage { display: flex; gap: 24px; margin: 8px 0 96px; }
+/* The list no longer ends the page, so its bottom space moves below the actions. */
+.wrap.now .ws-ahead:has(+ .land-manage) { margin-bottom: 0 !important; }
 .land-manage button { all: unset; cursor: pointer; font: 400 14px/1.35 var(--body); color: var(--ink-2); min-height: 32px; display: inline-flex; align-items: center; }
 .land-manage button:disabled { opacity: .5; cursor: default; }
 .land-manage button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
