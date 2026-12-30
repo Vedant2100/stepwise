@@ -77,7 +77,7 @@
 .side.settings-card .side-read-x { width: 30px; height: 30px; opacity: 0; color: var(--mute); }
 .side.settings-card .side-read:hover .side-read-x, .side.settings-card .side-read-x:focus-visible { opacity: 1; }
 @media (hover: none) { .side.settings-card .side-read-x { opacity: .6; } }
-.side.settings-card .side-empty { color: var(--mute); margin: 4px 16px 20px; }
+.side.settings-card .side-empty { color: var(--mute); margin: 4px 0 20px; }
 .side.settings-card .sync-error, .side.settings-card .sync-offline { color: var(--ink-2); }
 .side.settings-card .side-links { margin-top: 0; }
 .side.settings-card section:last-child { margin-bottom: 0; }

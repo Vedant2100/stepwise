@@ -130,6 +130,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           </section>
         </>
       )}
+      {!tracks.length && <p className="side-empty">Your goals appear here</p>}
       {readings.length > 0 && (
         <section className="side-reading">
           <h2>Library</h2>
@@ -151,7 +152,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           </div>
         </section>
       )}
-      {!tracks.length && <p className="side-empty">Your goals appear here</p>}
       <section>
         <div className="list side-links">
           {tracks.length > 0 && onSteps && <button className="li go" onClick={onSteps}>Steps and progress<Chevron /></button>}
