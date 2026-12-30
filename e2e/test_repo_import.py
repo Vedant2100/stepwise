@@ -81,7 +81,9 @@ with sync_playwright() as pw:
     message(p).fill('https://github.com/acme/drills'); message(p).press('Enter')
     expect(p.get_by_text('You already imported these exercises, so I opened them.')).to_be_visible()
     t = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks']
-    assert len(t) == 1 and t[0]['pack']['ref'] == SHA and 'seeded' not in t[0] and len(json.dumps(t[0])) < 3000, t
+    goals = [x for x in t if x.get('pack')]
+    sources = [x for x in t if x.get('reading', {}).get('url') == 'https://github.com/acme/drills']
+    assert len(goals) == 1 and len(sources) == 1 and goals[0]['pack']['ref'] == SHA and 'seeded' not in goals[0] and len(json.dumps(goals[0])) < 3000, t
     print('3. the climb stores only the repo and commit, not the files, and the same link opens it instead of importing twice')
     check_errors(errors)
     b.close()

@@ -3,7 +3,7 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, checksFor, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, practiceTrack, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
@@ -63,7 +63,7 @@ export function ModeStats({ stats }) {
 // links, one distillation (the ideas themselves) for an island taken in from World.
 export default function MultiIngest({ pages, saved, first = 'watch', tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
   const sessions = manySessions(tracks)
-  const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
+  const [phase, setPhase] = useState(saved ? (saved.reading.many.dreamed && teachable(saved.reading.many.ideas).length ? 'run' : dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
   const [error, setError] = useState('')
   const [item, setItem] = useState(saved ?? null)
   const [draft, setDraft] = useState(null)
@@ -134,6 +134,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       return
     }
     const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work })
+    next.reading.many.sourceRegistryVersion = 1
     latest.current = next
     setItem(next)
     onSave?.(next)
@@ -208,7 +209,10 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       fail(e)
     }
   }
-  const afterWay = () => (onPractice ? practice() : setPhase('done'))
+  const afterWay = () => {
+    if (latest.current.reading.many.dreamed) patchMany((m) => ({ dreamed: false, checks: checksFor(teachable(m.ideas), m.mode) }))
+    return onPractice ? practice() : setPhase('done')
+  }
 
   const busy = phase === 'prep' || phase === 'gen'
     return (

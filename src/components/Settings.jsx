@@ -13,7 +13,7 @@ const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save w
 const Chevron = () => <svg className="chev" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 import { EDITOR_MATCH, EDITOR_THEMES, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
 
-export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, onSignIn, focus, onClose }) {
+export default function SettingsScreen({ data, changeTracks, account, theme, setTheme, setDreaming, onSignIn, focus, onClose }) {
   const phone = usePhone()
   const installState = useInstall()
   const [code, setCode] = useState(localStorage.getItem(ACCESS_KEY) ?? '')
@@ -179,6 +179,15 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           </section>
         )}
 
+        {setDreaming && <section>
+          <h2>Library</h2>
+          <div className="list">
+            {account.username
+              ? <label className="li"><span>Background dreaming</span><input type="checkbox" role="switch" className="switch" checked={Boolean(data.prefs?.dreaming)} onChange={(e) => setDreaming(e.target.checked)} aria-label="Background dreaming" /></label>
+              : <button className="li go" onClick={() => onSignIn('login')}>Background dreaming<small>Sign in</small><Chevron /></button>}
+            <p className="li-note">Prepare source-linked distillations while the app is closed. This uses the hosted AI and requires account sync. Original links remain in Library; no mastery is credited until you practise.</p>
+          </div>
+        </section>}
         {(!phone || canShareTo()) && (
           <section>
             <h2>Send pages to Stepwise</h2>

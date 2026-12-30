@@ -95,7 +95,7 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
 function Primary({ idea, onLearn, onCheck, onRead }) {
   if (idea.card && idea.level < GIST) return <button className="btn" onClick={onLearn}>Learn it here</button>
   if (idea.conceptId) return <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
-  return <button className="btn" onClick={() => onRead(idea.trackId)}>Take in this post</button>
+  return <button className="btn" onClick={() => onRead(idea.trackId)}>{idea.synthesis ? 'Open distillation' : 'Take in this post'}</button>
 }
 
 // An island's saved links, and one action that takes them in together: the

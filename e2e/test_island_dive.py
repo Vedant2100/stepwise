@@ -90,7 +90,7 @@ with sync_playwright() as pw:
         assert not any('comic strip a learner takes in' in x or 'diagram that draws itself' in x for x in prompts), 'no comic or video is made unasked'
         assert len(sessions(p)) == 1, 'one session is saved'
         left = [t for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('status') == 'unread']
-        assert left == [], 'the island’s saved links become that session'
+        assert len(left) == 2 and all(t['reading'].get('consolidatedIn') == sessions(p)[0]['id'] and t['source'] for t in left), 'the two original links remain in Library, linked to their session'
         p.screenshot(path=f'{OUT}/island-distillation-{width}.png')
         print(f'2. at {width}px, taking in the island opens on one distillation, with no comic or video made')
 

@@ -85,7 +85,11 @@ export default function useAccount(data, dataRef, setData) {
   const pullAndMerge = useCallback(async (name) => {
     const r = await call('/api/data')
     if (r.status !== 200) throw new Error(r.data.error || 'Could not load your saved progress.')
-    apply({ ...merge(dataRef.current, r.data), sync: { version: r.data.version, username: name } })
+    const local = dataRef.current
+    // Background AI consent is account-specific, never imported from another account.
+    const prefs = { ...local.prefs }
+    if (local.sync.username !== name) { delete prefs.dreaming; delete prefs.dreamingAt }
+    apply({ ...merge({ ...local, prefs }, r.data), sync: { version: r.data.version, username: name } })
     await push()
   }, [apply, dataRef, push])
 

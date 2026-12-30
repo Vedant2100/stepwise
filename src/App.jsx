@@ -5,7 +5,7 @@ import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, postKey, readingItem, remembered, unreadItem } from './lib/reading.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, findPost, isGoal, isReading, isUnread, isWaiting, keepConsolidation, keepSourcePages, postKey, readingItem, remembered, restoreBatchSources, unreadItem } from './lib/reading.js'
 import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill } from './components/Icons.jsx'
@@ -130,8 +130,8 @@ export default function App() {
   }, [data.tracks])
 
   useEffect(() => {
-    const kept = dropDuplicateGoals(data.tracks)
-    if (kept.length !== data.tracks.length) changeTracks(() => kept)
+    const kept = restoreBatchSources(dropDuplicateGoals(data.tracks))
+    if (kept.length !== data.tracks.length || kept.some((t, i) => t !== data.tracks[i])) changeTracks(() => kept)
   }, [data.tracks])
 
   useEffect(() => {
@@ -268,9 +268,12 @@ export default function App() {
   }
   function quietSave(page) {
     const had = findPost(dataRef.current.tracks, page.url)
-    if (had) return notify(`Already in **Library**: ${had.title}`)
-    changeTracks((ts) => [unreadItem(page), ...ts])
-    const waiting = dataRef.current.tracks.filter(isUnread).length
+    if (had) {
+      if (isUnread(had) && page.text?.length > had.source.length) changeTracks((ts) => keepSourcePages(ts, [page]))
+      return notify(`Already in **Library**: ${had.title}`)
+    }
+    changeTracks((ts) => keepSourcePages(ts, [page]))
+    const waiting = dataRef.current.tracks.filter(isWaiting).length
     notify(`${page.text ? 'Saved' : 'Saved the link'} to **Library**.${waiting >= SAVED_OFFER ? ` ${waiting} posts are waiting.` : ''}`)
   }
   // Every link sent in the composer is kept in Library the moment it arrives,
@@ -413,6 +416,7 @@ export default function App() {
   }
 
   async function importRepo(url, again) {
+    keepLinks([url])
     let pack
     setBusy('Reading the repository')
     try {
@@ -669,6 +673,7 @@ export default function App() {
       return null
     }
     setBusy('')
+    changeTracks((ts) => keepSourcePages(ts, list.pages))
     const read = list.pages.length
     const tried = read + list.failed.length
     say(
@@ -706,7 +711,10 @@ export default function App() {
     ].filter(Boolean)
     if (!pages.length) return say((said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`) + `\n\n${tried.length > 1 ? 'They’re' : 'It’s'} saved in **Library**.`, { err: !send.length && !short.length })
     if (said.length) say(`Taking in ${postsLabel(pages)}.\n\n${said.join('.\n\n')}.`)
-    if (pages.length > 1) return setMany({ pages, unreadIds: unreadIdsFor(pages) })
+    if (pages.length > 1) {
+      changeTracks((ts) => keepSourcePages(ts, pages))
+      return setMany({ pages, unreadIds: unreadIdsFor(pages) })
+    }
     return startIngest(pages)
   }
 
@@ -800,9 +808,9 @@ export default function App() {
       return say('What do you want to be able to do with these posts?')
     }
     const link = !src && findUrls(text).length === 1 && text.match(URL_RE)
+    if (link) keepLinks([link[0]])
     if (link && REPO_RE.test(link[0]) && text.trim() === link[0] && (await importRepo(link[0], again)) !== false) return
     if (link) {
-      keepLinks([link[0]])
       let page
       setBusy('Reading the link')
       try {
@@ -815,6 +823,7 @@ export default function App() {
       setBusy('')
       if (page.via) say(`That post links to **${page.title}**, so I’m reading that.`)
       if (page.partial) say('That page shows servers only part of the post, so I’m reading what’s there. For the whole post, open it and use Send to Stepwise (it’s in Settings).')
+      changeTracks((ts) => keepSourcePages(ts, [{ title: page.title, url: link[0], text: page.text }]))
       const doc = { name: page.title, text: page.text.slice(0, SOURCE_MAX) }
       const rest = text.replace(link[0], '').trim()
       if (rest.split(/\s+/).length >= 3) return learn(rest, doc)
@@ -946,7 +955,7 @@ export default function App() {
     if (!fresh.length) return
     const items = fresh.map((pg) => {
       const had = findPost(tracks, pg.url)
-      return had ? { ...had, title: pg.title || had.title, source: pg.text } : unreadItem(pg)
+      return had ? { ...had, title: pg.title || had.title, source: had.source.length > pg.text.length ? had.source : pg.text.slice(0, READING_TEXT_MAX) } : unreadItem({ ...pg, text: pg.text.slice(0, READING_TEXT_MAX) })
     })
     changeTracks((ts) => [...items.filter((x) => !ts.some((t) => t.id === x.id)), ...ts.map((t) => items.find((x) => x.id === t.id) ?? t)])
     // A post or batch started from New goal returns there when it closes, not to whichever climb was last open.
@@ -973,7 +982,7 @@ export default function App() {
   const sayFailed = (failed) => failed.length && say(`${failed.length === 1 ? '1 link' : `${failed.length} links`} couldn’t be read. ${failed.length === 1 ? 'It’s' : 'They’re'} in Library.`, { err: true })
   // Every saved link, or one island's (from World, which opens on one distillation, with comics or video on request).
   async function takeInSaved(ids = null, first) {
-    const items = dataRef.current.tracks.filter((t) => isUnread(t) && (!ids || ids.includes(t.id)))
+    const items = dataRef.current.tracks.filter((t) => isWaiting(t) && (!ids || ids.includes(t.id)))
     const { pages, failed } = await withText(items)
     sayFailed(failed)
     if (pages.length === 1) return startIngest(pages)
@@ -998,7 +1007,8 @@ export default function App() {
     const run = ingestRun.current
     const had = dataRef.current.tracks.find((t) => t.id === run.ids[ingesting.at])
     if (had && !isUnread(had)) return
-    const item = had ? { ...readingItem(post), id: had.id, createdAt: had.createdAt } : readingItem(post)
+    const distilled = readingItem(post)
+    const item = had ? { ...distilled, id: had.id, createdAt: had.createdAt, source: had.source.length > distilled.source.length ? had.source : distilled.source, reading: { ...distilled.reading, ...(had.reading.consolidatedIn && { consolidatedIn: had.reading.consolidatedIn }) } } : distilled
     run.ids[ingesting.at] = item.id
     run.read += 1
     changeTracks((ts) => (had ? ts.map((t) => (t.id === item.id ? item : t)) : [item, ...ts]))
@@ -1166,7 +1176,7 @@ export default function App() {
   const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
-  const unread = data.tracks.filter(isUnread)
+  const unread = data.tracks.filter(isWaiting)
   const active = goals.find((t) => t.id === activeId)
   const hero = (!goals.length || adding) && !busy && !feed.some((x) => x.id > since && x.kind !== 'me' && !x.err)
   // Open steps. Those of the goal on screen live inside the goal page (so they
@@ -1257,6 +1267,7 @@ export default function App() {
           account={account}
           theme={theme}
           setTheme={(v) => setPrefs({ theme: v })}
+          setDreaming={(v) => setPrefs({ dreaming: v, dreamingAt: Date.now() })}
           focus={settingsOpen}
           onSignIn={(mode) => setAuthOpen(mode)}
           onClose={closeSettings}
@@ -1277,7 +1288,7 @@ export default function App() {
           saved={many.saved}
           first={many.first}
           tracks={data.tracks}
-          onSave={(item) => changeTracks((ts) => [item, ...ts.filter((t) => !many.unreadIds?.includes(t.id))])}
+          onSave={(item) => changeTracks((ts) => keepConsolidation(ts, item, many.pages ?? []))}
           onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
           onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
           onPractice={practiceClimb}

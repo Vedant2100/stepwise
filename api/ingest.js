@@ -9,7 +9,7 @@ import { readable } from '../server/readable.js'
 import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { load as loadAccount, save as saveAccount } from '../server/sync.js'
-import { READING_TEXT_MAX, findPost, isUnread, unreadItem } from '../src/lib/reading.js'
+import { READING_TEXT_MAX, findPost, isUnread, isWaiting, keepSourcePages, unreadItem } from '../src/lib/reading.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -259,12 +259,12 @@ export async function handleSave(body, cookie, db) {
     const cur = await loadAccount(db, s.userId)
     const tracks = cur.tracks ?? []
     const had = findPost(tracks, url)
-    const waiting = (list) => list.filter(isUnread).length
-    if (had) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
-    const item = unreadItem({ title: title || url, url, text })
-    const next = [item, ...tracks]
+    const waiting = (list) => list.filter(isWaiting).length
+    if (had && (!isUnread(had) || text.length <= had.source.length)) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
+    const item = had ?? unreadItem({ title: title || url, url, text })
+    const next = had ? keepSourcePages(tracks, [{ title: title || had.title, url, text }]) : [item, ...tracks]
     const r = await saveAccount(db, s.userId, { version: cur.version ?? 0, tracks: next, deleted: cur.deleted ?? [], ...(cur.prefs && { prefs: cur.prefs }) })
-    if (r.status === 200) return { status: 200, data: { saved: true, title: item.title, waiting: waiting(next) } }
+    if (r.status === 200) return { status: 200, data: { saved: !had, title: findPost(next, url).title, waiting: waiting(next) } }
     if (r.status !== 409) return r
   }
   return { status: 409, data: { error: 'Your library changed while saving. Send it again.' } }
