@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPost, isUnread, postKey, readingItem, unreadItem } from './reading.js'
+import { findPost, isUnread, linkTitle, postKey, readingItem, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -32,4 +32,20 @@ describe('Posts in Reading', () => {
     expect(validTracks([item])).toBe(true)
     expect(isUnread(readingItem({ title: 'A', url: '', text: 'x', ideas: [] }))).toBe(false)
   })
+})
+
+describe('linkTitle', () => {
+  const t = (title) => linkTitle({ title })
+  it('names an unread link from the words at the end of its address', () => {
+    expect(t('https://lilianweng.github.io/posts/2021-07-11-diffusion-models/')).toBe('Diffusion models')
+    expect(t('https://www.anthropic.com/research/building-effective-agents')).toBe('Building effective agents')
+    expect(t('https://medium.com/@a/why-rl-works-3f9a8c7b2e1d')).toBe('Why rl works')
+  })
+  it('keeps the address when its end is not words', () => {
+    expect(t('https://x.com/karpathy/status/1886192184808149383')).toBe('x.com/karpathy/status/1886192184808149383')
+    expect(t('https://arxiv.org/abs/2401.12345')).toBe('arxiv.org/abs/2401.12345')
+    expect(t('https://www.example.com/')).toBe('example.com')
+    expect(t('https://example.com/index.html')).toBe('example.com/index.html')
+  })
+  it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
 })
