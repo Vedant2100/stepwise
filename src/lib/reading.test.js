@@ -4,7 +4,7 @@ import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
   it('names a bare link by its site and path, and a post on X by its author', () => {
-    expect(linkTitle({ title: 'https://www.blog.example/posts/memory/' })).toBe('blog.example/posts/memory')
+    expect(linkTitle({ title: 'https://www.blog.example/posts/memory/' })).toBe('Memory')
     expect(linkTitle({ title: 'https://x.com/someone/status/2131450862342173006?s=20' })).toBe('X post by @someone')
     expect(linkTitle({ title: 'https://mobile.twitter.com/a_b/status/1' })).toBe('X post by @a_b')
     expect(linkTitle({ title: 'Agents and memory' })).toBe('Agents and memory')
@@ -55,4 +55,32 @@ describe('Posts in Reading', () => {
     expect(validTracks([item])).toBe(true)
     expect(isUnread(readingItem({ title: 'A', url: '', text: 'x', ideas: [] }))).toBe(false)
   })
+})
+
+describe('linkTitle', () => {
+  const t = (title) => linkTitle({ title })
+  it('names an unread link from the words at the end of its address', () => {
+    expect(t('https://lilianweng.github.io/posts/2021-07-11-diffusion-models/')).toBe('Diffusion models')
+    expect(t('https://www.anthropic.com/research/building-effective-agents')).toBe('Building effective agents')
+    expect(t('https://medium.com/@a/why-rl-works-3f9a8c7b2e1d')).toBe('Why RL works')
+    expect(t('https://blog.example/llm-agents/')).toBe('LLM agents')
+    expect(t('https://blog.example/what-is-ai')).toBe('What is AI')
+    expect(t('https://ja.wikipedia.org/wiki/%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92')).toBe('機械学習')
+  })
+  it('keeps the address when its end is not words', () => {
+    expect(t('https://arxiv.org/abs/2401.12345')).toBe('arxiv.org/abs/2401.12345')
+    expect(t('https://www.example.com/')).toBe('example.com')
+    expect(t('https://example.com/index.html')).toBe('example.com/index.html')
+    expect(t('https://example.com/a/%')).toBe('example.com/a/%')
+    expect(t('https://example.com/post?id=7#top')).toBe('example.com/post')
+  })
+  it('keeps the capitals an address already has', () => {
+    expect(t('https://en.wikipedia.org/wiki/Andrej_Karpathy')).toBe('Andrej Karpathy')
+    expect(t('https://en.wikipedia.org/wiki/BERT_(language_model)')).toBe('BERT (language model)')
+    expect(t('https://example.com/PageRank')).toBe('PageRank')
+  })
+  it('keeps a two-character title in Chinese or Japanese', () => {
+    expect(t('https://zh.wikipedia.org/wiki/%E6%9C%BA%E5%99%A8')).toBe('机器')
+  })
+  it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
 })

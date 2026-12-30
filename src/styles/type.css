@@ -17,7 +17,7 @@
 .settings-card .li.danger { color: var(--ink) !important; }
 
 /* 3. Muted text */
-.settings-card :is(h2, small, .why, .side-read-meta, .side-none, .side-empty, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
+.settings-card :is(h2, small, .why, .side-read-meta, .side-none, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
 .settings-card :is(h2, small, .why, .side-read-meta, .bad) :is(span, b, strong) { font: inherit !important; color: inherit !important; }
 .settings-card ::placeholder { font: var(--muted-font); color: var(--ink-2); opacity: 1; }
 .settings-card .li select { font: var(--muted-font) !important; color: var(--ink-2) !important; }
