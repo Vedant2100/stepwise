@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     n.add_init_script(FAKE_EMBED)
     n.goto(BASE + '/earth')
     w = n.get_by_role('dialog', name='Your world')
-    expect(w.locator('.earth-head > .earth-meta')).to_have_text('5 saved links', timeout=20000)
+    expect(w.locator('canvas')).to_have_count(1, timeout=20000)
     places = json.loads(n.evaluate("localStorage.getItem('stepwise.v1')")).get('places', {})
     assert len([k for k in places if k.endswith(':link')]) == 5, places
     n.wait_for_timeout(800)

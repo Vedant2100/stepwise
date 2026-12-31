@@ -40,7 +40,7 @@ a, .linkish, .link-btn { color: var(--ink); }
 .btn:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)) {
   background: none !important; border-color: transparent !important; box-shadow: none !important;
   color: var(--ink); font: 400 16px/1.35 var(--body); padding-inline: 2px; min-height: 36px; }
-.btn.ghost:not(.play):not(.round):not(:has(> svg:only-child)) { color: var(--ink-2); }
+.btn.ghost:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)) { color: var(--ink-2); }
 @media (hover: hover) {
   .btn:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)):hover:not(:disabled) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 }
