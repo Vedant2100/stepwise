@@ -36,6 +36,7 @@
     "src/lib/share.js",
     "src/lib/stepcheck.js",
     "src/lib/storage.js",
+    "src/lib/islands.js",
     "src/lib/sync.js",
     "src/lib/work.js",
     "src/lib/harness.py",
