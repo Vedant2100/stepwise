@@ -105,7 +105,7 @@ const FLOW = [
 ]
 
 export const FEATURED_READING = {
-  title: 'LLM Powered Autonomous Agents',
+  title: 'LLM-powered autonomous agents',
   url: BLOG,
   text: TEXT,
   ideas: IDEAS,

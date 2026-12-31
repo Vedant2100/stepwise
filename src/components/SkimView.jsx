@@ -53,13 +53,19 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
       setPage((p) => Math.min(p, n - 1))
     }
     measure()
+    // The column count can change after the first layout (fonts arriving, the idea map
+    // settling), which would leave the last page out of reach, so each block's size is
+    // watched too, and the count is taken again once the fonts are in.
     const ro = new ResizeObserver(measure)
     ro.observe(root.current)
+    ;[...pageFlow.current.querySelectorAll(':scope > *, :scope > * > *')].forEach((el) => ro.observe(el))
+    let gone = false
+    document.fonts?.ready.then(() => { if (!gone) measure() })
     const mo = new MutationObserver(measure)
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] })
     const imgs = [...pageFlow.current.querySelectorAll('img')]
     imgs.forEach((i) => i.addEventListener('load', measure))
-    return () => { ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
+    return () => { gone = true; ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
   }, [paged, full, opened, paras, ideas])
 
   const [leaf, setLeaf] = useState(null)

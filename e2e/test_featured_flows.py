@@ -34,7 +34,7 @@ def run(width, height, tag):
 
         # 1. Featured Read
         p.locator('.climb-card', has_text='LLM-powered autonomous agents').locator('.card-go').click()
-        reading = p.get_by_role('dialog', name='Take in: LLM Powered Autonomous Agents')
+        reading = p.get_by_role('dialog', name='Take in: LLM-powered autonomous agents')
         expect(reading).to_be_visible()
         expect(reading.get_by_text('functions as the agent’s brain').first).to_be_visible()
         p.wait_for_timeout(600)
@@ -43,6 +43,13 @@ def run(width, height, tag):
         assert not llm and not ingest, (llm, ingest)
         assert not [t for t in tracks(p) if t.get('kind') == 'reading'], 'opening the featured post filed it in Library'
         p.screenshot(path=f'{OUT}/featured-read-{tag}.png')
+        if width < 760:
+            nxt = reading.get_by_role('button', name='Next page')
+            for _ in range(12):
+                if nxt.is_disabled(): break
+                nxt.click(); p.wait_for_timeout(350)
+            expect(reading.get_by_text('Keep this post?')).to_be_in_viewport()
+            print(f'1a ({tag}). the last page, with Keep this post, can be reached')
         reading.get_by_role('button', name='Stop').click()
         expect(reading).to_have_count(0)
         assert not tracks(p), 'closing the featured post left something in Library or Goals'
@@ -69,19 +76,19 @@ def run(width, height, tag):
         room.get_by_role('button', name='Start the clock').click()
         room.get_by_label('Your answer').fill('I am finishing an MS in CS at UCR and built agent evals at CompFly.')
         room.get_by_role('button', name='Done answering').click()
-        expect(room.get_by_text('Tick what your answer did')).to_be_visible()
+        expect(room.get_by_text('No AI review here, so check it yourself')).to_be_visible()
         expect(room.locator('.bad')).to_have_count(0)
         ticks = room.locator('.iv-tick')
-        assert ticks.count() == 4, ticks.count()
+        assert ticks.count() == 3, ticks.count()
         ticks.nth(0).click(); ticks.nth(1).click()
         expect(ticks.nth(0)).to_have_attribute('aria-pressed', 'true')
         p.screenshot(path=f'{OUT}/recruiter-self-check-{tag}.png')
         room.get_by_role('button', name='Score it').click()
-        expect(room.locator('.score')).to_contain_text('50')
-        expect(room.get_by_text('Covered 2 of 4')).to_be_visible()
+        expect(room.locator('.score')).to_contain_text('67')
+        expect(room.get_by_text('Covered 2 of 3')).to_be_visible()
         expect(room.get_by_role('button', name='Take the follow-up')).to_be_visible()
         p.screenshot(path=f'{OUT}/recruiter-scored-{tag}.png')
-        print(f'2 ({tag}). Start opens the recruiter room with no code; the answer is checked by ticking what a strong one covers (2 of 4 -> 50, follow-up offered)')
+        print(f'2 ({tag}). Start opens the recruiter room with no code; the answer is checked by ticking what a strong one covers (2 of 3 -> 67, follow-up offered)')
 
         # 3. Continue on Home opens the step left open
         p.goto(BASE + '/home')

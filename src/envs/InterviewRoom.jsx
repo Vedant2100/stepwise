@@ -12,7 +12,8 @@ import { Check, Go } from '../components/Act.jsx'
 
 const SR = typeof navigator !== 'undefined' && canDictate()
 const VOICE_KEY = 'stepwise.interviewVoice'
-const SELF_CHECK = [0, 401, 500]
+// No AI can review the answer: no access code, none connected to this Stepwise, or offline.
+const noReview = (e) => e.status === 401 || e.status === 0 || (e.status === 500 && /connected to an AI/.test(e.message))
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 // The screen shows a question with its Markdown; the voice reads it as plain
@@ -128,9 +129,9 @@ export default function InterviewRoom({ exercise, track, onDone }) {
       if (voice && !followup && score < PASS) prefetchVoice([plain(spoken(res.followup) || spoken(q.followup))])
       setPhase('graded')
     } catch (e) {
-      // With no AI to review it (no access code, none connected, or offline), the
-      // learner checks the answer against what a strong one covers.
-      if (SELF_CHECK.includes(e.status) && q.strong?.length) { setTicked([]); return setPhase('self') }
+      // With no AI to review it, the learner checks the answer against what a strong one
+      // covers, and the check says so; any other failure shows its error.
+      if (noReview(e) && q.strong?.length) { setTicked([]); return setPhase('self') }
       setError(e.message)
       setPhase('answering')
       started.current = Date.now() - took * 1000
@@ -227,7 +228,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
 
         {phase === 'self' && (
           <div className="res iv-self">
-            <p className="label">Tick what your answer did</p>
+            <p className="label">No AI review here, so check it yourself: tick what your answer did</p>
             <ul>
               {q.strong.map((m, k) => {
                 const on = ticked.includes(k)
