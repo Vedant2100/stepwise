@@ -11,6 +11,7 @@ import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill, LinkIcon } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
+import { FEATURED } from './lib/featured.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
@@ -34,7 +35,7 @@ import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
-import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
+import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan, seededRound } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
@@ -595,9 +596,14 @@ export default function App() {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${plain(step.concept.name)}”`)
     const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
+    // A recruiter round's steps open with questions written into Stepwise, so they work
+    // without the AI; once a resume is added, the questions are written for it, and the
+    // written-in ones stand in if that can't be done.
+    const round = own && !seeded ? seededRound(track, step.concept) : null
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
       ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
-      : await makeExercise(env, step.concept, track, step.mode)
+      : round && !track.context ? round
+        : await makeExercise(env, step.concept, track, step.mode).catch((e) => { if (round && !e.stopped) return round; throw e })
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
     if (replaces) patch(replaces.id, { done: replaces.why })
@@ -932,10 +938,24 @@ export default function App() {
     })
   }
 
+  // Continue on a started climb opens the step to work on next: the one left
+  // open if there is one, otherwise the climb's next step. A climb with nothing
+  // left to do opens its page.
+  function continueClimb(id) {
+    setAdding(false)
+    setActiveId(id)
+    const track = dataRef.current.tracks.find((t) => t.id === id)
+    if (!track) return
+    const open = [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done && x.trackId === id)
+    if (open) { setFolded((f) => { const n = new Set(f); n.delete(open.id); return n }); return setOpenWs(open.id) }
+    if (!nextStep(track.concepts, Date.now())) return
+    next(id)
+  }
+
   function startStarter(s) {
     mark()
     const have = sameGoal(s)
-    if (have) { setActiveId(have.id); setAdding(false); return }
+    if (have) return continueClimb(have.id)
     if (DEMOS[s]) {
       const track = demoTrack(s)
       return run('Thinking', async () => {
@@ -948,7 +968,7 @@ export default function App() {
     if (isGrandStarter(s)) {
       const { id } = GRANDS[s]
       const mine = dataRef.current.tracks.filter((t) => t.grand?.id === id).sort((a, b) => a.grand.order - b.grand.order)
-      if (mine.length) { setActiveId((mine.find((t) => !t.concepts.every(isMastered)) ?? mine[0]).id); setAdding(false); return }
+      if (mine.length) return continueClimb((mine.find((t) => !t.concepts.every(isMastered)) ?? mine[0]).id)
       return run('Thinking', async () => {
         const tracks = grandTracks(await GRANDS[s].load())
         changeTracks((ts) => [...tracks, ...ts])
@@ -957,6 +977,7 @@ export default function App() {
         await start(tracks[0], nextStep(tracks[0].concepts, Date.now()))
       })
     }
+    if (FEATURED[s]) return readFeatured(FEATURED[s])
     if (isLinkStarter(s)) return send(s)
     startedFrom.current = adding
     push(item('me', { text: s }))
@@ -964,6 +985,29 @@ export default function App() {
   }
 
   const ingestRun = useRef(null)
+  // A featured post opens already read, from Stepwise itself: no link is fetched, no
+  // model is asked, and nothing goes into Library unless the learner keeps it. Once
+  // kept, it opens from Library like any other read post.
+  function readFeatured(post) {
+    const had = findPost(dataRef.current.tracks, post.url)
+    if (had && !isUnread(had) && !isTaken(had) && had.reading.ideas?.length) return openReading(had)
+    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0, featured: post }
+    setIngesting({ pages: [{ title: post.title, url: post.url, text: post.text, keyLinesOnly: true, saved: { ideas: post.ideas, flow: post.flow, highlights: post.highlights, glosses: post.glosses } }], at: 0 })
+  }
+  // Keeping a featured post (turning it into a climb or adding it to a goal) files it
+  // in Library first, in place of an unread copy of the same link if there is one.
+  function keepFeatured() {
+    const run = ingestRun.current
+    if (!run?.featured) return undefined
+    if (run.ids[0]) return run.ids[0]
+    const had = findPost(dataRef.current.tracks, run.featured.url)
+    const fresh = readingItem(run.featured)
+    const item = had ? { ...fresh, id: had.id, createdAt: had.createdAt } : fresh
+    changeTracks((ts) => (had ? ts.map((t) => (t.id === item.id ? item : t)) : [item, ...ts]))
+    run.ids[0] = item.id
+    run.read += 1
+    return item.id
+  }
   // Each post is saved in Library the moment it arrives, so closing Stepwise
   // mid-read keeps it. A post already read opens as saved: no model calls and
   // no second entry.
@@ -1065,7 +1109,7 @@ export default function App() {
       })
     }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
+    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
@@ -1082,7 +1126,7 @@ export default function App() {
     changeTracks((ts) => ts.map((t) => (t.id === id && t.reading ? { ...t, reading: { ...t.reading, ideas, glosses } } : t)))
   }
   function rememberPost() {
-    const id = ingestId()
+    const id = ingestId() ?? keepFeatured()
     const item = dataRef.current.tracks.find((t) => t.id === id)
     if (!item || !isReading(item)) return
     changeTracks((ts) => ts.map((t) => (t.id === id ? remembered(t) : t)))
@@ -1090,8 +1134,8 @@ export default function App() {
     ingestRun.current.remembered += 1
   }
   function addToGoal(goalId) {
-    const item = dataRef.current.tracks.find((t) => t.id === ingestId())
     const goal = dataRef.current.tracks.find((t) => t.id === goalId)
+    const item = goal && dataRef.current.tracks.find((t) => t.id === (ingestId() ?? keepFeatured()))
     if (!item || !goal || !isReading(item)) return null
     const out = addedTo(goal, item)
     changeTracks((ts) => ts.map((t) => (t.id === goal.id ? out.goal : t.id === item.id ? out.item : t)))
@@ -1370,7 +1414,7 @@ export default function App() {
       )}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
-      {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
+      {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); continueClimb(id) }} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       {earthOpen && (
         <Earth
@@ -1440,7 +1484,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={continueClimb} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (
