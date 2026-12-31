@@ -1559,7 +1559,7 @@ export default function App() {
                       <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                       <span className="grow"><Md inline>{c.name}</Md></span>
                       <small>{c.id === nextId && dueReview ? 'Review' : m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                      <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+                      <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                     </li>
                   )
                 }

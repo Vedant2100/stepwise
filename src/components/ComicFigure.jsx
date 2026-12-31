@@ -1,7 +1,7 @@
 // The comic's cast, drawn in SVG so no image model is needed. Each post gets
 // one of six looks by its place in the list; "you" is the learner.
 const LOOKS = [
-  { head: 'square', fill: '#1d5446' },
+  { head: 'square', fill: '#5c5c5c' },
   { head: 'round', fill: '#d98e0b' },
   { head: 'tall', fill: '#2f7a8a' },
   { head: 'hex', fill: '#7a4e8c' },

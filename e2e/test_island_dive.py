@@ -57,7 +57,8 @@ with sync_playwright() as pw:
         del prompts[:]
         p.goto(BASE + '/earth')
         w = p.get_by_role('dialog', name='Your world')
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text('2 saved links', timeout=20000)
+        expect(w.locator('.earth-head h1')).to_be_visible(timeout=20000)
+        expect(w.locator('.earth-meta')).to_have_count(0)
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
         box = w.locator('canvas').bounding_box()
         p.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
@@ -81,7 +82,7 @@ with sync_playwright() as pw:
         bubble.dispatch_event('click')
         isle = w.locator('.earth-idea')
         expect(isle.locator('.earth-isle-links li')).to_have_count(2)
-        expect(isle).to_contain_text('2 saved links')
+        expect(isle.locator('.earth-meta')).to_have_count(0)
         p.screenshot(path=f'{OUT}/island-card-{width}.png')
         print(f'1. at {width}px, the two saved links sit on one island, and its bubble lists them')
 
