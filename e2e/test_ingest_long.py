@@ -149,15 +149,11 @@ with sync_playwright() as pw:
     expect(n.locator('.side-read-open').first).to_be_focused()
     n.keyboard.press('Escape')
     expect(n.locator('.side.open')).to_have_count(0)
-    # Home itself reads none of the saved links; Distill them does.
+    # Home reads none of the saved links and offers nothing to take in by hand: distillations come from the scheduled pass.
     fetched = {s.get('url') for s in sent[before_home:]}
     assert not fetched & {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'}, fetched
-    before = len(sent)
-    card.get_by_role('button', name='Distill them').click()
-    expect(n.locator('.many[role="dialog"]')).to_be_visible(timeout=15000)
-    fetched = {s.get('url') for s in sent[before:]}
-    assert {'https://blog.example/cut', 'https://blog.example/added', 'https://blog.example/shared'} <= fetched, fetched
+    expect(card.get_by_role('button')).to_have_count(1)
     n.close()
-    print('11. with a few saved, Home shows a row that opens Library and offers to take them in, and reads the saved links only then')
+    print('11. with a few saved, Home shows a row that opens Library, and reads none of the saved links')
     check_errors(errors)
     b.close()

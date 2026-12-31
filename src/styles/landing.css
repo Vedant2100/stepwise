@@ -76,12 +76,10 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 .home .saved-open { flex: 0 1 auto; min-width: 0; gap: 10px; color: var(--ink); }
 .home .saved-open svg { flex: none; color: var(--ink-2); }
 .home .saved-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home .saved-take { flex: none; margin-left: auto; gap: 6px; color: var(--accent); }
 .home .saved-posts button:disabled { opacity: .5; cursor: default; }
 .home .saved-posts button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 @media (hover: hover) {
   .home .saved-open:hover span { text-decoration: underline; text-underline-offset: 3px; }
-  .home .saved-take:hover:not(:disabled) { opacity: .8; }
 }
 /* The climb title below sits low in its row (the staircase beside it is taller). On a computer the staircase keeps a little room
    under the rule, and the row gets the same room above the rule as the title has below it; on a phone the title follows the rule. */

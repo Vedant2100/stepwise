@@ -1486,7 +1486,7 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={continueClimb} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={continueClimb} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (

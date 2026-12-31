@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, CS336_LECTURES, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
-import { Chevron, EnvIcon, LibraryIcon, PlayFill, PlayIcon } from './Icons.jsx'
+import { EnvIcon, LibraryIcon, PlayFill, PlayIcon } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
 
@@ -21,7 +21,7 @@ const CARDS = {
 // The staircase builds itself the first time it appears, not again each time the page redraws.
 let stairsShown = false
 
-export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onTakeIn, onLibrary }) {
+export default function HomeStart({ starters, started = {}, busy, onStarter, onContinue, onWatch, saved = [], onLibrary }) {
   const demo = starters.includes(DEMO) && DEMOS[DEMO]
   const [built] = useState(() => { const was = stairsShown; stairsShown = true; return was })
   // The CS336 grand climbs are long courses; they live on the Climbs page, not the home page.
@@ -38,7 +38,6 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             <LibraryIcon />
             <span>{saved.length} saved posts in Library</span>
           </button>
-          <button className="saved-take" onClick={onTakeIn} disabled={busy}>Distill them<Chevron /></button>
         </div>
       )}
       {demo && (
