@@ -1299,11 +1299,12 @@ export default function App() {
   const starters = STARTERS
   const open = openExercise()
   const done = feed.filter((x) => x.kind === 'exercise' && x.done === 'finished' && x.trackId === activeId)
-  const openStep = open && (!active || open.trackId === active.id) && (() => {
+  // null, never false, when no step of this climb is open: `false?.concept` is not short-circuited and would throw.
+  const openStep = (open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
-  })()
+  })()) || null
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
