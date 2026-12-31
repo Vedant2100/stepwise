@@ -31,7 +31,8 @@ with sync_playwright() as pw:
         expect(w.locator('canvas')).to_have_count(1, timeout=120000)
         p.wait_for_timeout(1500)
         stored = p.evaluate("JSON.parse(localStorage.getItem('stepwise.v1')).islands")
-        print(name, 'stored islands:', json.dumps([[s['name'], len(s['links'])] for s in stored['list']]))
+        titles = {t['id']: t['title'][:40] for t in tracks}
+        print(name, 'stored islands:', json.dumps([[s['name'], [titles[i] for i in s['links']]] for s in stored['list']]))
         assert len(stored['list']) >= 3, stored
         p.mouse.move(vp['width'] / 2, vp['height'] / 2)
         for _ in range(8): p.mouse.wheel(0, 900); p.wait_for_timeout(120)

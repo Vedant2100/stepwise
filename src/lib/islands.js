@@ -42,7 +42,7 @@ export function cluster(vectors, same = SAME) {
 const STOP = new Set(`
 a about above after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its itself just let me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours
 across along among another anyone around away back become becomes best better big come comes even ever every first get gets getting give given go going good got great keep know last like little long look made make makes making many may might much must need needs never new next old one ones part people put really right said say says see seem set show since still take takes taking tell thing things think three today two use used uses using want way ways well work works year years yet
-blog post posts article introducing introduction guide read reading thread notes note page via http https www com html part beginners basics overview update`.split(/\s+/).filter(Boolean))
+et al etc blog post posts article introducing introduction guide read reading thread notes note page via http https www com html part beginners basics overview update`.split(/\s+/).filter(Boolean))
 
 const stem = (w) => (w.length > 4 && /[^s]s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w)
 // Content words of a text, each marked with whether it directly follows the
@@ -54,7 +54,8 @@ function words(text) {
     const w = m[0]
     if (!/^[A-Za-z]/.test(w)) { joined = false; continue }
     const k = stem(w.toLowerCase().replace(/-+/g, '-'))
-    if ((k.length < 3 && !/^[a-z]{2}$/.test(k)) || STOP.has(k)) { joined = false; continue }
+    // Two-letter words count only as acronyms (RL, AI), never "et" or "al".
+    if ((k.length < 3 && !/^[A-Z]{2}$/.test(w)) || STOP.has(k)) { joined = false; continue }
     out.push({ w, k, joined })
     joined = true
   }
