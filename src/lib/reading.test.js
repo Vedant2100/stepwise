@@ -61,6 +61,8 @@ describe('linkTitle', () => {
   const t = (title) => linkTitle({ title })
   it('names an unread link from the words at the end of its address', () => {
     expect(t('https://lilianweng.github.io/posts/2021-07-11-diffusion-models/')).toBe('Diffusion models')
+    expect(t('https://lilianweng.github.io/posts/2023-06-23-agent/')).toBe('LLM-powered autonomous agents')
+    expect(t('https://www.lilianweng.github.io/posts/2023-06-23-agent')).toBe('LLM-powered autonomous agents')
     expect(tidyTitle('Building effective agents | Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
     expect(t('https://medium.com/@a/why-rl-works-3f9a8c7b2e1d')).toBe('Why RL works')
     expect(t('https://blog.example/llm-agents/')).toBe('LLM agents')

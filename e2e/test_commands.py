@@ -31,9 +31,10 @@ with sync_playwright() as pw:
     expect(p.get_by_role('group', name='What Stepwise can do')).to_have_count(0)
     expect(p.get_by_role('link', name='Connect your AI')).to_have_count(0)
     add = p.get_by_role('button', name='Import', exact=True)
-    if p.viewport_size['width'] > 760:  # New goal is the rounded message bar, with + on its left, not a bare underline
+    if p.viewport_size['width'] > 760:  # New goal is a plain field on a hairline, with + on its left: no outline, no rounded box
         bar = p.locator('.composer.centered .cbar')
-        assert float(bar.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)")) >= 20, 'the New goal field should be a rounded bar'
+        look = bar.evaluate("e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderLeftWidth, c.borderBottomWidth, c.borderTopLeftRadius, c.boxShadow] }")
+        assert look == ['0px', '0px', '1px', '0px', 'none'], look
         assert add.bounding_box()['x'] < box.bounding_box()['x'], 'the + sits on the left of the field'
     add.click()
     menu = p.get_by_role('menu', name='Import')

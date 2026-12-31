@@ -1,3 +1,4 @@
+import { FEATURED } from './featured.js'
 import { addPost, ingestedTrack } from './ingestion.js'
 
 export const READING_TEXT_MAX = 40000
@@ -80,6 +81,10 @@ const plainPart = (p) => { try { return decodeURIComponent(p) } catch { return p
 export function linkTitle(t) {
   const title = (t.title || '').trim()
   if (!/^https?:\/\//i.test(title)) return t.title
+  // A post Stepwise ships already read goes by its own title, not the last word
+  // of its address ("…/2023-06-23-agent/" is "LLM-powered autonomous agents", not "Agent").
+  const known = Object.values(FEATURED).find((f) => postKey(f.url) === postKey(title))
+  if (known) return known.title
   let u
   try { u = new URL(title) } catch { return title.replace(/^https?:\/\//i, '') }
   const host = u.hostname.replace(/^(www|mobile)\./, '')

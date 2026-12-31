@@ -108,10 +108,16 @@ describe('goals list shelves', async () => {
     expect(list).toHaveLength(1)
     expect(list[0].items.map((x) => x.name)).toEqual(['Transformer', 'Scaling'])
   })
-  it('keeps the assignments and the lectures on separate shelves', () => {
+  it('puts a course and its lectures on one shelf, the course first, each lecture named as one', () => {
     const g = (title, id, gt, order) => t(title, { grand: { id, title: gt, order } })
     const list = shelves([g('CS336 Lecture 2 — PyTorch', 'cs336-lectures', 'CS336 Lectures', 2), g('CS336 1 — Transformer', 'cs336', 'CS336', 1), g('CS336 Lecture 1 — Overview', 'cs336-lectures', 'CS336 Lectures', 1), g('CS336 2 — Systems', 'cs336', 'CS336', 2)])
-    expect(list.map((x) => x.title)).toEqual(['CS336 Lectures', 'CS336'])
+    expect(list.map((x) => x.title)).toEqual(['CS336'])
+    expect(list[0].items.map((x) => x.name)).toEqual(['Transformer', 'Systems', 'Lecture 1 — Overview', 'Lecture 2 — PyTorch'])
+  })
+  it('keeps the lectures’ own title and names when they are started alone', () => {
+    const g = (title, order) => t(title, { grand: { id: 'cs336-lectures', title: 'CS336 Lectures', order } })
+    const list = shelves([g('CS336 Lecture 2 — PyTorch', 2), g('CS336 Lecture 1 — Overview', 1)])
+    expect(list.map((x) => x.title)).toEqual(['CS336 Lectures'])
     expect(list[0].items.map((x) => x.name)).toEqual(['Overview', 'PyTorch'])
   })
 })
