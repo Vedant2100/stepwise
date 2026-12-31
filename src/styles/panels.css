@@ -193,3 +193,4 @@
 .settings-card .acct-rows .li .bare::placeholder { color: var(--ink-2); }
 .settings-card .acct-rows .li:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
 .settings-card .card-head > .icon-btn:first-child + h1 { flex: 1; min-width: 0; }
+.settings-card > p[role="status"] { font: var(--muted-font); color: var(--ink-2); margin: 12px 0 0; padding: 0 16px; }

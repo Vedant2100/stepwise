@@ -39,14 +39,13 @@ export function McpBody() {
             {clients.map((c) => <option key={c.name}>{c.name}</option>)}
           </select>
         </label>
-        <p className="li mcp-help">{client.help}</p>
+        <p className="mcp-help">{client.help}</p>
       </div>
       <pre className="mcp-code"><code ref={codeRef}>{value}</code></pre>
       <div className="list">
         <button className="li accent" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
         {client.json && <a className="li accent" download="mcp.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(value)}>Download mcp.json</a>}
-        <p className="li mcp-help">Then ask your agent: “What’s due for review in my Stepwise library?”</p>
-        <p className="li mcp-help">Never paste your password into chat.</p>
+        <p className="mcp-help">Never paste your password into chat.</p>
       </div>
     </div>
   )
