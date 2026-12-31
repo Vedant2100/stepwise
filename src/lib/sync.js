@@ -1,4 +1,5 @@
 import { validPlaces, validPrefs } from './storage.js'
+import { islandOf, newerIslands } from './islands.js'
 
 export function merge(a, b) {
   const deleted = new Map()
@@ -12,9 +13,17 @@ export function merge(a, b) {
   kept.sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0))
   const pa = validPrefs(a.prefs) ?? { at: 0 }
   const pb = validPrefs(b.prefs) ?? { at: 0 }
-  // A spot on World never moves once given; the account's copy wins when two devices placed the same point.
-  const places = { ...validPlaces(a.places), ...validPlaces(b.places) }
-  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places }
+  // The account's copy of a spot wins when two devices placed the same point,
+  // unless only this device's spot is on the link's island as merged.
+  const islands = newerIslands(a.islands, b.islands)
+  const of = islandOf(islands)
+  const pA = validPlaces(a.places), pB = validPlaces(b.places)
+  const places = { ...pA, ...pB }
+  for (const [id, spot] of Object.entries(pA)) {
+    const want = of.get(id.split(':')[0])?.id
+    if (want && pB[id] && pB[id].isle !== want && spot.isle === want) places[id] = spot
+  }
+  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places, islands }
 }
 
 // Big text goes to the account under its own key (see api/data.js), and the
@@ -59,12 +68,14 @@ export function withAway(t, away) {
   return { ...rest, source: away.source ?? '', ...(away.pages && { pages: away.pages }) }
 }
 
+const accessCode = () => { try { return globalThis.localStorage?.getItem('stepwise.access') ?? '' } catch { return '' } }
 export async function call(path, method = 'GET', body) {
   try {
     const res = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: body ? { 'content-type': 'application/json' } : undefined,
+      // The owner's access code, when this device holds one, marks the account Pro (server/sync.js).
+      headers: { ...(body && { 'content-type': 'application/json' }), ...(accessCode() && { 'x-access-code': accessCode() }) },
       body: body ? JSON.stringify(body) : undefined,
     })
     return { status: res.status, data: await res.json().catch(() => ({ error: 'The server didn’t answer properly. Try again in a moment.' })) }

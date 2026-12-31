@@ -7,11 +7,11 @@ import { withIngestResults } from './lib/ingestion.js'
 import { dueChecks, isMany, postsLabel } from './lib/many.js'
 import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
 import { keepSource, wholeSource } from './lib/sources.js'
-import { ProgressSheet } from './components/Progress.jsx'
 import NowCard from './components/NowCard.jsx'
-import { ShareIcon, PlayFill } from './components/Icons.jsx'
+import { ShareIcon, PlayFill, LinkIcon } from './components/Icons.jsx'
 import { updateQuick } from './lib/reps.js'
 import { STARTERS, STARTER_LABELS, isLinkStarter } from './lib/starters.js'
+import { FEATURED } from './lib/featured.js'
 import { GRANDS, grandTracks, isGrandStarter } from './lib/grands.js'
 import { parseCommand } from './lib/commands.js'
 import { DEMOS, demoTrack } from './lib/demos.js'
@@ -35,13 +35,13 @@ import PrepSheet from './components/PrepSheet.jsx'
 import { chatgptStatus } from './lib/chatgpt.js'
 import { MAX_LINKS, findUrls, isReadingList, notesFrom, pickArticles, readList } from './lib/readinglist.js'
 
-import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan } from './lib/interviews.js'
+import { INTERVIEW_NOTE, TECHNICAL_NOTE, asInterview, interviewFormat, isInterview, seededPlan, seededRound } from './lib/interviews.js'
 import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
 import { plain } from './lib/plain.js'
-import { sectionsOf, sourceLine } from './lib/sections.js'
+import { sectionsOf, sourceLink } from './lib/sections.js'
 
 const later = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={null}><C {...props} /></Suspense> } }
 // A panel shows its empty sheet at once while its code arrives, so a tap is never answered by nothing.
@@ -89,14 +89,12 @@ export default function App() {
   const [planning, setPlanning] = useState(false)
   const mark = () => { setSince(seq); setAdding(false) }
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [progressOpen, setProgressOpen] = useState(false)
   const [ingesting, setIngesting] = useState(null)
   const [many, setMany] = useState(null)
   // Saved links that failed to read for a passing reason this visit, held out of Home's offer.
   const [resting, setResting] = useState(() => new Set())
   const [watching, setWatching] = useState(() => location.hash === '#demo')
   const closeVideo = useCallback(() => { setWatching(false); if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search) }, [])
-  const closeProgress = useCallback(() => setProgressOpen(false), [])
   const [climbsOpen, setClimbsOpen] = useState(false)
   const [earthOpen, setEarthOpen] = useState(false)
   const [summit, setSummit] = useState(null)
@@ -144,7 +142,7 @@ export default function App() {
   }, [sideOpen])
   useEffect(() => {
     const from = (e) => {
-      const el = e.target.closest?.('.now-card, .climb-hero, .pg-step, .ready button, .step-list button, .feed .msg, .staircase')
+      const el = e.target.closest?.('.now-card, .climb-hero, .ready button, .step-list button, .feed .msg, .staircase')
       if (!el) return
       const r = el.getBoundingClientRect()
       document.documentElement.style.setProperty('--ws-from', `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 16px)`)
@@ -163,7 +161,6 @@ export default function App() {
         '\\': () => setBarHidden((h) => !h),
         g: () => setSideOpen((o) => !o),
         n: () => newObjective(),
-        p: () => { if (progressOpen) setProgressOpen(false); else if (goals.length) { setSideOpen(false); setProgressOpen(true) } },
         c: () => { const open = !climbsOpen; closeSheets(); setClimbsOpen(open) },
         e: () => { const open = !earthOpen; closeSheets(); setEarthOpen(open) },
         h: () => goHome(),
@@ -182,11 +179,11 @@ export default function App() {
 
   // Library lives in the Goals sheet: open it there, scrolled to Library.
   const openLibrary = () => { closeSheets(); setSideOpen('library') }
-  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setProgressOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
+  const closeSheets = () => { setSideOpen(false); setSettingsOpen(false); setHistoryOpen(false); setKeysOpen(false); setAuthOpen(false); setClimbsOpen(false); setEarthOpen(false) }
 
   // On a computer with goals, Home is the New goal page: the message bar and the ready-made climbs. World opens from its own icon.
   const newHome = () => dataRef.current.tracks.length > 0 && matchMedia('(min-width: 900px)').matches
-  const goHome = () => { setSideOpen(false); setOpenWs(null); setProgressOpen(false); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
+  const goHome = () => { setSideOpen(false); setOpenWs(null); setHistoryOpen(false); setSettingsOpen(false); setRepsFor(null); setIngesting(null); setWatching(false); setSince(seq); closeSheets(); setAdding(newHome() ? 'new' : false) }
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   // Sepia was retired: a saved sepia theme falls back to the device's light or dark.
   const [theme, setTheme] = useState(() => { const t = localStorage.getItem('stepwise.theme') ?? ''; return t === 'sepia' ? '' : t })
@@ -255,7 +252,7 @@ export default function App() {
     if (nudged.current) return
     nudged.current = true
     const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
-    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on posts you took in are due. Open them from Library.`)
+    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on your distillations are due. Open them from Library.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pages sent from the browser (Dock, an older Send to Stepwise bookmark, the
@@ -599,9 +596,14 @@ export default function App() {
     setBusy(`Building ${ENVIRONMENTS[env].label.toLowerCase()} for “${plain(step.concept.name)}”`)
     const own = env === envForConcept(step.concept, track)
     const seeded = track.seeded?.[step.concept.id] ?? (track.pack && own ? await packExercise(track.pack, step.concept.id) : null)
+    // A recruiter round's steps open with questions written into Stepwise, so they work
+    // without the AI; once a resume is added, the questions are written for it, and the
+    // written-in ones stand in if that can't be done.
+    const round = own && !seeded ? seededRound(track, step.concept) : null
     const exercise = seeded && own && (track.pack || !step.concept.attempts)
       ? seeded.write ? await fromSolution(seeded, step.concept, track, step.mode) : seeded.runtime === 'server' ? seeded : await verified(env, seeded)
-      : await makeExercise(env, step.concept, track, step.mode)
+      : round && !track.context ? round
+        : await makeExercise(env, step.concept, track, step.mode).catch((e) => { if (round && !e.stopped) return round; throw e })
     const it = item('exercise', { trackId: track.id, conceptId: step.concept.id, mode: step.mode, env, exercise, started: Date.now(), swap: Boolean(replaces) })
     push(it)
     if (replaces) patch(replaces.id, { done: replaces.why })
@@ -776,7 +778,6 @@ export default function App() {
     }
     if (name === 'reps') return activeId ? setRepsFor(activeId) : say('Start a goal first.')
     if (name === 'next') return activeId ? next() : say('Start a goal first.')
-    if (name === 'progress') return setProgressOpen(true)
     if (name === 'resume') {
       const track = data.tracks.find((t) => t.id === activeId)
       const resume = rest.length > 200 ? { name: 'Your resume', text: rest } : source
@@ -792,7 +793,7 @@ export default function App() {
     const again = () => send(text, true, src)
     if (!resent) mark()
     const cmd = parseCommand(text)
-    if (cmd && ['reps', 'next', 'progress'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
+    if (cmd && ['reps', 'next'].includes(cmd.name) && !cmd.rest) return runCommand(cmd, again)
     if (!resent) {
       startedFrom.current = adding
       // The learner sees what they typed, not the command a + menu choice wraps it in.
@@ -895,7 +896,16 @@ export default function App() {
     if (r.action === 'next' || r.action === 'skip') return next()
     if (r.action === 'focus') return next(r.trackId ?? activeId)
     if (r.action === 'switch' && r.env) return switchEnv(r.env)
-    if (r.action === 'progress') return setProgressOpen(true)
+    // How they're doing is answered in words; asked about one climb, its page (steps and progress) opens too.
+    // When the reply has no words of its own, the counts are said here, so the question is never left unanswered.
+    if (r.action === 'progress') {
+      if (!r.say) {
+        const shown = (r.trackId ? goals.filter((t) => t.id === r.trackId) : goals).slice(0, 5)
+        say(shown.length ? shown.map((t) => `**${t.title}**: ${t.concepts.filter(isMastered).length} of ${t.concepts.length} steps mastered`).join('\n\n') : 'You have no climbs yet.')
+      }
+      if (r.trackId) { setActiveId(r.trackId); setAdding(false) }
+      return
+    }
     if (r.action === 'delete' && r.trackId) return push(item('confirmDelete', { trackId: r.trackId }))
   }
 
@@ -928,10 +938,24 @@ export default function App() {
     })
   }
 
+  // Continue on a started climb opens the step to work on next: the one left
+  // open if there is one, otherwise the climb's next step. A climb with nothing
+  // left to do opens its page.
+  function continueClimb(id) {
+    setAdding(false)
+    setActiveId(id)
+    const track = dataRef.current.tracks.find((t) => t.id === id)
+    if (!track) return
+    const open = [...feed].reverse().find((x) => x.kind === 'exercise' && !x.done && x.trackId === id)
+    if (open) { setFolded((f) => { const n = new Set(f); n.delete(open.id); return n }); return setOpenWs(open.id) }
+    if (!nextStep(track.concepts, Date.now())) return
+    next(id)
+  }
+
   function startStarter(s) {
     mark()
     const have = sameGoal(s)
-    if (have) { setActiveId(have.id); setAdding(false); return }
+    if (have) return continueClimb(have.id)
     if (DEMOS[s]) {
       const track = demoTrack(s)
       return run('Thinking', async () => {
@@ -944,7 +968,7 @@ export default function App() {
     if (isGrandStarter(s)) {
       const { id } = GRANDS[s]
       const mine = dataRef.current.tracks.filter((t) => t.grand?.id === id).sort((a, b) => a.grand.order - b.grand.order)
-      if (mine.length) { setActiveId((mine.find((t) => !t.concepts.every(isMastered)) ?? mine[0]).id); setAdding(false); return }
+      if (mine.length) return continueClimb((mine.find((t) => !t.concepts.every(isMastered)) ?? mine[0]).id)
       return run('Thinking', async () => {
         const tracks = grandTracks(await GRANDS[s].load())
         changeTracks((ts) => [...tracks, ...ts])
@@ -953,6 +977,7 @@ export default function App() {
         await start(tracks[0], nextStep(tracks[0].concepts, Date.now()))
       })
     }
+    if (FEATURED[s]) return readFeatured(FEATURED[s])
     if (isLinkStarter(s)) return send(s)
     startedFrom.current = adding
     push(item('me', { text: s }))
@@ -960,6 +985,29 @@ export default function App() {
   }
 
   const ingestRun = useRef(null)
+  // A featured post opens already read, from Stepwise itself: no link is fetched, no
+  // model is asked, and nothing goes into Library unless the learner keeps it. Once
+  // kept, it opens from Library like any other read post.
+  function readFeatured(post) {
+    const had = findPost(dataRef.current.tracks, post.url)
+    if (had && !isUnread(had) && !isTaken(had) && had.reading.ideas?.length) return openReading(had)
+    ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0, featured: post }
+    setIngesting({ pages: [{ title: post.title, url: post.url, text: post.text, keyLinesOnly: true, saved: { ideas: post.ideas, flow: post.flow, highlights: post.highlights, glosses: post.glosses } }], at: 0 })
+  }
+  // Keeping a featured post (turning it into a climb or adding it to a goal) files it
+  // in Library first, in place of an unread copy of the same link if there is one.
+  function keepFeatured() {
+    const run = ingestRun.current
+    if (!run?.featured) return undefined
+    if (run.ids[0]) return run.ids[0]
+    const had = findPost(dataRef.current.tracks, run.featured.url)
+    const fresh = readingItem(run.featured)
+    const item = had ? { ...fresh, id: had.id, createdAt: had.createdAt } : fresh
+    changeTracks((ts) => (had ? ts.map((t) => (t.id === item.id ? item : t)) : [item, ...ts]))
+    run.ids[0] = item.id
+    run.read += 1
+    return item.id
+  }
   // Each post is saved in Library the moment it arrives, so closing Stepwise
   // mid-read keeps it. A post already read opens as saved: no model calls and
   // no second entry.
@@ -1053,12 +1101,14 @@ export default function App() {
       return withText([item]).then(({ pages, failed }) => {
         sayFailed(failed)
         if (!pages.length) return
+        // Once its page has opened, a saved post's unread dot in Library clears, even before it has been read through.
+        if (isUnread(item) && !item.reading.opened) changeTracks((ts) => ts.map((t) => (t.id === item.id ? { ...t, reading: { ...t.reading, opened: true } } : t)))
         ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
         setIngesting({ pages, at: 0 })
       })
     }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
+    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
@@ -1075,7 +1125,7 @@ export default function App() {
     changeTracks((ts) => ts.map((t) => (t.id === id && t.reading ? { ...t, reading: { ...t.reading, ideas, glosses } } : t)))
   }
   function rememberPost() {
-    const id = ingestId()
+    const id = ingestId() ?? keepFeatured()
     const item = dataRef.current.tracks.find((t) => t.id === id)
     if (!item || !isReading(item)) return
     changeTracks((ts) => ts.map((t) => (t.id === id ? remembered(t) : t)))
@@ -1083,8 +1133,8 @@ export default function App() {
     ingestRun.current.remembered += 1
   }
   function addToGoal(goalId) {
-    const item = dataRef.current.tracks.find((t) => t.id === ingestId())
     const goal = dataRef.current.tracks.find((t) => t.id === goalId)
+    const item = goal && dataRef.current.tracks.find((t) => t.id === (ingestId() ?? keepFeatured()))
     if (!item || !goal || !isReading(item)) return null
     const out = addedTo(goal, item)
     changeTracks((ts) => ts.map((t) => (t.id === goal.id ? out.goal : t.id === item.id ? out.item : t)))
@@ -1147,8 +1197,7 @@ export default function App() {
       : ingesting ? (readId ? `/read/${readId}` : '/read')
         : repsFor ? `/goal/${repsFor}/reps`
           : openEx ? `/goal/${openEx.trackId}/step/${encodeURIComponent(openEx.conceptId)}`
-            : progressOpen ? '/progress'
-              : climbsOpen ? '/climbs'
+            : climbsOpen ? '/climbs'
               : earthOpen ? '/earth'
               : adding === 'new' ? '/new'
               : adding ? '/home'
@@ -1177,6 +1226,12 @@ export default function App() {
     }
     const tracks = dataRef.current.tracks
     // With no goals there is no world to show, so /earth falls back to Home.
+    // The all-climbs progress sheet is gone; an old /progress address opens Home.
+    if (top === 'progress') {
+      history.replaceState(null, '', '/')
+      routing.current = null
+      return
+    }
     if (top === 'earth' && !tracks.length) {
       history.replaceState(null, '', '/')
       routing.current = null
@@ -1184,7 +1239,6 @@ export default function App() {
     }
     setSettingsOpen(top === 'settings' ? (settingsOpen || true) : false)
     setHistoryOpen(top === 'history')
-    setProgressOpen(top === 'progress')
     setClimbsOpen(top === 'climbs')
     setEarthOpen(top === 'earth')
     setAdding(top === 'new' ? 'new' : top === 'home' ? 'home' : false)
@@ -1232,7 +1286,7 @@ export default function App() {
     next(goOn)
   }, [goOn, feed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actions = { newObjective, progress: () => setProgressOpen(true), next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
+  const actions = { newObjective, next, switchEnv, finish, remove, reset, changeTracks, push, say, openWorkspace: (id) => { setHistoryOpen(false); setOpenWs(id) }, account, signIn: () => setAuthOpen(true), openSettings: (focus) => { closeSheets(); setSettingsOpen(focus) } }
   const goals = data.tracks.filter(isGoal)
   const readings = data.tracks.filter((t) => t.reading)
   const unread = data.tracks.filter((t) => isUnread(t) && !isStuck(t) && !resting.has(t.id))
@@ -1288,11 +1342,12 @@ export default function App() {
   const starters = STARTERS
   const open = openExercise()
   const done = feed.filter((x) => x.kind === 'exercise' && x.done === 'finished' && x.trackId === activeId)
-  const openStep = open && (!active || open.trackId === active.id) && (() => {
+  // null, never false, when no step of this climb is open: `false?.concept` is not short-circuited and would throw.
+  const openStep = (open && (!active || open.trackId === active.id) && (() => {
     const t = data.tracks.find((x) => x.id === open.trackId)
     const c = t?.concepts.find((x) => x.id === open.conceptId)
     return c && { env: open.env, concept: c, mode: open.mode, track: t, id: open.id }
-  })()
+  })()) || null
   const picked = !openStep && goals.length ? pickNext(activeId) : null
   const pick = picked && { ...picked, env: envForConcept(picked.step.concept, picked.track) }
   const notice = feed.filter((x) => x.id > since && x.kind !== 'exercise' && !x.asked)
@@ -1330,7 +1385,7 @@ export default function App() {
           theme={theme}
           setTheme={(v) => setPrefs({ theme: v })}
           focus={settingsOpen}
-          onSignIn={(mode) => setAuthOpen(mode)}
+          onSignIn={(mode) => { setSettingsOpen(false); setAuthOpen(mode) }}
           onClose={closeSettings}
         />
       )}
@@ -1358,16 +1413,17 @@ export default function App() {
       )}
       {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
-      {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); setActiveId(id); setAdding(false) }} />}
-      {progressOpen && <ProgressSheet tracks={goals} activeId={activeId} actions={actions} busy={Boolean(busy)} onClose={closeProgress} onPick={practice} />}
+      {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); continueClimb(id) }} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
       {earthOpen && (
         <Earth
           tracks={data.tracks}
           places={data.places}
-          onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...fresh, ...cur.places } }; dataRef.current = next; setData(next) }}
+          islands={data.islands}
+          onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...cur.places, ...fresh } }; dataRef.current = next; setData(next) }}
+          onIslands={(islands) => { const cur = dataRef.current; const next = { ...cur, islands }; dataRef.current = next; setData(next) }}
           dark={dark}
-          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || progressOpen || climbsOpen || authOpen)}
+          covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
           composer={cloneElement(composer, { palette: false, round: true })}
           onClose={() => setEarthOpen(false)}
@@ -1429,15 +1485,23 @@ export default function App() {
                 {notice.filter((x) => x.err).map((it) => <FeedItem key={it.id} it={it} data={data} actions={actions} busy={false} openWs={openWs} />)}
               </div></div>
             )}
-            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={(id) => { setActiveId(id); setAdding(false) }} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onTakeIn={() => takeInSaved()} onLibrary={openLibrary} />
+            <HomeStart starters={starters} started={startedAs} busy={Boolean(busy)} onStarter={startStarter} onContinue={continueClimb} onWatch={() => setWatching(true)} saved={unread.length >= SAVED_OFFER ? unread : []} onLibrary={openLibrary} />
             {composer}
           </>
         ) : (
           <>
             <header className="main-head">
               <div>
-                {active && !planning && <h1><Md inline>{active.title}</Md></h1>}
-                {active && !planning && sourceLine(active) && <p className="land-source"><Md inline>{sourceLine(active)}</Md></p>}
+                {active && !planning && (() => {
+                  // Where the climb came from is a small link icon beside its title; the address itself stays hidden.
+                  const src = sourceLink(active)
+                  return (
+                    <h1>
+                      <span><Md inline>{active.title}</Md></span>
+                      {src && <a className="land-source" href={src.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${src.label}`} title={src.label}><LinkIcon /></a>}
+                    </h1>
+                  )
+                })()}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
@@ -1485,6 +1549,8 @@ export default function App() {
                 // The goal page reads as a course outline: every step, in order, under the card.
                 // The step open on the page, or else the one the card offers, is the current one.
                 const nextId = shownInPage[0]?.conceptId ?? openStep?.concept.id ?? pick?.step?.concept.id
+                // A review offered on this climb shows as the current row's state, since the card above names no step here.
+                const dueReview = !shownInPage[0] && !openStep && pick?.track === active && pick?.step?.mode === 'review'
                 // Every step stays in the list, numbered in order; the one the card above offers is marked as current.
                 const row = (c) => {
                   const m = isMastered(c)
@@ -1493,8 +1559,8 @@ export default function App() {
                     <li key={c.id} data-step={c.id} className={[m && 'mastered', c.id === nextId && 'current'].filter(Boolean).join(' ') || undefined} aria-current={c.id === nextId ? 'step' : undefined}>
                       <span className="ws-ahead-mark" aria-hidden="true">{active.concepts.indexOf(c) + 1}</span>
                       <span className="grow"><Md inline>{c.name}</Md></span>
-                      <small>{m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
-                      <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`} title={verb}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+                      <small>{c.id === nextId && dueReview ? 'Review' : m ? 'Mastered' : c.attempts ? `${Math.round(c.pL * 100)}%` : ''}</small>
+                      <button className="row-go" onClick={() => practice(active, c)} disabled={Boolean(busy)} aria-label={`${verb} ${plain(c.name)}`}><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                     </li>
                   )
                 }
@@ -1508,7 +1574,7 @@ export default function App() {
                         <details key={`${i}-${s.name}`} className="outline-part" open={s.steps.some((c) => c.id === nextId) || undefined}>
                           <summary>
                             <span className="grow"><Md inline>{s.name}</Md></span>
-                            <small>{got ? `${got} of ${s.steps.length} mastered` : `${s.steps.length} ${s.steps.length === 1 ? 'step' : 'steps'}`}</small>
+                            <small aria-label={got ? `${got} of ${s.steps.length} mastered` : undefined}>{s.steps.length} {s.steps.length === 1 ? 'step' : 'steps'}</small>
                             <svg className="outline-chev" width="13" height="8" viewBox="0 0 13 8" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 11.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </summary>
                           <ol>{s.steps.map(row)}</ol>

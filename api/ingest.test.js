@@ -213,13 +213,13 @@ describe('naming a saved link from its page', () => {
   it('takes og:title, then <title>, without the site name', () => {
     expect(titleFrom('<meta property="og:title" content="LLM Powered Autonomous Agents"><title>x</title>')).toBe('LLM Powered Autonomous Agents')
     expect(titleFrom('<title>A Recipe for Training Neural Networks</title>')).toBe('A Recipe for Training Neural Networks')
-    expect(titleFrom('<title>Attention &amp; memory | Lil&#39;Log</title>')).toBe('Attention & memory')
-    expect(titleFrom('<title>Docs - Acme</title>')).toBe('Docs - Acme')
+    expect(titleFrom('<title>Attention &amp; memory | Letta</title>', 'https://www.letta.com/blog/m')).toBe('Attention & memory')
+    expect(titleFrom('<title>Scaling laws - explained</title>', 'https://blog.example/laws')).toBe('Scaling laws - explained')
     expect(titleFrom('<p>no title</p>')).toBe('')
-    expect(titleFrom("<title>Understanding LSTM Networks -- colah's blog</title>")).toBe('Understanding LSTM Networks')
-    expect(titleFrom('<title>Building effective agents \\ Anthropic</title>')).toBe('Building effective agents')
-    expect(titleFrom('<title>Why agents fail | by Ann Lee | Medium</title>')).toBe('Why agents fail')
-    expect(titleFrom('<title>Error-correcting codes - Wikipedia</title>')).toBe('Error-correcting codes')
+    expect(titleFrom("<title>Understanding LSTM Networks -- colah's blog</title>", 'https://colah.github.io/posts/2015-08-Understanding-LSTMs/')).toBe('Understanding LSTM Networks')
+    expect(titleFrom('<title>Building effective agents \\ Anthropic</title>', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
+    expect(titleFrom('<title>Why agents fail | by Ann Lee | Medium</title>', 'https://medium.com/@ann/why')).toBe('Why agents fail')
+    expect(titleFrom('<title>Error-correcting codes - Wikipedia</title>', 'https://en.wikipedia.org/wiki/X')).toBe('Error-correcting codes')
   })
   it('skips titles that name nothing', () => {
     for (const t of ['Just a moment...', 'Sign Up', 'Log in', 'Attention Required! | Cloudflare', '404 Not Found', 'Loading…']) expect(titleFrom(`<title>${t}</title>`)).toBe('')
@@ -240,7 +240,7 @@ describe('naming a saved link from its page', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
   it('names a link Dock saves without its page or title', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<title>LLM Powered Autonomous Agents | Lil&#39;Log</title>', { headers: { 'content-type': 'text/html' } })))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<meta property="og:title" content="LLM Powered Autonomous Agents"><title>LLM Powered Autonomous Agents | Lil&#39;Log</title>', { headers: { 'content-type': 'text/html' } })))
     const db = createStore({})
     await db.set(`session:${'b'.repeat(64)}`, { userId: 'u2', username: 'v' })
     const r = await handleSave({ save: true, url: 'https://lilianweng.github.io/posts/2023-06-23-agent/' }, COOKIE, db)

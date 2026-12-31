@@ -122,8 +122,8 @@ describe('router', async () => {
   const tracks = [{ id: 't1' }]
 
   it('keeps valid choices', () => {
-    expect(normalizeRoute({ action: 'switch', env: 'code', trackId: 't1', say: 'ok', suggest: ['progress', 'hack'] }, tracks))
-      .toEqual({ action: 'switch', env: 'code', trackId: 't1', say: 'ok', topic: '', suggest: ['progress'] })
+    expect(normalizeRoute({ action: 'switch', env: 'code', trackId: 't1', say: 'ok', suggest: ['review', 'hack'] }, tracks))
+      .toEqual({ action: 'switch', env: 'code', trackId: 't1', say: 'ok', topic: '', suggest: ['review'] })
   })
 
   it('turns unknown actions into chat and drops ids and environments that do not exist', () => {
@@ -367,11 +367,21 @@ const testVector = (text) => {
   const n = Math.hypot(...v) || 1
   return v.map((x) => x / n)
 }
-const layoutFor = async (tracks, cache = {}) => {
+const layoutFor = async (tracks, cache = {}, islands = null) => {
   const { worldItems } = await import('./earth.js')
   const { place, ideaText } = await import('./semantic.js')
+  const { islandOf } = await import('./islands.js')
   const items = worldItems(tracks)
-  return place(items, items.map((x) => testVector(ideaText(x))), cache)
+  return place(items, items.map((x) => testVector(ideaText(x))), cache, islandOf(islands))
+}
+// Groups the saved links into islands, places everything and draws World, as the app does.
+const worldWith = async (tracks, opts = {}) => {
+  const { buildWorld, islandDocs } = await import('./earth.js')
+  const { ideaText } = await import('./semantic.js')
+  const { makeIslands } = await import('./islands.js')
+  const docs = islandDocs(tracks)
+  const islands = makeIslands(docs, docs.map((d) => testVector(ideaText({ name: d.title, summary: d.text }))))
+  return buildWorld(tracks, await layoutFor(tracks, {}, islands), Date.now(), { ...opts, islands })
 }
 
 describe('knowledge earth', async () => {
@@ -421,15 +431,16 @@ describe('knowledge earth', async () => {
     const titleOnly = { ...unread('c', 'https://p.example/c', '', 4) }
     const many = { id: 'm', kind: 'reading', title: '3 posts', createdAt: 5, concepts: [], log: [], source: '', reading: { url: '', ideas: [], status: 'read', many: { ideas: [] } } }
     const tracks = [read, near, far, titleOnly, many]
-    const world = buildWorld(tracks, await layoutFor(tracks))
+    const world = await worldWith(tracks)
     const links = world.ideas.filter((x) => x.link)
-    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking', 'p.example/c'])
+    // A link saved as a bare address can't be grouped by anything, so it waits in Library.
+    expect(links.map((x) => x.name)).toEqual(['Agent memory notes', 'Sourdough baking'])
     expect(links[0]).toMatchObject({ id: 'a:link', level: FOG, conceptId: null, card: null, url: 'https://p.example/a' })
     const idea = world.ideas.find((x) => x.name === 'Agent memory writes')
     expect(links[0].island).toBe(idea.island)
     expect(links[1].island).not.toBe(idea.island)
     expect(world.fuzzy.some((x) => x.link)).toBe(false)
-    expect(buildWorld(tracks, await layoutFor(tracks), Date.now(), { summit: true }).ideas.find((x) => x.link).level).toBe(FOG)
+    expect((await worldWith(tracks, { summit: true })).ideas.find((x) => x.link).level).toBe(FOG)
   })
 
   it('keeps a link on its island after it is taken in with others', async () => {
@@ -443,15 +454,16 @@ describe('knowledge earth', async () => {
     expect(world.ideas[0]).toMatchObject({ id: 'a:link', link: true, taken: true })
   })
 
-  it('names an island of saved links for the word their titles share, never after one of them', async () => {
-    const unread = (id, title, at) => ({ id, kind: 'reading', objective: title, title, source: '', createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
-    const one = [unread('a', 'Why agents forget memory', 1), unread('b', 'Editable agent memory', 2)]
-    const places = { 'a:link': { x: 0, z: 0 }, 'b:link': { x: 1, z: 0 } }
-    const world = buildWorld(one, places)
-    expect(world.regions.map((r) => r.name)).toEqual(['Memory'])
-    expect(world.ideas.every((x) => x.islandName === 'Memory')).toBe(true)
-    const odd = [unread('a', 'Sourdough starter', 1), unread('b', 'Rust lifetimes', 2)]
-    expect(buildWorld(odd, places).regions.map((r) => r.name)).toEqual(['2 saved links'])
+  it('names an island of saved links for the words they share, and a lone link for itself', async () => {
+    const unread = (id, title, source, at) => ({ id, kind: 'reading', objective: title, title, source, createdAt: at, concepts: [], log: [], reading: { url: `https://p.example/${id}`, ideas: [], status: 'unread' } })
+    const tracks = [
+      unread('a', 'Why agents forget memory', 'Agent memory fills the context window and agents forget.', 1),
+      unread('b', 'Editable agent memory', 'Agents edit their memory blocks as they learn.', 2),
+      unread('c', 'Sourdough starter', 'Flour and water feed the starter.', 3),
+    ]
+    const world = await worldWith(tracks)
+    expect(world.regions.map((r) => r.name).sort()).toEqual(['Agent memory', 'Sourdough starter'])
+    expect(world.ideas.find((x) => x.id === 'b:link').islandName).toBe('Agent memory')
   })
 })
 
@@ -528,12 +540,13 @@ describe('placing ideas by meaning', async () => {
     expect(cosine(a, b)).toBeGreaterThan(NEAR)
   })
 
-  it('lands a new post on the island it relates to, and unrelated goals on a new island', async () => {
-    const world = buildWorld([attention, cooking, post], await layoutFor([attention, cooking, post]))
-    const islandOf = (name) => world.ideas.find((x) => x.name === name).island
-    expect(islandOf('Fused softmax attention')).toBe(islandOf('Softmax attention weights'))
-    expect(islandOf('Feeding a starter')).not.toBe(islandOf('Query key attention scores'))
-    expect(world.regions.find((r) => r.id === islandOf('Fused softmax attention'))).toMatchObject({ name: 'Attention', tracks: 2 })
+  it('keeps a post off a goal’s island, even one it relates to, and keeps each goal its own island', async () => {
+    const world = await worldWith([attention, cooking, post])
+    const at = (name) => world.ideas.find((x) => x.name === name)
+    expect(at('Fused softmax attention').island).not.toBe(at('Softmax attention weights').island)
+    expect(at('Feeding a starter').island).not.toBe(at('Query key attention scores').island)
+    expect(world.regions.find((r) => r.id === at('Softmax attention weights').island)).toMatchObject({ name: 'Attention', tracks: 1 })
+    expect(Math.hypot(at('Fused softmax attention').x - at('Softmax attention weights').x, at('Fused softmax attention').z - at('Softmax attention weights').z)).toBeLessThan(12)
   })
 
   it('never moves land that is already placed', async () => {

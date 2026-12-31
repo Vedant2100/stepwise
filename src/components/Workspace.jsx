@@ -134,6 +134,10 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
         <button className="btn ghost sm icon-only back-btn" onClick={onClose} aria-label="Back" title="Back">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
+        {/* Next sits beside Back as its pair: a chevron the same size, live once the step is done. */}
+        <button className="btn ghost sm icon-only next-btn" disabled={busy || !ready} aria-label="Next" title={ready ? 'Next step' : 'Next step, once this one is done'} onClick={() => { record.current?.(); onNext() }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
         <details className="step-menu" ref={stepMenu}
           onToggle={(e) => { if (e.currentTarget.open) e.currentTarget.querySelector('.step-list [aria-current="true"]')?.focus() }}
           onKeyDown={(e) => {
@@ -173,9 +177,6 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
             {rail}
           </details>
         )}
-        {ready && <button className="btn sm next-btn icon-only" disabled={busy} aria-label="Next" title="Next step" onClick={() => { record.current?.(); onNext() }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        </button>}
         <button className={`btn ghost sm ask-btn icon-only${asking ? ' on' : ''}`} aria-pressed={asking} aria-label="Ask" title={`Ask (${ASK_KEYS})`} onClick={toggleAsk}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 4.9 4.9 1.9-4.9 1.9L12 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z" /><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
         </button>

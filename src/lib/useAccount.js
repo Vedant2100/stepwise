@@ -38,7 +38,7 @@ export default function useAccount(data, dataRef, setData) {
     setData(next)
   }, [dataRef, setData])
 
-  const content = (d) => JSON.stringify([d.tracks, d.deleted, d.prefs, d.places])
+  const content = (d) => JSON.stringify([d.tracks, d.deleted, d.prefs, d.places, d.islands])
 
   // Sends each track's big text that the account doesn't have yet. False when one couldn't be sent.
   const sendAway = useCallback(async (tracks) => {
@@ -90,7 +90,7 @@ export default function useAccount(data, dataRef, setData) {
           setStatus('error')
           return
         }
-        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks.map(slim).map(strip), deleted: local.deleted, prefs: local.prefs, places: local.places })
+        const r = await call('/api/data', 'PUT', { version: local.sync.version, tracks: local.tracks.map(slim).map(strip), deleted: local.deleted, prefs: local.prefs, places: local.places, islands: local.islands })
         if (r.status === 200) {
           pushed.current = content(local)
           setSyncError('')

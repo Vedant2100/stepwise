@@ -5,6 +5,7 @@ import { usePhone } from '../lib/usePhone.js'
 import { download, parseData } from '../lib/storage.js'
 import { REMINDER_KEY, canRemind, canWebRemind, setReminder, setWebReminder, webReminderOn } from '../lib/reminder.js'
 import InfoLinks from './InfoLinks.jsx'
+import { McpBody } from './McpSetup.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Not saved to your account yet. Trying again.', refused: 'Not saved to your account.' }
 
@@ -19,7 +20,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const [busy, setBusy] = useState(false)
   const [remind, setRemind] = useState(localStorage.getItem(REMINDER_KEY) ?? '')
   const [webOn, setWebOn] = useState(false)
+  // Set when this browser can't take the morning note (no push service, or notifications blocked); the row says so in place of its switch, in words short enough for a phone.
+  const [webOff, setWebOff] = useState('')
   const [acct, setAcct] = useState('')
+  // 'agent' shows Connect an agent in this same sheet, with a back arrow to Settings.
+  const [view, setView] = useState('')
   useEffect(() => { if (canWebRemind) webReminderOn().then(setWebOn, () => {}) }, [])
   const codeRef = useRef(null)
   const backRef = useRef(null)
@@ -27,10 +32,14 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
   useEffect(() => {
     ;(focus === 'access' ? codeRef : backRef).current?.focus({ focusVisible: focus === 'access' })
-    const esc = (e) => e.key === 'Escape' && onClose()
+  }, [focus])
+
+  useEffect(() => {
+    // Esc steps back from Connect an agent to Settings, and closes Settings from there.
+    const esc = (e) => { if (e.key === 'Escape') view ? setView('') : onClose() }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [focus, onClose])
+  }, [view, onClose])
 
   async function importFile(file) {
     try {
@@ -76,9 +85,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   async function changeWebReminder(on) {
     setMessage('')
     try {
-      if (!(await setWebReminder(on))) return setMessage('Notifications are blocked for this site. Allow them in your browser’s site settings.')
+      if (!(await setWebReminder(on))) return setWebOff('Blocked')
       setWebOn(on)
     } catch (e) {
+      // The browser has no push service (some browsers turn it off): say so on the row, not as the browser's own words.
+      if (e?.name === 'AbortError' || e?.name === 'NotSupportedError' || /push service/i.test(e?.message)) return setWebOff('Not available')
       setMessage(e.message)
     }
   }
@@ -96,6 +107,43 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
     setSaved(true)
   }
 
+  // The change opens as rows right under the row that opened it, like the access code: a bare field per line and the action as text at the end.
+  const acctRows = (kind) => acct === kind && (
+    <form className="list acct-rows" onSubmit={accountAction} aria-label={acct === 'delete' ? 'Delete account' : acct === 'email' ? 'Recovery email' : 'Change password'}>
+      <div className="li">
+        <input className="bare" type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
+        {acct === 'delete' && <button className="link-btn danger" disabled={busy}>Delete</button>}
+      </div>
+      {acct === 'password' && (
+        <div className="li">
+          <input className="bare" type="password" name="next" placeholder="New password" aria-label="New password" autoComplete="new-password" minLength={8} required />
+          <button className="link-btn" disabled={busy}>Save</button>
+        </div>
+      )}
+      {acct === 'email' && (
+        <div className="li">
+          <input className="bare" type="email" name="email" defaultValue={account.email ?? ''} placeholder="you@example.com" aria-label="Recovery email" autoComplete="email" />
+          <button className="link-btn" disabled={busy}>Save</button>
+        </div>
+      )}
+    </form>
+  )
+  const closeIcon = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+  if (view === 'agent') return (
+    <div className="auth settings" role="dialog" onClick={(e) => e.target === e.currentTarget && onClose()} aria-modal="true" aria-labelledby="settings-title">
+      <div className="auth-card settings-card">
+        <div className="card-head">
+          <button className="icon-btn" onClick={() => setView('')} aria-label="Back to Settings" title="Back" autoFocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <h1 id="settings-title">Connect an agent</h1>
+          <button className="icon-btn" onClick={onClose} aria-label="Close settings" title="Close (Esc)">{closeIcon}</button>
+        </div>
+        <McpBody />
+      </div>
+    </div>
+  )
+
   return (
     <div className="auth settings" role="dialog" onClick={(e) => e.target === e.currentTarget && onClose()} aria-modal="true" aria-labelledby="settings-title">
       <div className="auth-card settings-card">
@@ -111,12 +159,15 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
           <div className="list">
             {account.username ? (
               <>
-                <div className="li"><span>Signed in as {account.username}</span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
+                <div className="li"><span>{account.username}</span>{SYNC_LABEL[account.status] && <small>{SYNC_LABEL[account.status]}</small>}</div>
                 {account.status === 'refused' && account.syncError && <p className="bad li-note" role="status">{account.syncError}</p>}
                 <button className="li go" onClick={() => setAcct(acct === 'password' ? '' : 'password')} aria-expanded={acct === 'password'}>Change password<Chevron /></button>
+                {acctRows('password')}
                 <button className="li go" onClick={() => setAcct(acct === 'email' ? '' : 'email')} aria-expanded={acct === 'email'}>Recovery email<small>{account.email ?? 'None'}</small><Chevron /></button>
+                {acctRows('email')}
                 <button className="li accent" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
                 <button className="li danger" onClick={() => setAcct(acct === 'delete' ? '' : 'delete')} aria-expanded={acct === 'delete'}>Delete account</button>
+                {acctRows('delete')}
               </>
             ) : (
               <>
@@ -125,17 +176,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
               </>
             )}
           </div>
-          {account.username && acct && (
-            <form className="acct-form" onSubmit={accountAction}>
-              {acct === 'delete' && <p className="bad">This erases your account and everything synced to it. It can’t be undone.</p>}
-              <input type="password" name="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" required />
-              {acct === 'password' && <input type="password" name="next" placeholder="New password, 8 characters or more" aria-label="New password" autoComplete="new-password" minLength={8} required />}
-              {acct === 'email' && <input type="email" name="email" defaultValue={account.email ?? ''} placeholder="you@example.com (leave blank to remove)" aria-label="Recovery email" autoComplete="email" />}
-              <button className={`btn sm${acct === 'delete' ? ' danger-solid' : ''}`} disabled={busy}>
-                {acct === 'delete' ? 'Delete my account' : acct === 'email' ? 'Save email' : 'Change password'}
-              </button>
-            </form>
-          )}
         </section>
 
         <section>
@@ -170,20 +210,20 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
                 </div>
               )}
               {canWebRemind && (account.username
-                ? <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
+                ? webOff
+                  ? <div className="li wrap"><span>Morning note when reviews are due</span><small>{webOff}</small></div>
+                  : <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
                 : <button className="li go" onClick={() => onSignIn('login')}>Morning note when reviews are due<small>Sign in</small><Chevron /></button>)}
             </div>
           </section>
         )}
 
-        {!phone && (
-          <section>
-            <h2>AI agents</h2>
-            <div className="list">
-              <a className="li go" href="/mcp" target="_blank" rel="noreferrer">Connect an agent with MCP<Chevron /></a>
-            </div>
-          </section>
-        )}
+        <section>
+          <h2>AI agents</h2>
+          <div className="list">
+            <button className="li go" onClick={() => setView('agent')}>Connect an agent with MCP<Chevron /></button>
+          </div>
+        </section>
 
         {!phone && <ChatGPTSettings />}
 

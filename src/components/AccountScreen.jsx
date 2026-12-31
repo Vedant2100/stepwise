@@ -3,7 +3,8 @@ import InfoLinks from './InfoLinks.jsx'
 
 const SYNC_LABEL = { saving: 'Saving…', offline: 'Offline. Changes will save when you’re back online.', error: 'Couldn’t save just now. Retrying.' }
 
-export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose, onSignedIn = onClose }) {
+export default function AccountScreen({ account, mode: initial = 'login', resetToken = '', onClose, onSignedIn = onClose, page = false, closeLabel = 'Close' }) {
+  // page: the sign-in is the whole page (an agent asking to connect), so it stays a centered card and a click outside does nothing.
   const [mode, setMode] = useState(initial)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -45,6 +46,12 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
 
   function submit(e) {
     e.preventDefault()
+    // Read what the fields hold now: a phone's password autofill can fill them without telling React, so state alone can say they're empty.
+    const form = new FormData(e.currentTarget)
+    const name = String(form.get('username') ?? '')
+    const password = String(form.get('password') ?? '')
+    const email = String(form.get('email') ?? '')
+    setName(name); setPassword(password); setEmail(email)
     if (mode === 'forgot') {
       if (!name.trim()) return setError('Enter your username.')
       return run(() => account.requestReset(name.trim()), false)
@@ -65,42 +72,44 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
   const title = register ? 'Create your account' : forgot ? 'Reset your password' : reset ? 'Set a new password' : 'Sign in'
 
   return (
-    <div className="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <div className="auth-card">
-        <button className="btn ghost sm auth-close" onClick={onClose}>Back</button>
+    <div className={page ? 'auth' : 'auth settings'} role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => !page && e.target === e.currentTarget && onClose()}>
+      <div className={page ? 'auth-card account-card' : 'auth-card settings-card account-card'}>
+        <div className="card-head">
+          <h1 id="auth-title">{account.username || title}</h1>
+          <button className="icon-btn" onClick={onClose} aria-label={closeLabel} title={`${closeLabel} (Esc)`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
         {account.username && reset ? (
           <>
-            <h1 id="auth-title">Signed in as {account.username}</h1>
             <p className="why">Sign out first to use this reset link.</p>
             <button className="btn wide" onClick={onClose}>Back</button>
           </>
         ) : account.username ? (
           <>
-            <h1 id="auth-title">Signed in as {account.username}</h1>
-            <p className="why">{SYNC_LABEL[account.status] ?? ''}</p>
+            {SYNC_LABEL[account.status] && <p className="why">{SYNC_LABEL[account.status]}</p>}
             {error && <p className="bad" role="alert">{error}</p>}
             <button ref={first} className="btn ghost wide" disabled={busy} onClick={() => run(account.signOut)}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </>
         ) : (
           <form onSubmit={submit} noValidate>
-            <h1 id="auth-title">{title}</h1>
             <div className="auth-fields">
               {!reset && (
                 <label className="auth-field">
                   <span className="sr-only">Username</span>
-                  <input ref={first} value={name} onChange={(e) => setName(e.target.value)} placeholder="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
+                  <input ref={first} name="username" value={name} onChange={(e) => setName(e.target.value)} placeholder="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
                 </label>
               )}
               {!forgot && (
                 <label className="auth-field">
                   <span className="sr-only">{reset ? 'New password' : 'Password'}</span>
-                  <input ref={reset ? first : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={reset ? 'New password' : 'Password'} autoComplete={register || reset ? 'new-password' : 'current-password'} />
+                  <input ref={reset ? first : undefined} type="password" name="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={reset ? 'New password' : 'Password'} autoComplete={register || reset ? 'new-password' : 'current-password'} />
                 </label>
               )}
               {register && (
                 <label className="auth-field">
                   <span className="sr-only">Recovery email</span>
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Recovery email (optional)" />
+                  <input type="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Recovery email (optional)" />
                 </label>
               )}
             </div>

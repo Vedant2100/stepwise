@@ -3,7 +3,7 @@
 # site's video: ffmpeg -ss 0.8 -i out/demo-raw.webm -c:v libx264 -crf 28 -pix_fmt yuv420p -movflags +faststart -an ../public/demo.mp4
 import os
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, fake_voice, open_steps
+from _env import BASE, LAUNCH, OUT, PYO, fake_voice
 
 STEPS = ['Derive the gradient of mean squared error', 'The update rule, by heart', 'Code one gradient step', 'Trace descent on a parabola',
          'Find the bug in a training loop', 'Put a training step in order', 'Debug a diverging run, out loud']
@@ -36,7 +36,6 @@ with sync_playwright() as pw:
         pause(5 if 'Code' in name or 'order' in name else 3.5)
     ws.get_by_role('button', name='Back', exact=True).click(); pause(2.5)
     p.get_by_role('button', name='Goals', exact=True).click(); pause(3)
-    open_steps(p); pause(3.5)
     p.keyboard.press('Escape'); pause(1)
     p.get_by_role('button', name='New goal', exact=True).click(); pause(2)
     p.locator('.composer .att').first.click(); pause(3)

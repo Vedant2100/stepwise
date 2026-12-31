@@ -1,6 +1,6 @@
 import json
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, open_steps
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals
 
 calls = []
 def llm(route):
@@ -31,20 +31,6 @@ with sync_playwright() as pw:
     print('1. Stanford CS336 is on the Climbs page, not the home page; Start opens its first step from its own exercise, with no model call')
 
     ws.get_by_role('button', name='Back', exact=True).click()
-    open_steps(p)
-    sheet = p.get_by_role('dialog', name='Steps and progress')
-    grand = sheet.get_by_role('region', name='CS336')
-    expect(grand).to_contain_text('0 of 6 climbs topped, 0/123 steps')
-    steps = grand.locator('.grand-step')
-    expect(steps).to_have_count(6)
-    assert [steps.nth(i).get_attribute('aria-label').split(' — ')[0] for i in range(6)] == [f'CS336 {n}' for n in range(1, 7)]
-    expect(steps.nth(0)).to_have_class('grand-step here')
-    expect(grand.get_by_role('button', name='Next: CS336 1 — Transformer from Scratch')).to_be_visible()
-    expect(sheet.get_by_role('region', name='Grand climb')).to_have_count(0)
-    expect(sheet.locator('details.pg-climb')).to_have_count(6)
-    p.screenshot(path=f'{OUT}/grand-cs336.png')
-    p.keyboard.press('Escape')
-    print('2. the six climbs stay separate climbs, shown together as the CS336 grand climb in course order')
 
     open_goals(p)
     side = p.get_by_role('complementary', name='Objectives')

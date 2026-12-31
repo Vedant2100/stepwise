@@ -9,7 +9,6 @@
 .now-line.many i { border-radius: 0; }
 .now-line.many i:first-child { border-radius: 3px 0 0 3px; }
 .now-line.many i:last-child { border-radius: 0 3px 3px 0; }
-.now-climb p { font-size: 14px; color: var(--ink-2); }
 
 /* Readable text in a step: body 16px, a wider column. */
 .ws-body { font-size: 16px; line-height: 1.55; }
@@ -21,19 +20,19 @@
 /* Flashcards: Show answer is a plain action beside Check; after it, two equal choices. */
 .flash-act { align-items: center; gap: 16px; }
 .flash-marks { gap: 12px; flex-wrap: wrap; align-items: center; }
-.flash-marks .btn.ghost { min-width: 128px; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 500 15px var(--body); color: var(--ink);
+.flash-marks .btn.ghost { min-width: 128px; min-height: 42px; padding: 0 18px; border-radius: 999px; font: 400 16px var(--body); color: var(--ink);
   background: var(--surface); border: 1px solid var(--edge); box-shadow: 0 1px 2px rgb(0 0 0 / .06); text-decoration: none; justify-content: center; }
 @media (hover: hover) { .flash-marks .btn.ghost:hover { background: var(--hover); text-decoration: none; } }
 
 /* The goal page's step list: plain numbers, readable rows; only the hovered row is tinted. */
 .ws-ahead li { font-size: 16px; min-height: 50px; }
-.ws-ahead-mark { border: 0 !important; width: 22px !important; font: 500 14px var(--body) !important; color: var(--mute) !important; background: none !important; }
+.ws-ahead-mark { border: 0 !important; width: 22px !important; font: 400 14px var(--body) !important; color: var(--mute) !important; background: none !important; }
 .ws-ahead li.mastered .ws-ahead-mark { color: var(--accent) !important; }
 .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ws-ahead small { font-size: 14px; }
 .ws-ahead li.mastered .ws-ahead-mark { font-size: 0 !important; }
 .ws-ahead li.mastered .ws-ahead-mark::before { font-size: 14px; }
-.step-menu .title b { font-size: 15px; }
+.step-menu .title b { font-size: 16px; }
 
 /* Progress on the climb fills only for mastered steps; the step on offer is a quiet darker mark, not orange. */
 .now-line i.here { background: color-mix(in srgb, var(--ink) 30%, transparent); }
@@ -42,7 +41,7 @@
 .ws-ahead li.current .ws-ahead-mark { color: var(--ink) !important; }
 
 /* Meta text is never below 13px or lighter than the secondary ink. */
-.ws .why, .ws .label, .reps-kind, .now-climb p, .ws-ahead small, .ws .dots-row + .why { font-size: 14px; color: var(--ink-2); }
+.ws .why, .ws .label, .reps-kind, .ws-ahead small, .ws .dots-row + .why { font-size: 14px; color: var(--ink-2); }
 
 /* Sort: plain rows with hairlines, no gray boxes. */
 .sortitem { background: none; border: 0; border-top: 1px solid var(--edge); border-radius: 0; padding: 12px 4px; }
@@ -56,7 +55,7 @@
 /* Flashcards: prompt and answer share one left edge; the answer is the clearest text once shown. */
 .flash { display: block; place-items: normal; }
 .flash, .flash .flash-front { text-align: left; }
-.flash .back { display: block; width: auto; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--edge); color: var(--ink); font-size: 17px; }
+.flash .back { display: block; width: auto; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--edge); color: var(--ink); font-size: 16px; }
 
 /* Tracer: variable names read as labels, not code. */
 .var > :first-child { font-family: var(--body); font-weight: 500; }
@@ -67,7 +66,7 @@
 /* Flashcard actions: Show answer sits right beside Check; "You said" gets its own line above the choices. */
 .flash-act { justify-content: flex-start; }
 .ws .row.flash-act { align-items: center; }
-.flash-act .linkish { display: inline-flex; align-items: center; height: 40px; margin: 0; padding: 0; line-height: 1; font: 500 15px var(--body); color: var(--accent); background: none; }
+.flash-act .linkish { display: inline-flex; align-items: center; height: 40px; margin: 0; padding: 0; line-height: 1; font: 400 16px var(--body); color: var(--accent); background: none; }
 .flash-said { margin: 0 0 10px; }
 
 /* The climb bar is one joined bar everywhere it shows, phone and compact card included. */
@@ -75,5 +74,5 @@
 .now-card .now-line.many { gap: 2px !important; }
 
 /* Interview: Start answering is the main action; Replay is the quiet one beside it. */
-.btn.iv-start { min-height: 42px; padding: 0 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary); border: 0; font: 500 15px var(--body); }
-.btn.iv-replay { min-height: 42px; padding: 0 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); color: var(--ink); font: 500 15px var(--body); }
+.btn.iv-start { min-height: 42px; padding: 0 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary); border: 0; font: 400 16px var(--body); }
+.btn.iv-replay { min-height: 42px; padding: 0 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); color: var(--ink); font: 400 16px var(--body); }

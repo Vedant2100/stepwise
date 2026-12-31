@@ -197,7 +197,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   }
 
   return (
-    <div className="reps ingest" role="dialog" aria-label={`Take in: ${title}`}>
+    <div className="reps ingest" role="dialog" aria-label={`Reading: ${title}`}>
       <header className="reps-head">
         <button className="icon-btn x-btn" onClick={() => onClose('stop')} aria-label={phase === 'done' ? 'Close' : 'Stop'} title={phase === 'done' ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>
@@ -227,7 +227,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
 
           {ideas && phase === 'read' && mode === 'skim' && (
-            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} glosses={extra.glosses} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
+            <SkimView title={title} url={page.url} keyLinesOnly={Boolean(page.keyLinesOnly)} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} glosses={extra.glosses} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
           )}
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>
@@ -263,7 +263,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {phase === 'done' && (
             <div className="reps-stage">
               <div className="reps-card reps-end">
-                <p className="reps-kind">Post taken in</p>
+                <p className="reps-kind">Post read</p>
                 <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
                 <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b><Md inline>{x.name}</Md>.</b> <Md inline>{x.takeaway}</Md></li>)}</ol>
                 

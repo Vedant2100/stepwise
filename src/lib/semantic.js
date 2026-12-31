@@ -14,57 +14,74 @@ export const cosine = (a, b) => {
 
 export const ideaText = (x) => [x.name, x.name, x.summary, x.quote].filter(Boolean).join('. ')
 
-export function place(items, vectors, cache = {}) {
+// Every item belongs to a group known before placing: a saved link or read
+// post to its island (see islands.js), a goal's idea to its goal. Land of one
+// group gathers near its most alike points; land of different groups never
+// comes closer than APART, so touching land is always one island. A new group
+// starts across a strait from the land most like it, or out in open water.
+// Spots already given stay, unless their item has since moved to another island.
+export const APART = TOUCH + 1.4
+
+export function place(items, vectors, cache = {}, isleOf = new Map()) {
+  const group = (it) => isleOf.get(it.trackId)?.id ?? (it.post ? `post:${it.trackId}` : it.trackId)
   const out = {}
   const placed = []
-  const free = (x, z) => placed.every((p) => Math.hypot(p.x - x, p.z - z) >= SPACING)
+  const free = (x, z, g) => placed.every((p) => Math.hypot(p.x - x, p.z - z) >= (p.g === g ? SPACING : APART))
   let slot = 0
-  const near = (ax, az) => {
-    for (let k = 0; k < 400; k++) {
+  const near = (ax, az, g) => {
+    for (let k = 0; ; k++) {
       const r = k === 0 ? 0 : SPACING * (0.9 + 0.45 * Math.sqrt(k))
       const x = ax + r * Math.cos(k * GOLDEN), z = az + r * Math.sin(k * GOLDEN)
-      if (free(x, z)) return [x, z]
+      if (free(x, z, g)) return [x, z]
     }
-    return [ax, az]
   }
+  // A goal's idea placed by older rules can sit on another goal's land; it is
+  // placed again, so each goal is land of its own.
+  const kept = items.map((it, i) => ({ it, i, had: cache[it.id] })).filter(({ it, had }) => had && (!it.post || had.isle === group(it)))
+  for (const k of kept) {
+    const crowded = !k.it.post && kept.some((o) => group(o.it) !== group(k.it) && Math.hypot(o.had.x - k.had.x, o.had.z - k.had.z) < APART)
+    if (crowded) continue
+    out[k.it.id] = k.had
+    placed.push({ x: k.had.x, z: k.had.z, i: k.i, g: group(k.it) })
+  }
+  const sim = (i, p) => cosine(vectors[i], vectors[p.i])
   items.forEach((it, i) => {
-    const hit = cache[it.id]
-    if (hit) {
-      out[it.id] = hit
-      placed.push({ ...hit, i })
-      return
-    }
-    const v = vectors[i]
-    const scored = placed.map((p) => ({ p, s: cosine(v, vectors[p.i]) })).filter((x) => x.s >= NEAR).sort((a, b) => b.s - a.s).slice(0, 3)
-    const prev = it.after && placed.find((p) => items[p.i].id === it.after)
+    if (out[it.id]) return
+    const g = group(it)
+    const prev = it.after && placed.find((p) => items[p.i].id === it.after && p.g === g)
+    const mine = placed.filter((p) => p.g === g)
+    const scored = mine.map((p) => ({ p, s: sim(i, p) })).filter((x) => x.s >= NEAR).sort((a, b) => b.s - a.s).slice(0, 3)
     let x, z
-    const kin = scored.length || prev ? [] : placed.map((p) => ({ p, s: cosine(v, vectors[p.i]) })).filter((x) => x.s >= RELATED).sort((a, b) => b.s - a.s).slice(0, 3)
-    if (kin.length) {
-      const w = kin.reduce((n, k) => n + k.s, 0)
-      const ax = kin.reduce((n, k) => n + k.p.x * k.s, 0) / w, az = kin.reduce((n, k) => n + k.p.z * k.s, 0) / w
-      for (let k = 0; ; k++) {
-        const r = STRAIT + 0.6 * Math.sqrt(k)
-        x = ax + r * Math.cos(k * GOLDEN)
-        z = az + r * Math.sin(k * GOLDEN)
-        if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= STRAIT)) break
-      }
-    } else if (!scored.length && !prev) {
-      for (;;) {
-        const k = slot++
-        const r = k === 0 ? 0 : ISLAND_GAP * Math.sqrt(k)
-        x = r * Math.cos(k * GOLDEN)
-        z = r * Math.sin(k * GOLDEN)
-        if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.7)) break
-      }
-    }
-    else {
-      const anchors = [...scored.map(({ p, s }) => ({ p, w: s })), ...(prev ? [{ p: prev, w: NEAR }] : [])]
+    if (mine.length) {
+      const anchors = scored.length || prev
+        ? [...scored.map(({ p, s }) => ({ p, w: s })), ...(prev ? [{ p: prev, w: NEAR }] : [])]
+        : mine.map((p) => ({ p, w: 1 }))
       const w = anchors.reduce((n, a) => n + a.w, 0)
-      ;[x, z] = near(anchors.reduce((n, a) => n + a.p.x * a.w, 0) / w, anchors.reduce((n, a) => n + a.p.z * a.w, 0) / w)
+      ;[x, z] = near(anchors.reduce((n, a) => n + a.p.x * a.w, 0) / w, anchors.reduce((n, a) => n + a.p.z * a.w, 0) / w, g)
+    } else {
+      const kin = placed.map((p) => ({ p, s: sim(i, p) })).filter((x) => x.s >= RELATED).sort((a, b) => b.s - a.s).slice(0, 3)
+      if (kin.length) {
+        const w = kin.reduce((n, k) => n + k.s, 0)
+        const ax = kin.reduce((n, k) => n + k.p.x * k.s, 0) / w, az = kin.reduce((n, k) => n + k.p.z * k.s, 0) / w
+        for (let k = 0; ; k++) {
+          const r = STRAIT + 0.6 * Math.sqrt(k)
+          x = ax + r * Math.cos(k * GOLDEN)
+          z = az + r * Math.sin(k * GOLDEN)
+          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= STRAIT)) break
+        }
+      } else {
+        for (;;) {
+          const k = slot++
+          const r = k === 0 ? 0 : ISLAND_GAP * Math.sqrt(k)
+          x = r * Math.cos(k * GOLDEN)
+          z = r * Math.sin(k * GOLDEN)
+          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.7)) break
+        }
+      }
     }
-    const spot = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }
+    const spot = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, ...(it.post && { isle: g }) }
     out[it.id] = spot
-    placed.push({ ...spot, i })
+    placed.push({ ...spot, i, g })
   })
   return out
 }

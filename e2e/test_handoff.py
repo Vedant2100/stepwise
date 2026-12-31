@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     p = page(b, local=True)
     p.goto(BASE + '/' + link(PKG))
     sheet = p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')
-    expect(sheet.locator('li')).to_have_text(['2 skill gaps: Ladder logic, SCADA', 'Recruiter round: 9 questions'])
+    expect(sheet.locator('li.li')).to_have_text(['2 skill gaps: Ladder logic, SCADA', 'Recruiter round: 9 questions'])
     expect(sheet.locator('p')).to_have_count(0)
     assert '#prep=' not in p.url, p.url
     assert goals(p) == [], goals(p)
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     sheet.get_by_role('button', name='Add', exact=True).click()
     expect(sheet).to_have_count(0)
     expect(p.get_by_role('heading', name='Gaps for Controls Engineer')).to_be_visible()
-    expect(p.get_by_role('region', name='Next step').get_by_role('heading', name='Ladder logic')).to_be_visible()
+    expect(p.locator('.ws-ahead li.current .grow')).to_have_text('Ladder logic')
     p.wait_for_function("(JSON.parse(localStorage.getItem('stepwise.v1') || '{}').tracks || []).length === 2")
     assert goals(p) == ['Gaps for Controls Engineer', 'Controls Engineer: recruiter round'], goals(p)
     print('1. the local app shows what a role package adds in its own window, and adds it on Add')
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
 
     p = page(b, local=True)
     p.goto(BASE + '/' + link(PKG))
-    p.get_by_role('dialog', name='Controls Engineer at Northwind Systems').get_by_role('button', name='Not now').click()
+    p.get_by_role('dialog', name='Controls Engineer at Northwind Systems').get_by_role('button', name='Close', exact=True).click()
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     p.goto(BASE + '/' + link(PKG))
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_be_visible()
@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         p.wait_for_timeout(100)
     expect(p.get_by_role('dialog', name='Controls Engineer at Northwind Systems')).to_have_count(0)
     assert goals(p) == [], goals(p)
-    print('2. Not now and Escape add nothing')
+    print('2. Close and Escape add nothing')
     p.close()
 
     p = page(b, local=False)

@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import Crash from './components/Crash.jsx'
 import SharedClimb from './components/SharedClimb.jsx'
 import { shareId } from './lib/share.js'
 import '@fontsource-variable/atkinson-hyperlegible-next'
@@ -34,7 +35,7 @@ function Root() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Suspense fallback={null}><Root /></Suspense>
+    <Crash><Suspense fallback={null}><Root /></Suspense></Crash>
   </StrictMode>,
 )
 
@@ -50,3 +51,5 @@ import './styles/step.css'
 import './styles/landing.css'
 import './styles/type.css'
 import './styles/progress.css'
+import './styles/watch.css'
+import './styles/tokens.css'

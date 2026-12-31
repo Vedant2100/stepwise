@@ -1,6 +1,6 @@
 import json, time
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, open_steps
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, open_step
 now = int(time.time()*1000)
 def con(i, n, pL, pre=None, review=None): return {"id": i, "name": n, "type": "recall", "summary": "s", "prereqs": pre or [], "pL": pL, "attempts": 2 if pL > .1 else 0, "misses": 0, "review": review}
 cs = [con("a","Greetings",0.97, review={"due": now-1000, "interval": 1, "ease": 2.5, "reps": 1}), con("b","Ordering",0.9,["a"]), con("c","Paying",0.1,["b"]), con("d","Numbers",0.1)]
@@ -16,12 +16,12 @@ def page(b, seed=None, size={'width': 1280, 'height': 860}):
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     me = page(b, data); me.goto(BASE + '/goal/t1')
-    expect(me.locator('.now-label')).to_have_text('Review')
+    expect(me.locator('.ws-ahead li.current small')).to_have_text('Review')
     expect(me.locator('.now-card').get_by_role('button', name='Start')).to_be_visible()
     me.wait_for_timeout(1000); me.screenshot(path=f'{OUT}/m1-welcome.png')
     print('1. a due review is the next step on the focus screen')
 
-    open_steps(me); me.locator('.pg-step', has_text='Ordering').click(); 
+    open_step(me, 'Ordering')
     expect(me.locator('.ws.open')).to_have_count(1)
     me.get_by_label('Your answer').fill('a'); me.get_by_label('Your answer').press('Enter')
     me.get_by_role('button', name='Record it').click()
@@ -33,7 +33,13 @@ with sync_playwright() as pw:
     print('2. progress bar + Mastered and Unlocked badges; no steps-today line')
 
     me.get_by_role('button', name='Share').click()
-    dlg = me.get_by_role('dialog'); dlg.get_by_role('button', name='Create link').click()
+    dlg = me.get_by_role('dialog', name='Share this climb')
+    # The shared side sheet, like Goals and Settings, not a centered pop-up: it hugs the left edge, with no count line and no Cancel.
+    card = dlg.locator('.settings-card').bounding_box()
+    assert card['x'] < 120 and card['width'] < me.viewport_size['width'] / 2, card
+    expect(dlg.get_by_text('mastered')).to_have_count(0)
+    expect(dlg.get_by_role('button', name='Cancel')).to_have_count(0)
+    dlg.get_by_role('button', name='Create link').click()
     url = dlg.get_by_label('Link to this climb').input_value()
     me.screenshot(path=f'{OUT}/m3-share.png')
     assert '/c/' in url, url; print('3. link created:', url)

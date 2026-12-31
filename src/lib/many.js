@@ -10,7 +10,7 @@ import { buildTrackFromSteps } from './schemas.js'
 //
 // The ways, and the research each rests on:
 // - watch, the illustrated video and the default: each group of ideas as a
-//   picture and a diagram that draws itself one step at a time while the step
+//   diagram that draws itself one step at a time while the step
 //   is read aloud. Narrated pictures beat pictures with printed words
 //   (modality; Berney & Bétrancourt 2016, g = 0.34 with narration, 0.88
 //   without on-screen text), most of all when what changes is the point
@@ -28,7 +28,7 @@ import { buildTrackFromSteps } from './schemas.js'
 // ideas themselves; the screen says when that happens.
 
 export const MODES = {
-  watch: { name: 'Illustrated video', line: 'Each group of ideas as a picture and a diagram that builds while it’s read aloud.' },
+  watch: { name: 'Illustrated video', line: 'Each group of ideas as a diagram that builds while it’s read aloud.' },
   comic: { name: 'Comic strips', line: 'Each idea as a short comic with the posts as characters. Guess the last panel before it shows.' },
   cards: { name: 'Just the ideas', line: 'Each new idea in a sentence, with the line it comes from.' },
 }
@@ -36,7 +36,7 @@ export const MODE_KEYS = Object.keys(MODES)
 // Ways no longer offered on their own (the worked example now follows every
 // way), named so sessions saved with them still show.
 export const RETIRED = { problem: 'Problem first', bets: 'Confidence bets', guess: 'Guess the conclusion', worked: 'Worked example' }
-export const modeName = (m) => MODES[m]?.name ?? RETIRED[m] ?? 'Taken in'
+export const modeName = (m) => MODES[m]?.name ?? RETIRED[m] ?? 'Distilled'
 export const DAY = 24 * 60 * 60 * 1000
 export const CHECK_AFTER = [DAY, 7 * DAY]
 const MAX_IDEAS = 12
@@ -238,12 +238,12 @@ IDEAS, with their group and the lines they rest on:
 ${ideas.map((x) => `[${x.id}]${x.thread !== null && x.thread !== undefined ? ` T${x.thread}` : ''} ${x.claim}\n${x.sources.map((s) => `   P${s.post}: "${s.quote}"`).join('\n')}`).join('\n')}
 ${terms.length ? `TERMS the posts assume but never explain:\n${terms.map((t) => `- ${t.term}: ${t.primer}`).join('\n')}\nThe learner may not know them: the first time a step uses one, the narrator says what it means in a few plain words.\n` : ''}Explain each group (or each idea without one) as a diagram that draws itself while a narrator speaks. Make one scene per group, covering every idea in it.
 A scene is either "flow" (boxes joined by arrows: how one thing leads to another, or what a system is made of) or "trend" (lines over an axis: how something changes as something else grows). Use "trend" only when the lines say how a thing changes; it shows shapes, never numbers.
-flow: "nodes" (2 to 6: "id", "label" of at most 3 short words (about 20 letters, it sits in a small box), "row" 0 to 3, "col" 0 to 2, one node per cell) and "edges" ("id", "from", "to", optional "label" of at most 3 words).
-trend: "x" and "y" (axis names of at most 5 words) and "lines" (1 to 3: "id", "label" of at most 3 words, "shape": one of ${SHAPES.join(', ')}). The id "cross" marks where two lines cross.
+flow: "nodes" (2 to 6: "id", "label" of at most 3 short words (about 20 letters, it sits in a small box; plain words, **bold** at most, no formulas), "row" 0 to 3, "col" 0 to 2, one node per cell) and "edges" ("id", "from", "to", optional "label" of at most 3 words).
+trend: "x" and "y" (axis names of at most 5 plain words) and "lines" (1 to 3: "id", "label" of at most 3 plain words, "shape": one of ${SHAPES.join(', ')}). The id "cross" marks where two lines cross.
 "steps": 2 to 6, each {"says": what the narrator says, at most 22 words, spoken plainly; "show": the ids that appear at this step; "idea": the idea id it explains, if any}. Start from the problem, end on the point. Say only what the ideas and their lines support.
-"picture": one sentence describing a picture shown above the scene's diagram: a concrete visual metaphor for its point, with real objects, one clear subject and a simple background. Never ask for writing, letters, numbers, labels, signs, screens, charts or diagrams in it, since the diagram carries the words. A small character can recur across scenes so they feel like one story.
+"canvas" (optional): Markdown shown under the diagram when the scene compares things side by side or rests on a formula: a small table (at most 4 rows and 3 columns, a few words a cell) or one LaTeX formula in $$…$$. Leave it "" otherwise. Only what the ideas and their lines support.
 Also write "open", what the narrator says before the first scene (at most 26 words: the question these posts answer between them and why it matters, plain words, no numbers), and "close", what the narrator says last (at most 26 words: the one thing to remember, ending on the open question if the posts leave one).
-Return JSON only: {"open":"","close":"","scenes":[{"title":"","picture":"","ideas":["k0"],"kind":"flow","nodes":[{"id":"a","label":"","row":0,"col":0}],"edges":[{"id":"e1","from":"a","to":"b","label":""}],"steps":[{"says":"","show":["a"],"idea":"k0"}]}]}`
+Return JSON only: {"open":"","close":"","scenes":[{"title":"","canvas":"","ideas":["k0"],"kind":"flow","nodes":[{"id":"a","label":"","row":0,"col":0}],"edges":[{"id":"e1","from":"a","to":"b","label":""}],"steps":[{"says":"","show":["a"],"idea":"k0"}]}]}`
 
 const id = (x) => (typeof x === 'string' && /^[A-Za-z][\w-]{0,19}$/.test(x) ? x : null)
 function scene(raw, ideaIds) {
@@ -266,7 +266,7 @@ function scene(raw, ideaIds) {
     .filter((st) => st.says).slice(0, 6)
   const ok = kind === 'flow' ? nodes.length >= 2 : lines.length >= 1
   if (!ok || steps.length < 2) return null
-  return { title: str(raw.title, 80), picture: str(raw.picture, 400), kind, nodes, edges, lines, x: str(raw.x, 50), y: str(raw.y, 50), steps, ideas: (Array.isArray(raw.ideas) ? raw.ideas : []).filter((i) => ideaIds.has(i)) }
+  return { title: str(raw.title, 80), canvas: str(raw.canvas, 600), kind, nodes, edges, lines, x: str(raw.x, 50), y: str(raw.y, 50), steps, ideas: (Array.isArray(raw.ideas) ? raw.ideas : []).filter((i) => ideaIds.has(i)) }
 }
 
 export function normalizeWatch(raw, ideas) {

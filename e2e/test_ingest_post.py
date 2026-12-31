@@ -137,7 +137,8 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Stop').click()
     expect(p.get_by_text('1 saved in Library to read later.')).to_have_count(1)
     open_goals(p)
-    expect(p.locator('.side-read', has_text='Post c')).to_contain_text('Not read yet')
+    expect(p.locator('.side-read', has_text='Post c').get_by_role('img', name='Unread')).to_be_visible()
+    expect(p.locator('.side-read', has_text='Post c')).not_to_contain_text('Not read yet')
     try: held[0].abort()
     except Exception: pass
     held.clear()

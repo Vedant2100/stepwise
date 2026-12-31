@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -61,7 +61,7 @@ describe('linkTitle', () => {
   const t = (title) => linkTitle({ title })
   it('names an unread link from the words at the end of its address', () => {
     expect(t('https://lilianweng.github.io/posts/2021-07-11-diffusion-models/')).toBe('Diffusion models')
-    expect(t('https://www.anthropic.com/research/building-effective-agents')).toBe('Building effective agents')
+    expect(tidyTitle('Building effective agents | Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
     expect(t('https://medium.com/@a/why-rl-works-3f9a8c7b2e1d')).toBe('Why RL works')
     expect(t('https://blog.example/llm-agents/')).toBe('LLM agents')
     expect(t('https://blog.example/what-is-ai')).toBe('What is AI')
@@ -95,5 +95,24 @@ describe('joining names', () => {
     expect(joinNames(['A', 'B'])).toBe('**A** and **B**')
     expect(joinNames(['A', 'B', 'Hello, world'])).toBe('**A**, **B** and **Hello, world**')
     expect(joinNames(['A', 'B', 'C', 'D', 'E'])).toBe('**A**, **B** and 3 more')
+  })
+})
+
+describe('tidyTitle', () => {
+  it('drops what the site adds around a page title', () => {
+    expect(tidyTitle('(1) Why LLMs hallucinate / X', 'https://x.com/a/status/1')).toBe('Why LLMs hallucinate')
+    expect(tidyTitle('Agent memory | Letta', 'https://www.letta.com/blog/memory')).toBe('Agent memory')
+    expect(tidyTitle('elvis on X: "How agents should be organized"', 'https://x.com/omarsar0/status/2')).toBe('How agents should be organized')
+    expect(tidyTitle('Building effective agents | Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
+    expect(tidyTitle('Building effective agents \\ Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
+    expect(tidyTitle("Understanding LSTM Networks -- colah's blog", 'https://colah.github.io/posts/2015-08-Understanding-LSTMs/')).toBe('Understanding LSTM Networks')
+    expect(tidyTitle('Why agents fail | by Ann Lee | Medium', 'https://medium.com/@ann/why')).toBe('Why agents fail')
+  })
+  it('keeps a dash that is part of the title', () => {
+    expect(tidyTitle('Attention Is All You Need - Part 2', 'https://blog.example/attn')).toBe('Attention Is All You Need - Part 2')
+    expect(tidyTitle('RAG vs fine-tuning – which wins?', 'https://blog.example/rag')).toBe('RAG vs fine-tuning – which wins?')
+    expect(tidyTitle('Scaling laws - explained', 'https://blog.example/laws')).toBe('Scaling laws - explained')
+    expect(tidyTitle('Self-attention, step by step')).toBe('Self-attention, step by step')
+    expect(tidyTitle('elvis on X: "quoted"', 'https://blog.example/x')).toBe('elvis on X: "quoted"')
   })
 })

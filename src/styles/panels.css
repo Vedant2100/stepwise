@@ -7,9 +7,8 @@
 .settings-card label.li select { max-width: 50%; }
 .settings-card .li-group + label.li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
 
-/* On a computer every panel (Goals, Settings, Climbs, Progress, History) is the same full-height sheet that slides
-   out from the bar on the left, over a light dim. Sign-in and short dialogs stay centered. On a phone they are all
-   bottom sheets already. */
+/* On a computer every panel (Goals, Settings, Climbs, History, Share, sign-in, a handed-over role) is the same full-height
+   sheet that slides out from the bar on the left, over a light dim. On a phone they are all bottom sheets already. */
 @media (min-width: 761px) {
   .app.bar-app .side.settings-card {
     top: 12px; bottom: 12px; left: 72px; width: 420px; height: auto; max-height: none; box-sizing: border-box;
@@ -34,7 +33,7 @@
 .side.settings-card .side-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; }
 .side.settings-card .side-title { margin: 0; font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; color: var(--ink); }
 .side.settings-card .goal { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; width: 100%; box-sizing: border-box;
-  border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15.5px/1.3 var(--body); text-align: left; cursor: pointer; }
+  border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 16px/1.3 var(--body); text-align: left; cursor: pointer; }
 .side.settings-card .goal + .goal::before, .side.settings-card .goal + .li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--edge); }
 .side.settings-card .goal > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side.settings-card .goal > small { margin-left: auto; color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; flex: none; }
@@ -50,7 +49,7 @@
 .side.settings-card .side-grand { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 16px; border: 0; background: none; cursor: pointer;
   font: inherit; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; text-align: left; border-radius: 8px; }
 .side.settings-card .side-grand > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; font: inherit; }
-.side.settings-card .side-grand > small { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.side.settings-card .side-grand > small { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .side.settings-card .side-grand .chev { flex: none; opacity: .7; transition: transform .15s; }
 .side.settings-card .side-grand .chev.down { transform: rotate(90deg); }
 @media (hover: hover) { .side.settings-card .side-grand:hover { color: var(--ink-2); } }
@@ -82,8 +81,8 @@
 .add-menu > button + button { border-top: 0 !important; }
 .add-menu > button > svg { color: var(--ink-2); justify-self: center; }
 .add-menu > button > span { display: grid; gap: 1px; }
-.add-menu > button b { font-weight: 500; font-size: 15px; color: var(--ink); }
-.add-menu > button small { font-size: 13px; color: var(--mute); }
+.add-menu > button b { font-weight: 400; font-size: 16px; color: var(--ink); }
+.add-menu > button small { font-size: 14px; color: var(--mute); }
 .add-menu > button[aria-pressed='true'] b, .add-menu > button[aria-pressed='true'] svg { color: var(--accent); }
 @media (hover: hover) { .add-menu > button:hover { background: var(--hover); } }
 
@@ -91,9 +90,9 @@
 .climbs-list em.play { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink);
   box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
 /* Flashcards: the question is the page's text, not a gray card. */
-.ws .flash, .flash { background: none; border: 0; box-shadow: none; padding: 4px 0 8px; min-height: 0; font: 500 20px/1.45 var(--body); }
-.flash.long { font-size: 18px; }
-.flash .flash-front :is(ul, ol) { margin: 8px 0 0; padding-left: 22px; font-weight: 400; font-size: 17px; }
+.ws .flash, .flash { background: none; border: 0; box-shadow: none; padding: 4px 0 8px; min-height: 0; font: 600 26px/1.45 var(--body); }
+.flash.long { font-size: 16px; }
+.flash .flash-front :is(ul, ol) { margin: 8px 0 0; padding-left: 22px; font-weight: 400; font-size: 16px; }
 
 /* Goals rows line up on one left edge with the title and the section names, like Settings on a computer. */
 .side.settings-card .goal[aria-current="true"] > span::before { content: none; }
@@ -107,12 +106,6 @@
   .settings-card .li-group + label.li::before { left: 0; }
 }
 
-/* Steps and progress in the side sheet: the step's practice icon, its full name, and its state. */
-.history-card .pg-step { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; }
-.history-card .pg-env { order: -1; font-size: 0; color: var(--mute); display: inline-flex; }
-.history-card .pg-env svg { width: 16px; height: 16px; }
-.history-card .pg-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
-.history-card .pg-state { color: var(--mute); font-size: 13.5px; text-align: right; }
 
 /* Goals: every row, goals included, sits on the panel's left edge and carries a chevron. */
 .app.bar-app .side.settings-card .goal { padding-inline: 16px; border-radius: 0; }
@@ -155,8 +148,8 @@
   .ws-ahead li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; }
   .ws-ahead li + li { border-top: 1px solid var(--edge); }
   .ws-ahead .grow { flex: 1; min-width: 0; }
-  .ws-ahead small { color: var(--mute); font-size: 13px; }
-  .ws-ahead-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 500 11px var(--body); color: var(--mute); }
+  .ws-ahead small { color: var(--mute); font-size: 14px; }
+  .ws-ahead-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 400 14px var(--body); color: var(--mute); }
   .ws-ahead .row-go { flex: none; border: 0; background: none; color: var(--mute); padding: 8px 2px 8px 8px; }
   .ws-ahead .row-go::after { content: ''; position: absolute; inset: 0; }
   .app.bar-app .side.settings-card .goal { padding-inline: 0; }
@@ -169,3 +162,46 @@
   .app.bar-app .side.settings-card .goal { margin: 0; padding-inline: 0; }
 }
 .side.settings-card small.pair { display: inline-flex; gap: 14px; }
+
+/* Share this climb: the shared side sheet. One plain line on what the link shows, then list rows;
+   the link itself is a row in the row font, and the native share sheet is a round icon beside Copy link. */
+.settings-card .share-note { margin: 0 0 20px; font: var(--row-font); color: var(--ink); }
+.settings-card .share-error { margin: 0 0 16px; font: var(--row-font); color: var(--ink); }
+.settings-card .share-url { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-overflow: ellipsis; }
+.settings-card .share-url:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.settings-card .share-actions { display: flex; align-items: center; gap: 12px; }
+.settings-card .share-actions .li { flex: 1; width: auto; }
+.settings-card .share-native { flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
+@media (hover: hover) { .settings-card .share-native:hover { background: var(--hover); color: var(--ink); } }
+/* A role handed over by another app: its facts as plain rows, then Add as the sheet's one action. */
+.settings-card.prep-card ul.list { list-style: none; margin: 0; padding: 0; }
+.settings-card.prep-card li:not(.li) { display: block; }
+/* An unread saved post is marked by one big yellow dot where its state would be; opening it clears the dot. */
+.side.settings-card .unread-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); vertical-align: middle; flex: none; }
+
+/* Sign-in in the shared sheet: the fields, then the action as a list row like Share's, the other ways in and the policy links muted. */
+.settings-card.account-card form > .btn.wide { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 46px; margin-top: 4px; cursor: pointer; font: var(--row-font); color: var(--ink); border-top: 1px solid var(--line); }
+.settings-card.account-card form > .btn.wide:disabled { opacity: .5; cursor: default; }
+.settings-card.account-card form > .btn.wide:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.settings-card.account-card .auth-switch > .link { font: var(--muted-font); color: var(--ink-2); }
+.settings-card.account-card .info-links { margin-top: 18px; }
+.settings-card.account-card .info-links, .settings-card.account-card .info-links a { font: var(--muted-font); color: var(--ink-2); }
+.settings-card.account-card > .btn { font: var(--row-font); }
+
+/* Change password, recovery email and delete open as rows under the account, like the access code row. */
+.settings-card .acct-rows .li .bare { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; height: 44px; font: var(--row-font); color: var(--ink); outline: none; }
+.settings-card .acct-rows .li .bare::placeholder { color: var(--ink-2); }
+.settings-card .acct-rows .li:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
+.settings-card .card-head > .icon-btn:first-child + h1 { flex: 1; min-width: 0; }
+.settings-card > p[role="status"] { font: var(--muted-font); color: var(--ink-2); margin: 12px 0 0; padding: 0 16px; }
+/* When something breaks, a plain page says so with a way back, never a blank screen. */
+.crash { max-width: 560px; margin: 0 auto; padding: 64px 24px; color: var(--ink); }
+.crash h1 { font: 600 26px/1.2 var(--display); margin: 0 0 16px; }
+.crash .list { display: flex; flex-direction: column; }
+.crash .li { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 48px; font: 400 16px/1.35 var(--body); color: var(--ink); cursor: pointer; border-top: 1px solid var(--line); }
+.crash .li:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.crash .crash-details { display: block; border-bottom: 1px solid var(--line); padding: 13px 0; cursor: default; }
+.crash .crash-details summary { cursor: pointer; font: 400 16px/1.35 var(--body); }
+.crash .crash-details p { margin: 8px 0 0; font: 400 14px/1.35 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.settings-card .li.wrap > span { flex: 1; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; padding-block: 12px; }
+.settings-card .li.wrap > small { flex: none; max-width: none; }

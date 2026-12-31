@@ -1,10 +1,10 @@
-import base64, json, re
+import json, re
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
 # Several posts at once: read in full, merged and checked against what you
-# know, then played as an illustrated video (a picture and a self-drawing
-# diagram per group of ideas). If no video can be made, comics come instead,
+# know, then played as an illustrated video (a Markdown diagram that draws
+# itself per group of ideas, no generated photos). If no video can be made, comics come instead,
 # and if those fail too, the ideas themselves. A worked example follows on its
 # own page, and a recall check a day later scores the way.
 POSTS = {
@@ -13,12 +13,9 @@ POSTS = {
     'https://blog.example/rag': ('Retrieval basics', 'Retrieval pulls stored notes back into context when they are relevant. Rereading everything is slower than retrieving.'),
 }
 CHECK = lambda k: {"setup": "An agent keeps notes between sessions.", "ask": f"Check {k}?", "options": [f"right {k}", f"wrong {k}"], "answer": 0}
-PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
-SPACE = 'https://black-forest-labs-flux-1-schnell.hf.space'
 prompts = []
-mode = {'watch': True, 'comic': True, 'worked': True, 'pictures': True, 'hold': True}
+mode = {'watch': True, 'comic': True, 'worked': True, 'hold': True}
 held = []
-pictures = []
 def llm(route):
     p = json.loads(route.request.post_data)['prompt']; prompts.append(p)
     if route_reply(p): return route.fulfill(json={'text': json.dumps(route_reply(p))})
@@ -59,9 +56,10 @@ def llm(route):
             {"idea": "k9", "title": "Not an idea", "panels": [], "guess": None, "last": None}]}
     elif 'diagram that draws itself while a narrator speaks' in p:
         assert 'Context window: The text a model can see at once.' in p, 'assumed terms are explained in the narration'
+        assert '"picture"' not in p and '"canvas"' in p, 'scenes ask for Markdown, never a photo'
         out = {"scenes": []} if not mode['watch'] else {"open": "When an agent forgets, what should it keep, and where?", "close": "Let the agent write notes it can edit.", "scenes": [
-            {"title": "Why early turns vanish", "picture": "A small robot watches old pages slide off a full desk.", "kind": "flow", "ideas": ["k0"], "nodes": [
-                {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "Old turns dropped", "row": 1, "col": 2}],
+            {"title": "Why **early** turns vanish", "canvas": "| Kept | Dropped |\n|---|---|\n| new turns | old turns |", "kind": "flow", "ideas": ["k0"], "nodes": [
+                {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "**Old turns** dropped", "row": 1, "col": 2}],
              "edges": [{"id": "e1", "from": "ctx", "to": "full", "label": "grows"}, {"id": "e2", "from": "full", "to": "drop"}],
              "steps": [{"says": "An agent only sees what fits in its context window.", "show": ["ctx"], "idea": "k0"},
                        {"says": "As the chat grows, the window fills.", "show": ["full", "e1"]},
@@ -70,18 +68,6 @@ def llm(route):
         print('other model call:', p[:120].replace('\n', ' '))
         out = {}
     route.fulfill(json={'text': json.dumps(out)})
-
-# The free picture service, answered here: a call, its event stream, the file.
-def space(route):
-    url = route.request.url
-    if url.endswith('/gradio_api/call/infer'):
-        body = json.loads(route.request.post_data)
-        pictures.append(body['data'][0])
-        if not mode['pictures']: return route.fulfill(status=429, body='busy')
-        return route.fulfill(json={'event_id': 'ev1'}, headers={'access-control-allow-origin': '*'})
-    if '/gradio_api/call/infer/' in url:
-        return route.fulfill(body=f'event: complete\ndata: [{{"url": "{SPACE}/gradio_api/file=/tmp/pic.png"}}, 11]\n\n', headers={'access-control-allow-origin': '*', 'content-type': 'text/event-stream'})
-    return route.fulfill(body=PNG, headers={'access-control-allow-origin': '*', 'content-type': 'image/png'})
 
 def ingest(route):
     url = json.loads(route.request.post_data)['url']
@@ -102,7 +88,7 @@ with sync_playwright() as pw:
     p = b.new_page(viewport={'width': 1280, 'height': 860})
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); localStorage.setItem('stepwise.v1', " + json.dumps(json.dumps(SEED)) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
-    p.route('**/api/llm', llm); p.route('**/api/ingest', ingest); p.route(SPACE + '/**', space)
+    p.route('**/api/llm', llm); p.route('**/api/ingest', ingest)
     p.goto(BASE + '/')
     close_world(p)
     p.evaluate("localStorage.setItem('stepwise.watch.voice', 'off')")
@@ -119,54 +105,64 @@ with sync_playwright() as pw:
     expect(steps.nth(0)).to_have_text('Read 3 posts (3 of 3)')
     expect(steps.nth(1)).to_have_class('now')
     expect(steps.nth(1)).to_have_attribute('aria-current', 'step')
-    expect(steps.nth(2)).to_have_text('Write the video: a picture and a diagram for each group of ideas')
+    expect(steps.nth(2)).to_have_text('Write the video: a diagram for each group of ideas')
     expect(d.locator('.many-eta')).to_have_text(re.compile(r'^About \d+ (seconds|minutes?) left$'))
     p.set_viewport_size({'width': 390, 'height': 844})
     p.wait_for_timeout(400)  # the dialog fades in again when the layout switches to the phone's
     p.screenshot(path=f'{OUT}/many-progress.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
+    p.wait_for_timeout(400)
+    p.screenshot(path=f'{OUT}/many-progress-computer.png')
     route, out = held.pop()
     route.fulfill(json={'text': json.dumps(out)})
     print('0. while the video is made, each step shows with the one under way and about how long is left')
-    expect(d.locator('.reps-kind')).to_contain_text('1 of 4')
-    expect(d.locator('.comic-title')).to_have_text('3 posts')
-    expect(d.locator('.watch-says')).to_have_text('When an agent forgets, what should it keep, and where?')
+    expect(d.locator('.watch-doc h2')).to_have_text('Agent memory')
+    expect(d.locator('.watch-doc').first).to_contain_text('When an agent forgets, what should it keep, and where?')
     expect(d.locator('.reps-option')).to_have_count(0)
+    expect(d.locator('.reps-kind')).to_have_count(0)
+    expect(d.locator('img')).to_have_count(0)
+    expect(d.get_by_role('button', name=re.compile('^Play'))).to_have_count(1)
     assert sum('SECTION 1 OF 1' in x for x in prompts) == 3
-    expect(d.locator('.watch-pic img')).to_have_count(1)
-    assert pictures and pictures[0].startswith('A small robot watches old pages slide off a full desk.') and 'No text' in pictures[0], pictures
-    print('1. three links go straight to an illustrated video: no questions first, every post read in full, and a picture drawn for the scene')
+    print('1. three links go straight to a video titled by its theme: no questions first, every post read in full, one Play, no photos')
     eta = json.loads(p.evaluate("localStorage.getItem('stepwise.eta')") or '{}')
     assert {'read', 'merge', 'watch'} <= set(eta) and all(len(v) == 1 and v[0] > 0 for v in eta.values()), eta
     print('1b. each step of making the video is timed, so the next run can say how long is left')
-    d.get_by_role('button', name='Play from the start').click()
-    expect(d.locator('.reps-kind')).to_contain_text('Step 1 of 3', timeout=8000)
-    expect(d.locator('.comic-title')).to_have_text('Why early turns vanish')
-    expect(d.locator('.dia-node')).to_have_count(1)
-    expect(d.locator('.watch-says')).to_have_text('An agent only sees what fits in its context window.')
+    nodes = d.locator('.watch-doc svg g.node')
+    d.get_by_role('button', name='Play').click()
+    expect(d.locator('.watch-doc').first).to_contain_text('An agent only sees what fits in its context window.', timeout=8000)
+    expect(d.locator('.watch-doc h2')).to_have_text('Why early turns vanish')
+    expect(d.locator('.watch-doc h2 strong')).to_have_text('early')
+    expect(nodes).to_have_count(1, timeout=8000)
+    expect(d.locator('.watch-doc table')).to_contain_text('Dropped')
     expect(d.get_by_label('Voice')).not_to_be_checked()
-    expect(d.locator('.reps-kind')).to_contain_text('Step 2 of 3', timeout=8000)
-    expect(d.locator('.dia-node')).to_have_count(2)
-    expect(d.locator('.dia-edge')).to_have_count(1)
+    expect(d.locator('.watch-doc').first).to_contain_text('As the chat grows, the window fills.', timeout=8000)
+    expect(nodes).to_have_count(2)
+    expect(d.locator('.watch-doc svg')).to_contain_text('grows')
     d.get_by_role('button', name='Pause').click()
     d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.dia-node')).to_have_count(3)
-    expect(d.locator('.dia-part.new .dia-label')).to_have_text('Old turns dropped')
+    expect(nodes).to_have_count(3)
+    expect(d.locator('.watch-doc svg')).to_contain_text(re.compile(r'Old turns\s*dropped'))
+    expect(d.locator('.watch-doc svg')).not_to_contain_text('**')
+    assert d.locator('.watch-doc svg').evaluate("s => [...s.querySelectorAll('*')].some((e) => e.textContent.trim() === 'Old turns' && (getComputedStyle(e).fontWeight >= 600 || e.getAttribute('font-weight') === 'bold'))"), 'a bold label renders bold'
+    expect(d.get_by_text('Drawing the diagram')).not_to_be_visible()
     d.get_by_text('Where this comes from').click()
     expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
     p.set_viewport_size({'width': 390, 'height': 844})
     p.wait_for_timeout(400)  # the dialog fades in again when the layout switches to the phone's
     p.screenshot(path=f'{OUT}/many-watch.png')
     p.set_viewport_size({'width': 1280, 'height': 860})
+    p.wait_for_timeout(400)
+    p.screenshot(path=f'{OUT}/many-watch-computer.png')
     d.get_by_role('button', name='Back').click()
-    expect(d.locator('.reps-kind')).to_contain_text('Step 2 of 3')
+    expect(d.locator('.watch-doc').first).to_contain_text('As the chat grows, the window fills.')
+    expect(d.locator('.watch-doc').first).not_to_contain_text('Then the oldest turns')
     d.get_by_role('button', name='Next', exact=True).click()
     d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.comic-title')).to_have_text('One more idea')
-    expect(d.locator('.ingest-ask')).to_have_text('Editable memory works best.')
+    expect(d.locator('.watch-doc h2')).to_have_text('One more idea')
+    expect(d.locator('.watch-doc')).to_contain_text('Editable memory works best.')
     d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.comic-title')).to_have_text('The one thing to keep')
-    expect(d.locator('.watch-says')).to_have_text('Let the agent write notes it can edit.')
+    expect(d.locator('.watch-doc h2')).to_have_text('The one thing to keep')
+    expect(d.locator('.watch-doc').first).to_contain_text('Let the agent write notes it can edit.')
     print('2. the video plays on its own and can be paused, stepped and rewound; it ends on the one thing to keep')
 
     d.get_by_role('button', name='Finish').click()
@@ -191,9 +187,10 @@ with sync_playwright() as pw:
     d = p.locator('.many')
     expect(d.locator('.reps-score')).to_have_text('2 new ideas')
     expect(d.get_by_text('Skipped 1 you already knew.')).to_be_visible()
-    expect(d.locator('.many-scenes figure')).to_have_count(1)
-    expect(d.locator('.many-scenes .many-scene-pic')).to_have_count(1)
-    expect(d.locator('.many-scenes .dia-node')).to_have_count(3)
+    expect(d.locator('.many-scenes .watch-doc')).to_have_count(1)
+    expect(d.locator('.many-scenes img')).to_have_count(0)
+    expect(d.locator('.many-scenes svg g.node')).to_have_count(3)
+    expect(d.locator('.many-scenes table')).to_contain_text('old turns')
     expect(d.get_by_text('Your recall check on these is due in 1 day.')).to_be_visible()
     p.screenshot(path=f'{OUT}/many-done.png')
     d.get_by_role('button', name='Open the practice').click()
@@ -201,13 +198,13 @@ with sync_playwright() as pw:
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     assert sum(t['title'].startswith('Practice: ') for t in data['tracks']) == 1, 'the practice opens again rather than being made twice'
     ws().get_by_role('button', name='Back', exact=True).click()
-    print('4. the summary is the pictures and finished diagrams; the practice opens again from it')
+    print('4. the summary is the finished diagrams and their tables; the practice opens again from it')
 
     data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
     s = next(t for t in data['tracks'] if t.get('reading', {}).get('many'))
     many = s['reading']['many']
     assert s['title'] == '3 posts: agent memory' and [c['idea'] for c in many['checks']] == ['k0', 'k1']
-    assert many['mode'] == 'watch' and many['work']['pictures'][0].startswith('data:image/jpeg'), 'the picture is kept with the session'
+    assert many['mode'] == 'watch' and 'pictures' not in many['work'], 'no pictures are made or kept'
     for c in many['checks']: c['due'][0] = 1
     p.evaluate("(d) => localStorage.setItem('stepwise.v1', d)", json.dumps(data))
     p.reload()
@@ -264,19 +261,28 @@ with sync_playwright() as pw:
     d.get_by_role('button', name='Done').click()
     print('7. when comics fail too, the plain ideas come instead; a worked example that can’t be written says so and can be skipped')
 
-    mode.update({'watch': True, 'comic': True, 'worked': True, 'pictures': False})
+    mode['hold'] = True
+    before = sum(1 for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('many'))
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
-    expect(d.get_by_text('Pictures couldn’t be drawn: The free picture service has used up its free pictures for now. The diagrams and the voice carry the ideas.')).to_be_visible()
-    expect(d.locator('.watch-pic')).to_have_count(0)
-    d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.dia-node')).to_have_count(1)
-    mode['pictures'] = True
-    d.get_by_role('button', name='Try the pictures again').click()
-    expect(d.locator('.watch-pic img')).to_have_count(1)
-    print('8. when the free picture service is busy, the video says so and plays on with its diagrams; the pictures can be tried again')
-    p.get_by_role('button', name='Stop').click()
-
+    for _ in range(100):
+        if held: break
+        p.wait_for_timeout(100)
+    assert held, 'the merge was asked for'
+    one = d.get_by_role('button', name='One post at a time')
+    ink2 = p.evaluate("() => { const e = document.createElement('i'); e.style.color = 'var(--ink-2)'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c }")
+    assert one.evaluate("e => getComputedStyle(e).color") == ink2, 'the other way is plain grey words, not the accent'
+    expect(d.get_by_role('button', name='Close')).to_have_count(0)
+    d.get_by_role('button', name='Cancel').click()
+    expect(p.locator('.many')).to_have_count(0)
+    route, out = held.pop()
+    try: route.fulfill(json={'text': json.dumps(out)})
+    except Exception: pass
+    p.wait_for_timeout(1500)
+    after = sum(1 for t in json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))['tracks'] if t.get('reading', {}).get('many'))
+    assert after == before, f'a cancelled run saves nothing ({before} then {after})'
+    expect(p.locator('.many')).to_have_count(0)
+    print('8. Cancel stops the run for real: the screen closes and nothing half-made is saved')
 
     check_errors(errors)
     b.close()

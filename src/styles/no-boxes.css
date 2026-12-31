@@ -81,7 +81,6 @@ p.bad .linkish { color: var(--accent, var(--pine-2)); }
 /* Post screens: close is an icon, the comic is figures with speech bubbles (no frame around each panel),
    the video stage sits on the page, and the sources open from a row with a chevron. */
 .reps-head .x-btn { margin-left: -6px; }
-.watch-stage { background: none; padding: 0; }
 .comic-panel { border: 0; background: none; padding: 4px 0; }
 .comic-fig figcaption { overflow-wrap: normal; word-break: keep-all; font-size: 10px; letter-spacing: .02em; max-width: 84px; }
 .comic-panel { grid-template-columns: 84px 1fr; }

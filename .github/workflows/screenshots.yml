@@ -3,7 +3,7 @@ name: Screenshots
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['e2e/shots_ingest.py', 'e2e/shots_climbs.py', '.github/workflows/screenshots.yml']
+    paths: ['e2e/shots_ingest.py', 'e2e/shots_climbs.py', 'e2e/shots_world.py', '.github/workflows/screenshots.yml']
 
 jobs:
   shots:
@@ -27,8 +27,11 @@ jobs:
           cat vite.log; exit 1
       - run: python3 e2e/shots_ingest.py
       - run: python3 e2e/shots_climbs.py
+      - run: cd e2e && python3 shots_world.py
+        if: always()
       - name: Print the shots
-        run: for f in e2e/out/desk-*.png e2e/out/phone-*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
+        if: always()
+        run: for f in e2e/out/desk-*.png e2e/out/phone-*.png e2e/out/world-*.png; do [ -f "$f" ] && echo "SHOT $(basename $f) $(base64 -w0 $f)"; done; true
       - uses: actions/upload-artifact@v5
         with:
           name: screenshots

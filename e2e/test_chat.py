@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice, open_steps
+from _env import BASE, LAUNCH, OUT, PYO, check_errors, open_goals, message, fake_voice
 
 SOURCE = ("Attention computes a weighted sum of values. Weights come from a softmax over scaled dot products. "
           "The scaling factor is one over the square root of the key dimension. ") * 6
@@ -21,7 +21,7 @@ EX = {
 }
 ROUTES = {"dont wanna practice code": {"action": "adjust", "topic": "no code; focus on my pitch for a recruiter screen", "say": "Got it, reworking your climb.", "suggest": []},
           "hi there": {"action": "chat", "say": "Hi! You're 2 steps up Attention. Ready for the next one?", "suggest": ["next", "progress"]},
-          "how am i doing": {"action": "progress", "say": "Here's where you are."},
+          "how am i doing": {"action": "progress", "say": "You've mastered 2 of 4 steps in Attention."},
           "switch to steps": {"action": "switch", "env": "steps", "say": ""},
           "what is a softmax": {"action": "help", "say": "Think about turning scores into probabilities."},
           "next": {"action": "next", "say": ""}}
@@ -128,8 +128,7 @@ with sync_playwright() as pw:
     print('5. switch via chat -> step workspace; a question is answered while it is open')
 
     send('how am i doing')
-    expect(page.get_by_role('dialog', name='Steps and progress').locator('details.pg-climb')).to_have_count(1)
-    page.get_by_role('button', name='Close steps and progress').click()
+    expect(page.get_by_text("You've mastered 2 of 4 steps in Attention.")).to_be_visible()
     expect(page.get_by_role('dialog', name='Steps and progress')).to_have_count(0)
     if page.locator('.ws.open').count(): page.locator('.ws.open').get_by_role('button', name='Back', exact=True).click()
     page.get_by_role('button', name='Settings').click()
@@ -137,21 +136,16 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/settings.png')
     page.get_by_role('button', name='Close settings').click()
     expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
-    open_steps(page)
     page.screenshot(path=f'{OUT}/chat-progress-dark.png')
-    page.keyboard.press('Escape')
-    print('6. progress card + dark mode')
+    print('6. how they are doing is answered in words + dark mode')
 
     send('hi there')
     expect(page.get_by_text("Hi! You're 2 steps up Attention")).to_be_visible()
     reply = page.locator('.msg.t').last
     expect(reply.get_by_role('button', name='Next exercise')).to_be_visible()
-    expect(reply.get_by_role('button', name='How am I doing?')).to_be_visible()
+    expect(reply.get_by_role('button', name='How am I doing?')).to_have_count(0)
     last = histories[-1]
     assert last and last[-1]['role'] == 'assistant' and any('how am i doing' in m['content'] for m in last), last
-    reply.get_by_role('button', name='How am I doing?').click()
-    expect(page.get_by_role('dialog', name='Steps and progress').locator('details.pg-climb')).to_have_count(1)
-    page.get_by_role('button', name='Close steps and progress').click()
     print('6b. greeting answered with suggestion buttons; recent conversation sent as history')
 
     send('btw I dont wanna practice code, recruiter screen')
