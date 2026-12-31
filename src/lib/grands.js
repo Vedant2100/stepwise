@@ -30,8 +30,11 @@ export function grandTracks(def, now = Date.now()) {
 // Climbs that read as one series ("CS336 2 — Systems", "Personal notebooks:
 // memory") get one shelf in the goals list. A named grand climb is a series
 // by its own title ("CS336 Lecture 3 — …" belongs to "CS336 Lectures"); otherwise the words before " — " or ": " (less a trailing
-// number) name it, and it takes two climbs to make a shelf.
+// number) name it, and it takes two climbs to make a shelf. A course's
+// lectures share the course's shelf: "CS336 Lectures" and "CS336" are one
+// course, so the goals list shows one CS336, not two.
 const HEAD = /^(.+?)(?:\s+(\d+))?\s*(?:—|–|\s-\s|:\s)\s*(.+)$/
+const LECTURES = /\s+lectures?$/i
 
 export function seriesOf(t) {
   const m = (t.title || '').match(HEAD)
@@ -39,7 +42,9 @@ export function seriesOf(t) {
     const title = t.grand.title || t.grand.id
     const head = m?.[1].trim().toLowerCase()
     const name = m && (head === title.toLowerCase() || `${head}s` === title.toLowerCase()) ? m[3] : t.title
-    return { key: title.toLowerCase(), title, order: t.grand.order ?? 0, name }
+    const course = title.replace(LECTURES, '')
+    const lecture = course !== title
+    return { key: course.toLowerCase(), title: course, order: t.grand.order ?? 0, name, ...(lecture && { part: 'Lecture', full: title }) }
   }
   if (!m) return null
   return { key: m[1].trim().toLowerCase(), title: m[1].trim(), order: m[2] ? Number(m[2]) : 0, name: m[3].trim() }
@@ -57,8 +62,16 @@ export function shelves(tracks) {
     const s = of.get(t)
     if (!s || count.get(s.key) < 2) { out.push({ track: t }); continue }
     if (!byKey.has(s.key)) { const shelf = { key: s.key, title: s.title, items: [] }; byKey.set(s.key, shelf); out.push(shelf) }
-    byKey.get(s.key).items.push({ track: t, name: s.name, order: s.order })
+    byKey.get(s.key).items.push({ track: t, name: s.name, order: s.order, ...(s.part && { part: s.part, full: s.full }) })
   }
-  for (const shelf of byKey.values()) shelf.items.sort((a, b) => a.order - b.order)
+  for (const shelf of byKey.values()) {
+    // A shelf holding a course and its lectures lists the course's climbs, then
+    // the lectures by number, each named as a lecture so the two read apart.
+    // Lectures alone keep their own title ("CS336 Lectures").
+    const lectures = shelf.items.filter((i) => i.part)
+    shelf.items.sort((a, b) => Boolean(a.part) - Boolean(b.part) || a.order - b.order)
+    if (lectures.length === shelf.items.length) shelf.title = lectures[0].full
+    else for (const i of lectures) i.name = `${i.part} ${i.order} — ${i.name}`
+  }
   return out
 }
