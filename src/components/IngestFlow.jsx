@@ -227,7 +227,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           )}
 
           {ideas && phase === 'read' && mode === 'skim' && (
-            <SkimView title={title} url={page.url} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} glosses={extra.glosses} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
+            <SkimView title={title} url={page.url} keyLinesOnly={Boolean(page.keyLinesOnly)} paras={paras} ideas={ideas} flow={extra.flow} highlights={extra.highlights} glosses={extra.glosses} more={more} goals={goals} onAdd={onAdd} onStudy={study} onDone={() => onClose('next')} onNext={() => onClose('next')} />
           )}
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>
