@@ -99,5 +99,11 @@
       "destination": "https://trystepwise.vercel.app/:path*",
       "permanent": true
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  }
 }
