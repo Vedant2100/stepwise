@@ -1,6 +1,7 @@
 # Records the one-minute tour shown by "Watch 1 min": the ready-made climb, its workspaces, the panels and New goal.
-# It makes no model calls, so the video matches what a new learner sees. Output: out/demo-raw.webm. To update the
-# site's video: ffmpeg -ss 0.8 -i out/demo-raw.webm -c:v libx264 -crf 28 -pix_fmt yuv420p -movflags +faststart -an ../public/demo.mp4
+# It makes no model calls, so the video matches what a new learner sees. Output: out/demo-raw.webm (1.6 s in, Home has finished drawing). To update the
+# site's video: ffmpeg -ss 1.6 -i out/demo-raw.webm -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart -an ../public/demo.mp4
+# and its poster, the first frame: ffmpeg -i ../public/demo.mp4 -frames:v 1 -q:v 3 ../public/demo-poster.jpg
 import os
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, PYO, fake_voice
@@ -16,7 +17,8 @@ def cdn(route):
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
-    ctx = b.new_context(viewport={'width': 1280, 'height': 800}, record_video_dir=f'{OUT}/rec', record_video_size={'width': 1280, 'height': 800}, device_scale_factor=1)
+    # A 1024 x 640 page: the tour plays in the 420px side sheet, so a smaller page keeps its words readable there.
+    ctx = b.new_context(viewport={'width': 1024, 'height': 640}, record_video_dir=f'{OUT}/rec', record_video_size={'width': 1024, 'height': 640}, device_scale_factor=1)
     p = ctx.new_page()
     p.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.code', 'x'); sessionStorage.setItem('seeded', '1') } } catch {}")
     p.route('**/api/llm', lambda r: r.fulfill(status=500, json={'error': 'no model calls in the tour'}))

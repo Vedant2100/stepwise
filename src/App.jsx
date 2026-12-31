@@ -40,6 +40,8 @@ import { normalizeRoute, routePrompt, routeSystem } from './lib/router.js'
 import { load, save } from './lib/storage.js'
 import useAccount from './lib/useAccount.js'
 import Md from './components/Md.jsx'
+// The one-minute tour is a few lines, so it ships with the page: tapping Watch shows its sheet on the next frame, never a gap.
+import DemoVideo from './components/DemoVideo.jsx'
 import { plain } from './lib/plain.js'
 import { sectionsOf, sourceLink } from './lib/sections.js'
 
@@ -48,7 +50,6 @@ const later = (load) => { const C = lazy(load); return function Later(props) { r
 const SHEET = <div className="auth settings" aria-hidden="true"><div className="auth-card settings-card" /></div>
 const laterSheet = (load) => { const C = lazy(load); return function Later(props) { return <Suspense fallback={SHEET}><C {...props} /></Suspense> } }
 const HistorySheet = laterSheet(() => import('./components/HistorySheet.jsx'))
-const DemoVideo = later(() => import('./components/DemoVideo.jsx'))
 const MultiIngest = later(() => import('./components/MultiIngest.jsx'))
 const IngestFlow = later(() => import('./components/IngestFlow.jsx'))
 const QuickReps = later(() => import('./components/QuickReps.jsx'))
