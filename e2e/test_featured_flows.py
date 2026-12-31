@@ -65,6 +65,17 @@ def run(width, height, tag):
         reading.get_by_role('button', name=re.compile('Stop|Close')).click()
         print(f'1b ({tag}). Remember it keeps the post once, as a climb, still with no model call')
 
+        # With a climb in place, closing a reading opened from Home goes back to Home, not to that climb.
+        p.goto(BASE + '/home')
+        p.locator('.climb-card', has_text='LLM-powered autonomous agents').locator('.card-go').click()
+        expect(reading).to_be_visible()
+        expect(reading.get_by_text('Original post')).to_have_count(0)
+        reading.get_by_role('button', name='Stop').click()
+        expect(reading).to_have_count(0)
+        expect(p.locator('.climb-card', has_text='LLM-powered autonomous agents')).to_be_visible()
+        assert p.evaluate('location.pathname') == '/home', p.evaluate('location.pathname')
+        print(f'1c ({tag}). closing a reading opened from Home lands on Home; no visible source link')
+
         # 2. Recruiter screen
         p.goto(BASE + '/home')
         p.locator('.climb-card', has_text='Robotics recruiter screen').locator('.card-go').click()

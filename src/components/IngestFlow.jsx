@@ -232,7 +232,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {ideas && phase === 'read' && mode === 'study' && (
             <article className="ingest-reader" ref={reader}>
               <h1>{title}</h1>
-              <p className="ingest-src">{page.url && <a href={page.url} target="_blank" rel="noreferrer">Original post</a>}<span>{all} key ideas, each with a quick guess first</span></p>
+              <p className="ingest-src" data-source={page.url || undefined}><span>{all} key ideas, each with a quick guess first</span></p>
               {paras.slice(0, shownUpTo).map((text, idx) => (
                 <Fragment key={idx}>
                   {ideas.map((x, k) => (x.para === idx && k < gate ? gateCard(k) : null))}

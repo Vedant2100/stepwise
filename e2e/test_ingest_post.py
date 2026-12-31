@@ -93,7 +93,10 @@ with sync_playwright() as pw:
     expect(p.locator('.skim-dot')).to_have_count(3)
     assert len(calls) == n, 'reopening a saved post called the model'
     p.get_by_role('button', name='Stop').click()
-    print('5. reopening a post from Library is instant: no model call')
+    # Closing a post opened from Library goes back to Library, not to the last climb.
+    expect(p.locator('.side-read-open', has_text='Attention, briefly')).to_be_visible()
+    p.get_by_role('button', name='Close goals').click()
+    print('5. reopening a post from Library is instant: no model call; closing it goes back to Library')
 
     p.route('**/api/ingest', lambda r: r.fulfill(json={"title": "Post " + json.loads(r.request.post_data)['url'][-1], "text": POST}))
     message(p).fill('https://blog.example/a https://blog.example/b'); message(p).press('Enter')
