@@ -14,16 +14,6 @@ const LOOK = ['Under cloud', 'Coarse land', 'Smoother hills', 'Fine terrain and 
 
 // An island's bubble shows one dot per idea, coloured by how well it is known, most known first. Big islands
 // show the first twelve and a count of the rest, so the bubble stays small.
-const DOTS = 12
-function IsleDots({ ideas }) {
-  const shown = [...ideas].sort((a, b) => b.level - a.level).slice(0, DOTS)
-  return (
-    <span className="isle-dots" aria-hidden="true">
-      {shown.map((x) => <i key={x.id} className={`lv lv${x.level}${x.fading ? ' fading' : ''}`} />)}
-      {ideas.length > DOTS && <b>+{ideas.length - DOTS}</b>}
-    </span>
-  )
-}
 const icon = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 const NEXT = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 const FLAG = icon(<><path d="M3 20 9.5 9l3.5 5.5 2.5-3.5L21 20z" /><path d="M9.5 9V4l4 1.6-4 1.6" /></>)
@@ -104,7 +94,6 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
   const all = isle.ideas.filter((x) => x.link)
   const links = all.filter((x) => !x.taken)
   const taken = all.filter((x) => x.taken)
-  const ideas = isle.ideas.length - all.length
   return (
     <section className="earth-card earth-idea" aria-label={plain(isle.name)}>
       <div className="earth-card-head">
@@ -112,7 +101,6 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
         <button className="icon-btn" onClick={onClose} aria-label="Close this island">×</button>
       </div>
       <h2><Md inline>{isle.name}</Md></h2>
-      <p className="earth-meta">{[links.length > 0 && `${links.length} saved link${links.length > 1 ? 's' : ''}`, taken.length > 0 && `${taken.length} taken in`, ideas > 0 && `${ideas} idea${ideas > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</p>
       {all.length > 0 && (
         <ul className="earth-isle-links">
           {all.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
@@ -186,7 +174,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
   const [ready, setReady] = useState(false)
   const [glError, setGlError] = useState('')
   const [keyOpen, setKeyOpen] = useState(false)
-  const [moved, setMoved] = useState(false)
   const [preview, setPreview] = useState(false)
   const [here, setHere] = useState('')
   const [learning, setLearning] = useState(null)
@@ -294,7 +281,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
       }
       controls.update()
       controls.addEventListener('change', () => { dirty = true })
-      controls.addEventListener('start', () => setMoved(true))
 
       const ro = new ResizeObserver(() => {
         const { clientWidth: w, clientHeight: h } = el
@@ -392,7 +378,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         const k = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right' }[e.key.toLowerCase()]
         if (!k) return
         e.preventDefault()
-        if (e.type === 'keydown') { keys.add(k); setMoved(true) }
+        if (e.type === 'keydown') keys.add(k)
         else keys.delete(k)
       }
       window.addEventListener('keydown', onKey)
@@ -408,9 +394,12 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         if (now !== where) { where = now; setHere(now) }
         const near = walk ? true : camera.position.distanceTo(t) < NEAR
         const { clientWidth: w, clientHeight: h } = el
-        const taken = []
+        // Labels keep clear of the title, the message bar and any open card, and stay whole on screen.
+        const hostBox = el.getBoundingClientRect()
+        const taken = [...el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-learn, .rail')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height).map((b) => [b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
         const free = (x, y, node) => {
           const box = [x - node.offsetWidth / 2, y - node.offsetHeight, x + node.offsetWidth / 2, y]
+          if (box[0] < 0 || box[1] < 0 || box[2] > w || box[3] > h) return false
           if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return false
           taken.push(box)
           return true
@@ -562,10 +551,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
     )
   }
 
-  const real = world.ideas.filter((x) => !x.link)
-  const links = world.ideas.length - real.length
-  const summits = real.filter((x) => x.level === SUMMIT).length
-  const fading = real.filter((x) => x.fading).length
   const stop = world.fuzzy[0]
   const spot = street && (idea ?? world.ideas.find((x) => x.id === street))
 
@@ -575,7 +560,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         {world.regions.map((r) => (
           <button key={r.id} ref={label(r.id, 'region')} className="earth-label region isle-bubble" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); setIsleId(r.id); fly.current?.(r.x, r.z, false) }}>
             <span className="isle-name"><Md inline>{r.name}</Md></span>
-            <IsleDots ideas={r.ideas} />
           </button>
         ))}
         {world.ideas.map((x) => (
@@ -590,7 +574,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </div>
         {!(idea || lesson || isle) && <>
-        <p className="earth-meta">{preview ? 'Every idea mastered' : [real.length > 0 && `${summits} of ${real.length} ideas at the summit${fading ? `, ${fading} fading` : ''}`, links > 0 && `${links} saved link${links > 1 ? 's' : ''}`].filter(Boolean).join(', ')}</p>
         <div className="earth-tools">
           {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
           <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>
@@ -633,7 +616,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           <div>
             <p className="now-label">{spot.fading ? `Fading, was ${LEVELS[spot.earned].name}` : LEVELS[spot.level].name}</p>
             <h2><Md inline>{spot.name}</Md></h2>
-            <p className="earth-meta earth-walk"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk, drag to look around</p>
           </div>
           <div className="earth-actions">
             {!lesson && <Primary idea={spot} onLearn={() => { setLearning(spot.id); setPicked(null) }} onCheck={onCheck} onRead={onRead} />}
@@ -648,7 +630,6 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           {composer}
         </div>
       )}
-      {!street && !moved && !idea && !isle && <p className="earth-hint" aria-hidden="true"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, scroll to zoom</p>}
     </div>
   )
 }

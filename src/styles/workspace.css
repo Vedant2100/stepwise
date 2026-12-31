@@ -53,7 +53,7 @@
 .more-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; display: grid; padding: 6px; border-radius: 14px;
   background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   box-shadow: var(--float-shadow); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
-.more-list button { text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+.more-list button { text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 400 14px var(--body); cursor: pointer; }
 .more-list button:hover:not(:disabled) { background: var(--fill); }
 .more-list button:disabled { color: var(--mute); cursor: default; }
 
@@ -79,7 +79,7 @@
     width: 240px; margin: 0; padding: 6px; gap: 0; border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 14px;
     background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--float-shadow); }
   .ways-menu .ws-rail .tab { display: inline-flex; align-items: center; width: auto; height: 36px; padding: 0 10px; gap: 10px; justify-content: flex-start; border: 0; border-radius: 8px; margin: 0;
-    background: none; color: var(--ink); font: 500 14px var(--body); }
+    background: none; color: var(--ink); font: 400 14px var(--body); }
   .ways-menu .ws-rail .tab svg { width: 16px; height: 16px; }
   .ways-menu .ws-rail .tab:hover { background: var(--fill); }
   .ways-menu .ws-rail .tab.on { background: var(--fill-2); }
@@ -87,7 +87,7 @@
   .ways-menu .ws-rail hr { display: block; width: auto; margin: 4px 6px; border: 0; border-top: 1px solid var(--edge); }
   .ways-menu .rail-extra { display: contents; }
   .ways-menu .rail-more { color: var(--mute); }
-  .ways-menu .rail-more::after { content: attr(aria-label); font: 500 14px var(--body); }
+  .ways-menu .rail-more::after { content: attr(aria-label); font: 400 14px var(--body); }
 }
 
 /* The open step is a raised sheet: a visible edge, rounded corners and a soft shadow. */
@@ -107,10 +107,10 @@ aside.nudge.stuck-bubble { position: fixed; right: 24px; bottom: 24px; inset-inl
 aside.nudge.stuck-bubble::before { content: none; }
 aside.nudge.stuck-bubble::after { content: ""; position: absolute; right: 18px; bottom: -9px; top: auto; left: auto; width: 18px; height: 18px; border-radius: 0 0 6px 0;
   background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-aside.nudge.stuck-bubble p { margin: 0 26px 8px 2px; padding: 0; font: 600 15px/1.3 var(--body); }
+aside.nudge.stuck-bubble p { margin: 0 26px 8px 2px; padding: 0; font: 400 16px/1.3 var(--body); }
 aside.nudge.stuck-bubble .row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
 .stuck-bubble .bubble-pick { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 999px;
-  background: var(--surface); color: var(--ink); font: 500 13px var(--body); cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .08); transition: transform .12s; }
+  background: var(--surface); color: var(--ink); font: 400 14px var(--body); cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .08); transition: transform .12s; }
 .stuck-bubble .bubble-pick svg { width: 14px; height: 14px; }
 .stuck-bubble .bubble-pick:hover:not(:disabled) { transform: translateY(-1px) rotate(-1deg); }
 .stuck-bubble .bubble-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%;
@@ -121,7 +121,7 @@ aside.nudge.stuck-bubble .row { display: flex; flex-direction: row; flex-wrap: w
 @media (prefers-reduced-motion: reduce) { aside.nudge.stuck-bubble { animation: none; } }
 
 /* Settings: the code editor colors row, a label and a menu on one line. */
-.settings-card label.li, .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 15.5px; gap: 10px; }
+.settings-card label.li, .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 16px; gap: 10px; }
 .settings-card label.li > span { flex: 1; min-width: 0; }
 .settings-card label.li select { border: 0; background: none; color: var(--mute); font: inherit; text-align: right; cursor: pointer; }
 

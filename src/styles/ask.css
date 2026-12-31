@@ -8,14 +8,14 @@
   box-shadow: 0 20px 60px rgb(0 0 0 / .16), inset 0 1px 0 rgb(255 255 255 / .25);
 }
 .ask-panel > header { border-bottom: 0; padding: 12px 10px 4px 18px; }
-.ask-panel > header b { font: 600 14px var(--body); color: var(--ink-2); }
+.ask-panel > header b { font: 400 14px var(--body); color: var(--ink-2); }
 .ask-thread { padding: 8px 18px 16px; gap: 18px; }
 .ask-q { padding: 8px 13px; border-radius: 16px; background: var(--fill-2); }
-.ask-a { font-size: 14.5px; line-height: 1.6; }
-.ask-suggest .pick { border: 0; border-radius: 999px; background: var(--fill); padding: 6px 12px; font-size: 13.5px; }
+.ask-a { font-size: 14px; line-height: 1.6; }
+.ask-suggest .pick { border: 0; border-radius: 999px; background: var(--fill); padding: 6px 12px; font-size: 14px; }
 .ask-suggest .pick:hover:not(:disabled) { background: var(--fill-2); }
 .ask-input { border-top: 0; padding: 10px 12px 12px; align-items: center; position: relative; }
-.ask-input input { height: 40px; padding: 0 46px 0 16px; border: 0; border-radius: 999px; background: var(--fill); box-shadow: none; font-size: 14.5px; }
+.ask-input input { height: 40px; padding: 0 46px 0 16px; border: 0; border-radius: 999px; background: var(--fill); box-shadow: none; font-size: 14px; }
 .ask-input input:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .ask-send { position: absolute; right: 18px; top: 50%; translate: 0 -50%; margin-top: 1px; width: 30px; height: 30px; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer; }

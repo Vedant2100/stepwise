@@ -1,7 +1,7 @@
 /* A climb's landing: title with its source as a link icon, one progress bar, where to start, and what's inside.
    Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
 .main-head { align-items: flex-start !important; }
-.main-head h1 { font-size: 28px !important; line-height: 1.2; }
+.main-head h1 { font-size: 26px !important; line-height: 1.2; }
 /* The source icon stays beside the title's first line, even when a long title wraps. */
 .main-head h1:has(> .land-source) { display: flex; align-items: flex-start; gap: 4px; }
 .main-head h1 .land-source { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: calc((1.2em - 32px) / 2); border-radius: 50%; color: var(--ink-2); }
