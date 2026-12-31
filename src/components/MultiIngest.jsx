@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ask, stopAll } from '../lib/llm.js'
+import { ask as askModel } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
@@ -83,8 +83,11 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
   const taught = many ? teachable(many.ideas) : []
   const byId = new Map((many?.ideas ?? []).map((x) => [x.id, x]))
   const started = useRef(false)
-  // Set by Cancel: work still on its way is dropped, never saved.
+  // Set by Cancel: work still on its way is dropped, never saved. Cancel aborts
+  // only this screen's model calls, never another screen's.
   const cancelled = useRef(false)
+  const abort = useRef(new AbortController())
+  const ask = (sys, prompt, share, history) => askModel(sys, prompt, { ...share, signal: abort.current.signal }, history)
   const cancelErr = () => Object.assign(new Error('Cancelled'), { stopped: true })
   // The latest session, so work saved while a picture or a reply was on its
   // way is not lost to an older copy.
@@ -219,8 +222,13 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
   // While the posts are being read or a way is being written, Cancel stops that
   // work for real (the model calls are aborted) and closes; nothing half-made is saved.
   const working = (busy || phase === 'worked') && !error
-  const cancel = () => { cancelled.current = true; gen.current += 1; stopAll(); stopVoice(); onClose() }
+  const cancel = () => { cancelled.current = true; gen.current += 1; abort.current.abort(); stopVoice(); onClose() }
   const close = () => { stopVoice(); onClose() }
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && !working) close() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [working]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
@@ -521,8 +529,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
-      <p className="reps-kind"><span>{postsLabel(posts)} taken in</span><span>{modeName(many.mode)}</span></p>
-      <p className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</p>
+      <h2 className="reps-score">{taught.length} new idea{taught.length === 1 ? '' : 's'}</h2>
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (
         <div className="many-scenes">{many.work.scenes.map((sc, i) => (
@@ -540,8 +547,8 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
       {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />
       <div className="row">
-        {onPractice && <button className="btn" onClick={onPractice} autoFocus>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}
-        <button className={`btn${onPractice ? ' ghost' : ''}`} onClick={onClose} autoFocus={!onPractice}>Done</button>
+        {onPractice && <button className="btn" onClick={onPractice}>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}
+        <button className="btn ghost" onClick={onClose}>Done</button>
       </div>
     </div></div>
   )

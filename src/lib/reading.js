@@ -102,16 +102,24 @@ export function linkTitle(t) {
 }
 
 // A page's own title, without what the site adds around it: an unread count
-// ("(1) "), the site's name after a bar or dash ("… | Letta", "… / X"), and an X
-// post's "Name on X: “…”" frame, which becomes the post's words.
-export function tidyTitle(raw = '') {
+// ("(1) "), and the site's own name after a bar or dash ("… | Letta" on
+// letta.com), or an X post's "Name on X: “…”" frame. A dash before anything
+// that isn't the site's name ("Part 2", "explained") stays.
+const letters = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '')
+export function tidyTitle(raw = '', url = '') {
+  let host = ''
+  try { host = new URL(url).hostname.replace(/^(www|mobile)\./, '') } catch {}
   let t = String(raw).replace(/\s+/g, ' ').trim().replace(/^\(\d+\)\s*/, '')
-  t = t.replace(/\s+\/\s+X$/, '')
-  const x = t.match(/^(.{1,60}?) on (?:X|Twitter): ["“](.+?)["”]?$/)
-  if (x) t = x[2].replace(/["”]$/, '').trim()
-  const site = t.match(/^(.{3,}?)\s+[|–—-]\s+([^|–—-]{1,30})$/)
-  if (site && site[2].trim().split(' ').length <= 3) t = site[1].trim()
-  return t.length > 90 ? `${t.slice(0, 89).replace(/\s+\S*$/, '')}…` : t
+  if (/^(x|twitter)\.com$/.test(host)) {
+    t = t.replace(/\s+\/\s+X$/, '')
+    const x = t.match(/^.{1,60}? on (?:X|Twitter): ["“](.+?)["”]?$/)
+    if (x) t = x[1].trim()
+  }
+  const site = t.match(/^(.{3,}?)\s+[|–—-]\s+([^|–—-]{1,40})$/)
+  const name = site && letters(site[2])
+  const domain = letters(host.split('.').slice(-2, -1)[0] || '')
+  if (name && host && (letters(host).includes(name) || (domain.length >= 3 && name.includes(domain)))) t = site[1].trim()
+  return t
 }
 
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
@@ -122,7 +130,7 @@ export const isStuck = (t) => isUnread(t) && Boolean(t.reading.stuck) && !t.sour
 export const stuckOn = (t, reason, now = Date.now()) => ({ ...t, reading: { ...t.reading, stuck: { reason, at: now } } })
 export function filledIn(t, { title, text }) {
   const { stuck, ...reading } = t.reading // eslint-disable-line no-unused-vars
-  return { ...t, title: title && t.title === t.reading.url ? tidyTitle(title) : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
+  return { ...t, title: title && t.title === t.reading.url ? tidyTitle(title, t.reading.url) : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
 }
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.

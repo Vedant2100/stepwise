@@ -25,14 +25,17 @@
 .watch-stage .ingest-ask { font: 400 16px/1.5 var(--body); margin: 0; }
 .watch-says { font: 400 16px/1.5 var(--body); margin: 12px 0 8px; min-height: 3em; }
 .watch-canvas { margin-top: 8px; font-size: 16px; }
-.watch-canvas table { margin: 0; }
+.watch-canvas table, .many-scenes table { margin: 0; font-size: 16px; }
 
 /* A flow scene is a Markdown diagram: no frame around it. */
 .dia-flow .md-mermaid { border: 0; padding: 0; margin: 0; background: none; }
-.dia-flow .md-mermaid svg { max-width: 100%; max-height: 46vh; }
+.dia-flow .md-mermaid svg { max-width: 100%; }
 .dia-flow .md-mermaid.wait { min-height: 160px; }
-.dia-flow .md-note { visibility: hidden; }
-.dia-llabel { font: 400 12px var(--body); fill: var(--ink-2); }
+.dia-flow .md-mermaid.wait .md-note { visibility: hidden; }
+.dia-flow .md-mermaid.failed .md-note { font: 400 14px var(--body); color: var(--ink-2); }
+.dia-llabel, .dia-alabel { font: 400 13px var(--body); fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+/* A trend chart keeps its words near 14px at any width. */
+svg.dia { max-width: 380px; margin-inline: auto; }
 
 /* Back and Next are plain icons; Play is the one coloured control. */
 .watch-btn { border: 0; box-shadow: none; background: none; color: var(--ink); }
@@ -50,10 +53,32 @@
 
 /* Diagram parts are soft grey shapes with no outline; edge labels sit on the page. */
 .dia-flow .node rect, .dia-flow .node polygon, .dia-flow .node circle { stroke: none !important; fill: color-mix(in srgb, var(--ink) 7%, transparent) !important; }
-.dia-flow .edgeLabel, .dia-flow .edgeLabel rect, .dia-flow .labelBkg { background: var(--surface) !important; fill: var(--surface) !important; stroke: none !important; }
+.dia-flow .edgeLabel, .dia-flow .edgeLabel rect, .dia-flow .labelBkg, .dia-flow .edgeLabel p { background: var(--bg) !important; fill: var(--bg) !important; stroke: none !important; }
 .dia-flow .nodeLabel, .dia-flow .edgeLabel { color: var(--ink) !important; font-family: var(--body) !important; }
 .dia-flow .edgeLabel { color: var(--ink-2) !important; }
 
 /* The header: Cancel or Close at the start, the name, then the other way at the end. */
 .many .reps-head .ingest-phase { flex: 1; min-width: 0; text-align: left; font: 400 16px var(--body); }
 .dia-flow svg, .dia-flow svg * { font-family: var(--body) !important; }
+
+/* Where this comes from, and the summary's section names: muted words. */
+.many .comic-src summary { font: 400 14px var(--body); color: var(--ink-2); }
+.many-progress li:not(.now):not(.done) { color: var(--ink-2); }
+.many-eta, .many .why, .many-src { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+
+/* The summary: the count as the title, rows of plain words, neutral buttons. */
+.many .reps-end { text-align: left; }
+.many .reps-end .reps-score { font: 600 26px/1.25 var(--display); letter-spacing: 0; margin: 4px 0 8px; color: var(--ink); }
+.many .reps-end .row { justify-content: flex-start; gap: 20px; }
+.many .reps-end .row .btn { background: none; border: 0; padding: 10px 0; color: var(--ink); font: 400 16px var(--body); box-shadow: none; }
+.many .reps-end .row .btn:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.many .reps-end .row .btn.ghost { color: var(--ink-2); }
+.many .many-thread h3 { font: 400 14px var(--body); color: var(--ink-2); margin: 16px 0 4px; }
+.many .ingest-notes { font: 400 16px/1.5 var(--body); color: var(--ink); }
+.many .many-stats { font-size: 16px; }
+.many .many-stats th { font: 400 14px var(--body); color: var(--ink-2); }
+
+/* On a phone the controls stay in reach under a tall diagram. */
+@media (max-width: 640px) {
+  .watch-controls { position: sticky; bottom: 0; z-index: 1; background: var(--bg); margin-inline: -4px; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); }
+}
