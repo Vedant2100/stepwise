@@ -194,3 +194,14 @@
 .settings-card .acct-rows .li:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
 .settings-card .card-head > .icon-btn:first-child + h1 { flex: 1; min-width: 0; }
 .settings-card > p[role="status"] { font: var(--muted-font); color: var(--ink-2); margin: 12px 0 0; padding: 0 16px; }
+/* When something breaks, a plain page says so with a way back, never a blank screen. */
+.crash { max-width: 560px; margin: 0 auto; padding: 64px 24px; color: var(--ink); }
+.crash h1 { font: 600 26px/1.2 var(--display); margin: 0 0 16px; }
+.crash .list { display: flex; flex-direction: column; }
+.crash .li { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 48px; font: 400 16px/1.35 var(--body); color: var(--ink); cursor: pointer; border-top: 1px solid var(--line); }
+.crash .li:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.crash .crash-details { display: block; border-bottom: 1px solid var(--line); padding: 13px 0; cursor: default; }
+.crash .crash-details summary { cursor: pointer; font: 400 16px/1.35 var(--body); }
+.crash .crash-details p { margin: 8px 0 0; font: 400 14px/1.35 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.settings-card .li.wrap > span { flex: 1; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; padding-block: 12px; }
+.settings-card .li.wrap > small { flex: none; max-width: none; }
