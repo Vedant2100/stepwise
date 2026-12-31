@@ -26,6 +26,21 @@ const day = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', d
 // Idea names are Markdown; a run of them reads as a comma list.
 const joined = (names) => names.map((n, k) => <span key={k}>{k > 0 && ', '}<Md inline>{n}</Md></span>)
 
+// An island or idea opens in the shared side sheet the other panels use: full
+// height beside the bar on a computer, a bottom sheet on a phone. Its title is
+// the thing itself, with nothing above or under it.
+function Sheet({ title, label, onClose, children }) {
+  return (
+    <section className="earth-sheet" aria-label={label ?? plain(title)}>
+      <div className="earth-sheet-top">
+        <h2><Md inline>{title}</Md></h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      </div>
+      {children}
+    </section>
+  )
+}
+
 function Options({ q, picked, onPick }) {
   return (
     <div className="earth-options">
@@ -98,12 +113,7 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
   const taken = all.filter((x) => x.taken)
   const session = isle.session ?? taken[0]?.trackId
   return (
-    <section className="earth-card earth-idea" aria-label={plain(isle.name)}>
-      <div className="earth-card-head">
-        <p className="now-label">Island</p>
-        <button className="icon-btn" onClick={onClose} aria-label="Close this island">×</button>
-      </div>
-      <h2><Md inline>{isle.name}</Md></h2>
+    <Sheet title={isle.name} onClose={onClose}>
       {all.length > 0 && (
         <ul className="earth-isle-links">
           {all.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
@@ -116,26 +126,19 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
           {!isle.session && links.length > 1 && onTakeIn && <button className={`btn${session ? ' ghost' : ''}`} onClick={() => onTakeIn(links.map((x) => x.trackId))}>{session ? `Distill ${links.length} new links now` : 'Distill now'}</button>}
         </div>
       )}
-    </section>
+    </Sheet>
   )
 }
 
 function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onOpen, onTakeIn, onClose }) {
   const into = world.roads.filter((r) => r.to.id === idea.id).map((r) => r.from.name)
   const out = world.roads.filter((r) => r.from.id === idea.id).map((r) => r.to.name)
-  const next = LEVELS[idea.earned + 1]
   const linked = idea.level >= OUTLINE || idea.revealed
   // A saved link on an island with others opens the island's distillation, or distills it now.
   const session = idea.link && world.regions.find((r) => r.id === idea.island)?.session
   const isleLinks = idea.link && !idea.taken && !session && onTakeIn ? world.ideas.filter((x) => x.link && !x.taken && x.island === idea.island) : []
   return (
-    <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
-      <div className="earth-card-head">
-        <p className="now-label">{idea.taken ? 'Distilled' : idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
-        <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
-      </div>
-      <h2><Md inline>{idea.name}</Md></h2>
-      <p className="earth-meta">{idea.islandName}</p>
+    <Sheet title={idea.name} onClose={onClose}>
       {change && <p className="earth-change">{change}</p>}
       {idea.fading && <p>Due for review since {day(idea.since)}.</p>}
       {idea.revealed && <p>Next to <Md inline>{idea.headStart}</Md>, which you’ve mastered, so you start a step ahead.</p>}
@@ -143,7 +146,6 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
       {linked && out.length > 0 && <p className="earth-links">Leads to {joined(out)}</p>}
       {idea.level >= GIST && idea.summary && <p><Md inline>{idea.summary}</Md></p>}
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
-      {!idea.link && !idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
         {session
           ? <><button className="btn" onClick={() => onRead(session)}>Open the distillation</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read just this post</button></>
@@ -153,7 +155,7 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
         <button className="btn ghost" onClick={onStreet}>Street view</button>
         {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
       </div>
-    </section>
+    </Sheet>
   )
 }
 
@@ -402,7 +404,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         const { clientWidth: w, clientHeight: h } = el
         // Labels keep clear of the title, the message bar and any open card, and stay whole on screen.
         const hostBox = el.getBoundingClientRect()
-        const taken = [...el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-learn, .rail')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height).map((b) => [b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
+        const taken = [...el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-sheet, .earth-learn, .rail')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height).map((b) => [b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
         const free = (x, y, node) => {
           const box = [x - node.offsetWidth / 2, y - node.offsetHeight, x + node.offsetWidth / 2, y]
           if (box[0] < 0 || box[1] < 0 || box[2] > w || box[3] > h) return false
@@ -574,7 +576,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         {!ready && !glError && <p className="earth-loading" role="status">Loading the map</p>}
       </div>
 
-      {!street && <section className={`earth-head${idea || lesson || isle ? ' is-compact' : ''}`} aria-label="Where you are">
+      {!street && !idea && !isle && <section className={`earth-head${lesson ? ' is-compact' : ''}`} aria-label="Where you are">
         <div className="earth-title">
           <h1>{here || 'Open sea'}</h1>
           <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>

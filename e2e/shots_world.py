@@ -58,7 +58,7 @@ with sync_playwright() as pw:
             swarm.first.dispatch_event('click')
             p.wait_for_timeout(1500)
             p.screenshot(path=f'{OUT}/world-{name}-island.png')
-            print(name, 'island sheet:', w.locator('.earth-card, .earth-sheet').first.inner_text()[:300].replace('\n', ' | '))
+            print(name, 'island sheet:', w.locator('.earth-sheet').first.inner_text()[:300].replace('\n', ' | '))
         p.close()
     for name, vp in (('desk', {'width': 1440, 'height': 900}), ('phone', {'width': 390, 'height': 844})):
         p = b.new_page(viewport=vp, color_scheme='dark')
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         label.first.dispatch_event('click')
         p.wait_for_timeout(1500)
         p.screenshot(path=f'{OUT}/world-{name}-distilled-island.png')
-        sheet = w.locator('.earth-card, .earth-sheet').first
+        sheet = w.locator('.earth-sheet').first
         print(name, 'distilled island sheet:', sheet.inner_text()[:300].replace('\n', ' | '))
         assert 'Take in' not in sheet.inner_text()
         sheet.get_by_role('button', name='Open the distillation').click()
