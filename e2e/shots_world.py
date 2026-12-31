@@ -42,7 +42,10 @@ with sync_playwright() as pw:
         # Home first: its saved posts row only opens Library.
         p.goto(BASE + '/new')
         expect(p.locator('.saved-posts')).to_be_visible(timeout=15000)
-        p.screenshot(path=f'{OUT}/world-{name}-home.png')
+        # A phone page can still be laying out on its first frame, which the browser can't capture yet.
+        p.wait_for_timeout(1000)
+        try: p.screenshot(path=f'{OUT}/world-{name}-home.png')
+        except Exception: p.wait_for_timeout(1500); p.screenshot(path=f'{OUT}/world-{name}-home.png')
         print(name, 'home saved row:', p.locator('.saved-posts').inner_text().replace('\n', ' | '), '| buttons:', p.locator('.saved-posts').get_by_role('button').count())
         p.goto(BASE + '/earth')
         w = p.get_by_role('dialog', name='Your world')
