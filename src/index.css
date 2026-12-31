@@ -2034,3 +2034,8 @@ a.feature { text-decoration: none; }
 .fig-big::backdrop { background: rgba(10, 20, 18, .6); }
 .fig-big img { display: block; max-width: 100%; max-height: calc(94vh - 80px); width: auto; height: auto; margin: 0 auto; }
 .fig-big p { margin: 10px 0 0; color: #5b6b66; font-size: 14px; text-align: center; }
+/* Checking an answer yourself when no AI can review it: each thing a strong answer covers is a row you tick. */
+.iv-self ul { list-style: none; margin: 4px 0 14px; padding: 0; }
+.iv-tick { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.iv-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--mute); color: transparent; }
+.iv-tick.on .iv-box { border-color: var(--ink); background: var(--ink); color: var(--bg); }

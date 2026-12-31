@@ -7,7 +7,7 @@ import { plain } from '../lib/plain.js'
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
-export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, more, goals = [], onAdd, onStudy, onDone, onNext }) {
+export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, keyLinesOnly = false, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
@@ -268,8 +268,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
           <h1>{title}</h1>
           <p className="skim-meta">
             {url && <a href={url} target="_blank" rel="noreferrer">Original post</a>}
-            {!full && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
-            <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>
+            {/* A post kept only as its key lines (a featured one) has no rest to show. */}
+            {!full && !keyLinesOnly && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
+            {!keyLinesOnly && <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>}
           </p>
           <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />
         </header>
