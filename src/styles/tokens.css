@@ -44,3 +44,14 @@ a, .linkish, .link-btn { color: var(--ink); }
 @media (hover: hover) {
   .btn:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)):hover:not(:disabled) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 }
+
+/* Home's staircase beside the featured climb is a line drawing of stairs, each
+   step's icon and name standing on its tread: no grey or gold boxes. */
+.stairs { gap: 0; }
+.stairs { --rise: 16px; }
+.stairs li, .stairs li:last-child { position: relative; background: none !important; border: 0 !important; border-top: 1.5px solid var(--ink-2) !important; border-radius: 0 !important; box-shadow: none !important; }
+/* Each riser joins this tread to the one before, so the line reads as one staircase. */
+.stairs li:not(:first-child)::before { content: ""; position: absolute; left: 0; top: -1.5px; height: var(--rise); border-left: 1.5px solid var(--ink-2); }
+@media (max-width: 760px) { .stairs { --rise: 10px; } }
+.stairs svg { color: var(--ink); }
+.stairs span { font: 400 14px/1.2 var(--body); color: var(--ink-2); }
