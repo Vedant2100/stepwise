@@ -1,0 +1,18 @@
+/* "Watch 1 min": the tour opens in the shared side sheet (bottom sheet on a phone), never a centred pop-up.
+   Other sheets fade in as a whole, which lets the page show through the sheet while it opens. Here only the dim
+   fades in; the sheet is opaque from its first frame and only slides. */
+.watch-card .demo-video {
+  display: block; width: 100%; height: auto; aspect-ratio: 1024 / 640; margin: 4px 0 0;
+  border: 0; border-radius: 8px; background: var(--bg); box-shadow: none;
+}
+.auth.settings.watch-sheet { --watch-dim: rgb(10 10 10 / .34); background: none; animation: none; isolation: isolate; }
+.auth.settings.watch-sheet::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--watch-dim); animation: watch-dim-in .18s ease-out; }
+@keyframes watch-dim-in { from { opacity: 0; } }
+@media (min-width: 761px) {
+  .auth.settings.watch-sheet { --watch-dim: rgb(10 10 10 / .3); }
+  .auth.settings.watch-sheet > .auth-card.watch-card { animation: watch-sheet-in .2s ease-out; }
+}
+@keyframes watch-sheet-in { from { transform: translateX(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .auth.settings.watch-sheet::before, .auth.settings.watch-sheet > .auth-card.watch-card { animation: none; }
+}

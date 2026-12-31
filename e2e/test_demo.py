@@ -30,14 +30,37 @@ with sync_playwright() as pw:
     p.route('https://cdn.jsdelivr.net/pyodide/**', cdn)
     p.goto(BASE + '/')
 
+    # Watch opens the tour in the shared side sheet: on the next frame the sheet is already there, opaque and over the dim,
+    # so the page never shows through it while it slides in.
     p.locator('.climb-hero').get_by_role('button', name='Watch 1 min').click()
+    first = p.evaluate('''new Promise((ok) => requestAnimationFrame(() => {
+      const sheet = document.querySelector('.auth.watch-sheet'), card = sheet && sheet.querySelector('.auth-card')
+      if (!card) return ok(null)
+      let opacity = 1
+      for (let n = card; n; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity)
+      const r = card.getBoundingClientRect()
+      ok({ opacity, dim: getComputedStyle(sheet, '::before').backgroundColor, left: r.left, top: r.top, width: r.width, height: r.height })
+    }))''')
+    assert first, 'the video sheet is not on screen the frame after Watch'
+    assert first['opacity'] == 1, f"the sheet fades in, so the page shows through it: {first}"
+    assert first['dim'] not in ('rgba(0, 0, 0, 0)', 'transparent'), f"no dim behind the sheet: {first}"
+    p.wait_for_timeout(400)
+    box = p.locator('.watch-card').bounding_box()
+    vw = p.viewport_size['width']
+    assert box['x'] < 100 and box['width'] <= 500 and box['height'] > 700, f'not the side sheet, which sits on the left at full height: {box}'
+    assert box['x'] + box['width'] / 2 < vw / 3, f'centred pop-up: {box}'
     v = p.get_by_role('dialog', name='Stepwise in a minute').locator('video')
-    expect(v).to_have_attribute('src', '/demo.mp4')
+    vb = v.bounding_box()
+    assert abs(vb['width'] / vb['height'] - 1.6) < 0.02, f"the video is letterboxed: {vb}"
+    expect(v).to_have_attribute('src', '/demo.mp4')  # light page; a dark page plays /demo-dark.mp4
     p.wait_for_function("document.querySelector('.demo-video').readyState >= 1", timeout=20000)
     assert p.evaluate("document.querySelector('.demo-video').duration") > 60
     p.get_by_role('button', name='Close video').click()
     expect(p.locator('.demo-video')).to_have_count(0)
-    print('0. the demo video plays from the start screen and the sidebar')
+    p.locator('.climb-hero').get_by_role('button', name='Watch 1 min').click()
+    p.keyboard.press('Escape')
+    expect(p.locator('.demo-video')).to_have_count(0)
+    print('0. the demo video plays from the start screen in the side sheet; Close and Escape shut it')
     p.locator('.climb-hero').get_by_role('button', name='Start the climb').click()
     ws = p.locator('.ws.open')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Simulation', timeout=20000)
