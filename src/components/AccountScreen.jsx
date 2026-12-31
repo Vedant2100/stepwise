@@ -46,6 +46,12 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
 
   function submit(e) {
     e.preventDefault()
+    // Read what the fields hold now: a phone's password autofill can fill them without telling React, so state alone can say they're empty.
+    const form = new FormData(e.currentTarget)
+    const name = String(form.get('username') ?? '')
+    const password = String(form.get('password') ?? '')
+    const email = String(form.get('email') ?? '')
+    setName(name); setPassword(password); setEmail(email)
     if (mode === 'forgot') {
       if (!name.trim()) return setError('Enter your username.')
       return run(() => account.requestReset(name.trim()), false)
@@ -91,19 +97,19 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
               {!reset && (
                 <label className="auth-field">
                   <span className="sr-only">Username</span>
-                  <input ref={first} value={name} onChange={(e) => setName(e.target.value)} placeholder="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
+                  <input ref={first} name="username" value={name} onChange={(e) => setName(e.target.value)} placeholder="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
                 </label>
               )}
               {!forgot && (
                 <label className="auth-field">
                   <span className="sr-only">{reset ? 'New password' : 'Password'}</span>
-                  <input ref={reset ? first : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={reset ? 'New password' : 'Password'} autoComplete={register || reset ? 'new-password' : 'current-password'} />
+                  <input ref={reset ? first : undefined} type="password" name="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={reset ? 'New password' : 'Password'} autoComplete={register || reset ? 'new-password' : 'current-password'} />
                 </label>
               )}
               {register && (
                 <label className="auth-field">
                   <span className="sr-only">Recovery email</span>
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Recovery email (optional)" />
+                  <input type="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Recovery email (optional)" />
                 </label>
               )}
             </div>
