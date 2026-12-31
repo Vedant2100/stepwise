@@ -60,14 +60,15 @@ describe('MultiIngest', () => {
     expect(withPractice).toContain('Practice with worked examples')
   })
 
-  it('draws the ideas and the video with its picture and opening', () => {
+  it('draws the ideas and the video with its title, Markdown and opening', () => {
     const byId = new Map(ideas.map((x) => [x.id, x]))
     expect(renderToStaticMarkup(<Cards ideas={[ideas[0]]} posts={posts} onDone={() => {}} />)).toContain('New to you')
-    const scene = { title: 'Why early turns vanish', picture: 'A robot drops old pages.', kind: 'flow', nodes: [{ id: 'a', label: 'Context', row: 0, col: 0 }, { id: 'b', label: 'Old turns', row: 0, col: 1 }], edges: [], lines: [], steps: [{ says: 'It fills.', show: ['a'] }, { says: 'Old ones drop.', show: ['b'] }], ideas: ['k0'] }
-    const many = { threads: [], work: { open: 'What should an agent keep?', close: 'Keep what you need.', scenes: [scene], missing: [], seen: 0, pictures: ['data:image/jpeg;base64,AAAA'] } }
-    const video = renderToStaticMarkup(<Watch many={many} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} />)
-    expect(video).toContain('1 of 3')
+    const scene = { title: 'Why early turns vanish', canvas: '$$a^2$$', kind: 'flow', nodes: [{ id: 'a', label: 'Context', row: 0, col: 0 }, { id: 'b', label: 'Old turns', row: 0, col: 1 }], edges: [], lines: [], steps: [{ says: 'It fills.', show: ['a'] }, { says: 'Old ones drop.', show: ['b'] }], ideas: ['k0'] }
+    const many = { threads: [], work: { open: 'What should an agent keep?', close: 'Keep what you need.', scenes: [scene], missing: [], seen: 0 } }
+    const video = renderToStaticMarkup(<Watch many={many} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} title="How agents **keep** context" />)
     expect(video).toContain('What should an agent keep?')
-    expect(video).toContain('src="data:image/jpeg;base64,AAAA"')
+    expect(video).toContain('<h2>How agents <strong>keep</strong> context</h2>')
+    expect(video).not.toContain('<img')
+    expect(video).not.toContain('1 of 3')
   })
 })

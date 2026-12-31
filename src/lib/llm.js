@@ -69,7 +69,7 @@ async function askOnce(system, prompt, share, history) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-access-code': localStorage.getItem(ACCESS_KEY) ?? '' },
       body: JSON.stringify({ system, prompt, cache: share?.variant !== undefined ? { variant: share.variant, fresh: share.fresh } : undefined, history, model: share?.model === 'haiku' ? 'haiku' : 'sonnet', long: Boolean(share?.long) }),
-      signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: AbortSignal.any([stop.signal, ...(share?.signal ? [share.signal] : []), AbortSignal.timeout(TIMEOUT_MS)]),
     })
     const data = await res.json().catch(() => ({ error: res.ok ? 'The reply came back garbled. Try again.' : 'The server didn’t answer properly. Try again in a moment.' }))
     if (!res.ok) throw Object.assign(new Error(failureText(data) || 'Something went wrong. Try again.'), { status: res.status, code: data.code })

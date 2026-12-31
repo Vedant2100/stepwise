@@ -161,17 +161,18 @@ describe('the illustrated video', () => {
     expect(p).toContain('T0. Scaling')
     expect(p).toContain('[k0] T0 Hand-built memory stalls.')
     expect(p).toContain('[k1] Search is enough.')
-    expect(p).toContain('"picture"')
+    expect(p).toContain('"canvas"')
+    expect(p).not.toContain('"picture"')
     expect(p).toContain('"open"')
   })
 
-  it('keeps each scene’s picture brief and the opening and closing lines', () => {
+  it('keeps each scene’s Markdown canvas and the opening and closing lines', () => {
     const out = normalizeWatch({ open: ' What should an agent keep? ', close: 'Keep the raw record.', scenes: [
-      { title: 'Boxes', picture: 'A robot files one card in a drawer.', kind: 'flow', nodes: [{ id: 'a', label: 'Store', row: 0, col: 0 }, { id: 'c', label: 'Search', row: 1, col: 0 }], edges: [], steps: [{ says: 'One.', show: ['a'] }, { says: 'Two.', show: ['c'] }] },
+      { title: 'Boxes', canvas: '| Store | Search |\n|---|---|\n| fast | slow |', kind: 'flow', nodes: [{ id: 'a', label: 'Store', row: 0, col: 0 }, { id: 'c', label: 'Search', row: 1, col: 0 }], edges: [], steps: [{ says: 'One.', show: ['a'] }, { says: 'Two.', show: ['c'] }] },
     ] }, ideas)
     expect(out.open).toBe('What should an agent keep?')
     expect(out.close).toBe('Keep the raw record.')
-    expect(out.scenes[0].picture).toBe('A robot files one card in a drawer.')
+    expect(out.scenes[0].canvas).toContain('| Store | Search |')
     expect(normalizeWatch({ scenes: [] }, ideas)).toMatchObject({ open: '', close: '', scenes: [] })
   })
 

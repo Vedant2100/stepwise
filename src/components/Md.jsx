@@ -62,12 +62,23 @@ function Diagram({ code }) {
   useEffect(() => {
     let live = true
     loadMermaid()
-      .then((m) => m.render(`${id}-${dark ? 'd' : 'l'}`, code, { config: { theme: dark ? 'dark' : 'default' } }))
+      .then((m) => m.render(`${id}-${dark ? 'd' : 'l'}`, code, { config: { theme: dark ? 'dark' : 'neutral', themeVariables: { lineColor: dark ? '#9c9c9c' : '#6e6e6e', xyChart: { backgroundColor: 'transparent', titleColor: dark ? '#ededed' : '#1c1c1c', xAxisTitleColor: dark ? '#b5b5b5' : '#555555', yAxisTitleColor: dark ? '#b5b5b5' : '#555555', xAxisLineColor: dark ? '#9c9c9c' : '#6e6e6e', yAxisLineColor: dark ? '#9c9c9c' : '#6e6e6e', plotColorPalette: dark ? '#ececec, #9c9c9c, #6a6a6a' : '#1c1c1c, #6e6e6e, #a6a6a6' } } } }))
       .then((r) => live && setOut({ svg: r.svg }), (e) => live && setOut({ error: String(e?.message || 'the diagram renderer did not load').split('\n')[0] }))
     return () => { live = false }
   }, [code, dark, id])
   if (out?.svg) return <div className="md-mermaid" dangerouslySetInnerHTML={{ __html: out.svg }} />
   if (out?.error) {
+    // A diagram Stepwise wrote itself (it opens with its own settings line) falls
+    // back to its parts as a plain list, never to its code.
+    const parts = code.startsWith('%%{init') ? [...code.replace(/^%%\{.*?\}%%/s, '').matchAll(/"`?([^"`]+)`?"/g)].map((m) => m[1]).filter((t) => !/^[\d.]+$/.test(t)) : null
+    if (parts?.length) {
+      return (
+        <div className="md-mermaid failed">
+          <p className="md-note">This diagram couldn’t be drawn, so here are its parts.</p>
+          <ul>{parts.map((t, i) => <li key={i}><Md inline>{t}</Md></li>)}</ul>
+        </div>
+      )
+    }
     return (
       <div className="md-mermaid failed">
         <pre><code>{code}</code></pre>
