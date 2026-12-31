@@ -79,3 +79,4 @@
   .watch-controls { position: sticky; bottom: 0; z-index: 1; background: var(--bg); margin-inline: -4px; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); }
 }
 .watch-doc .legend text, .watch-doc text.legend { font-size: 14px !important; fill: var(--ink-2) !important; }
+.watch-doc .md-mermaid.failed ul { margin: 6px 0 0; padding-left: 20px; font: 400 16px/1.5 var(--body); }
