@@ -36,7 +36,7 @@ export const MODE_KEYS = Object.keys(MODES)
 // Ways no longer offered on their own (the worked example now follows every
 // way), named so sessions saved with them still show.
 export const RETIRED = { problem: 'Problem first', bets: 'Confidence bets', guess: 'Guess the conclusion', worked: 'Worked example' }
-export const modeName = (m) => MODES[m]?.name ?? RETIRED[m] ?? 'Taken in'
+export const modeName = (m) => MODES[m]?.name ?? RETIRED[m] ?? 'Distilled'
 export const DAY = 24 * 60 * 60 * 1000
 export const CHECK_AFTER = [DAY, 7 * DAY]
 const MAX_IDEAS = 12

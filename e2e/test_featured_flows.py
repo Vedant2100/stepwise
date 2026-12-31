@@ -34,7 +34,7 @@ def run(width, height, tag):
 
         # 1. Featured Read
         p.locator('.climb-card', has_text='LLM-powered autonomous agents').locator('.card-go').click()
-        reading = p.get_by_role('dialog', name='Take in: LLM-powered autonomous agents')
+        reading = p.get_by_role('dialog', name='Reading: LLM-powered autonomous agents')
         expect(reading).to_be_visible()
         expect(reading.get_by_text('functions as the agent’s brain').first).to_be_visible()
         p.wait_for_timeout(600)

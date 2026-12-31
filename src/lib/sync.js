@@ -68,12 +68,14 @@ export function withAway(t, away) {
   return { ...rest, source: away.source ?? '', ...(away.pages && { pages: away.pages }) }
 }
 
+const accessCode = () => { try { return globalThis.localStorage?.getItem('stepwise.access') ?? '' } catch { return '' } }
 export async function call(path, method = 'GET', body) {
   try {
     const res = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: body ? { 'content-type': 'application/json' } : undefined,
+      // The owner's access code, when this device holds one, marks the account Pro (server/sync.js).
+      headers: { ...(body && { 'content-type': 'application/json' }), ...(accessCode() && { 'x-access-code': accessCode() }) },
       body: body ? JSON.stringify(body) : undefined,
     })
     return { status: res.status, data: await res.json().catch(() => ({ error: 'The server didn’t answer properly. Try again in a moment.' })) }

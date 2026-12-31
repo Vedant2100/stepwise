@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/')
         expect(p.locator('.saved-posts')).to_contain_text('6 saved posts', timeout=15000)
-        p.locator('.saved-posts').get_by_role('button', name='Take them in').click()
+        p.locator('.saved-posts').get_by_role('button', name='Distill them').click()
         expect(p.locator('.many')).to_be_visible(timeout=15000)
         p.locator('.many').get_by_role('button', name='Close').or_(p.locator('.many').get_by_role('button', name='Stop')).first.click()
         msg = p.locator('.msg', has_text='X post by @alice, X post by @bob and X post by @carol')

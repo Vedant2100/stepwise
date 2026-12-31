@@ -125,10 +125,23 @@ const lower = (show) => show.split(' ').map((w) => ((/^[A-Z0-9-]+$/.test(w) && w
 
 // docs: one per saved link, in the order they were saved: { trackId, title, text }.
 // Each island's id is its oldest link's, so it keeps its id as links join it.
-export function makeIslands(docs, vectors, now = Date.now()) {
+// An island that comes out of grouping again under the same id keeps its
+// distillation and the name it took from it: the distillation is redone only
+// when its links change (server/distill-isles.js), and its name with it.
+export function makeIslands(docs, vectors, now = Date.now(), before = null) {
   const groups = cluster(vectors)
   const names = nameIslands(groups, docs)
-  const list = groups.map((g, k) => ({ id: `isle-${docs[g[0]].trackId}`, name: names[k], links: g.map((i) => docs[i].trackId) }))
+  // An island keeps the distillation of the earlier island it shares the most links with.
+  const old = (links) => (before?.list ?? []).filter((s) => s.session).map((s) => ({ s, n: s.links.filter((id) => links.includes(id)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.s
+  const taken = new Set()
+  const list = groups.map((g, k) => {
+    const id = `isle-${docs[g[0]].trackId}`
+    const links = g.map((i) => docs[i].trackId)
+    const prev = old(links)
+    const was = prev && !taken.has(prev.session) ? (taken.add(prev.session), prev) : null
+    const kept = was ? { session: was.session, distilled: was.distilled, ...(was.named === 'model' && { name: was.name, named: 'model' }) } : {}
+    return { id, name: names[k], links, ...kept }
+  })
   return { v: ISLE_V, at: now, list }
 }
 
@@ -180,15 +193,30 @@ export function stale(islands, trackIds) {
 export function validIslands(s) {
   if (!s || typeof s !== 'object' || s.v !== ISLE_V || !Array.isArray(s.list)) return null
   const list = s.list.slice(0, ISLES_MAX).filter((x) => typeof x?.id === 'string' && x.id.length <= 220 && typeof x.name === 'string' && Array.isArray(x.links))
-    .map((x) => ({ id: x.id, name: x.name.slice(0, 160), links: x.links.filter((id) => typeof id === 'string' && id.length <= 200).slice(0, ISLES_MAX) }))
+    .map((x) => ({
+      id: x.id, name: x.name.slice(0, 160), links: x.links.filter((id) => typeof id === 'string' && id.length <= 200).slice(0, ISLES_MAX),
+      // Set by the pass that distills islands ahead of time (server/distill-isles.js).
+      ...(typeof x.session === 'string' && x.session.length <= 200 && { session: x.session }),
+      ...(typeof x.distilled === 'string' && x.distilled.length <= 20_000 && { distilled: x.distilled }),
+      ...(x.named === 'model' && { named: 'model' }),
+      ...(Number.isFinite(x.failedAt) && { failedAt: x.failedAt }),
+    }))
     .filter((x) => x.links.length)
   return { v: ISLE_V, at: Number.isFinite(s.at) ? s.at : 0, list }
 }
 
-// Of two stored copies (two devices, or a device and the scheduled pass), the one made later.
+// Of two stored copies (two devices, or a device and the scheduled pass), the
+// one made later; an island in it with the same links as in the other copy
+// keeps the distillation the other copy knows of.
 export function newerIslands(a, b) {
   const x = validIslands(a), y = validIslands(b)
   if (!x) return y
   if (!y) return x
-  return y.at >= x.at ? y : x
+  const [win, other] = y.at >= x.at ? [y, x] : [x, y]
+  const known = new Map(other.list.filter((s) => s.session).map((s) => [islandKeyOf(s), s]))
+  return { ...win, list: win.list.map((s) => {
+    const o = !s.session && known.get(islandKeyOf(s))
+    return o ? { ...s, session: o.session, distilled: o.distilled, ...(o.named === 'model' && { name: o.name, named: 'model' }) } : s
+  }) }
 }
+const islandKeyOf = (s) => [...s.links].sort().join(',')

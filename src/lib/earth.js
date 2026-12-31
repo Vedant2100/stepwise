@@ -126,20 +126,22 @@ export function buildWorld(tracks, places, now = Date.now(), { summit = false, i
   // Each stored island of saved links is one island on the map, under its own
   // name; each goal is one island, under the goal's name.
   const of = islandOf(islands)
+  // An island's distillation counts only while its session is still there.
+  const have = new Set(tracks.map((t) => t.id))
   const groups = new Map()
   for (const p of placed) {
     const s = of.get(p.trackId)
     const key = s?.id ?? (p.post ? `post:${p.trackId}` : `goal:${p.trackId}`)
-    if (!groups.has(key)) groups.set(key, { key, name: s?.name ?? p.trackName, ideas: [] })
+    if (!groups.has(key)) groups.set(key, { key, name: s?.name ?? p.trackName, session: have.has(s?.session) ? s.session : undefined, ideas: [] })
     groups.get(key).ideas.push(p)
   }
-  const regions = [...groups.values()].map(({ key, name, ideas }) => {
+  const regions = [...groups.values()].map(({ key, name, session, ideas }) => {
     const x = ideas.reduce((n, p) => n + p.x, 0) / ideas.length
     const z = ideas.reduce((n, p) => n + p.z, 0) / ideas.length
     const id = `island:${key}`
     const radius = Math.max(...ideas.map((p) => Math.hypot(p.x - x, p.z - z))) + 2.6
     for (const p of ideas) { p.island = id; p.islandName = name }
-    return { id, name, x, z, radius, ideas, known: ideas.reduce((n, p) => n + p.level, 0) / (ideas.length * SUMMIT), tracks: new Set(ideas.map((p) => p.trackId)).size }
+    return { id, name, x, z, radius, ...(session && { session }), ideas, known: ideas.reduce((n, p) => n + p.level, 0) / (ideas.length * SUMMIT), tracks: new Set(ideas.map((p) => p.trackId)).size }
   })
   return finish(regions, placed)
 }

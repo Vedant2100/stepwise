@@ -86,7 +86,7 @@ export function ingestedTrack({ title, url, text, ideas, results }, now = Date.n
   const recalled = results.filter((r) => r?.recalled).length
   return {
     id: crypto.randomUUID(),
-    objective: `Take in “${title}”`,
+    objective: `Read “${title}”`,
     title,
     source: `## ${title}\n${url ?? ''}\n\n${text}`.slice(0, 60000),
     concepts,

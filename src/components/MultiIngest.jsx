@@ -230,7 +230,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     return () => window.removeEventListener('keydown', onKey)
   }, [working]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-    <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
+    <div className="reps ingest many" role="dialog" aria-label={`Distilling ${postsLabel(posts)}`}>
       <header className="reps-head">
         {working
           ? <button className="btn ghost sm many-cancel" onClick={cancel}>Cancel</button>
