@@ -74,7 +74,7 @@ function terms(title, body) {
   for (const x of words(body)) add(x.k, x.w, 0.6)
   return out
 }
-const shown = (w) => (/^[A-Z0-9-]+$/.test(w) && w.length <= 5 ? w : w[0].toUpperCase() + w.slice(1).toLowerCase())
+const shown = (w) => ((/^[A-Z0-9-]+$/.test(w) && w.length <= 5) || /.[A-Z]/.test(w) ? w : w[0].toUpperCase() + w.slice(1).toLowerCase())
 const display = (show) => show.split(' ').map((w, i) => (i === 0 ? shown(w) : /^[A-Z0-9-]+$/.test(w) && w.length <= 5 ? w : w.toLowerCase())).join(' ')
 
 // A lone link's island is named for its link, without a subtitle after a
@@ -88,15 +88,13 @@ export function shortTitle(title = '') {
 // A larger island is named for the one or two terms from its links' titles
 // that at least two of their titles share and that set them apart from the
 // learner's other links, so the name says what they are about, never one
-// post's title; the opening text only weighs in. Links that share no title term are
-// named for each one's most telling title word ("Reward and Agentic-RL").
+// post's title; the opening text only weighs in.
 export function nameIslands(groups, docs) {
   const all = docs.map((d) => terms(d.title, d.text))
   const df = new Map()
   for (const m of all) for (const k of m.keys()) df.set(k, (df.get(k) ?? 0) + 1)
   const N = docs.length
   const idf = (k) => Math.log((N + 1) / (df.get(k) + 0.5))
-  const inTitle = (m, k) => (m.get(k)?.weight ?? 0) >= 2
   return groups.map((g) => {
     if (g.length === 1) return shortTitle(docs[g[0]].title)
     const score = new Map()
@@ -109,12 +107,9 @@ export function nameIslands(groups, docs) {
     const ranked = [...score].filter(([, s]) => s.titled >= 2)
       .map(([k, s]) => ({ k, show: s.show, s: (s.w / g.length) * idf(k) * (k.includes(' ') ? 1.3 : 1) }))
       .sort((a, b) => b.s - a.s || a.k.localeCompare(b.k))
-    if (!ranked.length) {
-      // Each link's own most telling title word, the first two joined.
-      const best = (i) => [...all[i]].filter(([k]) => !k.includes(' ') && k.length >= 4 && inTitle(all[i], k)).map(([k, v]) => ({ k, show: v.show, s: idf(k) })).sort((a, b) => b.s - a.s || b.k.length - a.k.length)[0]
-      const picks = g.map(best).filter(Boolean).slice(0, 2)
-      return picks.length === 2 ? `${display(picks[0].show)} and ${lower(picks[1].show)}` : shortTitle(docs[g[0]].title)
-    }
+    // Links that share no title word are named for the first saved of them,
+    // until their distillation names the island (server/distill-isles.js).
+    if (!ranked.length) return shortTitle(docs[g[0]].title)
     const first = ranked[0]
     const parts = new Set(first.k.split(' '))
     const second = ranked.slice(1).find((r) => r.s >= first.s * 0.6 && !r.k.split(' ').some((w) => parts.has(w)))

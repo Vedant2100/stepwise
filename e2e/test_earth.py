@@ -127,9 +127,9 @@ with sync_playwright() as pw:
         print('4. street view drops to ground level beside the idea, walks with WASD, and flies back up')
 
         card.get_by_role('button', name='Read the whole post').click()
-        expect(p.get_by_role('dialog', name='Take in: Agent memory')).to_be_visible()
+        expect(p.get_by_role('dialog', name='Reading: Agent memory')).to_be_visible()
         p.keyboard.press('Escape')
-        expect(p.get_by_role('dialog', name='Take in: Agent memory')).to_have_count(0)
+        expect(p.get_by_role('dialog', name='Reading: Agent memory')).to_have_count(0)
         print('5. the whole post is still a click away in the reader, above the map')
 
         w.locator('.earth-label.idea', has_text='Causal masking').dispatch_event('click')
