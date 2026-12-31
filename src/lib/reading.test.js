@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -87,4 +87,17 @@ describe('linkTitle', () => {
     expect(t('https://zh.wikipedia.org/wiki/%E6%9C%BA%E5%99%A8')).toBe('机器')
   })
   it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
+})
+
+describe('tidyTitle', () => {
+  it('drops what the site adds around a page title', () => {
+    expect(tidyTitle('(1) Why LLMs hallucinate / X')).toBe('Why LLMs hallucinate')
+    expect(tidyTitle('Agent memory | Letta')).toBe('Agent memory')
+    expect(tidyTitle('elvis on X: "How agents should be organized"')).toBe('How agents should be organized')
+    expect(tidyTitle('Diffusion models – Lil’Log')).toBe('Diffusion models')
+  })
+  it('keeps a title whose dash is part of it', () => {
+    expect(tidyTitle('Self-attention, step by step')).toBe('Self-attention, step by step')
+    expect(tidyTitle('GPT-4 technical report')).toBe('GPT-4 technical report')
+  })
 })

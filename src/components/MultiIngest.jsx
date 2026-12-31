@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ask } from '../lib/llm.js'
+import { ask, stopAll } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
@@ -10,7 +10,6 @@ import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
 import Diagram from './Diagram.jsx'
 import { speakAloud, stopVoice, unlockAudio, useVoice, warmVoice, retryVoice } from '../lib/voice.js'
-import { drawPicture } from '../lib/pictures.js'
 import { READ_AT_ONCE, overdue, record, remaining, sayLeft } from '../lib/eta.js'
 
 // Every source an idea comes from, one quote per post, so none is lost.
@@ -84,6 +83,9 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
   const taught = many ? teachable(many.ideas) : []
   const byId = new Map((many?.ideas ?? []).map((x) => [x.id, x]))
   const started = useRef(false)
+  // Set by Cancel: work still on its way is dropped, never saved.
+  const cancelled = useRef(false)
+  const cancelErr = () => Object.assign(new Error('Cancelled'), { stopped: true })
   // The latest session, so work saved while a picture or a reply was on its
   // way is not lost to an older copy.
   const latest = useRef(item)
@@ -106,7 +108,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       let done = 0
       // The ideas themselves need no step of their own after the merge.
       setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, ...(first === 'cards' ? [] : [{ stage: first, units: 1 }])], at: 0, startedAt: Date.now(), done: 0 })
-      const got = await mapLimit(pages, READ_AT_ONCE, (p) => postClaims(p, ask, { system: system() }).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
+      const got = await mapLimit(pages, READ_AT_ONCE, (p) => (cancelled.current ? Promise.reject(cancelErr()) : postClaims(p, ask, { system: system() })).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
       const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
       const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
@@ -114,6 +116,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       const claims = pooledClaims(perPost)
       advance(1)
       const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims, posts.length)
+      if (cancelled.current) throw cancelErr()
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
       setDraft(merged)
       if (!teachable(merged.ideas).length) return finish(merged, 'cards', {})
@@ -166,10 +169,10 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
         work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, d.tensions), { variant: 0, long: true }), posts, ideas, d.tensions), picks: [] }
         if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts.')
       } else if (mode === 'watch') {
-        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0, pictures: [] }
+        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0 }
         if (!work.scenes.length) throw new Error('Couldn’t make a video from these posts.')
       }
-      if (mine !== gen.current) return
+      if (mine !== gen.current || cancelled.current) return
       advance(runRef.current.plan.length)
       finish(d, mode, work)
     } catch (e) {
@@ -200,6 +203,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     try {
       const ideas = teachable(m.ideas)
       const examples = normalizeWorked(await ask(system(), workedPrompt(posts, ideas), { variant: 0, long: true }), ideas)
+      if (cancelled.current) return
       if (!examples.length) throw new Error('Couldn’t write a worked example from these posts.')
       const track = practiceTrack({ examples, ideas, title: cur.title, source: cur.source, key: cur.id.slice(0, 8) })
       advance(1)
@@ -212,10 +216,17 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
   const afterWay = () => (onPractice ? practice() : setPhase('done'))
 
   const busy = phase === 'prep' || phase === 'gen'
+  // While the posts are being read or a way is being written, Cancel stops that
+  // work for real (the model calls are aborted) and closes; nothing half-made is saved.
+  const working = (busy || phase === 'worked') && !error
+  const cancel = () => { cancelled.current = true; gen.current += 1; stopAll(); stopVoice(); onClose() }
+  const close = () => { stopVoice(); onClose() }
     return (
     <div className="reps ingest many" role="dialog" aria-label={`Take in ${postsLabel(posts)}`}>
       <header className="reps-head">
-        <button className="icon-btn x-btn" onClick={onClose} aria-label={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'} title={['done', 'review', 'pick'].includes(phase) ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+        {working
+          ? <button className="btn ghost sm many-cancel" onClick={cancel}>Cancel</button>
+          : <button className="icon-btn x-btn" onClick={close} aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         <span className="ingest-phase">{phase === 'worked' ? 'Practice' : many ? modeName(many.mode) : postsLabel(posts)}</span>
         {onOneByOne && !item && <button className="btn ghost sm" onClick={onOneByOne}>One post at a time</button>}
         {many?.mode === 'cards' && taught.length > 0 && ['run', 'review', 'done'].includes(phase) && <button className="btn ghost sm" onClick={otherWays}>Comics or video</button>}
@@ -243,7 +254,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
         {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m, draft ?? many)} />}
         {phase === 'run' && instead && <p className="many-instead" role="status">{instead}</p>}
         {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
-        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
+        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} title={themeOf(item?.title)} />}
         {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={afterWay} />}
         {phase === 'worked' && (
           <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
@@ -258,7 +269,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
             ) : run && <Progress run={run} posts={posts} />}
           </div></div>
         )}
-        {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onPractice={onPractice && taught.length ? practice : null} onClose={onClose} />}
+        {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onPractice={onPractice && taught.length ? practice : null} onClose={close} />}
         {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
       </main></div>
     </div>
@@ -299,7 +310,7 @@ function Panel({ p, cast, i }) {
 const STEP_NAMES = {
   read: (posts, n, done) => `Read ${postsLabel(posts)}${n > 1 ? ` (${done} of ${n})` : ''}`,
   merge: () => 'Merge the ideas and check them against what you know',
-  watch: () => 'Write the video: a picture and a diagram for each group of ideas',
+  watch: () => 'Write the video: a diagram for each group of ideas',
   comic: () => 'Draw a comic strip for each idea',
   cards: () => 'Write each new idea in a sentence',
   worked: () => 'Write worked examples to practice in the workspace',
@@ -381,11 +392,13 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
 }
 
 const VOICE_KEY = 'stepwise.watch.voice'
+// A session's theme, from its title ("3 posts: agent memory" → "Agent memory"), for the video's opening.
+const themeOf = (title = '') => { const t = title.replace(/^\d+ posts?: /, '').trim(); return /^\d+ posts?$/.test(t) ? '' : t && t[0].toUpperCase() + t.slice(1) }
 const readTime = (text = '') => Math.max(3200, (text.split(/\s+/).length / 3) * 1000 + 900)
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
 // The illustrated video. It opens on what the posts answer between them, then
-// each group of ideas gets a picture that drifts slowly and a diagram that
+// each group of ideas gets a diagram that
 // draws itself a step at a time while the step is read aloud by the voice that
 // runs in the browser, and it closes on the one thing to keep. Once started it
 // plays on its own, each step lasting as long as its narration, since pictures
@@ -393,15 +406,15 @@ const Icon = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="no
 // (Berney & Bétrancourt 2016). With the voice on, the words stay hidden unless
 // asked for: narration beside the same printed words teaches less than
 // narration alone. Pause, back and next stay in reach.
-// The pictures are drawn as the video plays. If they can't be, the video says
-// so and plays on with its diagrams.
-export function Watch({ many, posts, byId, setWork, onDone }) {
-  const { scenes, missing = [], seen = 0, open = '', close = '', pictures = [] } = many.work
+// A scene at a time: its title, its Markdown diagram building step by step, and
+// the narration under it. One Play control.
+export function Watch({ many, posts, byId, setWork, onDone, title: named = '' }) {
+  const { scenes, missing = [], seen = 0, open = '', close = '' } = many.work
   const parts = [
-    ...(open ? [{ kind: 'open', steps: [{ says: open }], pic: 0 }] : []),
-    ...scenes.map((sc, i) => ({ kind: 'scene', sc, steps: sc.steps, pic: i })),
+    ...(open ? [{ kind: 'open', steps: [{ says: open }] }] : []),
+    ...scenes.map((sc) => ({ kind: 'scene', sc, steps: sc.steps })),
     ...missing.map((id) => ({ kind: 'idea', idea: byId.get(id), steps: [{ says: byId.get(id)?.claim ?? '' }] })).filter((p) => p.idea),
-    ...(close ? [{ kind: 'close', steps: [{ says: close }], pic: scenes.length - 1 }] : []),
+    ...(close ? [{ kind: 'close', steps: [{ says: close }] }] : []),
   ]
   const total = parts.length
   const [k, setK] = useState(Math.min(seen, total - 1))
@@ -409,8 +422,6 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
   const [voice, setVoice] = useState(() => typeof localStorage === 'undefined' || localStorage.getItem(VOICE_KEY) !== 'off')
   const [words, setWords] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [picError, setPicError] = useState('')
-  const [tries, setTries] = useState(0)
   const model = useVoice()
   const part = parts[k]
   const sc = part.sc
@@ -420,29 +431,6 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
   const last = step + 1 >= part.steps.length
   useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice(); else stopVoice() }, [voice])
   useEffect(() => () => stopVoice(), [])
-
-  // Draws the scenes' pictures one after another, saving each as it comes.
-  // A failure stops the drawing and is shown; "Try the pictures again" resumes.
-  useEffect(() => {
-    const want = scenes.map((x, i) => (x.picture && !pictures[i] ? i : -1)).filter((i) => i >= 0)
-    if (!want.length) return
-    let off = false
-    setPicError('')
-    ;(async () => {
-      const got = [...pictures]
-      for (const i of want) {
-        try {
-          got[i] = await drawPicture(scenes[i].picture, 11 + i)
-        } catch (e) {
-          if (!off) setPicError(e.message)
-          return
-        }
-        if (off) return
-        setWork({ pictures: [...got] })
-      }
-    })()
-    return () => { off = true }
-  }, [tries]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function go(nk) {
     if (nk >= total) { stopVoice(); setPlaying(false); return onDone() }
@@ -471,30 +459,19 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
   }
   const showWords = !voice || words || model.status !== 'ready'
   const covered = sc ? [...new Set([...sc.ideas, ...sc.steps.map((x) => x.idea)].filter(Boolean))].map((id) => byId.get(id)).filter(Boolean) : part.idea ? [part.idea] : []
-  const thread = many.threads[covered[0]?.thread]?.name
-  const pic = part.pic !== undefined ? pictures[part.pic] : null
-  const pending = part.pic !== undefined && !pic && Boolean(scenes[part.pic]?.picture) && !picError
-  const title = part.kind === 'open' ? (postsLabel(posts)[0].toUpperCase() + postsLabel(posts).slice(1)) : part.kind === 'close' ? 'The one thing to keep' : sc ? sc.title : 'One more idea'
+  // Each scene's visual is its own Markdown: the diagram, and a table or formula when the scene has one. No generated photos.
+  const title = part.kind === 'open' ? named || postsLabel(posts)[0].toUpperCase() + postsLabel(posts).slice(1) : part.kind === 'close' ? 'The one thing to keep' : sc ? sc.title : 'One more idea'
   return (
     <div className="reps-stage"><div className="reps-card watch">
       <div className="watch-bar" role="progressbar" aria-label="How far through" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={done}><i style={{ width: `${(100 * done) / steps}%` }} /></div>
-      {(pic || pending) && (
-        <div className={`watch-pic${pending ? ' pending' : ''}`} aria-hidden="true">
-          {pic && <img key={`${k}-${part.pic}`} src={pic} alt="" className={k % 2 ? 'drift-out' : 'drift-in'} />}
+      <h2 className="comic-title"><Md inline>{title}</Md></h2>
+      {(sc || part.kind === 'idea') && (
+        <div className="watch-stage">
+          {sc ? <Diagram key={k} scene={sc} step={step} /> : <p className="ingest-ask"><Md inline>{says}</Md></p>}
+          {sc?.canvas && <div className="watch-canvas"><Md>{sc.canvas}</Md></div>}
         </div>
       )}
-      <p className="reps-kind"><span>{k + 1} of {total}</span>{thread && <span>{thread}</span>}{sc && <span>Step {step + 1} of {sc.steps.length}</span>}</p>
-      <h2 className="comic-title">{title}</h2>
-      <div className="watch-stage">
-        {sc ? <Diagram key={k} scene={sc} step={step} /> : part.kind === 'idea' ? <p className="ingest-ask"><Md inline>{says}</Md></p> : <ol className="many-posts">{posts.map((p, i) => <li key={i}>{p.title}</li>)}</ol>}
-        {!playing && (
-          <button className="watch-play" onClick={toggle} aria-label={done > 1 ? 'Play' : 'Play from the start'}>
-            <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
-          </button>
-        )}
-      </div>
       {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
-      {picError && <p className="why" role="status">Pictures couldn’t be drawn: {picError} The diagrams and the voice carry the ideas. <button className="linkish" onClick={() => setTries(tries + 1)}>Try the pictures again</button></p>}
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
       {voice && model.status === 'error' && <p className="bad" role="alert">{model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
       <div className="watch-controls">
@@ -502,8 +479,8 @@ export function Watch({ many, posts, byId, setWork, onDone }) {
         <button className="watch-btn watch-main" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Icon d="M9 5v14M15 5v14" /> : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>}</button>
         <button className="watch-btn" onClick={next} aria-label={last && k + 1 >= total ? 'Finish' : 'Next'}><Icon d="M9 18l6-6-6-6" /></button>
         <span className="watch-toggles">
-          <label className="watch-toggle"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Voice</label>
-          {voice && model.status === 'ready' && <label className="watch-toggle"><input type="checkbox" checked={words} onChange={(e) => setWords(e.target.checked)} /> Words</label>}
+          <label className="watch-toggle">Voice<input type="checkbox" role="switch" className="switch" checked={voice} onChange={(e) => setVoice(e.target.checked)} /></label>
+          {voice && model.status === 'ready' && <label className="watch-toggle">Words<input type="checkbox" role="switch" className="switch" checked={words} onChange={(e) => setWords(e.target.checked)} /></label>}
         </span>
       </div>
       {last && covered.length > 0 && <details className="comic-src"><summary>Where this comes from</summary>{covered.map((x) => <Quote key={x.id} idea={x} posts={posts} />)}</details>}
@@ -549,7 +526,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (
         <div className="many-scenes">{many.work.scenes.map((sc, i) => (
-          <figure key={i}>{many.work.pictures?.[i] && <img src={many.work.pictures[i]} alt="" className="many-scene-pic" />}<figcaption><Md inline>{sc.title}</Md></figcaption><Diagram scene={sc} step={sc.steps.length - 1} still /></figure>
+          <figure key={i}><figcaption><Md inline>{sc.title}</Md></figcaption><Diagram scene={sc} step={sc.steps.length - 1} still />{sc.canvas && <Md>{sc.canvas}</Md>}</figure>
         ))}</div>
       )}
       {many.mode === 'watch' ? <details className="comic-src"><summary>Every idea as a sentence</summary><Ideas many={many} taught={taught} posts={posts} /></details> : <Ideas many={many} taught={taught} posts={posts} />}

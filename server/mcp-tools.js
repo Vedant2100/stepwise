@@ -233,7 +233,7 @@ export function registerExtendedTools(server, ctx) {
     {
       annotations: { readOnlyHint: !allowWrite, openWorldHint: false, destructiveHint: allowWrite },
       title: 'Build Stepwise Illustrated Video from Posts',
-      description: 'Turn several posts you have read into a Stepwise illustrated video: the merged ideas, each tied to quotes from its posts, and a script of scenes, each a picture brief plus a diagram that builds step by step while a narrator reads each step. Stepwise draws the pictures and reads the script aloud in the app. Returns JSON for Settings -> Import JSON; it appears in Library and opens as the video, followed by a worked example and recall checks a day and a week later.',
+      description: 'Turn several posts you have read into a Stepwise illustrated video: the merged ideas, each tied to quotes from its posts, and a script of scenes, each a diagram that builds step by step while a narrator reads each step, with an optional Markdown table or formula. Stepwise reads the script aloud in the app. Returns JSON for Settings -> Import JSON; it appears in Library and opens as the video, followed by a worked example and recall checks a day and a week later.',
       inputSchema: {
         posts: z.array(z.object({
           title: z.string().min(1),
@@ -253,7 +253,7 @@ export function registerExtendedTools(server, ctx) {
           close: z.string().optional().describe('What the narrator says last, at most 26 words.'),
           scenes: z.array(z.object({
             title: z.string().min(1),
-            picture: z.string().optional().describe('One sentence: a concrete visual metaphor for the scene, no writing, letters, numbers, screens or charts in it.'),
+            canvas: z.string().optional().describe('Optional Markdown under the diagram: a small table (at most 4 rows, 3 columns) or one LaTeX formula in $$...$$.'),
             ideas: z.array(z.string()).optional().describe('Idea ids the scene covers, like k0.'),
             kind: z.enum(['flow', 'trend']),
             nodes: z.array(z.object({ id: z.string(), label: z.string().describe('At most 3 short words.'), row: z.number().int().min(0).max(3), col: z.number().int().min(0).max(2) })).optional().describe('flow only: 2 to 6 boxes, one per cell.'),
@@ -308,7 +308,7 @@ export function registerExtendedTools(server, ctx) {
           droppedQuotes: dropped,
         }, true)
       }
-      const item = manyItem({ posts, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: [], tensions: [], mode: 'watch', work: { ...watch, seen: 0, pictures: [] } })
+      const item = manyItem({ posts, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: [], tensions: [], mode: 'watch', work: { ...watch, seen: 0 } })
       if (!validTracks([item])) return jsonResult({ ok: false, error: 'Constructed session failed the Stepwise validTracks check.' }, true)
       const importJson = { tracks: [item] }
       const saved = writeJsonFile(output_path, importJson)

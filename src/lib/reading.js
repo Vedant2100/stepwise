@@ -101,6 +101,19 @@ export function linkTitle(t) {
   return name.join(' ')
 }
 
+// A page's own title, without what the site adds around it: an unread count
+// ("(1) "), the site's name after a bar or dash ("… | Letta", "… / X"), and an X
+// post's "Name on X: “…”" frame, which becomes the post's words.
+export function tidyTitle(raw = '') {
+  let t = String(raw).replace(/\s+/g, ' ').trim().replace(/^\(\d+\)\s*/, '')
+  t = t.replace(/\s+\/\s+X$/, '')
+  const x = t.match(/^(.{1,60}?) on (?:X|Twitter): ["“](.+?)["”]?$/)
+  if (x) t = x[2].replace(/["”]$/, '').trim()
+  const site = t.match(/^(.{3,}?)\s+[|–—-]\s+([^|–—-]{1,30})$/)
+  if (site && site[2].trim().split(' ').length <= 3) t = site[1].trim()
+  return t.length > 90 ? `${t.slice(0, 89).replace(/\s+\S*$/, '')}…` : t
+}
+
 export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
 // A saved link whose page can't be read from here (X shows it only to signed-in
 // browsers, the site turns servers away) waits for its page to be sent from
@@ -109,7 +122,7 @@ export const isStuck = (t) => isUnread(t) && Boolean(t.reading.stuck) && !t.sour
 export const stuckOn = (t, reason, now = Date.now()) => ({ ...t, reading: { ...t.reading, stuck: { reason, at: now } } })
 export function filledIn(t, { title, text }) {
   const { stuck, ...reading } = t.reading // eslint-disable-line no-unused-vars
-  return { ...t, title: title && t.title === t.reading.url ? title : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
+  return { ...t, title: title && t.title === t.reading.url ? tidyTitle(title) : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
 }
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.

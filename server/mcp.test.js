@@ -254,7 +254,7 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
         ],
         video: {
           open: 'What should an agent keep?',
-          scenes: [{ title: 'Why early turns vanish', picture: 'A robot drops old pages off a desk.', ideas: ['k2'], kind: 'flow',
+          scenes: [{ title: 'Why early turns vanish', canvas: '| Kept | Dropped |\n|---|---|\n| new | old |', ideas: ['k2'], kind: 'flow',
             nodes: [{ id: 'ctx', label: 'Context', row: 0, col: 0 }, { id: 'old', label: 'Old turns', row: 0, col: 1 }], edges: [{ id: 'e', from: 'ctx', to: 'old', label: 'drops' }],
             steps: [{ says: 'The window fills.', show: ['ctx'], idea: 'k0' }, { says: 'Old turns drop out.', show: ['old', 'e'] }] }],
         },
@@ -264,7 +264,7 @@ describe('Stepwise MCP over stdio (real CLI subprocess)', () => {
     expect(video.stats).toMatchObject({ keptIdeas: 2, droppedIdeas: 1, droppedQuotes: ['idea 1, quote 0'], scenes: 1 })
     const session = parseData(JSON.stringify(video.importJson)).tracks[0].reading.many
     expect(session.mode).toBe('watch')
-    expect(session.work.scenes[0].picture).toBe('A robot drops old pages off a desk.')
+    expect(session.work.scenes[0].canvas).toContain('| Kept | Dropped |')
     // The caller's k2 is the second idea kept, so it becomes k1.
     expect(session.work.scenes[0].ideas).toEqual(['k1'])
     expect(session.work.scenes[0].steps[0].idea).toBe('k0')

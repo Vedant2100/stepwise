@@ -1,0 +1,59 @@
+/* The video and the screen that makes it, in Stepwise's three text styles and
+   one accent, which is kept for Play. Everything else is ink, grey or white. */
+
+/* Processing screen: Cancel and the other header actions are plain words. */
+.many .reps-head .btn.ghost.sm,
+.many .reps-stage .btn.ghost.sm {
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: 400 14px var(--body);
+  padding: 8px 4px;
+  min-height: 36px;
+}
+.many .reps-head .btn.ghost.sm:hover:not(:disabled),
+.many .reps-stage .btn.ghost.sm:hover:not(:disabled) { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.many .reps-head .many-cancel { margin-left: -4px; }
+.many-progress li { font-size: 16px; }
+.many-progress li.now { font-weight: 400; }
+.many-progress li.done .many-progress-mark { border-color: var(--ink-2); background: var(--ink-2); }
+.many-eta { border-top: 0; padding-top: 0; }
+
+/* The player: title, the diagram building, the line being said, then controls. */
+.watch .comic-title { font: 600 26px/1.25 var(--display); margin: 4px 0 14px; }
+.watch-stage { background: none; border-radius: 0; padding: 0; min-height: 0; display: block; }
+.watch-stage .ingest-ask { font: 400 16px/1.5 var(--body); margin: 0; }
+.watch-says { font: 400 16px/1.5 var(--body); margin: 12px 0 8px; min-height: 3em; }
+.watch-canvas { margin-top: 8px; font-size: 16px; }
+.watch-canvas table { margin: 0; }
+
+/* A flow scene is a Markdown diagram: no frame around it. */
+.dia-flow .md-mermaid { border: 0; padding: 0; margin: 0; background: none; }
+.dia-flow .md-mermaid svg { max-width: 100%; max-height: 46vh; }
+.dia-flow .md-mermaid.wait { min-height: 160px; }
+.dia-flow .md-note { visibility: hidden; }
+.dia-llabel { font: 400 12px var(--body); fill: var(--ink-2); }
+
+/* Back and Next are plain icons; Play is the one coloured control. */
+.watch-btn { border: 0; box-shadow: none; background: none; color: var(--ink); }
+.watch-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.watch-btn.watch-main { background: var(--primary); color: var(--on-primary); }
+.watch-toggle { color: var(--ink-2); font: 400 14px var(--body); gap: 8px; }
+
+/* The summary's scenes, unframed. */
+.many-scenes figure { background: none; padding: 0; border-radius: 0; }
+.many-scenes figcaption { font: 400 16px/1.4 var(--body); color: var(--ink); margin-bottom: 4px; }
+.watch-toggle .switch { width: 42px; height: 26px; margin: 0; }
+.watch-toggle .switch::before { width: 22px; height: 22px; }
+.watch-toggle .switch:checked { background: var(--ink-2); }
+.watch-toggle .switch:checked::before { transform: translateX(16px); }
+
+/* Diagram parts are soft grey shapes with no outline; edge labels sit on the page. */
+.dia-flow .node rect, .dia-flow .node polygon, .dia-flow .node circle { stroke: none !important; fill: color-mix(in srgb, var(--ink) 7%, transparent) !important; }
+.dia-flow .edgeLabel, .dia-flow .edgeLabel rect, .dia-flow .labelBkg { background: var(--surface) !important; fill: var(--surface) !important; stroke: none !important; }
+.dia-flow .nodeLabel, .dia-flow .edgeLabel { color: var(--ink) !important; font-family: var(--body) !important; }
+.dia-flow .edgeLabel { color: var(--ink-2) !important; }
+
+/* The header: Cancel or Close at the start, the name, then the other way at the end. */
+.many .reps-head .ingest-phase { flex: 1; min-width: 0; text-align: left; font: 400 16px var(--body); }
+.dia-flow svg, .dia-flow svg * { font-family: var(--body) !important; }
