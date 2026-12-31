@@ -180,7 +180,7 @@ export default function InterviewRoom({ exercise, track, onDone }) {
     <div className="panes center">
       <section className="pane interview">
         <div className="iv-top">
-          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'} <span className="iv-n">Question {i + 1} of {exercise.questions.length}</span>{followup && <span className="iv-tag">Follow-up</span>}</span>
+          <span className="why">{(typeof exercise.role === 'string' && exercise.role.split(/[,(]/)[0].trim()) || 'Interviewer'}{followup && <span className="iv-tag">Follow-up</span>}</span>
           {window.AudioContext && (
             <button className={`icon-btn${voice && model.waiting ? ' iv-wait' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)} aria-label={voice ? 'Stop reading questions aloud' : 'Read questions aloud'} title={voice ? 'Questions are read aloud' : 'Questions are silent'}>
               <SpeakerIcon on={voice} />

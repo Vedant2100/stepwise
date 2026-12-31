@@ -986,10 +986,16 @@ export default function App() {
   }
 
   const ingestRun = useRef(null)
+  // Where a reading was opened from, so closing it goes back there: the Library
+  // sheet it was picked in, or Home, not whichever climb was open last. Read in
+  // the click's own render, before that click closes the sheet or leaves Home.
+  const readFrom = useRef(null)
+  const cameFrom = () => (sideOpen ? { side: sideOpen } : hero ? { home: adding || 'home' } : null)
   // A featured post opens already read, from Stepwise itself: no link is fetched, no
   // model is asked, and nothing goes into Library unless the learner keeps it. Once
   // kept, it opens from Library like any other read post.
   function readFeatured(post) {
+    readFrom.current = cameFrom()
     const had = findPost(dataRef.current.tracks, post.url)
     if (had && !isUnread(had) && !isTaken(had) && had.reading.ideas?.length) return openReading(had)
     ingestRun.current = { ids: [], read: 0, remembered: 0, added: 0, featured: post }
@@ -1014,6 +1020,7 @@ export default function App() {
   // no second entry.
   function startIngest(pages) {
     startedFrom.current = null
+    readFrom.current = cameFrom()
     const tracks = dataRef.current.tracks
     const read = (pg) => { const had = findPost(tracks, pg.url); return had && !isUnread(had) ? had : null }
     if (pages.length === 1 && read(pages[0])) {
@@ -1093,6 +1100,7 @@ export default function App() {
     if (pages.length > 1) setMany({ pages, first, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
   }
   function openReading(item) {
+    readFrom.current = cameFrom()
     setSideOpen(false)
     if (isMany(item)) return setMany({ saved: item })
     if (isTaken(item)) {
@@ -1157,7 +1165,12 @@ export default function App() {
     const { pages, at } = ingesting
     if (reason === 'next' && at + 1 < pages.length) return setIngesting({ ...ingesting, at: at + 1 })
     setIngesting(null)
+    const from = readFrom.current
+    readFrom.current = null
     if (run?.fresh) setAdding('new')
+    // A post turned into a climb lands on that climb; any other close goes back to where the reading was opened.
+    else if (!run?.remembered && from?.side) setSideOpen(from.side)
+    else if (!run?.remembered && from?.home) { setSince(seq); setAdding(from.home) }
     const later = (run?.ids ?? []).filter((id) => isUnread(dataRef.current.tracks.find((t) => t.id === id))).length
     if (!run?.read && !run?.remembered && !run?.added && !later) return
     const parts = [run.read && `${run.read} post${run.read > 1 ? 's' : ''} filed in Library`, later && `${later} saved in Library to read later`, run.remembered && `${run.remembered} turned into a climb`, run.added && `${run.added} added to a goal`].filter(Boolean)

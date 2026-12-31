@@ -1,13 +1,13 @@
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
 
-const W = 172
-const H = 58
-const GX = 168
+const W = 184
+const H = 60
+const GX = 140
 const GY = 22
 const BAND_GAP = 64
-const PILL = 7
-const MAX = 24
+const PILL = 7.6
+const MAX = 20
 
 const short = (s) => (s.length > MAX ? s.slice(0, MAX - 1).trimEnd() + '…' : s)
 
@@ -77,12 +77,12 @@ export default function IdeaMap({ ideas, links, active, onPick }) {
             <path key={n} className={`im-edge${e.l.a === active || e.l.b === active ? ' on' : ''}`} d={e.d} markerEnd="url(#im-arrow)" />
           ))}
           {edges.filter((e) => e.text).map((e, n) => {
-            const w = e.text.length * PILL * 0.86 + 16
+            const w = e.text.length * PILL + 12
             return (
               <g key={n} className={`im-pill${e.l.a === active || e.l.b === active ? ' on' : ''}`} transform={`translate(${e.lx - w / 2} ${e.ly - 10})`}>
                 <title>{plain(e.l.label)}</title>
-                <rect width={w} height="20" rx="10" />
-                <text x={w / 2} y="13.5" textAnchor="middle">{e.text}</text>
+                <rect width={w} height="20" />
+                <text x={w / 2} y="14.5" textAnchor="middle">{e.text}</text>
               </g>
             )
           })}

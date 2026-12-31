@@ -4,15 +4,14 @@ import './McpSetup.css'
 
 const url = 'https://trystepwise.vercel.app/api/mcp'
 const config = (server) => ({ mcpServers: { stepwise: server } })
-// One line per agent: the one thing to do with the code below it.
 const clients = [
-  { name: 'Claude Code', text: 'claude mcp add --transport http stepwise ' + url, help: 'Run this in your terminal, then open /mcp in Claude Code to sign in.' },
-  { name: 'Codex', text: 'codex mcp add stepwise --url ' + url, help: 'Run this in your terminal.' },
-  { name: 'Cursor', json: config({ url }), help: 'Add this to .cursor/mcp.json in your project.' },
-  { name: 'VS Code', json: { servers: { stepwise: { type: 'http', url } } }, help: 'Add this to .vscode/mcp.json in your workspace.' },
-  { name: 'Server URL', text: url, help: 'Add a remote MCP server with this URL, using Streamable HTTP and OAuth.' },
-  { name: 'Other agents', json: config({ type: 'http', url }), help: 'Add this entry to your agent’s MCP settings.' },
-  { name: 'Stdio', json: config({ command: 'npx', args: ['-y', 'mcp-remote@0.19.0', url] }), help: 'For agents that run local commands; needs Node.js.' },
+  { name: 'Claude Code', text: 'claude mcp add --transport http stepwise ' + url },
+  { name: 'Codex', text: 'codex mcp add stepwise --url ' + url },
+  { name: 'Cursor', json: config({ url }) },
+  { name: 'VS Code', json: { servers: { stepwise: { type: 'http', url } } } },
+  { name: 'Server URL', text: url },
+  { name: 'Other agents', json: config({ type: 'http', url }) },
+  { name: 'Stdio', json: config({ command: 'npx', args: ['-y', 'mcp-remote@0.19.0', url] }) },
 ]
 
 // The setup itself: pick the agent, copy what it needs. Used in the Settings sheet and on the /mcp page.
@@ -39,13 +38,12 @@ export function McpBody() {
             {clients.map((c) => <option key={c.name}>{c.name}</option>)}
           </select>
         </label>
-        <p className="mcp-help">{client.help}</p>
       </div>
       <pre className="mcp-code"><code ref={codeRef}>{value}</code></pre>
       <div className="list">
         <button className="li accent" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
         {client.json && <a className="li accent" download="mcp.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(value)}>Download mcp.json</a>}
-        <p className="mcp-help">Never paste your password into chat.</p>
+        <p className="mcp-warn">Never paste your password into chat.</p>
       </div>
     </div>
   )

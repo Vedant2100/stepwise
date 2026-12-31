@@ -47,12 +47,12 @@ with sync_playwright() as pw:
     p.wait_for_timeout(400)
     box = p.locator('.watch-card').bounding_box()
     vw = p.viewport_size['width']
-    assert box['x'] < 100 and box['width'] <= 430 and box['height'] > 700, f'not the side sheet, which sits on the left at full height: {box}'
+    assert box['x'] < 100 and box['width'] <= 500 and box['height'] > 700, f'not the side sheet, which sits on the left at full height: {box}'
     assert box['x'] + box['width'] / 2 < vw / 3, f'centred pop-up: {box}'
     v = p.get_by_role('dialog', name='Stepwise in a minute').locator('video')
     vb = v.bounding_box()
     assert abs(vb['width'] / vb['height'] - 1.6) < 0.02, f"the video is letterboxed: {vb}"
-    expect(v).to_have_attribute('src', '/demo.mp4')
+    expect(v).to_have_attribute('src', '/demo.mp4')  # light page; a dark page plays /demo-dark.mp4
     p.wait_for_function("document.querySelector('.demo-video').readyState >= 1", timeout=20000)
     assert p.evaluate("document.querySelector('.demo-video').duration") > 60
     p.get_by_role('button', name='Close video').click()

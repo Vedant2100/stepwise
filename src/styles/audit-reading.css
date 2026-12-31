@@ -1,0 +1,63 @@
+/* The reading (Home's featured post, a post opened from Library): plain text on
+   the page, no boxes. Three text styles: title 26/600, row 16/400 and muted
+   14/400 in --ink-2, all in the app's sans fonts. */
+
+/* Body text: the app's sans font at 16px unless the reader picks another in Aa. */
+.skim .skim-text p { font-family: var(--read-font, var(--body)); font-size: var(--reader-size, 16px); font-weight: 400; line-height: 1.7; }
+.skim .fold-text { font: 400 16px/1.7 var(--read-font, var(--body)); }
+.skim-head h1 { font: 600 26px/1.2 var(--display) !important; letter-spacing: -0.015em; margin: 0 0 28px; }
+.skim-head .skim-meta { margin: -12px 0 32px; }
+.skim .skim-text h2 { font: 600 26px/1.25 var(--display); letter-spacing: -0.015em; }
+
+/* Key lines: no grey box behind each sentence. They read in full ink against
+   the lighter rest of the paragraph; a line with a note keeps its dotted underline. */
+.skim .skim-text .key, .skim .skim-text .key.soft, .skim .skim-row.active .skim-text .key,
+.skim .skim-text .key.has-note:hover, .skim .skim-text .key.note-open {
+  background: none !important; padding: 0; margin: 0; border-radius: 0; box-shadow: none; }
+.skim .skim-text .key { color: var(--ink); }
+.skim .skim-text .key.has-note:hover, .skim .skim-text .key.note-open { text-decoration-style: solid; }
+
+/* A line's note reads as muted text in the flow just above the line (inline-block,
+   so the line's dotted underline does not carry onto it): no speech
+   bubble and nothing floating over the text. */
+.skim .skim-text .key > .gloss, .skim .gloss { position: static; display: inline-block; width: 100%; max-width: none; background: none; border: 0; border-radius: 0;
+  box-shadow: none; padding: 0; margin: 0 0 6px; font: 400 14px/1.45 var(--body); color: var(--ink-2); text-decoration: none; white-space: normal; animation: none; }
+.skim .gloss::before, .skim .gloss::after { display: none; }
+
+/* The rest of a paragraph folded behind an ellipsis: plain muted text, no grey pill. */
+.skim .more-dots, .skim .more-dots:hover { background: none; padding: 0; border-radius: 0; font-weight: 400; color: var(--ink-2); }
+.skim .more-dots:hover { color: var(--ink); }
+
+/* Side notes beside each idea: the idea's name as row text, the rest muted. */
+.skim .skim-name { font: 400 16px/1.35 var(--body); color: var(--ink); }
+.skim .skim-why, .skim .skim-link, .skim .skim-cap, .skim-meta { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+.skim .skim-choose-q { font: 400 16px/1.35 var(--body); }
+
+/* Figures sit on the page without a frame. */
+.skim .skim-fig img { border: 0; }
+
+/* The idea diagram, drawn like the one-minute video's scenes: soft grey shapes,
+   no outlines or shadows, plain arrows, edge words in muted text. */
+.idea-map .im-node rect { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: none; filter: none; }
+.idea-map .im-node:hover rect, .idea-map .im-node:focus-visible rect { fill: color-mix(in srgb, var(--ink) 11%, transparent); stroke: none; }
+.idea-map .im-node.on rect { fill: color-mix(in srgb, var(--ink) 15%, transparent); stroke: none; }
+.idea-map .im-node:focus-visible { outline: none; }
+.idea-map .im-node:focus-visible rect { outline: 2px solid var(--focus); }
+.idea-map .im-num, .idea-map .im-node.on .im-num { font: 400 14px var(--body); fill: var(--ink-2); }
+.idea-map .im-label { font: 400 16px/1.25 var(--body); color: var(--ink); }
+.idea-map path.im-edge { stroke: color-mix(in srgb, var(--ink) 35%, var(--bg)); stroke-width: 1.4; }
+.idea-map path.im-edge.on { stroke: var(--ink-2); stroke-width: 1.6; }
+.idea-map .im-head { fill: color-mix(in srgb, var(--ink) 35%, var(--bg)); }
+.idea-map .im-pill rect, .idea-map .im-pill.on rect { fill: var(--bg); stroke: none; }
+.idea-map .im-pill text { font: 400 14px var(--body); fill: var(--ink-2); }
+.idea-map .im-pill.on text { fill: var(--ink); }
+
+/* On a phone the diagram is a plain numbered list: no row boxes. */
+@media (max-width: 760px) {
+  .idea-map .im-list { gap: 2px; }
+  .idea-map .im-list li, .idea-map .im-list li.on { border: 0; border-radius: 0; background: none; padding: 6px 0; }
+  .idea-map .im-list .im-num, .idea-map .im-list li.on .im-num { font: 400 14px/1.6 var(--body); color: var(--ink-2); }
+  .idea-map .im-list b { font: 400 16px/1.35 var(--body); color: var(--ink); }
+  .idea-map .im-list li.on b { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--ink-2); }
+  .idea-map .im-list small { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+}
