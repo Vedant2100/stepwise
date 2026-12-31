@@ -75,7 +75,7 @@ export default function AccountScreen({ account, mode: initial = 'login', resetT
     <div className={page ? 'auth' : 'auth settings'} role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => !page && e.target === e.currentTarget && onClose()}>
       <div className={page ? 'auth-card account-card' : 'auth-card settings-card account-card'}>
         <div className="card-head">
-          <h1 id="auth-title">{account.username ? `Signed in as ${account.username}` : title}</h1>
+          <h1 id="auth-title">{account.username || title}</h1>
           <button className="icon-btn" onClick={onClose} aria-label={closeLabel} title={`${closeLabel} (Esc)`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>

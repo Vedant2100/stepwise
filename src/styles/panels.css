@@ -188,6 +188,12 @@
 .settings-card.account-card .info-links, .settings-card.account-card .info-links a { font: var(--muted-font); color: var(--ink-2); }
 .settings-card.account-card > .btn { font: var(--row-font); }
 
+/* Change password, recovery email and delete open as rows under the account, like the access code row. */
+.settings-card .acct-rows .li .bare { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; height: 44px; font: var(--row-font); color: var(--ink); outline: none; }
+.settings-card .acct-rows .li .bare::placeholder { color: var(--ink-2); }
+.settings-card .acct-rows .li:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
+.settings-card .card-head > .icon-btn:first-child + h1 { flex: 1; min-width: 0; }
+.settings-card > p[role="status"] { font: var(--muted-font); color: var(--ink-2); margin: 12px 0 0; padding: 0 16px; }
 /* When something breaks, a plain page says so with a way back, never a blank screen. */
 .crash { max-width: 560px; margin: 0 auto; padding: 64px 24px; color: var(--ink); }
 .crash h1 { font: 600 26px/1.2 var(--display); margin: 0 0 16px; }
