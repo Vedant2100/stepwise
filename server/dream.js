@@ -1,4 +1,5 @@
-import { USERS, load } from './sync.js'
+import { USERS, awayKey, load, stripHeavy } from './sync.js'
+import { distillIslands, due } from './distill-isles.js'
 import { islandDocs, worldItems } from '../src/lib/earth.js'
 import { islandOf, makeIslands, stale } from '../src/lib/islands.js'
 import { ideaText, place } from '../src/lib/semantic.js'
@@ -14,6 +15,10 @@ import { validPlaces } from '../src/lib/storage.js'
 //   time World opens on any device. Saved links are grouped into islands by
 //   meaning first (src/lib/islands.js) and the islands are stored with the
 //   account. Spots stay where they are unless their link moved island.
+// - for a Pro account, distills each island of two or more links whose links
+//   changed since its last distillation (server/distill-isles.js), so opening
+//   an island on World opens its distillation, with nothing to take in. This
+//   part runs on every daily pass while islands wait, within the time left.
 // It only adds: it never removes or rewrites an item's own text.
 export const EVERY = 2 * 86_400_000
 export const FETCH_MAX = 12
@@ -24,45 +29,78 @@ const sourceKey = (userId, id) => `source:${userId}:${id}`
 
 const bare = (t) => t.kind === 'reading' && t.reading?.status === 'unread' && !t.source && !t.away && /^https?:\/\//.test(t.reading.url ?? '')
 
-export async function dreamFor(store, userId, { now = Date.now(), embed, readLink }) {
-  if (now - ((await store.get(lastKey(userId)))?.at ?? 0) < EVERY) return { userId, skipped: 'recent' }
+const sameIslands = (a, b) => JSON.stringify(a?.list ?? null) === JSON.stringify(b?.list ?? null)
+
+// A link's whole text: kept under its own key when it came in whole, else the
+// copy on the item, else read again from its address.
+const textFor = (store, userId, readLink) => async (t) => {
+  const kept = (await store.get(sourceKey(userId, t.id)))?.text
+  if (kept?.trim()) return kept
+  const away = (await store.get(awayKey(userId, t.id)))?.away?.source
+  if (away?.trim()) return away
+  if (t.source?.trim()) return t.source
+  return t.reading?.url ? (await readLink(t.reading.url))?.text ?? '' : ''
+}
+
+export async function dreamFor(store, userId, { now = Date.now(), embed, readLink, ask = null, deadline = Infinity }) {
+  const recent = now - ((await store.get(lastKey(userId)))?.at ?? 0) < EVERY
   const data = await load(store, userId)
-  const read = new Map()
-  for (const t of data.tracks.filter(bare).slice(0, FETCH_MAX)) {
-    const page = await readLink(t.reading.url)
-    if (page?.text?.trim()) read.set(t.id, page)
-  }
-  for (const [id, page] of read) {
-    const had = await store.get(sourceKey(userId, id))
-    if ((had?.text?.length ?? 0) < Math.min(page.text.length, SOURCE_MAX)) await store.set(sourceKey(userId, id), { text: page.text.slice(0, SOURCE_MAX), at: now })
-  }
-  const tracks = data.tracks.map((t) => {
-    const page = read.get(t.id)
-    if (!page) return t
-    return { ...t, title: t.title === t.reading.url && page.title ? page.title.slice(0, 300) : t.title, source: page.text.slice(0, PREVIEW), updatedAt: now }
-  })
-  const places = validPlaces(data.places)
-  const items = worldItems(tracks, now)
-  const docs = islandDocs(tracks)
+  // Distilling ahead of time is for Pro accounts (data.pro, set by server/sync.js); it runs on every pass with islands waiting.
+  const distill = Boolean(data.pro && ask)
+  if (recent && !(distill && due(data.islands).length)) return { userId, skipped: 'recent' }
+  let tracks = data.tracks
+  let places = validPlaces(data.places)
   let islands = data.islands ?? null
-  const regroup = stale(islands, docs.map((d) => d.trackId))
-  const vectors = items.length || regroup ? await embed([...items.map(ideaText), ...docs.map((d) => ideaText({ name: d.title, summary: d.text }))]) : []
-  if (regroup) islands = makeIslands(docs, vectors.slice(items.length), now)
-  const spots = items.length ? place(items, vectors.slice(0, items.length), places, islandOf(islands)) : {}
-  const moved = Object.fromEntries(Object.entries(spots).filter(([id, p]) => places[id] !== p))
-  const placed = Object.keys(moved).length
-  if (read.size || placed || regroup) {
-    const next = { ...data, version: (data.version ?? 0) + 1, tracks, places: { ...places, ...moved }, ...(islands && { islands }) }
+  let read = new Map(), placed = 0, regrouped = false
+  if (!recent) {
+    for (const t of tracks.filter(bare).slice(0, FETCH_MAX)) {
+      const page = await readLink(t.reading.url)
+      if (page?.text?.trim()) read.set(t.id, page)
+    }
+    for (const [id, page] of read) {
+      const had = await store.get(sourceKey(userId, id))
+      if ((had?.text?.length ?? 0) < Math.min(page.text.length, SOURCE_MAX)) await store.set(sourceKey(userId, id), { text: page.text.slice(0, SOURCE_MAX), at: now })
+    }
+    tracks = tracks.map((t) => {
+      const page = read.get(t.id)
+      if (!page) return t
+      return { ...t, title: t.title === t.reading.url && page.title ? page.title.slice(0, 300) : t.title, source: page.text.slice(0, PREVIEW), updatedAt: now }
+    })
+    // Every pass groups the saved links again, so islands follow what has come in since.
+    const items = worldItems(tracks, now)
+    const docs = islandDocs(tracks)
+    const vectors = items.length || docs.length ? await embed([...items.map(ideaText), ...docs.map((d) => ideaText({ name: d.title, summary: d.text }))]) : []
+    const grouped = makeIslands(docs, vectors.slice(items.length), now, islands)
+    regrouped = !sameIslands(grouped, islands) || stale(islands, docs.map((d) => d.trackId))
+    if (regrouped) islands = grouped
+    const spots = items.length ? place(items, vectors.slice(0, items.length), places, islandOf(islands)) : {}
+    const moved = Object.fromEntries(Object.entries(spots).filter(([id, p]) => places[id] !== p))
+    placed = Object.keys(moved).length
+    places = { ...places, ...moved }
+  }
+  let distilled = []
+  if (distill && islands) {
+    const got = await distillIslands({ tracks, islands }, { ask, textOf: textFor(store, userId, readLink), now, deadline })
+    distilled = got.done
+    if (got.done.some((d) => !d.failed)) {
+      // A session's merged text goes to its own key, as the app's saves do, so the synced data stays small.
+      tracks = await stripHeavy(store, userId, got.tracks, now)
+      islands = got.islands
+    }
+  }
+  if (read.size || placed || regrouped || distilled.some((d) => !d.failed)) {
+    const next = { ...data, version: (data.version ?? 0) + 1, tracks, places, ...(islands && { islands }) }
     if (!(await store.swapIfVersion(`data:${userId}`, data.version ?? 0, next))) return { userId, skipped: 'changed' }
   }
-  await store.set(lastKey(userId), { at: now })
-  return { userId, read: read.size, placed, islands: islands?.list.length ?? 0 }
+  if (!recent) await store.set(lastKey(userId), { at: now })
+  return { userId, read: read.size, placed, islands: islands?.list.length ?? 0, ...(distill && { distilled }) }
 }
 
 export async function dream(store, deps) {
   const { items = [] } = (await store.get(USERS)) ?? {}
   const out = []
   for (const userId of items) {
+    if (Date.now() > (deps.deadline ?? Infinity)) { out.push({ userId, skipped: 'out of time' }); continue }
     try { out.push(await dreamFor(store, userId, deps)) } catch (e) { console.error('[stepwise] the scheduled pass failed for one account:', e); out.push({ userId, failed: true }) }
   }
   return out

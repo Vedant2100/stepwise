@@ -112,10 +112,20 @@ export function nameIslands(groups, docs) {
 
 // docs: one per saved link, in the order they were saved: { trackId, title, text }.
 // Each island's id is its oldest link's, so it keeps its id as links join it.
-export function makeIslands(docs, vectors, now = Date.now()) {
+// An island that comes out of grouping again under the same id keeps its
+// distillation and the name it took from it: the distillation is redone only
+// when its links change (server/distill-isles.js), and its name with it.
+export function makeIslands(docs, vectors, now = Date.now(), before = null) {
   const groups = cluster(vectors)
   const names = nameIslands(groups, docs)
-  const list = groups.map((g, k) => ({ id: `isle-${docs[g[0]].trackId}`, name: names[k], links: g.map((i) => docs[i].trackId) }))
+  const was = new Map((before?.list ?? []).map((s) => [s.id, s]))
+  const list = groups.map((g, k) => {
+    const id = `isle-${docs[g[0]].trackId}`
+    const links = g.map((i) => docs[i].trackId)
+    const old = was.get(id)
+    const kept = old?.session ? { session: old.session, distilled: old.distilled, ...(old.named === 'model' && { name: old.name, named: 'model' }) } : {}
+    return { id, name: names[k], links, ...kept }
+  })
   return { v: ISLE_V, at: now, list }
 }
 
@@ -134,7 +144,13 @@ export function stale(islands, trackIds) {
 export function validIslands(s) {
   if (!s || typeof s !== 'object' || s.v !== ISLE_V || !Array.isArray(s.list)) return null
   const list = s.list.slice(0, ISLES_MAX).filter((x) => typeof x?.id === 'string' && x.id.length <= 220 && typeof x.name === 'string' && Array.isArray(x.links))
-    .map((x) => ({ id: x.id, name: x.name.slice(0, 160), links: x.links.filter((id) => typeof id === 'string' && id.length <= 200).slice(0, ISLES_MAX) }))
+    .map((x) => ({
+      id: x.id, name: x.name.slice(0, 160), links: x.links.filter((id) => typeof id === 'string' && id.length <= 200).slice(0, ISLES_MAX),
+      // Set by the pass that distills islands ahead of time (server/distill-isles.js).
+      ...(typeof x.session === 'string' && x.session.length <= 200 && { session: x.session }),
+      ...(typeof x.distilled === 'string' && x.distilled.length <= 20_000 && { distilled: x.distilled }),
+      ...(x.named === 'model' && { named: 'model' }),
+    }))
     .filter((x) => x.links.length)
   return { v: ISLE_V, at: Number.isFinite(s.at) ? s.at : 0, list }
 }

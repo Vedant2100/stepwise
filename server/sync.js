@@ -31,7 +31,9 @@ const onTracks = (places, tracks) => {
   return Object.fromEntries(Object.entries(places).filter(([k]) => ids.has(k.split(':')[0])))
 }
 
-export async function save(store, userId, body) {
+// `pro` marks the account Pro for good: the scheduled pass then distills its
+// islands ahead of time (server/distill-isles.js).
+export async function save(store, userId, body, { pro = false } = {}) {
   const { version, tracks, deleted, prefs, places, islands } = body ?? {}
   const okDeleted = Array.isArray(deleted) && deleted.every((d) => typeof d?.id === 'string' && Number.isFinite(d.at))
   if (!Number.isInteger(version) || !validTracks(tracks) || !okDeleted) return { status: 400, data: { error: 'That is not valid Stepwise data.' } }
@@ -40,7 +42,7 @@ export async function save(store, userId, body) {
   const before = new Set((prev.deleted ?? []).map((d) => d.id))
   const kept = new Set(tracks.map((t) => t.id))
   await Promise.all(deleted.filter((d) => !before.has(d.id) && !kept.has(d.id)).flatMap((d) => [store.del(awayKey(userId, d.id)), store.del(`source:${userId}:${d.id}`)]))
-  const next = { version: version + 1, tracks: await stripHeavy(store, userId, tracks), deleted: deleted.slice(-500), ...(validPrefs(prefs) && { prefs: validPrefs(prefs) }), places: onTracks({ ...validPlaces(prev.places), ...validPlaces(places) }, tracks), ...(newerIslands(prev.islands, islands) && { islands: newerIslands(prev.islands, islands) }) }
+  const next = { version: version + 1, tracks: await stripHeavy(store, userId, tracks), deleted: deleted.slice(-500), ...(validPrefs(prefs) && { prefs: validPrefs(prefs) }), places: onTracks({ ...validPlaces(prev.places), ...validPlaces(places) }, tracks), ...(newerIslands(prev.islands, islands) && { islands: newerIslands(prev.islands, islands) }), ...((prev.pro || pro) && { pro: true }) }
   if (JSON.stringify(next).length > MAX_BYTES) return { status: 413, data: { error: 'Your account couldn’t take this save. Everything is kept on this device.' } }
   if (!(await store.swapIfVersion(`data:${userId}`, version, next))) return { status: 409, data: await load(store, userId) }
   await remember(store, userId)

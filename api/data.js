@@ -2,6 +2,7 @@ import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { vercel } from '../server/http.js'
 import { awayKey, load, save } from '../server/sync.js'
+import { holdsAccess } from '../server/access.js'
 
 const store = sharedStore()
 
@@ -52,13 +53,14 @@ async function handleAway({ method, body, id }, userId, db) {
   return { status: 405, data: { error: 'GET or PUT only.' } }
 }
 
-export async function handleData({ method, body, cookie, query = {} }, db = store) {
+export async function handleData({ method, body, cookie, query = {}, accessCode = '' }, db = store, env = process.env) {
   const s = await getSession(db, cookie)
   if (!s) return { status: 401, data: { error: 'Sign in to sync your progress.' } }
   if (query.source !== undefined) return handleSource({ method, body, id: String(query.source) }, s.userId, db)
   if (query.away !== undefined) return handleAway({ method, body, id: String(query.away) }, s.userId, db)
   if (method === 'GET') return { status: 200, data: await load(db, s.userId) }
-  if (method === 'PUT') return save(db, s.userId, body)
+  // An account saved from a device holding the owner's access code is Pro (see server/sync.js).
+  if (method === 'PUT') return save(db, s.userId, body, { pro: holdsAccess(accessCode, env) })
   return { status: 405, data: { error: 'GET or PUT only.' } }
 }
 

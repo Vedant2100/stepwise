@@ -27,5 +27,5 @@ export const vercel = (handle) => async (req, res) => {
   const rawProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase()
   const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : (/^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? 'http' : 'https')
   const origin = host ? `${proto}://${host}` : ''
-  return respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '', auth: req.headers.authorization ?? '', origin }), req.url))
+  return respond(res, await safely(() => handle({ method: req.method, body: req.body, query: req.query ?? {}, ip: clientIp(req.headers), cookie: req.headers.cookie ?? '', auth: req.headers.authorization ?? '', accessCode: req.headers['x-access-code'] ?? '', origin }), req.url))
 }
