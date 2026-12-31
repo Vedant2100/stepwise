@@ -1,0 +1,61 @@
+/* Loads after tokens.css. Home's ready-made rows, the message box and the side
+   sheets with no boxes around them. */
+
+/* Home: each ready-made climb is a plain row, its name and a play icon. No
+   picture tile beside it, no ring around the icon. */
+.climb-cards .card-art { display: none !important; }
+.climb-cards, .climb-cards .climb-card { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.climb-cards .climb-card { grid-template-columns: minmax(0, 1fr) !important; padding-left: 0 !important; }
+.climb-cards .card-copy { padding-left: 0 !important; }
+.climb-cards .card-go.play { width: 36px; height: 36px; padding: 0; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; color: var(--ink) !important; }
+@media (hover: hover) { .climb-cards .card-go.play:hover:not(:disabled) { background: none !important; color: var(--ink-2) !important; } }
+/* The Climbs sheet's rows start from the same bare play icon. */
+.climbs-list em.play { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--ink); }
+
+/* The message box is a plain field on a hairline: no outline, no fill, no shadow,
+   and its + and send are bare icons. */
+.composer:not(.palette) .cbar { background: none !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+.composer:not(.palette) .cbar:focus-within { border-bottom-color: var(--ink-2) !important; }
+.composer:not(.palette) .cbar textarea { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+.composer:not(.palette) .cbar .att, .composer:not(.palette) .cbar > .btn:not(.att) { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ink); }
+.composer:not(.palette) .cbar > .btn:not(.att):disabled { color: var(--ink-2); }
+.composer::before { content: none !important; }
+
+/* Side sheets on a computer: full height and flush with the screen's left edge,
+   square, with no outline or shadow. The bar stays on top at the sheet's edge,
+   and the sheet scrolls, so the links at its foot are always reachable. */
+@media (min-width: 761px) {
+  .app.bar-app .side.settings-card {
+    top: 0; bottom: 0; left: 0; width: 496px; padding: 22px 22px 40px 98px;
+    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none; overflow-y: auto; overscroll-behavior: contain;
+    transform: none;
+  }
+  .app.bar-app.bar-hidden .side.settings-card { left: 0; width: 420px; padding-left: 22px; }
+  .auth.settings:not(:has(.demo-card)) { padding: 0; z-index: 64; }
+  .auth.settings:not(:has(.demo-card)) > .auth-card {
+    width: 496px; max-width: 496px; height: 100%; max-height: none; margin: 0; padding: 22px 22px 40px 98px;
+    border: 0 !important; border-right: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; overflow-y: auto; overscroll-behavior: contain;
+    animation: audit-sheet-in .2s ease-out;
+  }
+  .app.bar-hidden .auth.settings:not(:has(.demo-card)) { padding-left: 0; }
+  .app.bar-hidden .auth.settings:not(:has(.demo-card)) > .auth-card { width: 420px; max-width: 420px; padding-left: 22px; }
+}
+
+/* Flush with the edge, a sheet fades in where it stands rather than sliding in from off screen. */
+@keyframes audit-sheet-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .auth.settings:not(:has(.demo-card)) > .auth-card { animation: none; } }
+
+
+/* Goals: Library follows the goals after a gap, with no name over it. */
+.side.settings-card .side-reading { margin-top: 20px; }
+.side.settings-card .side-grand > small { color: var(--ink-2); }
+
+/* Phone: the sheet's last row clears the bottom tab bar and the home indicator. */
+@media (max-width: 760px) {
+  .app.bar-app .side.settings-card { padding-bottom: calc(28px + var(--tabbar)); scroll-padding-bottom: calc(28px + var(--tabbar)); }
+}
+@media (max-width: 760px) {
+  .composer:not(.palette), .composer.centered:not(.palette) { border-top: 0 !important; background: var(--bg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-inline: 16px !important; }
+}
+/* The current tab reads in ink in both themes (it was a fixed dark grey, unreadable in dark mode). */
+@media (max-width: 760px) { .topbar-glass .bar-btn[data-current] { color: var(--ink); } }
