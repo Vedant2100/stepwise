@@ -1376,7 +1376,9 @@ export default function App() {
         <Earth
           tracks={data.tracks}
           places={data.places}
-          onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...fresh, ...cur.places } }; dataRef.current = next; setData(next) }}
+          islands={data.islands}
+          onPlaces={(fresh) => { const cur = dataRef.current; const next = { ...cur, places: { ...cur.places, ...fresh } }; dataRef.current = next; setData(next) }}
+          onIslands={(islands) => { const cur = dataRef.current; const next = { ...cur, islands }; dataRef.current = next; setData(next) }}
           dark={dark}
           covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}

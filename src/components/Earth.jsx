@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
-import { FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, worldItems } from '../lib/earth.js'
+import { FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, islandDocs, worldItems } from '../lib/earth.js'
+import { islandOf, makeIslands, stale } from '../lib/islands.js'
 import { cantDrawMap } from '../lib/webgl.js'
 import { ideaText, place } from '../lib/semantic.js'
 import { vectorsFor } from '../lib/embed.js'
@@ -162,13 +163,18 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   )
 }
 
-export default function Earth({ tracks, places: stored = {}, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
+export default function Earth({ tracks, places: stored = {}, islands: storedIslands = null, onIslands, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
   const [places, setPlaces] = useState(null)
   // Spots already given (here, on another device or by the server's pass) are kept as they are.
   const storedRef = useRef(stored)
   storedRef.current = stored
   const onPlacesRef = useRef(onPlaces)
   onPlacesRef.current = onPlaces
+  const islesRef = useRef(storedIslands)
+  islesRef.current = storedIslands
+  const onIslandsRef = useRef(onIslands)
+  onIslandsRef.current = onIslands
+  const [isles, setIsles] = useState(null)
   const [charting, setCharting] = useState({ progress: 0 })
   // Most opens find every idea already placed; only show the loading card if placing takes a moment.
   const [slow, setSlow] = useState(false)
@@ -202,13 +208,24 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
   useEffect(() => {
     let live = true
     const items = worldItems(tracks)
-    vectorsFor(items.map(ideaText), (f) => { if (live) setCharting({ progress: f }) })
-      .then((vecs) => {
+    const docs = islandDocs(tracks)
+    const docText = docs.map((d) => ideaText({ name: d.title, summary: d.text }))
+    vectorsFor([...items.map(ideaText), ...docText], (f) => { if (live) setCharting({ progress: f }) })
+      .then((all) => {
         if (!live) return
+        const vecs = all.slice(0, items.length)
+        // Saved links are grouped into islands by meaning; the stored islands are
+        // kept until a link is on none of them, then grouped again and stored.
+        let groups = islesRef.current
+        if (stale(groups, docs.map((d) => d.trackId))) {
+          groups = makeIslands(docs, all.slice(items.length))
+          onIslandsRef.current?.(groups)
+        }
         const known = storedRef.current
-        const next = place(items, vecs, known)
-        const fresh = Object.fromEntries(Object.entries(next).filter(([id]) => !known[id]))
+        const next = place(items, vecs, known, islandOf(groups))
+        const fresh = Object.fromEntries(Object.entries(next).filter(([id, p]) => known[id] !== p))
         if (Object.keys(fresh).length) onPlacesRef.current?.(fresh)
+        setIsles(groups)
         setPlaces(next)
         setCharting(null)
       })
@@ -216,7 +233,7 @@ export default function Earth({ tracks, places: stored = {}, dark, covered, mess
     return () => { live = false }
   }, [tracks, attempt])
 
-  const world = useMemo(() => (places ? buildWorld(tracks, places, Date.now(), { summit: preview }) : null), [tracks, places, preview])
+  const world = useMemo(() => (places ? buildWorld(tracks, places, Date.now(), { summit: preview, islands: isles }) : null), [tracks, places, preview, isles])
   const idea = picked && world?.ideas.find((x) => x.id === picked)
   const isle = !idea && isleId && world?.regions.find((r) => r.id === isleId)
   const lesson = learning && world?.ideas.find((x) => x.id === learning)

@@ -14,29 +14,35 @@ const unread = (id, url, extra = {}) => ({ id, kind: 'reading', objective: url, 
 const PAGE = 'Agents forget memory when the context window fills. '.repeat(30)
 
 describe('the scheduled pass', () => {
-  it('reads saved links that came in with no text, keeps it whole, and places every link on World, only adding', async () => {
+  it('reads saved links that came in with no text, keeps it whole, groups them into stored islands and places them, only adding', async () => {
     const db = createStore({})
     const tracks = [
       unread('a', 'https://blog.example/a'),
       unread('b', 'https://blog.example/b', { title: 'Editable agent memory', source: 'Agents write memory notes they can edit.' }),
       unread('c', 'https://blog.example/c'),
+      unread('d', 'https://blog.example/d', { title: 'Sourdough starter feeding schedule', source: 'Flour, water and a warm kitchen for the starter.' }),
     ]
-    expect((await save(db, 'u1', { version: 0, tracks, deleted: [], places: { 'b:link': { x: 3, z: 4 } } })).status).toBe(200)
+    expect((await save(db, 'u1', { version: 0, tracks, deleted: [] })).status).toBe(200)
     expect((await db.get(USERS)).items).toEqual(['u1'])
     const asked = []
-    const readLink = async (url) => { asked.push(url); return url.endsWith('/a') ? { title: 'Why agents forget', text: PAGE } : null }
+    const readLink = async (url) => { asked.push(url); return url.endsWith('/a') ? { title: 'Why agents forget memory', text: PAGE } : null }
     const now = 10 * EVERY
     const [out] = await dream(db, { now, embed, readLink })
-    expect(out).toMatchObject({ userId: 'u1', read: 1, placed: 2 })
+    // c came in as a bare address and couldn't be read, so it waits in Library, off World.
+    expect(out).toMatchObject({ userId: 'u1', read: 1, placed: 3, islands: 2 })
     expect(asked).toEqual(['https://blog.example/a', 'https://blog.example/c'])
     const data = await db.get('data:u1')
     const a = data.tracks.find((t) => t.id === 'a')
-    expect(a.title).toBe('Why agents forget')
+    expect(a.title).toBe('Why agents forget memory')
     expect(a.source.length).toBe(1500)
     expect((await db.get('source:u1:a')).text).toBe(PAGE)
     expect(data.tracks.find((t) => t.id === 'b').source).toBe(tracks[1].source)
-    expect(data.places['b:link']).toEqual({ x: 3, z: 4 })
-    expect(Object.keys(data.places).sort()).toEqual(['a:link', 'b:link', 'c:link'])
+    expect(data.islands.list.map((s) => s.links)).toEqual([['a', 'b'], ['d']])
+    expect(data.islands.list[1].name).toBe('Sourdough starter feeding schedule')
+    expect(Object.keys(data.places).sort()).toEqual(['a:link', 'b:link', 'd:link'])
+    expect(data.places['a:link'].isle).toBe('isle-a')
+    expect(data.places['b:link'].isle).toBe('isle-a')
+    expect(data.places['d:link'].isle).toBe('isle-d')
     expect(data.version).toBe(2)
 
     // Within two days it leaves the account alone; after, it adds only what's new.
@@ -44,6 +50,17 @@ describe('the scheduled pass', () => {
     const [again] = await dream(db, { now: now + EVERY, embed, readLink })
     expect(again).toMatchObject({ read: 0, placed: 0 })
     expect((await db.get('data:u1')).version).toBe(2)
+  })
+
+  it('moves a link whose spot was given on another island, and keeps the rest where they are', async () => {
+    const db = createStore({})
+    const tracks = [unread('b', 'https://blog.example/b', { title: 'Editable agent memory', source: 'Agents write memory notes they can edit.' })]
+    await save(db, 'u4', { version: 0, tracks, deleted: [], places: { 'b:link': { x: 3, z: 4, isle: 'isle-old' } } })
+    const [out] = await dream(db, { now: 10 * EVERY, embed, readLink: async () => null })
+    expect(out).toMatchObject({ placed: 1, islands: 1 })
+    expect((await db.get('data:u4')).places['b:link'].isle).toBe('isle-b')
+    const [again] = await dream(db, { now: 12 * EVERY, embed, readLink: async () => null })
+    expect(again).toMatchObject({ placed: 0 })
   })
 
   it('keeps places when an app saves without them', async () => {

@@ -1,6 +1,6 @@
 import { BKT, MASTERED, PASS } from './learner.js'
 import { isReading, isTaken, isUnread, linkTitle } from './reading.js'
-import { islands } from './semantic.js'
+import { islandOf } from './islands.js'
 import { slug } from './ingestion.js'
 
 const DAY = 86_400_000
@@ -41,22 +41,39 @@ function cardOf(x, idx) {
   return { idx, predict: x.predict, recall: x.recall, excerpt: x.excerpt, takeaway: x.takeaway, gloss: x.gloss ?? '' }
 }
 
-// A saved link Stepwise hasn't read on its own is one point on the map, placed
-// by its title and opening text, so it joins the island of posts like it the
-// moment it's saved, and stays there once taken in with others. Reading it on
-// its own puts its ideas there instead.
+// On World, saved links are grouped into islands by what they are about
+// (islands.js). A link Stepwise hasn't read on its own is one point, placed by
+// its title and opening text; reading it on its own puts its ideas there
+// instead. Each goal is land of its own, apart from the link islands.
+// A link saved with neither its page nor a real title (only its address, or
+// "X post by" someone) has nothing to group it by, so it waits in Library until
+// its page comes in.
 const SAVED = (t) => (isUnread(t) || isTaken(t)) && Boolean(t.reading.url)
+const ADDRESS = /^(https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i
+const placeable = (t) => Boolean(t.source?.trim()) || (Boolean(linkTitle(t)?.trim()) && !/^X post by /.test(linkTitle(t)) && !ADDRESS.test(linkTitle(t).trim()))
+const onWorld = (t) => isReading(t) && (t.reading.ideas.length > 0 || (SAVED(t) && placeable(t)))
 const LINK_TEXT = 600
+const byAge = (a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)
+
+// What each saved link is grouped by: its title and opening text, or for a post
+// already read, the ideas taken from it. Oldest first, so islands keep their ids.
+export function islandDocs(tracks) {
+  return tracks.filter(onWorld).sort(byAge).map((t) => ({
+    trackId: t.id,
+    title: (SAVED(t) ? linkTitle(t) : t.title) || t.objective || '',
+    text: (t.source?.trim() ? t.source : t.reading.ideas.map((x) => [x.name, x.takeaway].filter(Boolean).join(': ')).join('. ')).slice(0, LINK_TEXT),
+  }))
+}
 
 export function worldItems(tracks, now = Date.now()) {
   return tracks
-    .filter((t) => (isReading(t) ? t.reading.ideas.length || SAVED(t) : t.concepts.length))
-    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+    .filter((t) => (isReading(t) ? onWorld(t) : t.concepts.length))
+    .sort(byAge)
     .flatMap((t) => {
       const read = t.reading?.ideas ?? []
       const ids = isReading(t) ? read.map((x, j) => `${t.id}:${slug(x.name, j)}`) : []
       const ideas = SAVED(t)
-        ? [{ id: `${t.id}:link`, conceptId: null, link: true, taken: isTaken(t), name: linkTitle(t), summary: t.source.slice(0, LINK_TEXT), quote: '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }]
+        ? [{ id: `${t.id}:link`, conceptId: null, link: true, taken: isTaken(t), name: linkTitle(t), summary: (t.source ?? '').slice(0, LINK_TEXT), quote: '', prereqs: [], earned: FOG, level: FOG, fading: false, card: null }]
         : isReading(t)
         ? read.map((x, j) => ({
           id: ids[j], conceptId: null, name: x.name, summary: x.takeaway ?? '', quote: x.excerpt ?? '', prereqs: j ? [ids[j - 1]] : [],
@@ -71,6 +88,7 @@ export function worldItems(tracks, now = Date.now()) {
       return ideas.map((x, j) => ({
         ...x,
         trackId: t.id,
+        post: isReading(t),
         trackName: (SAVED(t) ? linkTitle(t) : t.title) || t.objective,
         url: t.reading?.url || (x.quote && pages.find((p) => p.text.includes(x.quote.toLowerCase().replace(/\s+/g, ' ')))?.url) || '',
         after: j ? ideas[j - 1].id : null,
@@ -98,44 +116,30 @@ function finish(regions, ideas) {
   return { regions, roads, ideas, fuzzy }
 }
 
-// An island of saved links, each from its own post, is named for the word
-// most of their titles share, or simply counted, never after one of them.
-const STOP = new Set('about after also from have into just more most only over than that their them then there these they this what when where which while with your'.split(' '))
-function linksName(ideas) {
-  const seen = new Map()
-  for (const p of ideas) {
-    const words = p.name.match(/[A-Za-z][A-Za-z-]{3,}/g) ?? []
-    const mine = new Map(words.map((w, i) => [w.toLowerCase().replace(/s$/, ''), { w, at: i / words.length }]))
-    for (const [k, { w, at }] of mine) {
-      if (STOP.has(k)) continue
-      const was = seen.get(k) ?? { w, n: 0, at: 0 }
-      seen.set(k, { w: was.w, n: was.n + 1, at: was.at + at })
-    }
-  }
-  // Ties go to the word that comes later in the titles, where English puts the thing itself.
-  const best = [...seen.values()].sort((a, b) => b.n - a.n || b.at - a.at)[0]
-  return best?.n > 1 ? best.w[0].toUpperCase() + best.w.slice(1).toLowerCase() : `${ideas.length} saved links`
-}
-
 // `summit` previews the world as if every idea were mastered: same land,
 // every building at its highest resolution, nothing fading.
 // An idea not placed yet (a goal added while the map is open) joins the map
 // once placing it finishes; until then it is left off rather than breaking it.
-export function buildWorld(tracks, places, now = Date.now(), { summit = false } = {}) {
+export function buildWorld(tracks, places, now = Date.now(), { summit = false, islands = null } = {}) {
   const items = worldItems(tracks, now).filter((x) => places[x.id])
   const placed = items.map((x) => ({ ...x, ...(summit && !x.link && { earned: SUMMIT, level: SUMMIT, fading: false, due: null }), x: places[x.id].x, z: places[x.id].z }))
-  const regions = islands(placed).map((group) => {
-    const ideas = group.map((i) => placed[i])
+  // Each stored island of saved links is one island on the map, under its own
+  // name; each goal is one island, under the goal's name.
+  const of = islandOf(islands)
+  const groups = new Map()
+  for (const p of placed) {
+    const s = of.get(p.trackId)
+    const key = s?.id ?? (p.post ? `post:${p.trackId}` : `goal:${p.trackId}`)
+    if (!groups.has(key)) groups.set(key, { key, name: s?.name ?? p.trackName, ideas: [] })
+    groups.get(key).ideas.push(p)
+  }
+  const regions = [...groups.values()].map(({ key, name, ideas }) => {
     const x = ideas.reduce((n, p) => n + p.x, 0) / ideas.length
     const z = ideas.reduce((n, p) => n + p.z, 0) / ideas.length
-    const votes = new Map()
-    for (const p of ideas) votes.set(p.trackName, (votes.get(p.trackName) ?? 0) + 1)
-    const [top, most] = [...votes].sort((a, b) => b[1] - a[1])[0]
-    const name = most === 1 && ideas.length > 1 && ideas.every((p) => p.link) ? linksName(ideas) : top
-    const id = `island:${ideas[0].id}`
+    const id = `island:${key}`
     const radius = Math.max(...ideas.map((p) => Math.hypot(p.x - x, p.z - z))) + 2.6
     for (const p of ideas) { p.island = id; p.islandName = name }
-    return { id, name, x, z, radius, ideas, known: ideas.reduce((n, p) => n + p.level, 0) / (ideas.length * SUMMIT), tracks: votes.size }
+    return { id, name, x, z, radius, ideas, known: ideas.reduce((n, p) => n + p.level, 0) / (ideas.length * SUMMIT), tracks: new Set(ideas.map((p) => p.trackId)).size }
   })
   return finish(regions, placed)
 }
