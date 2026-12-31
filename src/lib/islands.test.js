@@ -25,7 +25,7 @@ describe('islands', () => {
     expect(islandOf(null).size).toBe(0)
   })
 
-  it('names a lone link without its subtitle, and links with no shared title word for each one’s phrase', () => {
+  it('names a lone link without its subtitle, and links with no shared title word for the first of them', () => {
     expect(shortTitle('Enceladus: Exploring A Habitable Ocean World')).toBe('Enceladus')
     expect(shortTitle('Swarm Scaling Laws')).toBe('Swarm Scaling Laws')
     const docs = [
@@ -34,7 +34,6 @@ describe('islands', () => {
       { trackId: 'c', title: 'Sourdough starter', text: 'flour' },
     ]
     const [name] = nameIslands([[0, 1]], docs)
-    expect(name).toMatch(/ and /)
-    expect(name).not.toMatch(/saved links/)
+    expect(name).toBe('Taming Reward Seeking in Small Models')
   })
 })

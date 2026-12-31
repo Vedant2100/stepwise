@@ -84,16 +84,19 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
 function Primary({ idea, onLearn, onCheck, onRead }) {
   if (idea.card && idea.level < GIST) return <button className="btn" onClick={onLearn}>Learn it here</button>
   if (idea.conceptId) return <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
-  return <button className="btn" onClick={() => onRead(idea.trackId)}>{idea.taken ? 'Open what you took in' : 'Take in this post'}</button>
+  return <button className="btn" onClick={() => onRead(idea.trackId)}>{idea.taken ? 'Open the distillation' : 'Read this post'}</button>
 }
 
-// An island's saved links, and one action that takes them in together: the
-// posts are read and merged into one distillation, where they disagree too.
+// An island's saved links and its distillation: the posts read and merged into
+// one, where they disagree too. A Pro account's islands are distilled ahead of
+// time by the scheduled pass (server/distill-isles.js); an island not distilled
+// yet can be distilled now.
 const ISLE_LINKS = 5
 function IsleCard({ isle, onTakeIn, onRead, onClose }) {
   const all = isle.ideas.filter((x) => x.link)
   const links = all.filter((x) => !x.taken)
   const taken = all.filter((x) => x.taken)
+  const session = isle.session ?? taken[0]?.trackId
   return (
     <section className="earth-card earth-idea" aria-label={plain(isle.name)}>
       <div className="earth-card-head">
@@ -107,10 +110,10 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
           {all.length > ISLE_LINKS && <li>{all.length - ISLE_LINKS} more</li>}
         </ul>
       )}
-      {(links.length > 0 || taken.length > 0) && (
+      {(session || links.length > 1) && (
         <div className="earth-actions">
-          {links.length > 0 && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>{links.length > 1 ? `Take in ${links.length} links` : 'Take in this post'}</button>}
-          {taken.length > 0 && <button className={`btn${links.length ? ' ghost' : ''}`} onClick={() => onRead(taken[0].trackId)}>Open what you took in</button>}
+          {session && <button className="btn" onClick={() => onRead(session)}>Open the distillation</button>}
+          {!session && links.length > 1 && onTakeIn && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>Distill now</button>}
         </div>
       )}
     </section>
@@ -122,12 +125,13 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   const out = world.roads.filter((r) => r.from.id === idea.id).map((r) => r.to.name)
   const next = LEVELS[idea.earned + 1]
   const linked = idea.level >= OUTLINE || idea.revealed
-  // A saved link that shares its island with others can take them all in together.
-  const isleLinks = idea.link && !idea.taken && onTakeIn ? world.ideas.filter((x) => x.link && !x.taken && x.island === idea.island) : []
+  // A saved link on an island with others opens the island's distillation, or distills it now.
+  const session = idea.link && world.regions.find((r) => r.id === idea.island)?.session
+  const isleLinks = idea.link && !idea.taken && !session && onTakeIn ? world.ideas.filter((x) => x.link && !x.taken && x.island === idea.island) : []
   return (
     <section className="earth-card earth-idea" aria-label={plain(idea.name)}>
       <div className="earth-card-head">
-        <p className="now-label">{idea.taken ? 'Taken in' : idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
+        <p className="now-label">{idea.taken ? 'Distilled' : idea.link ? 'Saved link' : idea.fading ? `Fading, was ${LEVELS[idea.earned].name}` : LEVELS[idea.level].name}</p>
         <button className="icon-btn" onClick={onClose} aria-label="Close this idea">×</button>
       </div>
       <h2><Md inline>{idea.name}</Md></h2>
@@ -141,8 +145,10 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
       {!idea.link && !idea.fading && next && <p className="earth-meta">To reach {next.name}: {next.earn.toLowerCase()}.</p>}
       <div className="earth-actions">
-        {isleLinks.length > 1
-          ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Take in {isleLinks.length} links on this island</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Just this post</button></>
+        {session
+          ? <><button className="btn" onClick={() => onRead(session)}>Open the distillation</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read just this post</button></>
+          : isleLinks.length > 1
+          ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Distill {isleLinks.length} links now</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read just this post</button></>
           : <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />}
         <button className="btn ghost" onClick={onStreet}>Street view</button>
         {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}

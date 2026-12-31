@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/')
         expect(p.locator('.saved-posts')).to_contain_text('4 saved posts', timeout=15000)
-        p.locator('.saved-posts').get_by_role('button', name='Take them in').click()
+        p.locator('.saved-posts').get_by_role('button', name='Distill them').click()
         expect(p.locator('.many')).to_be_visible(timeout=15000)
         t = tracks(p)
         assert t['u2']['source'].startswith('Memory notes') and t['u2']['title'] == 'Memory notes', t['u2']
