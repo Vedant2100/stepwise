@@ -77,6 +77,13 @@ const ACRONYMS = new Set(['ai', 'ml', 'rl', 'llm', 'gpt', 'rag', 'nlp', 'gpu', '
 // An acronym, or its plural ("rnns" → "RNNs"), in capitals; null for other words.
 const acronym = (low) => (ACRONYMS.has(low) ? low.toUpperCase() : low.length > 2 && low.endsWith('s') && ACRONYMS.has(low.slice(0, -1)) ? `${low.slice(0, -1).toUpperCase()}s` : null)
 const plainPart = (p) => { try { return decodeURIComponent(p) } catch { return p } }
+// Bold names joined as "A, B and C", or "A, B and 3 more" past three. A name's own commas stay its own.
+export function joinNames(titles) {
+  const bold = titles.map((t) => `**${t}**`)
+  if (bold.length > 3) return `${bold.slice(0, 2).join(', ')} and ${bold.length - 2} more`
+  return bold.length > 1 ? `${bold.slice(0, -1).join(', ')} and ${bold[bold.length - 1]}` : bold[0] ?? ''
+}
+
 export function linkTitle(t) {
   const title = (t.title || '').trim()
   if (!/^https?:\/\//i.test(title)) return t.title
@@ -115,10 +122,20 @@ export function tidyTitle(raw = '', url = '') {
     const x = t.match(/^.{1,60}? on (?:X|Twitter): ["“](.+?)["”]?$/)
     if (x) t = x[1].trim()
   }
-  const site = t.match(/^(.{3,}?)\s+[|–—-]\s+([^|–—-]{1,40})$/)
-  const name = site && letters(site[2])
+  // Only the site's own name comes off ("| Letta", "-- colah's blog", "\\ Anthropic"), and an author's
+  // byline after a bar ("| by Ann Lee"), so a dash that is part of the title stays.
+  const labels = host.split('.').filter((l) => l.length >= 3 && !/^(com|org|net|io|dev|app|blog|github|substack|medium|co)$/.test(l))
   const domain = letters(host.split('.').slice(-2, -1)[0] || '')
-  if (name && host && (letters(host).includes(name) || (domain.length >= 3 && name.includes(domain)))) t = site[1].trim()
+  for (let i = 0; i < 3; i++) {
+    const byline = t.match(/^(.{3,}?)\s+[|·•]\s+by\s+[\p{L}.'’ -]{2,40}$/u)
+    if (byline) { t = byline[1].trim(); continue }
+    const site = t.match(/^(.{3,}?)\s+(?:[|–—\\·•»]|--?)\s+([^|–—\\·•»]{1,40})$/)
+    const name = site && letters(site[2])
+    if (!name || !host) break
+    const own = letters(host).includes(name) || (domain.length >= 3 && name.includes(domain)) || labels.some((l) => name.includes(letters(l)))
+    if (!own) break
+    t = site[1].trim()
+  }
   return t
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
+import { filledIn, findPost, isStuck, isUnread, joinNames, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -89,12 +89,24 @@ describe('linkTitle', () => {
   it('leaves a real title alone', () => expect(t('Agent memory')).toBe('Agent memory'))
 })
 
+describe('joining names', () => {
+  it('reads "A, B and C", keeps a name\'s own commas, and counts the rest past three', () => {
+    expect(joinNames(['A'])).toBe('**A**')
+    expect(joinNames(['A', 'B'])).toBe('**A** and **B**')
+    expect(joinNames(['A', 'B', 'Hello, world'])).toBe('**A**, **B** and **Hello, world**')
+    expect(joinNames(['A', 'B', 'C', 'D', 'E'])).toBe('**A**, **B** and 3 more')
+  })
+})
+
 describe('tidyTitle', () => {
   it('drops what the site adds around a page title', () => {
     expect(tidyTitle('(1) Why LLMs hallucinate / X', 'https://x.com/a/status/1')).toBe('Why LLMs hallucinate')
     expect(tidyTitle('Agent memory | Letta', 'https://www.letta.com/blog/memory')).toBe('Agent memory')
     expect(tidyTitle('elvis on X: "How agents should be organized"', 'https://x.com/omarsar0/status/2')).toBe('How agents should be organized')
     expect(tidyTitle('Building effective agents | Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
+    expect(tidyTitle('Building effective agents \\ Anthropic', 'https://www.anthropic.com/research/x')).toBe('Building effective agents')
+    expect(tidyTitle("Understanding LSTM Networks -- colah's blog", 'https://colah.github.io/posts/2015-08-Understanding-LSTMs/')).toBe('Understanding LSTM Networks')
+    expect(tidyTitle('Why agents fail | by Ann Lee | Medium', 'https://medium.com/@ann/why')).toBe('Why agents fail')
   })
   it('keeps a dash that is part of the title', () => {
     expect(tidyTitle('Attention Is All You Need - Part 2', 'https://blog.example/attn')).toBe('Attention Is All You Need - Part 2')

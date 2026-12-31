@@ -9,7 +9,7 @@ import { readable } from '../server/readable.js'
 import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { load as loadAccount, save as saveAccount } from '../server/sync.js'
-import { READING_TEXT_MAX, filledIn, findPost, isUnread, unreadItem } from '../src/lib/reading.js'
+import { READING_TEXT_MAX, filledIn, findPost, isUnread, tidyTitle, unreadItem } from '../src/lib/reading.js'
 
 const MAX_IMAGE_BYTES = 3_000_000
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -129,12 +129,14 @@ export async function readPublicLink(link, ms = 10000) {
 // model call, for naming a link saved without its page. The site's name after a
 // " | " or " - " is dropped when what's left still reads as a title. '' when the
 // page can't be fetched or has no title.
-export function titleFrom(html) {
+// Titles a page shows while it blocks, loads or asks for a sign-in, which name nothing.
+const PLACEHOLDER = /^(just a moment|one moment|please wait|loading|redirecting|attention required|access denied|forbidden|403 forbidden|404( not found)?|not found|page not found|error|untitled|sign ?up|sign ?in|log ?in|login|create an account|verify(ing)? you are (a )?human|security check|are you a robot|captcha)\b[.!…\s]*(\s[|–—-]\s.{1,40})?$/i
+export function titleFrom(html, url = '') {
   const meta = html.match(/<meta\b[^>]*\bproperty=["']og:title["'][^>]*>/i)?.[0] ?? ''
   const og = meta.match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i)?.slice(1).find((v) => v != null) ?? ''
   let title = decode((og || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/\s+/g, ' ').trim())
-  const cut = title.match(/^(.{8,}?)\s+[|\-\u2013\u2014]\s+([^|\-\u2013\u2014]{1,40})$/)
-  if (cut) title = cut[1].trim()
+  title = tidyTitle(title, url)
+  if (PLACEHOLDER.test(title)) return ''
   return title.slice(0, 300)
 }
 export async function pageTitle(link, ms = 4000) {
@@ -142,7 +144,7 @@ export async function pageTitle(link, ms = 4000) {
     const { res } = await fetchPublic(link, { 'user-agent': 'Mozilla/5.0 (compatible; StepwiseReader/1.0)', accept: 'text/html,*/*;q=0.5' }, ms)
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('html')) return ''
     if (+(res.headers.get('content-length') ?? 0) > MAX_BODY) return ''
-    return titleFrom((await res.text()).slice(0, 300_000))
+    return titleFrom((await res.text()).slice(0, 300_000), link)
   } catch {
     return ''
   }
