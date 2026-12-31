@@ -59,7 +59,7 @@ def llm(route):
         assert '"picture"' not in p and '"canvas"' in p, 'scenes ask for Markdown, never a photo'
         out = {"scenes": []} if not mode['watch'] else {"open": "When an agent forgets, what should it keep, and where?", "close": "Let the agent write notes it can edit.", "scenes": [
             {"title": "Why **early** turns vanish", "canvas": "| Kept | Dropped |\n|---|---|\n| new turns | old turns |", "kind": "flow", "ideas": ["k0"], "nodes": [
-                {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "Old turns dropped", "row": 1, "col": 2}],
+                {"id": "ctx", "label": "Context window", "row": 0, "col": 0}, {"id": "full", "label": "Window fills", "row": 0, "col": 2}, {"id": "drop", "label": "**Old turns** dropped", "row": 1, "col": 2}],
              "edges": [{"id": "e1", "from": "ctx", "to": "full", "label": "grows"}, {"id": "e2", "from": "full", "to": "drop"}],
              "steps": [{"says": "An agent only sees what fits in its context window.", "show": ["ctx"], "idea": "k0"},
                        {"says": "As the chat grows, the window fills.", "show": ["full", "e1"]},
@@ -116,8 +116,8 @@ with sync_playwright() as pw:
     route, out = held.pop()
     route.fulfill(json={'text': json.dumps(out)})
     print('0. while the video is made, each step shows with the one under way and about how long is left')
-    expect(d.locator('.comic-title')).to_have_text('Agent memory')
-    expect(d.locator('.watch-says')).to_have_text('When an agent forgets, what should it keep, and where?')
+    expect(d.locator('.watch-doc h2')).to_have_text('Agent memory')
+    expect(d.locator('.watch-doc').first).to_contain_text('When an agent forgets, what should it keep, and where?')
     expect(d.locator('.reps-option')).to_have_count(0)
     expect(d.locator('.reps-kind')).to_have_count(0)
     expect(d.locator('img')).to_have_count(0)
@@ -127,21 +127,23 @@ with sync_playwright() as pw:
     eta = json.loads(p.evaluate("localStorage.getItem('stepwise.eta')") or '{}')
     assert {'read', 'merge', 'watch'} <= set(eta) and all(len(v) == 1 and v[0] > 0 for v in eta.values()), eta
     print('1b. each step of making the video is timed, so the next run can say how long is left')
-    nodes = d.locator('.dia-flow svg g.node')
+    nodes = d.locator('.watch-doc svg g.node')
     d.get_by_role('button', name='Play').click()
-    expect(d.locator('.watch-says')).to_have_text('An agent only sees what fits in its context window.', timeout=8000)
-    expect(d.locator('.comic-title')).to_have_text('Why early turns vanish')
-    expect(d.locator('.comic-title strong')).to_have_text('early')
+    expect(d.locator('.watch-doc').first).to_contain_text('An agent only sees what fits in its context window.', timeout=8000)
+    expect(d.locator('.watch-doc h2')).to_have_text('Why early turns vanish')
+    expect(d.locator('.watch-doc h2 strong')).to_have_text('early')
     expect(nodes).to_have_count(1, timeout=8000)
-    expect(d.locator('.watch-canvas table')).to_contain_text('Dropped')
+    expect(d.locator('.watch-doc table')).to_contain_text('Dropped')
     expect(d.get_by_label('Voice')).not_to_be_checked()
-    expect(d.locator('.watch-says')).to_have_text('As the chat grows, the window fills.', timeout=8000)
+    expect(d.locator('.watch-doc').first).to_contain_text('As the chat grows, the window fills.', timeout=8000)
     expect(nodes).to_have_count(2)
-    expect(d.locator('.dia-flow')).to_contain_text('grows')
+    expect(d.locator('.watch-doc svg')).to_contain_text('grows')
     d.get_by_role('button', name='Pause').click()
     d.get_by_role('button', name='Next', exact=True).click()
     expect(nodes).to_have_count(3)
-    expect(d.locator('.dia-flow')).to_contain_text(re.compile(r'Old turns\s*dropped'))
+    expect(d.locator('.watch-doc svg')).to_contain_text(re.compile(r'Old turns\s*dropped'))
+    expect(d.locator('.watch-doc svg')).not_to_contain_text('**')
+    assert d.locator('.watch-doc svg').evaluate("s => [...s.querySelectorAll('*')].some((e) => e.textContent.trim() === 'Old turns' && (getComputedStyle(e).fontWeight >= 600 || e.getAttribute('font-weight') === 'bold'))"), 'a bold label renders bold'
     expect(d.get_by_text('Drawing the diagram')).not_to_be_visible()
     d.get_by_text('Where this comes from').click()
     expect(d.locator('.comic-src .many-quote cite')).to_have_text(['Why agents forget', 'Editable memory'])
@@ -152,14 +154,15 @@ with sync_playwright() as pw:
     p.wait_for_timeout(400)
     p.screenshot(path=f'{OUT}/many-watch-computer.png')
     d.get_by_role('button', name='Back').click()
-    expect(d.locator('.watch-says')).to_have_text('As the chat grows, the window fills.')
+    expect(d.locator('.watch-doc').first).to_contain_text('As the chat grows, the window fills.')
+    expect(d.locator('.watch-doc').first).not_to_contain_text('Then the oldest turns')
     d.get_by_role('button', name='Next', exact=True).click()
     d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.comic-title')).to_have_text('One more idea')
-    expect(d.locator('.ingest-ask')).to_have_text('Editable memory works best.')
+    expect(d.locator('.watch-doc h2')).to_have_text('One more idea')
+    expect(d.locator('.watch-doc')).to_contain_text('Editable memory works best.')
     d.get_by_role('button', name='Next', exact=True).click()
-    expect(d.locator('.comic-title')).to_have_text('The one thing to keep')
-    expect(d.locator('.watch-says')).to_have_text('Let the agent write notes it can edit.')
+    expect(d.locator('.watch-doc h2')).to_have_text('The one thing to keep')
+    expect(d.locator('.watch-doc').first).to_contain_text('Let the agent write notes it can edit.')
     print('2. the video plays on its own and can be paused, stepped and rewound; it ends on the one thing to keep')
 
     d.get_by_role('button', name='Finish').click()
@@ -184,7 +187,7 @@ with sync_playwright() as pw:
     d = p.locator('.many')
     expect(d.locator('.reps-score')).to_have_text('2 new ideas')
     expect(d.get_by_text('Skipped 1 you already knew.')).to_be_visible()
-    expect(d.locator('.many-scenes figure')).to_have_count(1)
+    expect(d.locator('.many-scenes .watch-doc')).to_have_count(1)
     expect(d.locator('.many-scenes img')).to_have_count(0)
     expect(d.locator('.many-scenes svg g.node')).to_have_count(3)
     expect(d.locator('.many-scenes table')).to_contain_text('old turns')

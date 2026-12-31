@@ -62,7 +62,7 @@ function Diagram({ code }) {
   useEffect(() => {
     let live = true
     loadMermaid()
-      .then((m) => m.render(`${id}-${dark ? 'd' : 'l'}`, code, { config: { theme: dark ? 'dark' : 'neutral' } }))
+      .then((m) => m.render(`${id}-${dark ? 'd' : 'l'}`, code, { config: { theme: dark ? 'dark' : 'neutral', themeVariables: { xyChart: { backgroundColor: 'transparent', plotColorPalette: dark ? '#ececec, #9c9c9c, #6a6a6a' : '#1c1c1c, #6e6e6e, #a6a6a6' } } } }))
       .then((r) => live && setOut({ svg: r.svg }), (e) => live && setOut({ error: String(e?.message || 'the diagram renderer did not load').split('\n')[0] }))
     return () => { live = false }
   }, [code, dark, id])

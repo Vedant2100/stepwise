@@ -8,7 +8,7 @@ import {
 } from '../lib/many.js'
 import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
-import Diagram from './Diagram.jsx'
+import { sceneMarkdown } from './Diagram.jsx'
 import { speakAloud, stopVoice, unlockAudio, useVoice, warmVoice, retryVoice } from '../lib/voice.js'
 import { READ_AT_ONCE, overdue, record, remaining, sayLeft } from '../lib/eta.js'
 
@@ -431,6 +431,7 @@ export function Watch({ many, posts, byId, setWork, onDone, title: named = '' })
   const [words, setWords] = useState(false)
   const [playing, setPlaying] = useState(false)
   const model = useVoice()
+  const doc = useRef(null)
   const part = parts[k]
   const sc = part.sc
   const says = part.steps[step]?.says
@@ -439,6 +440,19 @@ export function Watch({ many, posts, byId, setWork, onDone, title: named = '' })
   const last = step + 1 >= part.steps.length
   useEffect(() => { localStorage.setItem(VOICE_KEY, voice ? 'on' : 'off'); if (voice) warmVoice(); else stopVoice() }, [voice])
   useEffect(() => () => stopVoice(), [])
+  // On a phone the controls stay pinned at the bottom: keep the line being said above them.
+  // The diagram draws a moment later and can push the line down, so look again as it grows.
+  useEffect(() => {
+    const el = doc.current
+    if (!el) return
+    const show = () => el.querySelector('p:last-of-type')?.scrollIntoView?.({ block: 'nearest' })
+    show()
+    if (typeof ResizeObserver !== 'function') return
+    const watch = new ResizeObserver(show)
+    watch.observe(el)
+    const stop = setTimeout(() => watch.disconnect(), 2000)
+    return () => { watch.disconnect(); clearTimeout(stop) }
+  }, [k, step])
 
   function go(nk) {
     if (nk >= total) { stopVoice(); setPlaying(false); return onDone() }
@@ -472,14 +486,8 @@ export function Watch({ many, posts, byId, setWork, onDone, title: named = '' })
   return (
     <div className="reps-stage"><div className="reps-card watch">
       <div className="watch-bar" role="progressbar" aria-label="How far through" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={done}><i style={{ width: `${(100 * done) / steps}%` }} /></div>
-      <h2 className="comic-title"><Md inline>{title}</Md></h2>
-      {(sc || part.kind === 'idea') && (
-        <div className="watch-stage">
-          {sc ? <Diagram key={k} scene={sc} step={step} /> : <p className="ingest-ask"><Md inline>{says}</Md></p>}
-          {sc?.canvas && <div className="watch-canvas"><Md>{sc.canvas}</Md></div>}
-        </div>
-      )}
-      {part.kind !== 'idea' && (showWords ? <p className="watch-says" aria-live="polite">{says}</p> : <p className="sr-only" aria-live="polite">{says}</p>)}
+      <div className="watch-doc" ref={doc}><Md>{sceneMarkdown({ title, scene: sc, step, canvas: sc?.canvas, says: part.kind === 'idea' ? says : showWords ? says : '' })}</Md></div>
+      <p className="sr-only" aria-live="polite">{says}</p>
       {voice && model.blocked && <p className="why" role="status"><button className="linkish" onClick={() => unlockAudio()}>Play the voice</button></p>}
       {voice && model.status === 'error' && <p className="bad" role="alert">{model.error} <button className="linkish" onClick={() => retryVoice()}>Try again</button></p>}
       <div className="watch-controls">
@@ -533,7 +541,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
       {known.length > 0 && <p className="why">Skipped {known.length} you already knew.</p>}
       {many.mode === 'watch' && many.work?.scenes?.length > 0 && (
         <div className="many-scenes">{many.work.scenes.map((sc, i) => (
-          <figure key={i}><figcaption><Md inline>{sc.title}</Md></figcaption><Diagram scene={sc} step={sc.steps.length - 1} still />{sc.canvas && <Md>{sc.canvas}</Md>}</figure>
+          <div key={i} className="watch-doc"><Md>{sceneMarkdown({ title: sc.title, scene: sc, step: sc.steps.length - 1, canvas: sc.canvas })}</Md></div>
         ))}</div>
       )}
       {many.mode === 'watch' ? <details className="comic-src"><summary>Every idea as a sentence</summary><Ideas many={many} taught={taught} posts={posts} /></details> : <Ideas many={many} taught={taught} posts={posts} />}

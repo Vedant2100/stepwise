@@ -67,7 +67,7 @@ describe('MultiIngest', () => {
     const many = { threads: [], work: { open: 'What should an agent keep?', close: 'Keep what you need.', scenes: [scene], missing: [], seen: 0 } }
     const video = renderToStaticMarkup(<Watch many={many} posts={posts} byId={byId} setWork={() => {}} onDone={() => {}} title="How agents **keep** context" />)
     expect(video).toContain('What should an agent keep?')
-    expect(video).toContain('<strong>keep</strong>')
+    expect(video).toContain('<h2>How agents <strong>keep</strong> context</h2>')
     expect(video).not.toContain('<img')
     expect(video).not.toContain('1 of 3')
   })
