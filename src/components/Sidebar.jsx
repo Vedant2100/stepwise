@@ -73,7 +73,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   const shelfHead = (x, open, done, all) => (
     <button key={x.key} className="goal side-grand" aria-expanded={open} onClick={() => setOpenShelf((s) => { const n = new Set(s); if (n.has(x.key)) n.delete(x.key); else n.add(x.key); return n })}>
       <span><Md inline>{x.title}</Md></span>
-      <small className="pair"><span>{x.items.length} climbs</span><span>{done}/{all}</span></small>
+      <small aria-label={`${done} of ${all} mastered`}>{done}/{all}</small>
       <Chevron down={open} />
     </button>
   )
@@ -137,7 +137,6 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
       )}
       {readings.length > 0 && (
         <section className="side-reading">
-          <h2>Library</h2>
           <div className="list">
             {shownReading.map((r) => (
               <div key={r.id} className="li side-read">

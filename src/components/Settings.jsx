@@ -155,7 +155,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         </div>
 
         <section>
-          <h2>Account</h2>
           <div className="list">
             {account.username ? (
               <>
@@ -179,7 +178,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         </section>
 
         <section>
-          <h2>Appearance</h2>
           <div className="list">
             <div role="radiogroup" aria-label="Theme" className="li-group">
               {[['', 'Device default'], ['light', 'Light'], ['dark', 'Dark']].map(([v, text]) => (
@@ -200,7 +198,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
 
         {(canRemind || canWebRemind) && (
           <section>
-            <h2>Reminders</h2>
             <div className="list">
               {canRemind && (
                 <div className="li">
@@ -219,7 +216,6 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         )}
 
         <section>
-          <h2>AI agents</h2>
           <div className="list">
             <button className="li go" onClick={() => setView('agent')}>Connect an agent with MCP<Chevron /></button>
           </div>
@@ -228,17 +224,15 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
         {!phone && <ChatGPTSettings />}
 
         <section>
-          <h2>Access code</h2>
           <form className="list" onSubmit={saveCode}>
             <div className="li">
-              <input ref={codeRef} className="secret bare" placeholder="Enter code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false) }} />
+              <input ref={codeRef} className="secret bare" placeholder="Access code" aria-label="Access code" autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false) }} />
               <button className="link-btn" disabled={saved}>{saved ? 'Saved' : 'Save'}</button>
             </div>
           </form>
         </section>
 
         <section>
-          <h2>Your data</h2>
           <div className="list">
             <button className="li go" onClick={() => download(data)} disabled={!data.tracks.length}>Export<Chevron /></button>
             <button className="li go" onClick={() => fileRef.current.click()}>Import<Chevron /></button>
