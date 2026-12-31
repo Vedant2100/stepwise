@@ -272,12 +272,14 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
     <>
         <header className="skim-head">
           <h1>{title}</h1>
-          <p className="skim-meta">
-            {url && <a href={url} target="_blank" rel="noreferrer">Original post</a>}
-            {/* A post kept only as its key lines (a featured one) has no rest to show. */}
-            {!full && !keyLinesOnly && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
-            {!keyLinesOnly && <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>}
-          </p>
+          {/* The source link stays in the page's data (data-source on .skim), not as a visible line.
+              A post kept only as its key lines (a featured one) has no rest to show. */}
+          {!keyLinesOnly && (
+            <p className="skim-meta">
+              {!full && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
+              <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>
+            </p>
+          )}
           <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />
         </header>
 
@@ -338,7 +340,7 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
   )
 
   return (
-    <div className={`skim${paged ? ' paged' : ''}`}>
+    <div className={`skim${paged ? ' paged' : ''}`} data-source={url || undefined}>
       <div className="skim-progress" aria-hidden="true"><i style={{ transform: `scaleX(${progress})` }} /></div>
       <article className={`skim-reader${full ? ' full' : ''}`} ref={root} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}>
         <div className={`skim-flow${turning ? ` turning ${turning}` : ''}`} ref={pageFlow} style={paged ? { transform: `translateX(${-page * pageW + drag}px)`, transition: drag || leaf ? 'none' : undefined } : undefined}>

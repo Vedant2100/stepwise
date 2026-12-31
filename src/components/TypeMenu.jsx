@@ -5,10 +5,11 @@ export const READ_FONTS = {
   literata: ['Literata', '"Literata Variable", Georgia, serif'],
   baskerville: ['Baskerville', '"Libre Baskerville", Baskerville, Georgia, serif'],
   garamond: ['Garamond', '"EB Garamond Variable", Garamond, Georgia, serif'],
-  sans: ['Sans', '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif'],
+  // The app's own body font, which the reading uses unless another is picked.
+  sans: ['Sans', 'var(--body)'],
   dyslexic: ['OpenDyslexic', 'OpenDyslexic, "Atkinson Hyperlegible Next Variable", sans-serif'],
 }
-const BASE = 19
+const BASE = 16
 
 export function applyTextSize(n) {
   const s = document.documentElement.style
@@ -28,9 +29,9 @@ const set = (p) => window.dispatchEvent(new CustomEvent('stepwise:set-prefs', { 
 export default function TypeMenu({ up = false }) {
   const [open, setOpen] = useState(false)
   const [prefs, setPrefs] = useState(cached)
-  const size = prefs.size ?? (matchMedia('(max-width: 760px)').matches ? 18 : BASE)
+  const size = prefs.size ?? BASE
   const theme = prefs.theme ?? ''
-  const font = prefs.font ?? 'literata'
+  const font = prefs.font ?? 'sans'
 
   useEffect(() => {
     const sync = (e) => setPrefs(e.detail)
