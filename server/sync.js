@@ -2,7 +2,7 @@ import { validPlaces, validPrefs, validTracks } from '../src/lib/storage.js'
 import { newerIslands } from '../src/lib/islands.js'
 import { awayOf, heavy, strip } from '../src/lib/sync.js'
 
-const MAX_BYTES = 1_000_000
+export const MAX_BYTES = 1_000_000
 const empty = { version: 0, tracks: [], deleted: [] }
 
 // Each item's big text is kept under its own key (see api/data.js), so the

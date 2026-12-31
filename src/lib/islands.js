@@ -131,12 +131,15 @@ const lower = (show) => show.split(' ').map((w) => ((/^[A-Z0-9-]+$/.test(w) && w
 export function makeIslands(docs, vectors, now = Date.now(), before = null) {
   const groups = cluster(vectors)
   const names = nameIslands(groups, docs)
-  const was = new Map((before?.list ?? []).map((s) => [s.id, s]))
+  // An island keeps the distillation of the earlier island it shares the most links with.
+  const old = (links) => (before?.list ?? []).filter((s) => s.session).map((s) => ({ s, n: s.links.filter((id) => links.includes(id)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.s
+  const taken = new Set()
   const list = groups.map((g, k) => {
     const id = `isle-${docs[g[0]].trackId}`
     const links = g.map((i) => docs[i].trackId)
-    const old = was.get(id)
-    const kept = old?.session ? { session: old.session, distilled: old.distilled, ...(old.named === 'model' && { name: old.name, named: 'model' }) } : {}
+    const prev = old(links)
+    const was = prev && !taken.has(prev.session) ? (taken.add(prev.session), prev) : null
+    const kept = was ? { session: was.session, distilled: was.distilled, ...(was.named === 'model' && { name: was.name, named: 'model' }) } : {}
     return { id, name: names[k], links, ...kept }
   })
   return { v: ISLE_V, at: now, list }
@@ -196,15 +199,24 @@ export function validIslands(s) {
       ...(typeof x.session === 'string' && x.session.length <= 200 && { session: x.session }),
       ...(typeof x.distilled === 'string' && x.distilled.length <= 20_000 && { distilled: x.distilled }),
       ...(x.named === 'model' && { named: 'model' }),
+      ...(Number.isFinite(x.failedAt) && { failedAt: x.failedAt }),
     }))
     .filter((x) => x.links.length)
   return { v: ISLE_V, at: Number.isFinite(s.at) ? s.at : 0, list }
 }
 
-// Of two stored copies (two devices, or a device and the scheduled pass), the one made later.
+// Of two stored copies (two devices, or a device and the scheduled pass), the
+// one made later; an island in it with the same links as in the other copy
+// keeps the distillation the other copy knows of.
 export function newerIslands(a, b) {
   const x = validIslands(a), y = validIslands(b)
   if (!x) return y
   if (!y) return x
-  return y.at >= x.at ? y : x
+  const [win, other] = y.at >= x.at ? [y, x] : [x, y]
+  const known = new Map(other.list.filter((s) => s.session).map((s) => [islandKeyOf(s), s]))
+  return { ...win, list: win.list.map((s) => {
+    const o = !s.session && known.get(islandKeyOf(s))
+    return o ? { ...s, session: o.session, distilled: o.distilled, ...(o.named === 'model' && { name: o.name, named: 'model' }) } : s
+  }) }
 }
+const islandKeyOf = (s) => [...s.links].sort().join(',')

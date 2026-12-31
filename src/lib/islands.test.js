@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { merge } from './sync.js'
 import { place } from './semantic.js'
-import { islandOf, nameIslands, shortTitle } from './islands.js'
+import { islandOf, makeIslands, nameIslands, newerIslands, shortTitle } from './islands.js'
 
 describe('islands', () => {
   it('keeps this device’s re-placed spot when it matches the merged islands and the account’s does not', () => {
@@ -35,5 +35,16 @@ describe('islands', () => {
     ]
     const [name] = nameIslands([[0, 1]], docs)
     expect(name).toBe('Taming Reward Seeking in Small Models')
+  })
+
+  it('keeps an island’s distillation when a device with an older-made copy regroups, and when grouping changes its id', () => {
+    const pass = { v: 1, at: 5, list: [{ id: 'isle-a', name: 'How agents keep memory', named: 'model', session: 's1', distilled: 'a,b', links: ['a', 'b'] }] }
+    const device = { v: 1, at: 9, list: [{ id: 'isle-a', name: 'Agent memory', links: ['a', 'b'] }, { id: 'isle-c', name: 'C', links: ['c'] }] }
+    expect(newerIslands(pass, device).list[0]).toMatchObject({ session: 's1', name: 'How agents keep memory' })
+    const docs = [{ trackId: 'z', title: 'Agent memory first', text: '' }, { trackId: 'a', title: 'Agent memory notes', text: '' }, { trackId: 'b', title: 'Agent memory edits', text: '' }]
+    const v = [Float32Array.from([1, 0]), Float32Array.from([1, 0]), Float32Array.from([1, 0])]
+    const again = makeIslands(docs, v, 10, pass)
+    expect(again.list).toHaveLength(1)
+    expect(again.list[0]).toMatchObject({ id: 'isle-z', session: 's1', distilled: 'a,b' })
   })
 })

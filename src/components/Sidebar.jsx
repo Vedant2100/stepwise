@@ -40,7 +40,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
   }, [open])
   const [allReading, setAllReading] = useState(false)
   const shownReading = allReading ? readings : readings.slice(0, 4)
-  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', taken: 'Taken in' }
+  const STATUS = { read: 'Read', remembered: 'Climb', added: 'In a goal', taken: 'Distilled' }
   const list = shelves(tracks)
   const [openShelf, setOpenShelf] = useState(() => new Set())
   const [fullShelf, setFullShelf] = useState(() => new Set())
@@ -144,7 +144,7 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                 <button className="side-read-open" onClick={() => onOpenReading(r)} title={linkTitle(r)}>
                   <span>{linkTitle(r)}</span>
                   {r.reading.many
-                    ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Taken in'}</span></small>
+                    ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Distilled'}</span></small>
                     : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}{isStuck(r) ? <span title={r.reading.stuck.reason}>Needs its page</span> : r.reading.status === 'unread' ? (!r.reading.opened && <span className="unread-dot" role="img" aria-label="Unread" title="Unread" />) : <span>{STATUS[r.reading.status] ?? 'Read'}</span>}</small>}
                 </button>
                 <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${linkTitle(r)} from Library`} title="Remove">

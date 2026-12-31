@@ -4,5 +4,7 @@ import { timingSafeEqual } from 'node:crypto'
 // which only its owner hands out. With no code set, no one holds it.
 export function holdsAccess(code, env = process.env) {
   const want = env.STEPWISE_ACCESS_CODE
-  return Boolean(want) && typeof code === 'string' && code.length === want.length && timingSafeEqual(Buffer.from(code), Buffer.from(want))
+  if (!want || typeof code !== 'string') return false
+  const a = Buffer.from(code), b = Buffer.from(want)
+  return a.length === b.length && timingSafeEqual(a, b)
 }

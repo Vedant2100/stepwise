@@ -113,7 +113,7 @@ function IsleCard({ isle, onTakeIn, onRead, onClose }) {
       {(session || links.length > 1) && (
         <div className="earth-actions">
           {session && <button className="btn" onClick={() => onRead(session)}>Open the distillation</button>}
-          {!session && links.length > 1 && onTakeIn && <button className="btn" onClick={() => onTakeIn(links.map((x) => x.trackId))}>Distill now</button>}
+          {!isle.session && links.length > 1 && onTakeIn && <button className={`btn${session ? ' ghost' : ''}`} onClick={() => onTakeIn(links.map((x) => x.trackId))}>{session ? `Distill ${links.length} new links now` : 'Distill now'}</button>}
         </div>
       )}
     </section>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createStore } from './store.js'
 import { save } from './sync.js'
 import { EVERY, dream } from './dream.js'
-import { distillIslands, due, islandKey } from './distill-isles.js'
+import { RETRY_AFTER, distillIslands, due, islandKey } from './distill-isles.js'
 import { holdsAccess } from './access.js'
 
 const vec = (text) => {
@@ -50,9 +50,32 @@ describe('distilling islands ahead of time', () => {
     const quiet = { warn: () => {}, error: () => {} }
     expect((await distillIslands({ tracks, islands }, { ask: fakeAsk(), textOf: async (t) => t.source, log: quiet })).done).toEqual([])
     const broken = async () => { throw new Error('model down') }
-    const got = await distillIslands({ tracks: [tracks[0], unread('b', 'Editable agent memory', MEM)], islands }, { ask: broken, textOf: async (t) => t.source, log: quiet })
+    const both = [tracks[0], unread('b', 'Editable agent memory', MEM)]
+    const got = await distillIslands({ tracks: both, islands }, { ask: broken, textOf: async (t) => t.source, log: quiet, now: 100 })
     expect(got.done[0]).toMatchObject({ island: 'isle-a', failed: expect.any(String) })
-    expect(got.islands).toEqual(islands)
+    expect(got.tracks).toEqual(both)
+    expect(got.islands.list[0]).toMatchObject({ failedAt: 100, links: ['a', 'b'] })
+    // It waits a few days before it's tried again.
+    expect(due(got.islands, both, 100 + 86_400_000)).toEqual([])
+    expect(due(got.islands, both, 100 + RETRY_AFTER + 1)).toHaveLength(1)
+  })
+
+  it('doesn’t let islands that can’t be read hold up the ones that can', async () => {
+    const tracks = [unread('a', 'A', ''), unread('b', 'B', ''), unread('c', 'C', ''), unread('d', 'D', ''), unread('e', 'Why agents forget', MEM), unread('f', 'Editable agent memory', MEM)]
+    const islands = { v: 1, at: 1, list: [{ id: 'i1', name: 'x', links: ['a', 'b'] }, { id: 'i2', name: 'y', links: ['c', 'd'] }, { id: 'i3', name: 'z', links: ['e', 'f'] }] }
+    const got = await distillIslands({ tracks, islands }, { ask: fakeAsk(), textOf: async (t) => t.source, log: { warn: () => {} } })
+    expect(got.islands.list.find((s) => s.id === 'i3').session).toBeTruthy()
+  })
+
+  it('takes as an island’s session one its links were already distilled into by hand, and treats a removed session as missing', async () => {
+    const tracks = [{ ...unread('a', 'A', MEM), reading: { ...unread('a', 'A', MEM).reading, status: 'taken', manyId: 's1' } }, { ...unread('b', 'B', MEM), reading: { ...unread('b', 'B', MEM).reading, status: 'taken', manyId: 's1' } }, { id: 's1', kind: 'reading', title: '2 posts', reading: { many: { ideas: [] } } }]
+    const islands = { v: 1, at: 1, list: [{ id: 'i1', name: 'x', links: ['a', 'b'] }] }
+    const calls = []
+    const got = await distillIslands({ tracks, islands }, { ask: fakeAsk(calls), textOf: async (t) => t.source })
+    expect(got.islands.list[0]).toMatchObject({ session: 's1', distilled: 'a,b' })
+    expect(calls).toEqual([])
+    expect(due(got.islands, tracks)).toEqual([])
+    expect(due(got.islands, tracks.slice(0, 2))).toHaveLength(1)
   })
 
   it('runs in the scheduled pass only for a Pro account, which a save from a device with the access code marks', async () => {

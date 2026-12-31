@@ -252,7 +252,7 @@ export default function App() {
     if (nudged.current) return
     nudged.current = true
     const due = data.tracks.filter((t) => isMany(t) && dueChecks(t.reading.many).length)
-    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on posts you took in are due. Open them from Library.`)
+    if (due.length) say(due.length === 1 ? `Your recall check on “${due[0].title}” is due. Open it from Library.` : `${due.length} recall checks on your distillations are due. Open them from Library.`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pages sent from the browser (Dock, an older Send to Stepwise bookmark, the

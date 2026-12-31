@@ -1,4 +1,5 @@
-import { USERS, awayKey, load, stripHeavy } from './sync.js'
+import { MAX_BYTES, USERS, awayKey, load } from './sync.js'
+import { awayOf, heavy, strip } from '../src/lib/sync.js'
 import { distillIslands, due } from './distill-isles.js'
 import { islandDocs, worldItems } from '../src/lib/earth.js'
 import { islandOf, makeIslands, stale } from '../src/lib/islands.js'
@@ -47,13 +48,14 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
   const data = await load(store, userId)
   // Distilling ahead of time is for Pro accounts (data.pro, set by server/sync.js); it runs on every pass with islands waiting.
   const distill = Boolean(data.pro && ask)
-  if (recent && !(distill && due(data.islands).length)) return { userId, skipped: 'recent' }
+  if (recent && !(distill && due(data.islands, data.tracks, now).length)) return { userId, skipped: 'recent' }
   let tracks = data.tracks
   let places = validPlaces(data.places)
   let islands = data.islands ?? null
   let read = new Map(), placed = 0, regrouped = false
   if (!recent) {
     for (const t of tracks.filter(bare).slice(0, FETCH_MAX)) {
+      if (Date.now() > deadline - 60_000) break
       const page = await readLink(t.reading.url)
       if (page?.text?.trim()) read.set(t.id, page)
     }
@@ -81,18 +83,24 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
     places = { ...places, ...moved }
   }
   let distilled = []
+  let heavyText = []
   if (distill && islands) {
     const got = await distillIslands({ tracks, islands }, { ask, textOf: textFor(store, userId, readLink), now, deadline })
     distilled = got.done
-    if (got.done.some((d) => !d.failed)) {
-      // A session's merged text goes to its own key, as the app's saves do, so the synced data stays small.
-      tracks = await stripHeavy(store, userId, got.tracks, now)
-      islands = got.islands
+    if (got.done.length) {
+      // A session's merged text goes to its own key, as the app's saves do, so
+      // the synced data stays small. It is written only once the save below has
+      // gone through, so a save that loses to the learner's own leaves no trace.
+      heavyText = got.tracks.filter(heavy).map((t) => [t.id, awayOf(t)])
+      const next = { ...data, tracks: got.tracks.map(strip), places, islands: got.islands }
+      // Distillations that would take the account past its size limit wait.
+      if (JSON.stringify(next).length <= MAX_BYTES) { tracks = next.tracks; islands = got.islands } else { heavyText = []; distilled = [...distilled, { skipped: 'too big' }] }
     }
   }
-  if (read.size || placed || regrouped || distilled.some((d) => !d.failed)) {
+  if (read.size || placed || regrouped || heavyText.length || distilled.length) {
     const next = { ...data, version: (data.version ?? 0) + 1, tracks, places, ...(islands && { islands }) }
     if (!(await store.swapIfVersion(`data:${userId}`, data.version ?? 0, next))) return { userId, skipped: 'changed' }
+    for (const [id, away] of heavyText) await store.set(awayKey(userId, id), { away, at: now })
   }
   if (!recent) await store.set(lastKey(userId), { at: now })
   return { userId, read: read.size, placed, islands: islands?.list.length ?? 0, ...(distill && { distilled }) }

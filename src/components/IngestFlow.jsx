@@ -263,7 +263,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {phase === 'done' && (
             <div className="reps-stage">
               <div className="reps-card reps-end">
-                <p className="reps-kind">Post taken in</p>
+                <p className="reps-kind">Post read</p>
                 <p className="reps-score">{results.filter((r) => r?.recalled).length} of {all} recalled</p>
                 <ol className="ingest-notes">{ideas.map((x, k) => <li key={k}><b><Md inline>{x.name}</Md>.</b> <Md inline>{x.takeaway}</Md></li>)}</ol>
                 
