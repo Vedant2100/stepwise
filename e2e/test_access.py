@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     h.route('**/api/ingest', lambda r: r.fulfill(status=401, json={'error': 'Wrong or missing access code.'}))
     h.add_init_script("try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('stepwise.v1', " + json.dumps(json.dumps(seed)) + "); sessionStorage.setItem('seeded', '1') } } catch {}")
     h.goto(BASE + '/new')
-    h.locator('.saved-posts').get_by_role('button', name='Distill them').click()
+    h.locator('.saved-posts').get_by_role('button', name='Take them in').click()
     expect(h.get_by_text('Access code required.')).to_be_visible()
     expect(h.locator('.saved-posts')).to_be_visible()
     expect(h.get_by_role('heading', name='Agent memory')).to_have_count(0)

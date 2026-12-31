@@ -197,7 +197,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
   }
 
   return (
-    <div className="reps ingest" role="dialog" aria-label={`Reading: ${title}`}>
+    <div className="reps ingest" role="dialog" aria-label={`Take in: ${title}`}>
       <header className="reps-head">
         <button className="icon-btn x-btn" onClick={() => onClose('stop')} aria-label={phase === 'done' ? 'Close' : 'Stop'} title={phase === 'done' ? 'Close' : 'Stop'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <ol className="reps-progress" aria-label={ideas ? `${phase === 'read' ? gate : i} of ${all} ideas` : 'Reading the post'}>

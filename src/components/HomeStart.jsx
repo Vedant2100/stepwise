@@ -38,7 +38,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
             <LibraryIcon />
             <span>{saved.length} saved posts in Library</span>
           </button>
-          <button className="saved-take" onClick={onTakeIn} disabled={busy}>Distill them<Chevron /></button>
+          <button className="saved-take" onClick={onTakeIn} disabled={busy}>Take them in<Chevron /></button>
         </div>
       )}
       {demo && (
