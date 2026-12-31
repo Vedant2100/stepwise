@@ -7,7 +7,7 @@ import { plain } from '../lib/plain.js'
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
-export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, more, goals = [], onAdd, onStudy, onDone, onNext }) {
+export default function SkimView({ title, url, paras, ideas, flow, highlights, glosses = {}, keyLinesOnly = false, more, goals = [], onAdd, onStudy, onDone, onNext }) {
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
   const [pulling, setPulling] = useState(0)
@@ -53,13 +53,19 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
       setPage((p) => Math.min(p, n - 1))
     }
     measure()
+    // The column count can change after the first layout (fonts arriving, the idea map
+    // settling), which would leave the last page out of reach, so each block's size is
+    // watched too, and the count is taken again once the fonts are in.
     const ro = new ResizeObserver(measure)
     ro.observe(root.current)
+    ;[...pageFlow.current.querySelectorAll(':scope > *, :scope > * > *')].forEach((el) => ro.observe(el))
+    let gone = false
+    document.fonts?.ready.then(() => { if (!gone) measure() })
     const mo = new MutationObserver(measure)
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] })
     const imgs = [...pageFlow.current.querySelectorAll('img')]
     imgs.forEach((i) => i.addEventListener('load', measure))
-    return () => { ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
+    return () => { gone = true; ro.disconnect(); mo.disconnect(); imgs.forEach((i) => i.removeEventListener('load', measure)) }
   }, [paged, full, opened, paras, ideas])
 
   const [leaf, setLeaf] = useState(null)
@@ -268,8 +274,9 @@ export default function SkimView({ title, url, paras, ideas, flow, highlights, g
           <h1>{title}</h1>
           <p className="skim-meta">
             {url && <a href={url} target="_blank" rel="noreferrer">Original post</a>}
-            {!full && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
-            <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>
+            {/* A post kept only as its key lines (a featured one) has no rest to show. */}
+            {!full && !keyLinesOnly && <span title={`${shown.toLocaleString()} of ${total.toLocaleString()} words`}><b>{Math.max(1, Math.round((shown / Math.max(total, 1)) * 100))}%</b> of the post</span>}
+            {!keyLinesOnly && <button className="skim-toggle" onClick={() => setFull(!full)}>{full ? 'Key lines' : 'Full post'}</button>}
           </p>
           <IdeaMap ideas={ideas} links={links} active={active} onPick={jump} />
         </header>
