@@ -63,6 +63,19 @@ describe('the scheduled pass', () => {
     expect(again).toMatchObject({ placed: 0 })
   })
 
+  it('groups a link whose text the account keeps apart by that text, not its title alone', async () => {
+    const db = createStore({})
+    const long = 'Swarm agents coordinate many workers. '.repeat(80)
+    const tracks = [
+      unread('s1', 'https://blog.example/s1', { title: 'Notes from Tuesday', source: long }),
+      unread('s2', 'https://blog.example/s2', { title: 'Swarm agents coordinate workers', source: 'Swarm agents coordinate many workers.' }),
+    ]
+    await save(db, 'u5', { version: 0, tracks, deleted: [] })
+    expect((await db.get('data:u5')).tracks[0].away).toBe(true)
+    await dream(db, { now: 10 * EVERY, embed, readLink: async () => null })
+    expect((await db.get('data:u5')).islands.list.map((s) => s.links)).toEqual([['s1', 's2']])
+  })
+
   it('keeps places when an app saves without them', async () => {
     const db = createStore({})
     await save(db, 'u2', { version: 0, tracks: [unread('a', 'https://blog.example/a')], deleted: [], places: { 'a:link': { x: 1, z: 2 } } })

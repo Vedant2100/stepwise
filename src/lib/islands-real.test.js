@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { makeIslands, islandOf } from './islands.js'
+import { addToIslands, makeIslands, islandOf } from './islands.js'
 import { islands as touching, place } from './semantic.js'
 
 // The learner's own goals and saved links (titles and opening text read from
-// the live site), with vectors from World's sentence model (scripts/world-fixture.mjs).
+// the live site), with vectors from World's sentence model on the app's own
+// text, rebuilt by scripts/world-fixture.mjs.
 const { items } = JSON.parse(readFileSync(new URL('./fixtures/world-real.json', import.meta.url), 'utf8'))
-const vec = (x) => Float32Array.from(Buffer.from(x.v, 'base64'), (b) => ((b << 24) >> 24) / 127)
+const vec = (x) => {
+  if (x.f) { const b = Buffer.from(x.f, 'base64'); return new Float32Array(b.buffer, b.byteOffset, b.length / 4) }
+  return Float32Array.from(Buffer.from(x.v, 'base64'), (b) => ((b << 24) >> 24) / 127)
+}
 const links = items.filter((x) => x.link)
 const docs = links.map((x) => ({ trackId: x.trackId, title: x.name, text: x.summary }))
 const isles = makeIslands(docs, links.map(vec), 1)
@@ -24,7 +28,24 @@ describe('grouping the learner’s real saved links into islands', () => {
   it('keeps unrelated posts apart, and a post with nothing like it on an island of its own, named for itself', () => {
     expect(isleOf('Swarm Scaling Laws')).not.toBe(isleOf('Introducing Dreaming'))
     expect(isleOf('Enceladus').links).toHaveLength(1)
-    expect(isleOf('Enceladus').name).toBe('Enceladus: Exploring A Habitable Ocean World')
+    expect(isleOf('Enceladus').name).toBe('Enceladus')
+  })
+
+  it('never names an island after a word only in the opening text, or with a count', () => {
+    for (const s of isles.list) {
+      expect(s.name).not.toMatch(/saved links|Environment/)
+      expect(s.name.length).toBeLessThanOrEqual(60)
+    }
+  })
+
+  it('keeps islands as they are when a link is saved: the new link joins the island most like it, or starts its own', () => {
+    const last = docs.length - 1
+    const before = makeIslands(docs.slice(0, last), links.slice(0, last).map(vec), 1)
+    const after = addToIslands(before, docs, links.map(vec), 2)
+    for (const s of before.list) expect(after.list.find((x) => x.id === s.id).links.slice(0, s.links.length)).toEqual(s.links)
+    expect(after.list.flatMap((s) => s.links)).toContain(docs[last].trackId)
+    const gone = addToIslands(after, docs.slice(1), links.slice(1).map(vec), 3)
+    expect(gone.list.flatMap((s) => s.links)).not.toContain(docs[0].trackId)
   })
 
   it('puts every link on exactly one island', () => {

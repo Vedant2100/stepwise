@@ -46,8 +46,8 @@ with sync_playwright() as pw:
         expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
         p.get_by_role('button', name='Your world').click()
         w = p.get_by_role('dialog', name='Your world')
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text('1 of 8 ideas at the summit, 1 fading')
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
+        expect(w.locator('.earth-meta, .earth-hint, kbd')).to_have_count(0)
         expect(p).to_have_url(BASE + '/earth')
         p.wait_for_timeout(800)
         p.screenshot(path=f'{OUT}/earth-home{"-dark" if dark else ""}.png')
@@ -57,7 +57,13 @@ with sync_playwright() as pw:
         expect(w.get_by_role('list', name='Next stops')).to_have_count(0)
         bubble = w.locator('.earth-label.region.isle-bubble').first
         expect(bubble.locator('.isle-name')).not_to_be_empty()
-        assert bubble.locator('.isle-dots .lv').count() >= 1
+        expect(bubble.locator('.isle-dots, .lv')).to_have_count(0)
+        assert bubble.evaluate("b => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(b).boxShadow === 'none'"), 'island names are plain words, not bubbles'
+        boxes = w.evaluate('''w => { const r = (n) => n.getBoundingClientRect(); const shown = [...w.querySelectorAll('.earth-label')].filter((n) => n.style.visibility === 'visible').map(r)
+          const solid = [...w.querySelectorAll('.earth-head, .earth-dock')].map(r)
+          const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+          return { n: shown.length, overlap: shown.some((a, i) => shown.some((b, j) => j > i && hit(a, b))), under: shown.some((a) => solid.some((b) => hit(a, b))), off: shown.some((a) => a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) } }''')
+        assert boxes['n'] >= 1 and not boxes['overlap'] and not boxes['under'] and not boxes['off'], boxes
         w.get_by_role('button', name='Key', exact=True).click()
         expect(w.get_by_role('list', name='Key').get_by_role('listitem')).to_have_text(['Fog', 'Outline', 'Gist', 'Detail', 'Summit'])
         p.screenshot(path=f'{OUT}/earth-key.png')
@@ -69,15 +75,13 @@ with sync_playwright() as pw:
         p.screenshot(path=f'{OUT}/earth-bubbles.png')
         for _ in range(6): p.mouse.wheel(0, -900); p.wait_for_timeout(120)
         p.wait_for_timeout(800)
-        print('1a. no boxed panel: each island wears a speech bubble with its name and a dot per idea, and the key is a bubble of the five levels')
+        print('1a. island names are plain words: no bubble, dots or counts, none under the title or message bar, none overlapping')
 
         w.get_by_role('button', name='See it mastered').click()
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text(re.compile('Every idea mastered'))
         expect(w.get_by_role('button', name='Next stop')).to_have_count(0)
         expect(w.locator('.earth-idea')).to_have_count(0)
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-mastered.png')
         w.get_by_role('button', name='Back to now').click()
-        expect(w.locator('.earth-head > .earth-meta')).to_have_text('1 of 8 ideas at the summit, 1 fading')
         expect(w.locator('.earth-idea')).to_have_count(0)
         print('1b. See it mastered shows the same world with every idea at the summit, and Back to now restores it')
 
@@ -115,7 +119,7 @@ with sync_playwright() as pw:
         p.wait_for_timeout(1500)
         card.get_by_role('button', name='Street view').click()
         expect(w.get_by_role('button', name='Back to the map')).to_be_visible()
-        expect(w.get_by_role('region', name='Street view')).to_contain_text('to walk, drag to look around')
+        expect(w.get_by_role('region', name='Street view').locator('kbd')).to_have_count(0)
         p.wait_for_timeout(1200); p.keyboard.down('w'); p.wait_for_timeout(500); p.keyboard.up('w'); p.wait_for_timeout(300)
         p.screenshot(path=f'{OUT}/earth-street.png')
         w.get_by_role('button', name='Back to the map').click()

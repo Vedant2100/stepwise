@@ -68,7 +68,9 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
     })
     // Every pass groups the saved links again, so islands follow what has come in since.
     const items = worldItems(tracks, now)
-    const docs = islandDocs(tracks)
+    // A link whose text is kept under its own key is grouped by that text, as on a device.
+    const whole = await Promise.all(tracks.map(async (t) => (t.away && !t.source ? { ...t, source: (await store.get(awayKey(userId, t.id)))?.away?.source ?? '' } : t)))
+    const docs = islandDocs(whole)
     const vectors = items.length || docs.length ? await embed([...items.map(ideaText), ...docs.map((d) => ideaText({ name: d.title, summary: d.text }))]) : []
     const grouped = makeIslands(docs, vectors.slice(items.length), now, islands)
     regrouped = !sameIslands(grouped, islands) || stale(islands, docs.map((d) => d.trackId))

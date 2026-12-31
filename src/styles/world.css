@@ -19,7 +19,6 @@
   text-shadow: 0 0 2px var(--bg), 0 0 10px var(--bg), 0 0 22px var(--bg); }
 .earth-title .icon-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; margin-top: -2px;
   background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-2); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
-.earth-head > .earth-meta { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg); }
 .earth-tools { display: flex; gap: 8px; margin-top: 12px; }
 .earth-tools .btn.round.ghost { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); }
 .earth-tools .btn.round[aria-pressed="true"], .earth-tools .btn.round[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
@@ -32,17 +31,17 @@
 .earth-key-bubble::before { content: ""; position: absolute; left: 22px; top: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
 .earth-key-bubble li { display: flex; align-items: center; gap: 6px; cursor: help; }
 
-/* Each island's speech bubble. */
-.earth-label.isle-bubble { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; max-width: 220px; overflow: visible;
-  padding: 7px 12px 8px; border-radius: 16px; background: var(--surface); color: var(--ink); text-shadow: none;
-  box-shadow: 0 4px 14px rgb(0 0 0 / .22); margin-top: -12px; transition: transform 0s, scale .15s; }
-.earth-label.isle-bubble::after { content: ""; position: absolute; left: 18px; bottom: -6px; width: 12px; height: 12px; background: inherit;
-  transform: rotate(45deg); border-radius: 2px; box-shadow: 3px 3px 5px rgb(0 0 0 / .08); }
-.earth-label.isle-bubble:hover { scale: 1.05; }
-.earth-label.isle-bubble:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.isle-name { display: block; max-width: 196px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--body); }
-.isle-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
-.isle-dots b { margin-left: 3px; font: 500 11px var(--body); color: var(--mute); }
+/* Island and idea names are plain words on the map, with a soft halo so they
+   read over land and sea. No bubbles, dots, counts or cut-off titles. */
+.earth-label, .earth-label.region, .earth-label.isle-bubble { background: none; border: 0; box-shadow: none; padding: 2px 4px; border-radius: 4px; color: var(--ink);
+  text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg); white-space: normal; text-align: center; transition: transform 0s; }
+.earth-label.isle-bubble { display: block; max-width: 220px; margin-top: 0; }
+.earth-label.isle-bubble::after { content: none; }
+.earth-label.isle-bubble:focus-visible, .earth-label:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.isle-name { display: block; font: 400 16px/1.3 var(--body); }
+.earth-label.idea { font: 400 14px/1.3 var(--body); max-width: 180px; }
+.earth-label.idea.is-fog { color: var(--ink-2); }
+.earth-label.idea.on { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @keyframes isle-pop { from { opacity: 0; scale: .8; } }
 
 /* The World message bar's send button is a round arrow, like New goal's. */
@@ -51,10 +50,9 @@
 
 @media (max-width: 760px) {
   .earth-head { max-width: none; display: block; padding: 0; }
-  .earth-head h1 { font-size: 20px; }
+  .earth-head h1 { font-size: 26px; }
   .earth-head .earth-tools { margin-top: 8px; }
-  .earth-label.isle-bubble { max-width: 160px; padding: 5px 10px 6px; }
-  .isle-name { max-width: 140px; font-size: 13px; }
+  .earth-label.isle-bubble { max-width: 160px; }
 }
 @media (prefers-reduced-motion: reduce) { .earth-key-bubble { animation: none; } }
 @media (max-width: 760px) { .earth-head .btn.round { width: 36px; height: 36px; min-height: 36px; padding: 0; } }
