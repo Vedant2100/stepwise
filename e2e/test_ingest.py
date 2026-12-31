@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     p.route('**/api/llm', llm); p.route('**/api/ingest', ingest); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/')
     message(p).fill('https://en.wikipedia.org/wiki/Softmax_function'); message(p).press('Enter')
-    expect(p.get_by_role('dialog', name='Reading: Softmax - Wikipedia')).to_be_visible()
+    expect(p.get_by_role('dialog', name='Take in: Softmax - Wikipedia')).to_be_visible()
     p.get_by_role('button', name='Stop').click()
     print('1. a link on its own is fetched and opens the ingest pass')
 

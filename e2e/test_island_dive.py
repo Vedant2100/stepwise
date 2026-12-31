@@ -70,7 +70,7 @@ with sync_playwright() as pw:
             label.dispatch_event('click')
             card = w.locator('.earth-idea')
             expect(card.locator('.now-label')).to_have_text('Saved link')
-            expect(card.get_by_role('button', name='Distill 2 links now')).to_be_visible()
+            expect(card.get_by_role('button', name='Take in 2 links on this island')).to_be_visible()
             expect(card.get_by_role('button', name='Just this post')).to_be_visible()
             card.get_by_role('button', name='Close this idea').click()
             print(f'0. at {width}px, a saved link’s card offers its whole island, or just the post')
@@ -86,7 +86,7 @@ with sync_playwright() as pw:
         p.screenshot(path=f'{OUT}/island-card-{width}.png')
         print(f'1. at {width}px, the two saved links sit on one island, and its bubble lists them')
 
-        isle.get_by_role('button', name='Distill now').click()
+        isle.get_by_role('button', name='Take in 2 links').click()
         d = p.locator('.many')
         expect(d.locator('.ingest-phase')).to_have_text('Just the ideas', timeout=15000)
         assert sum('SECTION 1 OF 1' in x for x in prompts) == 2, 'both posts are read'
