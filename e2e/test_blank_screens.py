@@ -76,8 +76,12 @@ with sync_playwright() as pw:
     p.evaluate("() => { PushManager.prototype.subscribe = () => Promise.reject(new DOMException('Registration failed - push service error', 'AbortError')) }")
     p.get_by_role('button', name='Settings').click()
     p.get_by_role('switch', name='Notify me in the morning when reviews are due').click()
-    expect(p.get_by_text('Not available in this browser')).to_be_visible()
+    status = p.get_by_text('Not available', exact=True)
+    expect(status).to_be_visible()
+    assert status.evaluate('el => el.scrollWidth <= el.clientWidth'), 'the row status is cut off'
+    label = p.get_by_text('Morning note when reviews are due', exact=True)
+    assert label.evaluate('el => el.scrollWidth <= el.clientWidth'), 'the row label is cut off'
     expect(p.locator('body')).not_to_contain_text('push service')
-    print('4. a browser without push says Not available in this browser on the row, with no raw error')
+    print('4. a browser without push says Not available on the row, whole at 390 px, with no raw error')
     b.close()
 check_errors(errs, allow=('dynamically imported', 'Failed to fetch'))

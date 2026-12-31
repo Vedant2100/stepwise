@@ -8,6 +8,15 @@ const RELOADED = 'stepwise:reloaded-for-update'
 export default class Crash extends Component {
   state = { error: null }
 
+  componentDidMount() {
+    // The reload for an update worked if the app is still up a little later, so a later update in this tab may reload again.
+    this.settled = setTimeout(() => sessionStorage.removeItem(RELOADED), 10000)
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.settled)
+  }
+
   static getDerivedStateFromError(error) {
     return { error }
   }

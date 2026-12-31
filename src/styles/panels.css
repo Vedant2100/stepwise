@@ -195,5 +195,7 @@
 .crash .li { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 48px; font: 400 16px/1.35 var(--body); color: var(--ink); cursor: pointer; border-top: 1px solid var(--line); }
 .crash .li:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .crash .crash-details { display: block; border-bottom: 1px solid var(--line); padding: 13px 0; cursor: default; }
-.crash .crash-details summary { cursor: pointer; }
+.crash .crash-details summary { cursor: pointer; font: 400 16px/1.35 var(--body); }
 .crash .crash-details p { margin: 8px 0 0; font: 400 14px/1.35 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.settings-card .li.wrap > span { flex: 1; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; padding-block: 12px; }
+.settings-card .li.wrap > small { flex: none; max-width: none; }

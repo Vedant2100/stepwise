@@ -19,7 +19,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   const [busy, setBusy] = useState(false)
   const [remind, setRemind] = useState(localStorage.getItem(REMINDER_KEY) ?? '')
   const [webOn, setWebOn] = useState(false)
-  // Set when this browser can't take the morning note (no push service, or notifications blocked); the row says so in place of its switch.
+  // Set when this browser can't take the morning note (no push service, or notifications blocked); the row says so in place of its switch, in words short enough for a phone.
   const [webOff, setWebOff] = useState('')
   const [acct, setAcct] = useState('')
   useEffect(() => { if (canWebRemind) webReminderOn().then(setWebOn, () => {}) }, [])
@@ -78,11 +78,11 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
   async function changeWebReminder(on) {
     setMessage('')
     try {
-      if (!(await setWebReminder(on))) return setWebOff('Blocked in this browser')
+      if (!(await setWebReminder(on))) return setWebOff('Blocked')
       setWebOn(on)
     } catch (e) {
       // The browser has no push service (some browsers turn it off): say so on the row, not as the browser's own words.
-      if (e?.name === 'AbortError' || e?.name === 'NotSupportedError' || /push service/i.test(e?.message)) return setWebOff('Not available in this browser')
+      if (e?.name === 'AbortError' || e?.name === 'NotSupportedError' || /push service/i.test(e?.message)) return setWebOff('Not available')
       setMessage(e.message)
     }
   }
@@ -175,7 +175,7 @@ export default function SettingsScreen({ data, changeTracks, account, theme, set
               )}
               {canWebRemind && (account.username
                 ? webOff
-                  ? <div className="li"><span>Morning note when reviews are due</span><small>{webOff}</small></div>
+                  ? <div className="li wrap"><span>Morning note when reviews are due</span><small>{webOff}</small></div>
                   : <label className="li"><span>Morning note when reviews are due</span><input type="checkbox" role="switch" className="switch" checked={webOn} onChange={(e) => changeWebReminder(e.target.checked)} aria-label="Notify me in the morning when reviews are due" /></label>
                 : <button className="li go" onClick={() => onSignIn('login')}>Morning note when reviews are due<small>Sign in</small><Chevron /></button>)}
             </div>
