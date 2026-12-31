@@ -1,6 +1,6 @@
-import { USERS, load } from './sync.js'
+import { USERS, awayKey, load } from './sync.js'
 import { islandDocs, worldItems } from '../src/lib/earth.js'
-import { islandOf, makeIslands, stale } from '../src/lib/islands.js'
+import { addToIslands, islandOf, stale } from '../src/lib/islands.js'
 import { ideaText, place } from '../src/lib/semantic.js'
 import { validPlaces } from '../src/lib/storage.js'
 
@@ -43,12 +43,17 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
   })
   const places = validPlaces(data.places)
   const items = worldItems(tracks, now)
-  const docs = islandDocs(tracks)
+  // A link whose text is kept under its own key is grouped by that text, as on a device.
+  const whole = await Promise.all(tracks.map(async (t) => (t.away && !t.source ? { ...t, source: (await store.get(awayKey(userId, t.id)))?.away?.source ?? '' } : t)))
+  const docs = islandDocs(whole)
   let islands = data.islands ?? null
   const regroup = stale(islands, docs.map((d) => d.trackId))
-  const vectors = items.length || regroup ? await embed([...items.map(ideaText), ...docs.map((d) => ideaText({ name: d.title, summary: d.text }))]) : []
-  if (regroup) islands = makeIslands(docs, vectors.slice(items.length), now)
-  const spots = items.length ? place(items, vectors.slice(0, items.length), places, islandOf(islands)) : {}
+  const of = islandOf(islands)
+  // The model runs only when there is something to group or place.
+  const unplaced = items.some((x) => !places[x.id] || (x.post && places[x.id].isle !== (of.get(x.trackId)?.id ?? `post:${x.trackId}`)))
+  const vectors = regroup || unplaced ? await embed([...items.map(ideaText), ...docs.map((d) => ideaText({ name: d.title, summary: d.text }))]) : []
+  if (regroup) islands = addToIslands(islands, docs, vectors.slice(items.length), now)
+  const spots = regroup || unplaced ? place(items, vectors.slice(0, items.length), places, islandOf(islands)) : {}
   const moved = Object.fromEntries(Object.entries(spots).filter(([id, p]) => places[id] !== p))
   const placed = Object.keys(moved).length
   if (read.size || placed || regroup) {

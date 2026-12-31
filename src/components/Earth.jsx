@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { FOG, GIST, LEVELS, OUTLINE, SUMMIT, buildWorld, islandDocs, worldItems } from '../lib/earth.js'
-import { islandOf, makeIslands, stale } from '../lib/islands.js'
+import { addToIslands, islandOf, stale } from '../lib/islands.js'
 import { cantDrawMap } from '../lib/webgl.js'
 import { ideaText, place } from '../lib/semantic.js'
 import { vectorsFor } from '../lib/embed.js'
@@ -201,11 +201,11 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
       .then((all) => {
         if (!live) return
         const vecs = all.slice(0, items.length)
-        // Saved links are grouped into islands by meaning; the stored islands are
-        // kept until a link is on none of them, then grouped again and stored.
+        // Saved links are grouped into islands by meaning and stored; a link new
+        // since then joins the island most like it, or starts one of its own.
         let groups = islesRef.current
         if (stale(groups, docs.map((d) => d.trackId))) {
-          groups = makeIslands(docs, all.slice(items.length))
+          groups = addToIslands(groups, docs, all.slice(items.length))
           onIslandsRef.current?.(groups)
         }
         const known = storedRef.current

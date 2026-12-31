@@ -35,10 +35,15 @@ export function place(items, vectors, cache = {}, isleOf = new Map()) {
       if (free(x, z, g)) return [x, z]
     }
   }
-  items.forEach((it, i) => {
-    const had = cache[it.id]
-    if (had && (!it.post || had.isle === group(it))) { out[it.id] = had; placed.push({ x: had.x, z: had.z, i, g: group(it) }) }
-  })
+  // A goal's idea placed by older rules can sit on another goal's land; it is
+  // placed again, so each goal is land of its own.
+  const kept = items.map((it, i) => ({ it, i, had: cache[it.id] })).filter(({ it, had }) => had && (!it.post || had.isle === group(it)))
+  for (const k of kept) {
+    const crowded = !k.it.post && kept.some((o) => group(o.it) !== group(k.it) && Math.hypot(o.had.x - k.had.x, o.had.z - k.had.z) < APART)
+    if (crowded) continue
+    out[k.it.id] = k.had
+    placed.push({ x: k.had.x, z: k.had.z, i: k.i, g: group(k.it) })
+  }
   const sim = (i, p) => cosine(vectors[i], vectors[p.i])
   items.forEach((it, i) => {
     if (out[it.id]) return
