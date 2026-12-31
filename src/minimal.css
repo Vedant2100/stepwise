@@ -708,7 +708,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 .settings-card .link-btn { border: 0; background: none; padding: 0; font: 600 15px/1 var(--body); color: var(--pine-2); cursor: pointer; }
 .settings-card .link-btn:disabled { color: var(--mute); cursor: default; }
 .settings-card .foot { margin: 6px 16px 0; font-size: 13px; color: var(--mute); }
-.settings-card .acct-form { margin-top: 10px; }
 .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0 0 0 auto; border-radius: 16px; cursor: pointer;
   background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background .2s; }
 .switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;

@@ -187,3 +187,9 @@
 .settings-card.account-card .info-links { margin-top: 18px; }
 .settings-card.account-card .info-links, .settings-card.account-card .info-links a { font: var(--muted-font); color: var(--ink-2); }
 .settings-card.account-card > .btn { font: var(--row-font); }
+
+/* Change password, recovery email and delete open as rows under the account, like the access code row. */
+.settings-card .acct-rows .li .bare { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; height: 44px; font: var(--row-font); color: var(--ink); outline: none; }
+.settings-card .acct-rows .li .bare::placeholder { color: var(--ink-2); }
+.settings-card .acct-rows .li:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
+.settings-card .card-head > .icon-btn:first-child + h1 { flex: 1; min-width: 0; }

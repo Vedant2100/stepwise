@@ -1324,7 +1324,7 @@ export default function App() {
           theme={theme}
           setTheme={(v) => setPrefs({ theme: v })}
           focus={settingsOpen}
-          onSignIn={(mode) => setAuthOpen(mode)}
+          onSignIn={(mode) => { setSettingsOpen(false); setAuthOpen(mode) }}
           onClose={closeSettings}
         />
       )}
