@@ -1,3 +1,5 @@
+import { attachment } from '../server/pdf.js'
+import { getSession } from '../server/auth.js'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { getCache } from '@vercel/functions'
 import { clientIp, safely } from '../server/http.js'
@@ -23,8 +25,9 @@ export const modelFor = (pick, env = process.env) => (pick === 'haiku' ? env.STE
 const keyFor = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 const KEY = /^[0-9a-f]{64}$/
 
-export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null, chatgpt = null, upstream = null } = {}) {
-  const { system, prompt, cache: share, history = [], model: pick, long } = body ?? {}
+export async function callLLM(body, accessCode, env = process.env, store = cache, { ip = '', rate = null, chatgpt = null, upstream = null, cookie = '', account = null, db = sharedStore() } = {}) {
+  const share = body?.pdf !== undefined ? null : body?.cache
+  const { system, prompt, history = [], model: pick, long } = body ?? {}
   if (typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) {
     return { status: 400, data: { error: 'system and prompt must be strings.' } }
   }
@@ -54,6 +57,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
     }
   }
   if (chatgpt && (await chatgpt.status()).signedIn) {
+    if (body.pdf !== undefined) return { status: 400, data: { error: 'PDF reading requires hosted Stepwise.' } }
     const tier = pick === 'haiku' ? 'quick' : 'strong'
     const own = share ? keyFor('chatgpt', tier, system, prompt, variant, ...extra) : null
     const hit = own && !share.fresh ? await store.get(own).catch(() => null) : null
@@ -77,6 +81,17 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
   if (rate && (await rate(`llmrl:${ip || 'unknown'}`)) > CALLS_PER_IP_PER_HOUR) {
     return { status: 429, data: { error: 'That’s a lot of requests from this network in the last hour. Try again later.' } }
   }
+  const messages = conversation(history, prompt)
+  if (body.pdf !== undefined) {
+    const user = account ?? (await getSession(db, cookie))?.userId
+    const pdf = await attachment(db, user, body.pdf)
+    if (!pdf) return { status: 404, data: { error: 'PDF unavailable. Sign in to the account that saved it.' } }
+    const last = messages.at(-1)
+    last.content = [
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdf } },
+      { type: 'text', text: last.content },
+    ]
+  }
   let res
   try {
     res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -90,7 +105,7 @@ export async function callLLM(body, accessCode, env = process.env, store = cache
       model,
       max_tokens: long ? 12000 : 4096,
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-      messages: conversation(history, prompt),
+      messages,
     }),
     })
   } catch {
@@ -122,7 +137,7 @@ export default async function handler(req, res) {
     return res.status(status).json(data)
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'GET or POST only.' })
-  const { status, data } = await safely(() => callLLM(req.body, req.headers['x-access-code'], process.env, cache, { ip: clientIp(req.headers), rate: limits.kind === 'redis' ? (k) => limits.incr(k, 3600) : null }), 'model call')
+  const { status, data } = await safely(() => callLLM(req.body, req.headers['x-access-code'], process.env, cache, { cookie: req.headers.cookie ?? '', ip: clientIp(req.headers), rate: limits.kind === 'redis' ? (k) => limits.incr(k, 3600) : null }), 'model call')
   res.setHeader('cache-control', 'no-store')
   res.status(status).json(data)
 }

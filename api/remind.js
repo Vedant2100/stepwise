@@ -19,7 +19,7 @@ export default vercel(async ({ auth }) => {
   // Model calls for distilling islands ahead of time go through the same path
   // as the app's, with the deployment's own access code.
   const ask = async (system, prompt, opts = {}) => {
-    const r = await callLLM({ system, prompt, model: opts.model === 'haiku' ? 'haiku' : 'sonnet', long: Boolean(opts.long), cache: { variant: opts.variant ?? 0 } }, process.env.STEPWISE_ACCESS_CODE)
+    const r = await callLLM({ system, prompt, model: opts.model === 'haiku' ? 'haiku' : 'sonnet', long: Boolean(opts.long), pdf: opts.pdf, cache: opts.private ? undefined : { variant: opts.variant ?? 0 } }, process.env.STEPWISE_ACCESS_CODE, process.env, undefined, { account: opts.account, db: store })
     if (r.status !== 200) throw new Error(r.data?.error ?? `model call failed (${r.status})`)
     return parseJSON(r.data.text)
   }

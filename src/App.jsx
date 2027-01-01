@@ -1040,15 +1040,17 @@ export default function App() {
     setIngesting({ pages: fresh, at: 0 })
   }
   // Saved links Stepwise hasn't read yet get their text now, when they're taken in.
-  const asPage = (t) => ({ title: t.title, url: t.reading.url, text: t.source })
+  const asPage = (t) => ({ pdf: t.reading.pdf, title: t.title, url: t.reading.url, text: t.source })
   async function withText(saved) {
     // Taken in from the whole text kept for each post, not its trimmed copy.
-    const whole = await Promise.all(saved.map((t) => wholeSource(t.id, signedIn()).catch(() => null)))
+    const whole = await Promise.all(saved.map((t) => t.reading.pdf ? null : wholeSource(t.id, signedIn()).catch(() => null)))
     const items = saved.map((t, k) => (whole[k] && whole[k].length > t.source.length ? { ...t, source: whole[k].slice(0, POST_MAX) } : t))
     const missing = items.filter((t) => !t.source)
     if (!missing.length) return { pages: items.map(asPage), failed: [] }
     setBusy(`Reading ${missing.length} saved link${missing.length > 1 ? 's' : ''}`)
-    const got = await Promise.allSettled(missing.map((t) => readLink(t.reading.url)))
+    const got = await Promise.allSettled(missing.map((t) => t.reading.pdf
+      ? Promise.reject(new Error('The saved PDF text hasn’t synced yet. Try again after syncing.'))
+      : readLink(t.reading.url)))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) { needCode(false); return { pages: [], failed: [] } }
     const text = new Map(missing.flatMap((t, k) => (got[k].status === 'fulfilled' && got[k].value.text?.trim() ? [[t.id, got[k].value]] : [])))
@@ -1118,7 +1120,7 @@ export default function App() {
       })
     }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ title: item.title, url: item.reading.url, text: item.source, ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
+    setIngesting({ pages: [{ ...asPage(item), ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {
@@ -1126,6 +1128,10 @@ export default function App() {
     const had = dataRef.current.tracks.find((t) => t.id === run.ids[ingesting.at])
     if (had && !isUnread(had) && !isTaken(had)) return
     const item = had ? { ...readingItem(post), id: had.id, createdAt: had.createdAt } : readingItem(post)
+    if (had?.reading.pdf) {
+      item.reading.pdf = had.reading.pdf
+      item.source = had.source
+    }
     run.ids[ingesting.at] = item.id
     run.read += 1
     changeTracks((ts) => (had ? ts.map((t) => (t.id === item.id ? item : t)) : [item, ...ts]))

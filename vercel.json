@@ -4,6 +4,7 @@
       "maxDuration": 300
     },
     "api/ingest.js": {
+      "includeFiles": "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
       "maxDuration": 120
     },
     "api/voice.js": {

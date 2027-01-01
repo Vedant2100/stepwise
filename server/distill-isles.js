@@ -58,23 +58,29 @@ export async function distillIslands({ tracks, islands }, { ask, textOf, now = D
       continue
     }
     try {
+      if (island.links.slice(LINKS_READ).some(id => byId.get(id)?.reading?.pdf)) {
+        log.warn?.('[stepwise] PDF outside the automatic reading limit. Leaving this island for manual reading.')
+        continue
+      }
       const pages = []
       for (const id of island.links.slice(0, LINKS_READ)) {
         if (left() < MIN_LEFT) throw outOfTime()
         const t = byId.get(id)
         const text = t && (await textOf(t))
-        if (text?.trim()) pages.push({ id, title: linkTitle(t) || t.title, url: t.reading?.url ?? '', text: text.slice(0, POST_MAX) })
+        if (text?.trim()) pages.push({ id, title: linkTitle(t) || t.title, url: t.reading?.url ?? '', ...(t.reading?.pdf ? { pdf: t.reading.pdf, text } : { text: text.slice(0, POST_MAX) }) })
       }
       // Too few of its links have text yet: it waits, without counting as a try.
       if (pages.length < MIN_LINKS) { log.warn?.(`[stepwise] island ${island.id}: only ${pages.length} of its links have text, so it waits`); continue }
       tried += 1
       const got = await mapLimit(pages, 3, (p) => postClaims(p, timedAsk, { system: system() }))
       if (got.some((r) => r.status === 'rejected' && r.reason?.outOfTime)) throw outOfTime()
+      const failedPdf = got.find((r, i) => r.status === 'rejected' && pages[i].pdf)
+      if (failedPdf) throw failedPdf.reason
       const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
       const read = pages.filter((_, i) => perPost[i].length)
       if (read.length < MIN_LINKS) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('too few posts had clear claims')
       const claims = pooledClaims(perPost.filter((c) => c.length))
-      const merged = normalizeMerge(await timedAsk(system(), mergePrompt(read, claims, knownFrom(out)), { variant: 0, long: true }), claims, read.length)
+      const merged = normalizeMerge(await timedAsk(system(), mergePrompt(read, claims, knownFrom(out)), { variant: 0, long: true, ...(read.some(p => p.pdf) && { private: true }) }), claims, read.length)
       if (!merged.ideas.length) throw new Error('the merge returned no ideas')
       const fresh = manyItem({ posts: read, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode: 'cards', work: {} }, now)
       // A changed island's session is replaced in place, keeping its id and when it was made.

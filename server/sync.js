@@ -1,3 +1,4 @@
+import { pdfKey } from './pdf.js'
 import { validPlaces, validPrefs, validTracks } from '../src/lib/storage.js'
 import { newerIslands } from '../src/lib/islands.js'
 import { awayOf, heavy, strip } from '../src/lib/sync.js'
@@ -41,6 +42,8 @@ export async function save(store, userId, body, { pro = false } = {}) {
   const before = new Set((prev.deleted ?? []).map((d) => d.id))
   const kept = new Set(tracks.map((t) => t.id))
   await Promise.all(deleted.filter((d) => !before.has(d.id) && !kept.has(d.id)).flatMap((d) => [store.del(awayKey(userId, d.id)), store.del(`source:${userId}:${d.id}`)]))
+  const retained = new Set(tracks.map(t => t.reading?.pdf))
+  await Promise.all((prev.tracks ?? []).map(t => t.reading?.pdf).filter(id => id && !retained.has(id)).map(id => store.del(pdfKey(userId, id))))
   await remember(store, userId)
   return { status: 200, data: { version: next.version } }
 }

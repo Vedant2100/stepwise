@@ -1,3 +1,4 @@
+import { pdfKey, verifyPdf } from '../server/pdf.js'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { safely } from '../server/http.js'
@@ -301,7 +302,11 @@ export async function handleSave(body, cookie, db) {
   if (typeof body.html === 'string' && body.html.length > MAX_CAPTURE) return { status: 413, data: { error: 'That page is too big to save.' } }
   let title = typeof body.title === 'string' ? body.title.trim().slice(0, 300) : ''
   let text = ''
-  if (typeof body.html === 'string') {
+  const capturing = body.pdf !== undefined
+  if (capturing) {
+    if (!(await verifyPdf(body.pdf, body.text))) return { status: 422, data: { error: 'Couldn’t verify the full article in the PDF. Nothing was saved.' } }
+    text = body.text
+  } else if (typeof body.html === 'string') {
     const read = readPage(body.html, url)
     if (read.text.length >= 200) { text = read.text.slice(0, READING_TEXT_MAX); title = title || read.title }
   }
@@ -313,12 +318,19 @@ export async function handleSave(body, cookie, db) {
     const had = findPost(tracks, url)
     const waiting = (list) => list.filter(isUnread).length
     // A link kept without its page (sent bare, or one that couldn't be read) takes the page when it's sent.
-    const fill = had && text && isUnread(had) && !had.source && !had.away
-    if (had && !fill) return { status: 200, data: { saved: false, title: had.title, waiting: waiting(tracks) } }
+    const fill = had && text && isUnread(had) && (capturing ? !had.reading.pdf : !had.source && !had.away)
+    if (had && !fill) return { status: 200, data: { saved: false, ...(capturing && { pdf: Boolean(had.reading?.pdf) }), title: had.title, waiting: waiting(tracks) } }
     const item = fill ? { ...filledIn(had, { title, text }), updatedAt: Date.now() } : unreadItem({ title: title || url, url, text })
+    if (capturing) {
+      delete item.away
+      item.source = text
+      item.reading.pdf = crypto.randomUUID()
+      await db.set(pdfKey(s.userId, item.reading.pdf), { pdf: body.pdf })
+    }
     const next = fill ? tracks.map((t) => (t.id === had.id ? item : t)) : [item, ...tracks]
     const r = await saveAccount(db, s.userId, { version: cur.version ?? 0, tracks: next, deleted: cur.deleted ?? [], ...(cur.prefs && { prefs: cur.prefs }) })
-    if (r.status === 200) return { status: 200, data: { saved: true, title: item.title, waiting: waiting(next) } }
+    if (r.status === 200) return { status: 200, data: { saved: true, ...(capturing && { pdf: true }), title: item.title, waiting: waiting(next) } }
+    if (capturing) await db.del(pdfKey(s.userId, item.reading.pdf))
     if (r.status !== 409) return r
   }
   return { status: 409, data: { error: 'Your library changed while saving. Send it again.' } }

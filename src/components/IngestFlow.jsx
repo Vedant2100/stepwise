@@ -68,7 +68,7 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
       setExtra({ flow: page.saved.flow ?? [], highlights: page.saved.highlights ?? [], glosses: page.saved.glosses ?? {} })
       if (!page.saved.glosses) {
         const hl = page.saved.highlights ?? []
-        ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { variant: 0, long: true, model: 'haiku' })
+        ask(system(), glossPrompt(page.title, page.text, page.saved.ideas, hl), { private: Boolean(page.pdf), variant: 0, long: true, model: 'haiku' })
           .then((raw) => {
             const g = Array.isArray(raw?.glosses) ? raw.glosses.map(cleanGloss) : []
             const ideasG = placed.ideas.map((x, k) => ({ ...x, gloss: g[k] ?? '' }))

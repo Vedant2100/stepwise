@@ -37,11 +37,12 @@ const sameIslands = (a, b) => JSON.stringify(a?.list ?? null) === JSON.stringify
 // A link's whole text: kept under its own key when it came in whole, else the
 // copy on the item, else read again from its address.
 const textFor = (store, userId, readLink) => async (t) => {
-  const kept = (await store.get(sourceKey(userId, t.id)))?.text
+  const kept = t.reading?.pdf ? null : (await store.get(sourceKey(userId, t.id)))?.text
   if (kept?.trim()) return kept
   const away = (await store.get(awayKey(userId, t.id)))?.away?.source
   if (away?.trim()) return away
   if (t.source?.trim()) return t.source
+  if (t.reading?.pdf) throw new Error('The saved PDF text is missing.')
   return t.reading?.url ? (await readLink(t.reading.url))?.text ?? '' : ''
 }
 
@@ -88,7 +89,7 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
   let distilled = []
   let heavyText = []
   if (distill && islands) {
-    const got = await distillIslands({ tracks, islands }, { ask, textOf: textFor(store, userId, readLink), now, deadline })
+    const got = await distillIslands({ tracks, islands }, { ask: (sys, prompt, opts) => ask(sys, prompt, { ...opts, account: userId }), textOf: textFor(store, userId, readLink), now, deadline })
     distilled = got.done
     if (got.done.length) {
       // A session's merged text goes to its own key, as the app's saves do, so
