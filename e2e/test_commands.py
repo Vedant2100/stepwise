@@ -31,10 +31,11 @@ with sync_playwright() as pw:
     expect(p.get_by_role('group', name='What Stepwise can do')).to_have_count(0)
     expect(p.get_by_role('link', name='Connect your AI')).to_have_count(0)
     add = p.get_by_role('button', name='Import', exact=True)
-    if p.viewport_size['width'] > 760:  # New goal is a plain field on a hairline, with + on its left: no outline, no rounded box
+    if p.viewport_size['width'] > 760:  # The desktop goal field is a raised capsule with Import on the left.
         bar = p.locator('.composer.centered .cbar')
-        look = bar.evaluate("e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderLeftWidth, c.borderBottomWidth, c.borderTopLeftRadius, c.boxShadow] }")
-        assert look == ['0px', '0px', '1px', '0px', 'none'], look
+        expect(bar).to_have_css('border-width', '1px')
+        expect(bar).to_have_css('border-radius', '999px')
+        expect(bar).not_to_have_css('box-shadow', 'none')
         assert add.bounding_box()['x'] < box.bounding_box()['x'], 'the + sits on the left of the field'
     add.click()
     menu = p.get_by_role('menu', name='Import')
