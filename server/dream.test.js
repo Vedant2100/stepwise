@@ -76,6 +76,15 @@ describe('the scheduled pass', () => {
     expect((await db.get('data:u5')).islands.list.map((s) => s.links)).toEqual([['s1', 's2']])
   })
 
+  it('reserves room for incoming Dock links when background work would fill the account', async () => {
+    const db = createStore({})
+    const item = unread('old', 'https://blog.example/old', { log: [{ note: 'x'.repeat(3_600_000) }] })
+    expect((await save(db, 'full', { version: 0, tracks: [item], deleted: [] })).status).toBe(200)
+    expect(await dream(db, { now: 10 * EVERY, embed, readLink: async () => ({ text: PAGE }) })).toEqual([{ userId: 'full', skipped: 'too big' }])
+    const tracks = [unread('new', 'https://blog.example/new'), item]
+    expect((await save(db, 'full', { version: 1, tracks, deleted: [] })).status).toBe(200)
+  })
+
   it('keeps places when an app saves without them', async () => {
     const db = createStore({})
     await save(db, 'u2', { version: 0, tracks: [unread('a', 'https://blog.example/a')], deleted: [], places: { 'a:link': { x: 1, z: 2 } } })

@@ -135,6 +135,42 @@ describe('synced data', () => {
     expect((await handleData({ method: 'GET', cookie: g, query: { away: 'old-7' } }, db)).data.away.source).toBe(text)
   })
 
+  it('accepts Dock captures when progress alone fills the old limit, then syncs and deduplicates', async () => {
+    const { handleSave } = await import('../api/ingest.js')
+    const db = createStore({})
+    const cookie = await signedIn(db, 'dockuser')
+    const userId = (await db.get('user:dockuser')).id
+    const goal = track('course', { log: [{ note: 'x'.repeat(999_700) }] })
+    const account = { version: 7, tracks: [goal], deleted: [], prefs: { at: 1, theme: 'dark' }, pro: true }
+    expect(JSON.stringify(account).length).toBeLessThan(1_000_000)
+    await db.set(`data:${userId}`, account)
+    const page = { url: 'https://blog.example/dock', title: 'Saved from Brave', html: `<article><p>${'Learning by doing. '.repeat(200)}</p></article>` }
+    expect(await handleSave(page, cookie, db)).toMatchObject({ status: 200, data: { saved: true, waiting: 1 } })
+    expect((await handleSave(page, cookie, db)).data.saved).toBe(false)
+    const { data } = await handleData({ method: 'GET', cookie }, db)
+    expect(data).toMatchObject({ version: 8, pro: true, prefs: account.prefs })
+    expect(data.tracks).toHaveLength(2)
+    expect(data.tracks[1]).toEqual(goal)
+    const post = data.tracks[0]
+    expect(post).toMatchObject({ away: true, reading: { url: page.url, status: 'unread' } })
+    expect((await handleData({ method: 'GET', cookie, query: { away: post.id } }, db)).data.away.source).toContain('Learning by doing')
+    expect((await handleData({ method: 'PUT', cookie, body: data }, db)).status).toBe(200)
+    expect((await handleData({ method: 'PUT', cookie, body: data }, db)).status).toBe(409)
+  })
+
+  it('rejects oversized UTF-8 writes without deleting or overwriting stored article text', async () => {
+    const db = createStore({})
+    const cookie = await signedIn(db, 'sizeguard')
+    const original = 'original'.repeat(500)
+    const put = (body) => handleData({ method: 'PUT', cookie, body }, db)
+    expect((await put({ version: 0, tracks: [track('a', { source: original }), track('b', { source: original })], deleted: [] })).status).toBe(200)
+    const tracks = [track('a', { source: 'changed'.repeat(500), log: [{ note: '文'.repeat(1_400_000) }] })]
+    expect((await put({ version: 1, tracks, deleted: [{ id: 'b', at: 2 }] })).status).toBe(413)
+    for (const id of ['a', 'b']) {
+      expect((await handleData({ method: 'GET', cookie, query: { away: id } }, db)).data.away.source).toBe(original)
+    }
+  })
+
   it('removes an item’s kept text when the item is removed, and all of it with the account', async () => {
     const db = createStore({})
     const h = await signedIn(db, 'hana')
