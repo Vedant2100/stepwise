@@ -129,7 +129,7 @@ with sync_playwright() as pw:
     expect(ws().get_by_text('0/2', exact=False).first).to_be_visible(timeout=120000)
     expect(ws().get_by_label('Editor theme')).to_have_count(0)
     expect(ws().locator('.cm-editor')).to_have_css('background-color', 'rgb(255, 255, 255)')
-    ws().locator('.cm-content').click(); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
+    ws().locator('.cm-content').click(); page.keyboard.press('ControlOrMeta+a'); page.keyboard.press('Delete')
     page.keyboard.insert_text("import math\ndef softmax(xs):\n    e=[math.exp(x) for x in xs]\n    print('ran')\n    return [v/sum(e) for v in e]\n")
     expect(ws().locator('.score')).to_contain_text('2/2', timeout=60000)
     ws().get_by_role('tab', name='Console').click()

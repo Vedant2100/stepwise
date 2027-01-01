@@ -1,29 +1,7 @@
-import json, re, time
+import json, re
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, FAKE_EMBED, check_errors, route_reply
-
-DAY = 86_400_000
-now = int(time.time() * 1000)
-def c(id, name, pL, prereqs=(), review=None, summary='', quote=''):
-    return {'id': id, 'name': name, 'type': 'concept', 'summary': summary or f'{name} in one line.', 'quote': quote, 'prereqs': list(prereqs), 'pL': pL, 'attempts': 2 if pL > 0.1 else 0, 'misses': 0, 'review': review}
-goal = {'id': 'g1', 'objective': 'Understand attention', 'title': 'Attention', 'source': '', 'createdAt': now - 30 * DAY, 'log': [
-    {'conceptId': 'qkv', 'env': 'code', 'score': 90, 'at': now - 20 * DAY, 'ms': 1, 'mode': 'learn'},
-    {'conceptId': 'softmax', 'env': 'code', 'score': 95, 'at': now - 20 * DAY, 'ms': 1, 'mode': 'learn'}],
-  'concepts': [
-    c('qkv', 'Queries, keys, values', 0.97, review={'ease': 2.5, 'reps': 2, 'interval': 6, 'due': now + 3 * DAY}, quote='Each token emits a query, a key and a value.'),
-    c('softmax', 'Softmax weights', 0.97, ['qkv'], review={'ease': 2.5, 'reps': 2, 'interval': 6, 'due': now - 2 * DAY}),
-    c('scale', 'Scaling by root d', 0.85, ['softmax'], quote='Dividing by the square root of the key size keeps gradients healthy.'),
-    c('heads', 'Multi-head attention', 0.55, ['scale']),
-    c('mask', 'Causal masking', 0.28, ['heads']),
-    c('kv', 'KV cache', 0.1, ['mask'])]}
-post = {'id': 'r1', 'kind': 'reading', 'objective': 'https://blog.example/memory', 'title': 'Agent memory', 'source': 'x', 'concepts': [], 'log': [], 'createdAt': now - DAY,
-  'reading': {'url': 'https://blog.example/memory', 'ideas': [
-    {'name': 'Write vs forget', 'takeaway': 'The model learns what to keep and what to drop.', 'excerpt': 'The model learns what to write and what to forget.', 'gloss': '',
-     'predict': {'setup': 'A memory agent keeps a running state.', 'ask': 'What decides what it keeps?', 'options': ['A learned policy', 'A fixed window'], 'answer': 0},
-     'recall': {'setup': 'Same agent, a long task.', 'ask': 'What does it learn besides writing?', 'options': ['Forgetting', 'Compression ratios'], 'answer': 0}},
-    {'name': 'Running state', 'takeaway': 't', 'excerpt': 'e', 'gloss': '', 'predict': {'ask': 'q', 'options': ['x', 'y'], 'answer': 0}, 'recall': {'ask': 'q', 'options': ['x', 'y'], 'answer': 0}}],
-  'flow': [], 'highlights': [], 'glosses': {}, 'status': 'read', 'goalId': None}}
-data = {'tracks': [goal, post], 'deleted': [], 'prefs': {'at': 0}, 'sync': {'version': 0, 'username': None}}
+from _earth import data
 
 def llm(route):
     p = json.loads(route.request.post_data)['prompt']
@@ -148,22 +126,5 @@ with sync_playwright() as pw:
         expect(w.locator('.earth-dock').get_by_label('Message')).to_be_visible()
         print('7. the composer sits on the map, so new goals and links start here')
         p.close()
-    p = b.new_page(viewport={'width': 1280, 'height': 820})
-    p.on('pageerror', lambda e: errors.append(str(e)))
-    p.add_init_script(FAKE_EMBED)
-    p.add_init_script("const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : get.call(this, k, ...a) }")
-    p.add_init_script(f"if (!sessionStorage.seeded) {{ localStorage.setItem('stepwise.v1', {json.dumps(json.dumps(data))}); sessionStorage.seeded = 1 }}")
-    p.goto(BASE + '/')
-    expect(p).to_have_url(BASE + '/new')
-    expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
-    p.goto(BASE + '/earth')
-    alert = p.get_by_role('dialog', name='Your world').get_by_role('alert')
-    expect(alert.get_by_role('heading')).to_have_text('The map can’t be drawn here')
-    alert.get_by_role('button', name='Close').click()
-    expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
-    p.reload()
-    expect(p.get_by_role('dialog', name='Your world')).to_have_count(0)
-    print('8. without WebGL the app opens on New goal, not the map; /earth says so plainly, and Close and reload stay out of the map')
-    p.close()
     b.close()
 check_errors(errors)

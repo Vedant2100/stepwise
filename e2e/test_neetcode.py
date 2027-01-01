@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     print('1. Import from GitHub takes a repo link; a NeetCode problem opens with a description and tests Stepwise wrote, checked against NeetCode\'s own solution (the test it fails is dropped)')
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().locator('.score')).to_contain_text('1/3', timeout=60000)
-    ws().locator('.cm-content').click(); p.keyboard.press('Control+a'); p.keyboard.insert_text(ANSWER)
+    ws().locator('.cm-content').click(); p.keyboard.press('ControlOrMeta+a'); p.keyboard.insert_text(ANSWER)
     expect(ws().locator('.score')).to_contain_text('3/3', timeout=60000)
     ws().get_by_label('Hint or solution').click(); ws().get_by_role('button', name='Show a hint').click()
     expect(ws().get_by_text('Use two pointers.')).to_be_visible()

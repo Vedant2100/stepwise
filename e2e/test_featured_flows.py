@@ -48,7 +48,7 @@ def run(width, height, tag):
             for _ in range(12):
                 if nxt.is_disabled(): break
                 nxt.click(); p.wait_for_timeout(350)
-            expect(reading.get_by_text('Keep this post?')).to_be_in_viewport()
+            expect(reading.get_by_role('paragraph').filter(has_text='Keep this post?')).to_be_in_viewport()
             print(f'1a ({tag}). the last page, with Keep this post, can be reached')
         reading.get_by_role('button', name='Stop').click()
         expect(reading).to_have_count(0)

@@ -2,14 +2,41 @@ name: Browser tests
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * *'
   push:
     branches: [main]
-    paths: ['src/**', '!src/index.css', 'api/**', 'server/**', 'e2e/**', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json']
+    paths: ['src/**', '!src/index.css', 'api/**', 'server/**', 'e2e/**', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/browser-tests.yml']
   pull_request:
-    paths: ['src/**', '!src/index.css', 'api/**', 'server/**', 'e2e/**', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json']
+    paths: ['src/**', '!src/index.css', 'api/**', 'server/**', 'e2e/**', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/browser-tests.yml']
 
 jobs:
-  e2e:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      suites: ${{ steps.select.outputs.suites }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # On PRs, HEAD is the test merge commit. Compare it with its base.
+          if [[ -n "$BASE_SHA" ]]; then
+            suites=$(bash e2e/suites.sh "$BASE_SHA" HEAD)
+          else
+            suites=$(bash e2e/suites.sh)
+          fi
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+
+  browser:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -28,10 +55,20 @@ jobs:
           npx vite --port 5179 --strictPort > vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
           cat vite.log; exit 1
-      - run: e2e/run.sh
+      - run: e2e/run.sh "$SUITE"
+        env:
+          SUITE: ${{ matrix.suite }}
       # Keep the screenshots on every run, so each workspace's look can be reviewed on the PR.
       - if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.suite }}
           path: e2e/out/
+
+  # Keep one stable check for branch protection, including when planning fails.
+  e2e:
+    if: always()
+    needs: [plan, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.plan.result }}" = success && test "${{ needs.browser.result }}" = success

@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     assert '"""' not in ws().locator('.cm-content').inner_text(), 'the description is not repeated in the editor'
     ws().get_by_role('button', name='Run tests').click()
     expect(ws().locator('.score')).to_contain_text('0/3', timeout=120000)
-    ws().locator('.cm-content').click(); p.keyboard.press('Control+A'); p.keyboard.press('Delete')
+    ws().locator('.cm-content').click(); p.keyboard.press('ControlOrMeta+a'); p.keyboard.press('Delete')
     p.keyboard.insert_text(SOLUTION)
     expect(ws().locator('.score')).to_contain_text('3/3', timeout=60000)
     print('1. a GitHub repo link imports its own exercises: the starter file, the task text, and its pytest tests run unchanged against your code (0/3, then 3/3)')
