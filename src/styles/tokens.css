@@ -1,57 +1,17 @@
-/* One accent colour, kept for Play, and the yellow unread dot in Library.
-   Every other colour in Stepwise is ink, grey or white: these tokens turn the
-   old greens, golds and reds into neutrals wherever they are used. */
+/* The shared pine, gold and feedback palette lives in index.css. */
 :root {
-  --play: light-dark(#1d5446, #6fb59a);
-  --on-play: light-dark(#ffffff, #0f1f1a);
-  --dot: #f0a81c;
-  --pine: #1c1c1c;
-  --pine-2: #2e2e2e;
-  --accent: var(--ink);
-  --primary: light-dark(#1c1c1c, #ededed);
-  --on-primary: light-dark(#ffffff, #141415);
-  --gold: light-dark(#6b6b6b, #9a9a9a);
-  --gold-soft: light-dark(#efefef, #2a2a2a);
-  --brick: var(--ink);
-  --leaf: var(--ink-2);
-  --focus: light-dark(#4a4a4a, #a1a1a6);
-  --mute: var(--ink-2);
+  --dot: var(--gold);
+  --play: var(--accent);
+  --on-play: var(--on-primary);
 }
+.watch-btn.watch-main, .btn.play { background: var(--play); color: var(--on-play); }
+.btn:not(.ghost):disabled { color: var(--ink-2); }
+.btn.ghost:not(.icon-only):not(.act-go):not(.play-sm):not(.round) { border-color: var(--edge); }
+.bad, .err, .error { color: var(--brick); }
 
-/* Play is the one coloured control. */
-.watch-btn.watch-main { background: var(--play); color: var(--on-play); }
-
-/* Links and text buttons are ink, told apart by their underline. */
-a, .linkish, .link-btn { color: var(--ink); }
-
-/* Error lines read as plain words, not red. */
-.bad, .err, .error, [role="alert"] { color: var(--ink); }
-.climb-start.play, .btn.play { background: var(--play) !important; color: var(--on-play) !important; border-color: transparent !important; }
-
-/* Steps on a climb page: no grey row boxes. The current step carries a thin ink
+/* Steps on a climb page: no grey row boxes. The current step carries a thin accent
    line at its start; a row being pointed at underlines its name. No tooltip. */
 .ws-ahead li, .ws-ahead li:hover, .ws-ahead li.current, .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; border-radius: 0 !important; }
 .wrap.now .ws-ahead li::before, .wrap.now .ws-ahead li.current::before, .outline-part > summary::before { background: none !important; }
-.ws-ahead li.current { box-shadow: inset 2px 0 0 var(--ink); }
+.ws-ahead li.current { box-shadow: inset 2px 0 0 var(--accent); }
 @media (hover: hover) { .ws-ahead li:has(.row-go:hover:not(:disabled)) .grow { text-decoration: underline; text-underline-offset: 3px; } }
-
-/* Actions are plain words, like Reset progress and Delete climb: no filled or
-   outlined boxes. Icon buttons, Play and the round map tools keep their shape. */
-.btn:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)) {
-  background: none !important; border-color: transparent !important; box-shadow: none !important;
-  color: var(--ink); font: 400 16px/1.35 var(--body); padding-inline: 2px; min-height: 36px; }
-.btn.ghost:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)) { color: var(--ink-2); }
-@media (hover: hover) {
-  .btn:not(.play):not(.round):not(.gold):not(.att):not(.watch-btn):not(:has(> svg:only-child)):hover:not(:disabled) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-}
-
-/* Home's staircase beside the featured climb is a line drawing of stairs, each
-   step's icon and name standing on its tread: no grey or gold boxes. */
-.stairs { gap: 0; }
-.stairs { --rise: 16px; }
-.stairs li, .stairs li:last-child { position: relative; background: none !important; border: 0 !important; border-top: 1.5px solid var(--ink-2) !important; border-radius: 0 !important; box-shadow: none !important; }
-/* Each riser joins this tread to the one before, so the line reads as one staircase. */
-.stairs li:not(:first-child)::before { content: ""; position: absolute; left: 0; top: -1.5px; height: var(--rise); border-left: 1.5px solid var(--ink-2); }
-@media (max-width: 760px) { .stairs { --rise: 10px; } }
-.stairs svg { color: var(--ink); }
-.stairs span { font: 400 14px/1.2 var(--body); color: var(--ink-2); }

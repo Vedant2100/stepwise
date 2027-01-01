@@ -29,5 +29,26 @@ with sync_playwright() as pw:
             sh = p.evaluate('document.scrollingElement.scrollHeight')
             assert sh <= h + 1, (look, w, 'page scrolls', sh, p.evaluate("[...document.querySelectorAll('.hero, .home, .composer, .features, .main')].map(e => e.className + ':' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height))"))
             p.close()
+    # Short phone screens need room for both the sticky composer and the tab bar.
+    for w, h, theme in ((320, 568, 'light'), (390, 844, 'dark'), (1280, 800, 'light')):
+        p = b.new_page(viewport={'width': w, 'height': h}, color_scheme=theme, reduced_motion='reduce')
+        p.goto(BASE + '/')
+        start = p.get_by_role('button', name='Start the climb')
+        expect(start).to_have_text('Start the climb')
+        p.evaluate('document.fonts.ready')
+        expect(start).to_have_css('background-color', 'rgb(240, 168, 28)')
+        expect(p.locator('.climb-hero')).to_have_css('background-color', 'rgb(18, 58, 50)')
+        expect(p.locator('.card-art').first).to_be_visible()
+        expect(p.locator('.climb-watch')).to_be_visible()
+        if w < 761:
+            box = p.locator('.composer.centered').bounding_box()
+            assert box['y'] + box['height'] <= p.locator('.topbar-glass').bounding_box()['y']
+        # Hit-test the title itself so desktop clicks work outside the small action button.
+        title = p.locator('.climb-card.is-read h3').first
+        assert title.evaluate('''e => {
+            const r = e.getBoundingClientRect()
+            return document.elementFromPoint(r.x + 5, r.y + 5)?.closest('button') === e.parentElement.querySelector('.card-go')
+        }''')
+        p.close()
     print('the top bar stays on screen at every width; goals and reading open in a panel under it'); b.close()
 check_errors(errs)

@@ -12,12 +12,12 @@
 .settings-card :is(.li, .goal, .side-grand, .side-read-open) { color: var(--ink); }
 .settings-card :is(.goal, .side-grand, .li, .side-read-open) > span { font: inherit !important; color: inherit; }
 .settings-card .goal[aria-current="true"] { font-weight: 400 !important; }
-/* Links read as rows: no green. */
-.settings-card :is(.li.accent, .link-btn:not(:disabled), .shelf-more) { color: var(--ink) !important; font: var(--row-font) !important; }
-.settings-card .li.danger { color: var(--ink) !important; }
+/* Keep row typography for links and destructive actions. */
+.settings-card :is(.li.accent, .link-btn:not(:disabled), .shelf-more) { color: var(--accent) !important; font: var(--row-font) !important; }
+.settings-card .li.danger, .settings-card .bad { color: var(--brick) !important; }
 
 /* 3. Muted text */
-.settings-card :is(h2, small, .why, .side-read-meta, .side-none, .climbs-h, .li-note, .bad, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
+.settings-card :is(h2, small, .why, .side-read-meta, .side-none, .climbs-h, .li-note, .twin-date) { font: var(--muted-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-2) !important; }
 .settings-card :is(h2, small, .why, .side-read-meta, .bad) :is(span, b, strong) { font: inherit !important; color: inherit !important; }
 .settings-card ::placeholder { font: var(--muted-font); color: var(--ink-2); opacity: 1; }
 .settings-card .li select { font: var(--muted-font) !important; color: var(--ink-2) !important; }
@@ -44,7 +44,7 @@
 .settings-card .climbs-list button:not(:has(> span)) > b { grid-row: 1 / span 2; align-self: center; }
 .settings-card .climbs-list button { padding-left: 0 !important; padding-right: 0 !important; }
 
-.settings-card .btn.ghost.danger { color: var(--ink) !important; }
+.settings-card .btn.ghost.danger { color: var(--brick) !important; }
 .settings-card .li :is(b, strong) { font-weight: 400 !important; }
 .settings-card .btn { font: var(--row-font) !important; letter-spacing: 0 !important; }
 

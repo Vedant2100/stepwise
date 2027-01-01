@@ -12,17 +12,16 @@ export function simPage(sim, dark) {
 :root{color-scheme:${dark ? 'dark' : 'light'}}
 body{margin:0;padding:16px;font:400 16px/1.4 system-ui,sans-serif;background:transparent;color:${dark ? '#ededed' : '#171717'}}
 label{display:grid;grid-template-columns:minmax(6em,9em) 1fr 3.5em;gap:12px;align-items:center;margin:8px 0}
-input{width:100%;margin:0;accent-color:${dark ? '#ededed' : '#171717'}}output{font:400 14px/1.4 ui-monospace,monospace;color:${dark ? '#a1a1a6' : '#525252'};text-align:right}
+input{width:100%;margin:0;accent-color:${dark ? '#f0a81c' : '#1d5446'}}output{font:400 14px/1.4 ui-monospace,monospace;color:${dark ? '#a1a1a6' : '#525252'};text-align:right}
 svg{display:block;width:100%;margin-top:12px;overflow:visible}.err{font:400 14px/1.4 ui-monospace,monospace;color:${dark ? '#a1a1a6' : '#525252'};white-space:pre-wrap}
 </style></head><body><div id="sliders"></div><svg id="chart" role="img"></svg><div id="err" class="err"></div>
 <script>
 const C = ${config}
 const f = new Function('p', '"use strict";' + C.compute)
 const p = Object.fromEntries(C.params.map((q) => [q.name, q.value]))
-// One accent colour in Stepwise, kept for Play: the chart is ink and greys, and its
-// series are told apart by dash pattern and shade, never by hue.
 const ink = C.dark ? '#ededed' : '#171717', ink2 = C.dark ? '#a1a1a6' : '#525252', line = C.dark ? 'rgba(237,237,237,.16)' : 'rgba(23,23,23,.14)'
-const STYLES = [{ stroke: ink, dash: '' }, { stroke: ink2, dash: '8 5' }, { stroke: ink, dash: '2 4' }, { stroke: ink2, dash: '12 4 2 4' }]
+const pine = C.dark ? "#89d0b2" : "#1d5446", ochre = C.dark ? "#f0bb54" : "#995d00"
+const STYLES = [{ stroke: pine, dash: '' }, { stroke: ochre, dash: '8 5' }, { stroke: ink, dash: '2 4' }, { stroke: ink2, dash: '12 4 2 4' }]
 for (const q of C.params) {
   const l = document.createElement('label')
   l.innerHTML = '<span></span><input type="range"><output></output>'
@@ -45,7 +44,7 @@ function bars(W, el, r, vals) {
   el('line', { x1: 0, x2: W, y1: base, y2: base, stroke: line })
   vals.forEach((v, i) => {
     const h = Math.abs(v) * scale
-    el('rect', { x: i * w + w * 0.2, width: w * 0.6, y: v >= 0 ? base - h : base, height: Math.max(h, 1), fill: ink2 })
+    el('rect', { x: i * w + w * 0.2, width: w * 0.6, y: v >= 0 ? base - h : base, height: Math.max(h, 1), fill: pine, rx: 2 })
     el('text', { x: i * w + w / 2, y: v >= 0 ? base - h - 6 : base + h + FS + 2, 'text-anchor': 'middle', 'font-size': FS, fill: ink }).textContent = fmt(v)
     el('text', { x: i * w + w / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': FS, fill: ink2 }).textContent = String((r.labels || [])[i] ?? i + 1).slice(0, 10)
   })

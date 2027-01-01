@@ -22,8 +22,8 @@ export const EnvIcon = {
 export function Mark({ size = 30 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#1c1c1c" />
-      <path d="M7 24h6v-5h6v-5h6V8" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+      <rect width="32" height="32" rx="9" fill="#1d5446" />
+      <path d="M7 24h6v-5h6v-5h6V8" fill="none" stroke="#f0a81c" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }

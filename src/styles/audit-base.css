@@ -1,25 +1,22 @@
-/* Loads after tokens.css. Home's ready-made rows, the message box and the side
-   sheets with no boxes around them. */
-
-/* Home: each ready-made climb is a plain row, its name and a play icon. No
-   picture tile beside it, no ring around the icon. */
-.climb-cards .card-art { display: none !important; }
-.climb-cards, .climb-cards .climb-card { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-.climb-cards .climb-card { grid-template-columns: minmax(0, 1fr) !important; padding-left: 0 !important; }
-.climb-cards .card-copy { padding-left: 0 !important; }
-.climb-cards .card-go.play { width: 36px; height: 36px; padding: 0; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; color: var(--ink) !important; }
-@media (hover: hover) { .climb-cards .card-go.play:hover:not(:disabled) { background: none !important; color: var(--ink-2) !important; } }
-/* The Climbs sheet's rows start from the same bare play icon. */
-.climbs-list em.play { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--ink); }
-
-/* The message box is a plain field on a hairline: no outline, no fill, no shadow,
-   and its + and send are bare icons. */
-.composer:not(.palette) .cbar { background: none !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
-.composer:not(.palette) .cbar:focus-within { border-bottom-color: var(--ink-2) !important; }
-.composer:not(.palette) .cbar textarea { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
-.composer:not(.palette) .cbar .att, .composer:not(.palette) .cbar > .btn:not(.att) { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ink); }
-.composer:not(.palette) .cbar > .btn:not(.att):disabled { color: var(--ink-2); }
-.composer::before { content: none !important; }
+/* Home uses the same illustrated, full-row targets on phone and desktop. */
+.climb-actions .climb-start { padding: 11px 16px; font-weight: 600; border-radius: 9px; }
+.climb-actions .climb-watch { padding: 10px 6px; }
+.climb-actions .climb-watch:hover { text-decoration: underline; text-underline-offset: 3px; }
+.climb-cards .climb-card { position: relative; }
+.climb-cards .card-copy h3 { font: 500 16px/1.3 var(--body); }
+.climb-cards .card-go { position: static; background: var(--primary); color: var(--on-primary); border-radius: 8px; padding: 8px 12px; font: 600 14px/1.35 var(--body); box-shadow: none; }
+.climb-cards .card-go::before { content: ""; position: absolute; inset: 0; }
+.climb-cards .card-go:hover:not(:disabled) { background: var(--accent); }
+.climb-cards .card-go:focus-visible { outline-offset: 3px; }
+@media (max-width: 760px) {
+  .climb-cards .card-art .mini-wave { transform: scale(.72); }
+  .climb-copy h2 { font-size: 21px; line-height: 1.25; }
+  .climb-cards .card-copy { padding: 9px 4px; }
+}
+@media (max-width: 360px) {
+  .climb-hero { padding-inline: 12px; }
+  .climb-actions { flex-wrap: wrap; }
+}
 
 /* Side sheets on a computer: full height and flush with the screen's left edge,
    square, with no outline or shadow. The bar stays on top at the sheet's edge,
@@ -54,8 +51,5 @@
 @media (max-width: 760px) {
   .app.bar-app .side.settings-card { padding-bottom: calc(28px + var(--tabbar)); scroll-padding-bottom: calc(28px + var(--tabbar)); }
 }
-@media (max-width: 760px) {
-  .composer:not(.palette), .composer.centered:not(.palette) { border-top: 0 !important; background: var(--bg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-inline: 16px !important; }
-}
-/* The current tab reads in ink in both themes (it was a fixed dark grey, unreadable in dark mode). */
-@media (max-width: 760px) { .topbar-glass .bar-btn[data-current] { color: var(--ink); } }
+/* The current tab uses the accent in both themes (it was a fixed dark grey, unreadable in dark mode). */
+@media (max-width: 760px) { .topbar-glass .bar-btn[data-current] { color: var(--accent); } }

@@ -76,6 +76,13 @@ with sync_playwright() as pw:
         except AssertionError:
             p.screenshot(path=f'{OUT}/demo-fail.png'); print(p.locator('body').inner_text()[-1500:]); raise
         expect(ws.locator('.tab.on')).to_have_attribute('aria-label', env)
+        if env == 'Code sandbox':
+            editor = ws.locator('.cm-content').first
+            expect(editor).to_be_visible(timeout=15000)
+            p.wait_for_function('''() => {
+              const tokens = document.querySelectorAll('.ws.open .cm-content span')
+              return new Set([...tokens].map(el => getComputedStyle(el).color)).size > 1
+            }''', timeout=10000)
         p.screenshot(path=f'{OUT}/demo-{env.split()[0].lower()}.png')
     print('2. every step opens in its own workspace')
     expect(ws.locator('.tab.on')).to_have_attribute('aria-label', 'Interview room')

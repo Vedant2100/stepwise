@@ -1,24 +1,5 @@
-/* Design layer, loaded after index.css.
-
-   Rules, written down so every screen follows the same ones:
-   1. Elevation means floating. Only things that sit over the page get a
-      shadow: the top bar, the composer, menus, the Ask panel and dialogs.
-      Everything in the page flow is flat, with a hairline edge or none.
-   2. Glass (blur) is for the top bar and composer only.
-   3. Corners scale with size: 6px for controls (buttons, fields, chips,
-      switches), 10px for panels and lists, 14px for dialogs and menus.
-      Fully round shapes are kept for the floating top bar and composer,
-      round icon buttons and progress bars.
-   4. Three button kinds: one filled primary per view, outlined secondary,
-      and plain text for low-stakes actions. No icons beside button words.
-   5. One face for the whole interface: IBM Plex Sans, with Plex Mono for
-      code. Long reading passages keep a reader serif. */
-
-/* Type: IBM Plex Sans for the whole interface, Plex Mono for code. Reading
-   passages keep their own reader font (Literata by default). */
 :root {
   --body: "IBM Plex Sans Variable", system-ui, sans-serif;
-  --display: "IBM Plex Sans Variable", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 body { font-feature-settings: normal; }
@@ -53,7 +34,7 @@ body { font-feature-settings: normal; }
 .btn.xs { min-height: 28px; padding: 0 10px; font-size: 14px; }
 .btn:active:not(:disabled) { transform: none; }
 /* Secondary: a soft gray fill, no outline (like iOS gray buttons). */
-.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature) {
+.btn.ghost, .type-btn, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature) {
   display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
   min-height: 34px; padding: 0 14px; border: 1px solid transparent;
   background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 400 14px var(--body);
@@ -61,7 +42,7 @@ body { font-feature-settings: normal; }
 }
 .btn.ghost.sm, .working-stop, .skim-toggle { min-height: 30px; padding: 0 12px; font-size: 14px; }
 .btn.ghost.xs { min-height: 28px; padding: 0 10px; font-size: 14px; }
-:is(.btn.ghost, .type-btn, .climb-watch, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--ink); }
+:is(.btn.ghost, .type-btn, .working-stop, .skim-toggle, .auth-switch > .link, .agent-link:not(.feature)):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--ink); }
 /* Tertiary: plain text with a hover tint. */
 .linkish, .side-link {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 0; background: none;
@@ -385,7 +366,7 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .topbar-glass .bar-btn[aria-label="Your world"] { order: 4; }
   .topbar-glass .bar-btn[aria-label="Settings"] { order: 5; }
   .app.bar-app > .main, .app.bar-app.bar-hidden > .main { padding-top: 12px; padding-bottom: var(--tabbar); }
-  .composer { bottom: var(--tabbar); padding-bottom: 10px; }
+  .composer, .composer.centered { bottom: var(--tabbar); padding-bottom: 10px; }
   .app:has(.ws.open) .composer { bottom: 0; }
 
   /* Sheets */
@@ -439,7 +420,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 @media (max-width: 760px) {
   :root:root {
     --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   body { font-family: var(--body); -webkit-font-smoothing: antialiased; }
@@ -469,7 +449,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
    - Goal page: one full-width button for the next step; the rest are quiet text buttons.
    - The input bar stays on Home; the goal page drops it. */
 @media (max-width: 760px) {
-  .climb-watch { display: none; }
   .climb-cards { gap: 0; margin-top: 10px; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 .5px var(--edge); }
   .climb-card { position: relative; border: 0; border-radius: 0; box-shadow: none; background: none; grid-template-columns: 44px minmax(0, 1fr); padding-left: 12px; }
   .climb-card + .climb-card .card-copy { border-top: .5px solid var(--edge); }
@@ -477,8 +456,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .climb-card .card-copy { padding: 12px 14px 12px 4px; min-height: 52px; box-sizing: border-box; }
   .climb-card .card-copy h3 { font-weight: 400; font-size: 16px; }
   .climb-card .card-go { position: static; border: 0; background: none; box-shadow: none; padding: 0; color: var(--mute); font-weight: 400; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; }
-  .climb-card .card-go::after { content: ''; width: 7px; height: 7px; border-right: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); border-top: 2px solid color-mix(in srgb, var(--ink) 28%, transparent); transform: rotate(45deg); margin-left: 2px; }
-  .climb-card .card-go::before { content: ''; position: absolute; inset: 0; }
   .climb-card:active { background: var(--hover); }
 
   .now-card .row { flex-wrap: wrap; gap: 4px 16px; }
@@ -623,26 +600,6 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
   .now-card.compact .now-climb { display: flex; align-items: center; gap: 12px; width: auto; }
   .now-card.compact .now-line { width: 140px; flex: none; }
   .ws-rail.env-tabs { align-self: stretch; }
-}
-
-/* One card style on computer screens: the featured climb is a light card like the rest, not a dark block. */
-@media (min-width: 761px) {
-  .climb-hero { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r-panel, 14px); }
-  .climb-copy h2 { color: var(--ink); }
-  .climb-copy p { color: var(--ink-2); }
-}
-/* The featured climb's Play and staircase take the same colours on every screen size (the phone used to show them orange). */
-.climb-start { background: var(--primary); color: var(--on-primary); }
-.climb-start:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
-.climb-start:focus-visible, .climb-watch:focus-visible { outline-color: var(--focus); }
-.stairs li { background: color-mix(in srgb, var(--ink) calc(3% + var(--i) * 0.6%), transparent); border-top-color: color-mix(in srgb, var(--accent) calc(35% + var(--i) * 8%), transparent); }
-.stairs li:last-child { background: color-mix(in srgb, var(--gold) 16%, transparent); border-top-color: var(--gold); }
-.stairs svg { color: var(--accent); }
-.stairs span { color: var(--ink-2); }
-@media (min-width: 761px) {
-  .climb-start { border-radius: 8px; }
-  .climb-watch { color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
-  .climb-watch:hover { background: var(--hover); color: var(--ink); }
 }
 
 /* Computer screens: the same floating bar, stood upright along the left edge. */
@@ -792,21 +749,17 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 }
 .mode-chip .file-name { font-weight: 500; }
 
-/* Start is a play triangle, everywhere. */
+/* Compact play controls on climb pages. */
 .play-tri { display: block; margin-left: 2px; }
 .btn.play { width: 48px; height: 48px; min-width: 0 !important; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .btn.ghost.sm.play-sm { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); }
-.climb-start.play { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
-.card-go.play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
 .climbs-list em.play { display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 760px) {
   .now-card .row { align-items: center; }
   .now-card .row > .btn.play:not(.ghost) { flex: none; width: 52px; height: 52px; border-radius: 50%; }
   .now-card .row > .btn.ghost.reps-btn { flex: 1 1 0; min-width: 0; }
   .now-card .row > .btn.ghost:not(.reps-btn) { flex: 1 0 100%; }
-  .climb-card .card-go.play { width: auto; height: auto; border-radius: 0; color: var(--mute); }
 }
-@media (max-width: 760px) { .climb-card .card-go.play::after { content: none; } }
 /* Phone step header: a long step name shortens with an ellipsis instead of running under Back and Next. */
 @media (max-width: 760px) {
   .ws-head > :not(.btn) { justify-self: stretch; }
@@ -847,9 +800,8 @@ aside.nudge { border-radius: var(--r-float); border: 1px solid var(--edge); box-
 :root { --panel: color-mix(in srgb, var(--ink) 3.5%, var(--bg)); --fill: color-mix(in srgb, var(--ink) 6%, transparent); --fill-2: color-mix(in srgb, var(--ink) 11%, transparent); }
 .head-actions .btn, .head-actions .btn.ghost { background: var(--fill); box-shadow: none; }
 .head-actions .btn:hover:not(:disabled) { background: var(--fill-2); }
-.climb-watch { border: 0 !important; background: var(--fill); }
 .reps-option, .earth-option, .point-row, .choice { border-color: transparent; background: var(--fill); }
-:is(.ws-ahead ol, .ws-done, .climb-hero, .climb-card, .res, .sim, .climbs-list, .ws.inline) { border-color: transparent; background: var(--panel); box-shadow: none; }
+:is(.ws-ahead ol, .ws-done, .climb-card, .res, .sim, .climbs-list, .ws.inline) { border-color: transparent; background: var(--panel); box-shadow: none; }
 @media (min-width: 761px) { .now-card { border-color: transparent; background: var(--panel); } }
 .ws :is(textarea, input[type="text"], input:not([type])):not(.cm-content *) { border-color: transparent; background: var(--fill); box-shadow: none; }
 .ws :is(textarea, input[type="text"], input:not([type])):focus { box-shadow: 0 0 0 2px var(--focus); outline: none; }
