@@ -1,4 +1,4 @@
-import { BLOG } from './starters.js'
+export const BLOG = 'https://lilianweng.github.io/posts/2023-06-23-agent/'
 
 // The featured post, already read: its key lines (short quotes from the post,
 // kept with the post's own section headings), the ideas and questions built on
