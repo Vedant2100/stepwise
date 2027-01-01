@@ -100,6 +100,9 @@ with sync_playwright() as pw:
     expect(p.locator('.ws-ahead li').first).to_be_visible()
     expect(p.locator('.land-manage').get_by_role('button')).to_have_text(['Reset progress', 'Delete climb'])
     expect(p.locator('.ws-ahead li')).to_have_count(8)
+    current = p.locator('.ws-ahead li.current')
+    expect(current).to_have_css('box-shadow', 'none')
+    expect(current).to_have_css('border-inline-start-width', '0px')
     p.wait_for_timeout(600); p.screenshot(path=f'{OUT}/climb-page.png')
     p.locator('.land-manage').get_by_role('button', name='Reset progress').click()  # its confirm is accepted by the handler set above
     expect(p.locator('.ws-ahead li.mastered')).to_have_count(0)
