@@ -9,9 +9,7 @@
 .btn.ghost:not(.icon-only):not(.act-go):not(.play-sm):not(.round) { border-color: var(--edge); }
 .bad, .err, .error { color: var(--brick); }
 
-/* Steps on a climb page: no grey row boxes. The current step carries a thin accent
-   line at its start; a row being pointed at underlines its name. No tooltip. */
+/* Keep task rows plain. The progress bar marks the current step. */
 .ws-ahead li, .ws-ahead li:hover, .ws-ahead li.current, .ws-ahead li:has(.row-go:hover:not(:disabled)) { background: none !important; border-radius: 0 !important; }
 .wrap.now .ws-ahead li::before, .wrap.now .ws-ahead li.current::before, .outline-part > summary::before { background: none !important; }
-.ws-ahead li.current { box-shadow: inset 2px 0 0 var(--accent); }
 @media (hover: hover) { .ws-ahead li:has(.row-go:hover:not(:disabled)) .grow { text-decoration: underline; text-underline-offset: 3px; } }
