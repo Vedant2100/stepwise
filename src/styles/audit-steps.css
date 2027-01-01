@@ -1,15 +1,11 @@
-/* Step workspaces, held to the house rules: one accent colour (Play), neutral
-   ink and greys everywhere else, three text styles (title 26/600, row 16/400,
-   muted 14/400), no boxes or cards, tabs as plain words or icons. The open step
-   keeps its own border on a computer. Loads last so it wins over older rules. */
-
+/* Practice modes and feedback rows. */
 /* Practice modes on a phone: a row of plain icon tabs on a hairline, the current
-   one in ink with an ink underline. No grey track, no white pill. */
+   one with an accent underline. No grey track, no white pill. */
 @media (max-width: 760px) {
   .ws .ws-rail.env-tabs { margin: 0 12px; padding: 0; gap: 0; border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: none; box-shadow: none; }
   .ws .ws-rail.env-tabs .tab { height: 40px; margin-bottom: -1px; border-radius: 0; background: none; box-shadow: none; color: var(--ink-2); border-bottom: 2px solid transparent; }
   .ws .ws-rail.env-tabs .tab:hover:not(:disabled):not(.on) { background: none; color: var(--ink); }
-  .ws .ws-rail.env-tabs .tab.on { background: none; box-shadow: none; color: var(--ink); border-bottom-color: var(--ink); }
+  .ws .ws-rail.env-tabs .tab.on { background: none; box-shadow: none; color: var(--ink); border-bottom-color: var(--accent); }
   .ws .ws-rail.env-tabs .tab.loading { background: none; }
 }
 /* On a computer the modes sit in the mode menu: plain rows, the current one in ink
@@ -23,12 +19,12 @@
 .ws .ws-rail .tab .rec { background: var(--ink-2); }
 
 /* Order: the steps are rows on hairlines, not grey cards. A checked row keeps a
-   thin ink mark at its start; wrong rows say where they belong in muted text. */
+   colored mark at its start; wrong rows say where they belong in muted text. */
 .ws .sortitem { background: none; border: 0; border-top: 1px solid var(--edge); border-radius: 0; box-shadow: none; padding: 12px 4px; font: 400 16px/1.4 var(--body); }
 .ws .sortitem:last-child { border-bottom: 1px solid var(--edge); }
 .ws .sortitem.right, .ws .sortitem.wrong { background: none; border-color: var(--edge); padding-left: 12px; }
-.ws .sortitem.right { box-shadow: inset 2px 0 0 var(--ink); }
-.ws .sortitem.wrong { box-shadow: inset 2px 0 0 var(--ink-2); }
+.ws .sortitem.right { box-shadow: inset 2px 0 0 var(--leaf); }
+.ws .sortitem.wrong { box-shadow: inset 2px 0 0 var(--brick); }
 .ws .sortitem .grip { color: var(--ink-2); }
 .ws .sortitem .why { font: 400 14px/1.4 var(--body); color: var(--ink-2); }
 
@@ -42,49 +38,24 @@
 .ws .var > :first-child, .ws .var > .mono { font: 400 16px/1.4 var(--mono); color: var(--ink); }
 .ws .state { background: none; border: 0; border-radius: 0; padding: 0; }
 
-/* Small grey labels and captions take the muted style; figure captions under a
-   step's picture are dropped, as explanatory subtitles. */
 .ws .why, .ws .label, .ws p.label, .ws label.label { font: 400 14px/1.4 var(--body); color: var(--ink-2); text-transform: none; letter-spacing: 0; }
-.ws .md-cap { display: none; }
 .ws .ide-bar .score small { font: 400 14px/1 var(--body); color: var(--ide-mute); }
-
-/* Code in a step: ink on the page, no syntax colours, no blue current line, no
-   coloured panel behind read-only code. A theme the learner picks for the code
-   editor in Settings is theirs and keeps its colours. */
-.ws .codeview { border: 1px solid var(--edge); border-radius: 10px; }
-.ws .codeview .cm-editor, .ws .codeview .cm-scroller, .ws .codeview .cm-gutters { background: transparent !important; }
-.ws .ide.native .cm-editor, .ws .ide.native .cm-scroller, .ws .ide.native .cm-gutters { background: var(--ide-bg) !important; }
-.ws .codeview .cm-content, .ws .ide.native .cm-content { color: var(--ink); caret-color: var(--ink); }
-.ws .codeview .cm-content span, .ws .ide.native .cm-content span { color: inherit !important; }
-.ws .codeview .cm-gutters, .ws .ide.native .cm-gutters { color: var(--ink-2) !important; border-right: 1px solid var(--edge) !important; }
-.ws .codeview .cm-activeLine, .ws .codeview .cm-activeLineGutter,
-.ws .ide.native .cm-activeLine, .ws .ide.native .cm-activeLineGutter { background: transparent !important; }
-.ws .ide.native .cm-activeLineGutter, .ws .codeview .cm-activeLineGutter { color: var(--ink) !important; }
-.ws .codeview .cm-selectionBackground, .ws .codeview .cm-focused .cm-selectionBackground,
-.ws .ide.native .cm-selectionBackground, .ws .ide.native .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--ink) 16%, transparent) !important; }
-.ws .codeview .cm-matchingBracket, .ws .ide.native .cm-matchingBracket { background: color-mix(in srgb, var(--ink) 12%, transparent) !important; color: inherit !important; outline: 0 !important; }
-.ws .codeview .cm-cursor, .ws .ide.native .cm-cursor { border-left-color: var(--ink) !important; }
 
 /* Simulation frame: no panel behind the chart. */
 .ws iframe.sim { background: none; border: 0; box-shadow: none; }
 
-/* Answers and hints revealed in a step read as plain text under a thin ink line
+/* Answers and hints revealed in a step read as plain text under a thin gold line
    at their start, not as a filled grey bubble with bold type. */
-.ws :is(p.nudge, div.nudge, .work-hint) { background: none !important; border: 0; border-radius: 0; box-shadow: inset 2px 0 0 var(--ink-2); padding: 2px 0 2px 14px; color: var(--ink); font: 400 16px/1.45 var(--body); }
+.ws :is(p.nudge, div.nudge, .work-hint) { background: none !important; border: 0; border-radius: 0; box-shadow: inset 2px 0 0 var(--gold); padding: 2px 0 2px 14px; color: var(--ink); font: 400 16px/1.45 var(--body); }
 .ws :is(p.nudge, div.nudge, .work-hint) p { font-weight: 400; color: var(--ink); }
 .ws :is(p.nudge, div.nudge, .work-hint)::before, .ws :is(p.nudge, div.nudge, .work-hint)::after { content: none; }
 
-/* Derive (work it out): each step of the learner's solution is a row on a hairline,
-   not a bordered card; its grade is a plain muted word, never a coloured badge. A
-   wrong step is marked by an ink line at its start, the same in every theme. */
 .ws .work-steps { gap: 0; }
 .ws .work-step { border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; box-shadow: none; padding: 12px 4px; }
 .ws .work-step:last-child { border-bottom: 1px solid var(--edge); }
-.ws .work-step:is([data-grade='mistake'], [data-grade='blunder']) { border-color: var(--edge); box-shadow: inset 2px 0 0 var(--ink); padding-left: 12px; }
+.ws .work-step:is([data-grade='mistake'], [data-grade='blunder']) { border-color: var(--edge); box-shadow: inset 2px 0 0 var(--brick); padding-left: 12px; }
 .ws .work-step .n { font: 400 16px/1.4 var(--body); color: var(--ink-2); padding-top: 0; }
 .ws .work-step small { font: 400 14px/1.4 var(--body); color: var(--ink-2); }
-.ws .work-step .grade, .ws .grade[data-grade] { background: none; border: 0; border-radius: 0; padding: 0; font: 400 14px/1.4 var(--body); color: var(--ink-2); }
-.ws .work-step:is([data-grade='mistake'], [data-grade='blunder']) .grade { color: var(--ink); }
 .ws .work-fork, .ws .work-fix { border: 0; border-radius: 0; background: none; padding: 0; }
 .ws .work-options li > span, .ws .work-options li.best > span { font: 400 14px/1.4 var(--body); color: var(--ink-2); }
 .ws .work-options li.best > span { color: var(--ink); }
@@ -95,21 +66,16 @@
 .ws .choices { border: 0; border-radius: 0; padding: 0; }
 .ws .choices legend { padding: 0 0 6px; font: 400 16px/1.4 var(--body); color: var(--ink); }
 .ws .choices label { border-radius: 0; background: none; padding: 6px 0; }
-.ws .choices label.right { background: none; box-shadow: inset 2px 0 0 var(--ink); padding-left: 10px; }
-.ws .choices label.wrong { background: none; box-shadow: inset 2px 0 0 var(--ink-2); padding-left: 10px; }
-.ws .choices input { accent-color: var(--ink); }
+.ws .choices label.right { background: none; box-shadow: inset 2px 0 0 var(--leaf); padding-left: 10px; }
+.ws .choices label.wrong { background: none; box-shadow: inset 2px 0 0 var(--brick); padding-left: 10px; }
+.ws .choices input { accent-color: var(--accent); }
 .ws .ide-out .console, .ws .ide-out .tt pre { background: none; border-radius: 0; padding: 4px 0; }
-.ws input { accent-color: var(--ink); }
+.ws input { accent-color: var(--accent); }
 
 /* The code editor's test list and its Tests / Console tabs are rows: 16px plain. */
 .ws .ide-out .tt { font: 400 16px/1.4 var(--body); }
 .ws .ide-tabs button { font: 400 16px/1.4 var(--body); }
 .ws .ide-out .console { font-size: 14px; }
-
-/* Actions are plain words: the Next action after a step is 16px regular, and a
-   verdict like "Correct." is a plain row, not bold. */
-.ws .btn.act-go { font: 400 16px/1.35 var(--body); color: var(--ink); }
-.ws :is(p.good, p.bad) > b { font-weight: 400; }
 
 /* The gradient-descent figures are drawn in ink and greys on no background, so in
    a step they sit on the page in light and are turned to light-on-dark in dark,

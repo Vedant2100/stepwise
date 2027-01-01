@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEMOS } from '../lib/demos.js'
 import { envFor } from '../lib/planner.js'
 import { BLOG, CS336, CS336_LECTURES, NEETCODE, REPO, RIE, STARTER_LABELS } from '../lib/starters.js'
-import { EnvIcon, LibraryIcon, PlayFill, PlayIcon } from './Icons.jsx'
+import { EnvIcon, LibraryIcon, PlayIcon } from './Icons.jsx'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
 
@@ -45,7 +45,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
           <div className="climb-copy">
             <h2>{DEMO}</h2>
             <div className="climb-actions">
-              <button className="climb-start play" onClick={() => go(DEMO)} disabled={busy} aria-label={started[DEMO] ? 'Continue' : 'Start the climb'} title={started[DEMO] ? 'Continue' : 'Start'}><PlayFill size={20} /></button>
+              <button className="climb-start" onClick={() => go(DEMO)} disabled={busy}>{started[DEMO] ? 'Continue' : 'Start the climb'}</button>
               <button className="climb-watch" onClick={onWatch}><PlayIcon /> Watch 1 min</button>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function HomeStart({ starters, started = {}, busy, onStarter, onC
                 <div className="card-copy">
                   <h3>{card.title ?? STARTER_LABELS[s]}</h3>
                   <p>{card.about}</p>
-                  <button className="card-go play" onClick={() => go(s)} disabled={busy} title={s}><PlayFill size={16} /><span className="sr-only">{started[s] ? 'Continue' : card.go}</span></button>
+                  <button className="card-go" onClick={() => go(s)} disabled={busy} aria-label={`${started[s] ? 'Continue' : card.go} ${card.title ?? STARTER_LABELS[s]}`}>{started[s] ? 'Continue' : card.go}</button>
                 </div>
               </article>
             )

@@ -1,14 +1,4 @@
-/* No boxes, anywhere. Loaded last, it takes the fills and outlines off the containers an audit of every screen
-   still found boxed: the featured climb, the climb lists, Settings' groups on computer screens and the Quick reps
-   card. Rows keep only the thin lines that separate them; a dialog is still a sheet. */
-
-/* The featured climb is not a card: its title, play button and Watch link sit on the page beside the staircase. */
-.climb-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0; padding-right: 0; color: var(--ink); }
-.climb-copy h2 { color: var(--ink); }
-.climb-copy p { color: var(--ink-2); }
-.climb-watch, .climb-watch:hover { background: none !important; border: 0 !important; padding: 8px 4px; color: var(--accent); }
-.climb-watch:hover { text-decoration: underline; text-underline-offset: 3px; }
-
+/* Keep lists and settings flat inside their sheets. */
 /* Climb lists are rows split by a line, not a gray group. */
 .climbs-list { border: 0; border-radius: 0; background: none !important; box-shadow: none; overflow: visible; }
 .climbs-list li, .climbs-list button { background: none; }

@@ -22,6 +22,7 @@
     "src/lib/brief.js",
     "src/lib/distill.js",
     "src/lib/daily.js",
+    "src/lib/featured.js",
     "src/lib/handoff.js",
     "src/lib/interviews.js",
     "src/lib/planner.js",

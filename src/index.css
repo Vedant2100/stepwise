@@ -12,11 +12,11 @@
   --mute: light-dark(#737373, #85858b);
   --line: light-dark(rgb(23 23 23 / 0.09), rgb(237 237 237 / 0.09));
   --side: light-dark(#f4f4f5, #0f0f10);
-  --brick: light-dark(#dc2626, #e5484d);
-  --leaf: light-dark(#16a34a, #4cc38a);
+  --brick: light-dark(#b93625, #ff9386);
+  --leaf: light-dark(#147346, #65d5a0);
   --focus: light-dark(#1d5446, #a1a1a6);
-  --primary: light-dark(var(--pine), #ededed);
-  --on-primary: light-dark(#ffffff, #141415);
+  --primary: light-dark(var(--pine), #89d0b2);
+  --on-primary: light-dark(#ffffff, #10251e);
   --display: "Geist Variable", system-ui, sans-serif;
   --body: "Geist Variable", system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
@@ -1157,7 +1157,7 @@ b, strong { font-weight: 600; }
 
 .climb-hero { position: relative; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 28px; align-items: end;
   padding: 28px 28px 0; border-radius: 16px; overflow: hidden; color: #eef4f0;
-  background: #1c1c1c; }
+  background: radial-gradient(120% 90% at 100% 100%, var(--pine-2), transparent 60%), var(--pine); }
 .climb-copy { padding-bottom: 28px; align-self: center; }
 .climb-copy h2 { margin: 0 0 10px; font: 600 26px/1.12 var(--display); letter-spacing: -0.025em; color: #fff; }
 .climb-copy p { margin: 0 0 22px; font-size: 16px; line-height: 1.45; color: #b9cfc5; max-width: 30ch; }

@@ -1,8 +1,8 @@
 /* Progress, one look everywhere.
-   Every bar: a 12% ink track and a neutral fill (the secondary ink). No gold, no green.
+   Every bar: a 12% ink track and an accent fill.
    A screen that waits on measured work (reading a post) uses LoadProgress:
    a title, one muted line with the stage and percentage, then the bar. */
-:root { --bar-track: color-mix(in srgb, var(--ink) 12%, transparent); --bar-fill: var(--ink-2); }
+:root { --bar-track: color-mix(in srgb, var(--ink) 12%, transparent); --bar-fill: var(--accent); }
 
 .load-progress { display: grid; gap: 10px; width: min(380px, 100%); margin-inline: auto; text-align: left; }
 .load-title { margin: 0; font: 600 26px/1.25 var(--display); letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
@@ -15,14 +15,14 @@
 .watch-bar, .read-progress-bar, .reading-bar, .gain .bar, .stair-tip-bar { background: var(--bar-track) !important; }
 .watch-bar i, .skim-progress i, .read-progress-bar i, .reading-bar i, .gain .bar i, .stair-tip-bar i, .iv-clock .bar i { background: var(--bar-fill) !important; }
 .reps-progress li { background: var(--bar-track); }
-.reps-progress li.cur { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.reps-progress li.cur { background: var(--gold); }
 .reps-progress li.ok { background: var(--bar-fill); }
 .reps-progress li.read { background: color-mix(in srgb, var(--ink-2) 45%, var(--bar-track)); }
-.reps-progress li.miss { background: color-mix(in srgb, var(--ink) 45%, transparent); }
-.now-line i.here { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.reps-progress li.miss { background: var(--brick); }
+.now-line i.here { background: var(--gold); }
 
 /* A workspace that is still being built says so in the muted line style. */
 .ws-loading p { font: 400 14px/1.35 var(--body); color: var(--ink-2); }
 
-/* The climb's own bars: what's mastered fills in the same neutral. */
+/* The climb's own bars: what's mastered uses the shared accent. */
 .now-line i.done, .now-line.solid i, .now-line.solid i:hover, .side.settings-card .goal .meter i { background: var(--bar-fill) !important; }
