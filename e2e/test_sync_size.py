@@ -3,7 +3,7 @@ from urllib.parse import quote
 from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, check_errors
 
-# An account whose saved posts add up to well over the synced data's 1 MB
+# An account whose saved posts add up to well over the old 1 MB
 # limit still syncs, and a link saved on top of it reaches the account: each
 # post's text is kept under its own key, and the synced data stays small.
 USER = f'big{secrets.token_hex(3)}'

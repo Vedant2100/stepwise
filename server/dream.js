@@ -1,4 +1,4 @@
-import { MAX_BYTES, USERS, awayKey, load } from './sync.js'
+import { MAX_BYTES, accountBytes, USERS, awayKey, load } from './sync.js'
 import { awayOf, heavy, strip } from '../src/lib/sync.js'
 import { distillIslands, due } from './distill-isles.js'
 import { islandDocs, worldItems } from '../src/lib/earth.js'
@@ -21,6 +21,8 @@ import { validPlaces } from '../src/lib/storage.js'
 //   an island on World opens its distillation, with nothing to take in. This
 //   part runs on every daily pass while islands wait, within the time left.
 // It only adds: it never removes or rewrites an item's own text.
+// Keep the scheduled pass below the interactive save limit so Dock can still add links.
+const BACKGROUND_BYTES = MAX_BYTES - 500_000
 export const EVERY = 2 * 86_400_000
 export const FETCH_MAX = 12
 export const PREVIEW = 1500
@@ -46,6 +48,7 @@ const textFor = (store, userId, readLink) => async (t) => {
 export async function dreamFor(store, userId, { now = Date.now(), embed, readLink, ask = null, deadline = Infinity }) {
   const recent = now - ((await store.get(lastKey(userId)))?.at ?? 0) < EVERY
   const data = await load(store, userId)
+  if (accountBytes(data) > BACKGROUND_BYTES) return { userId, skipped: 'too big' }
   // Distilling ahead of time is for Pro accounts (data.pro, set by server/sync.js); it runs on every pass with islands waiting.
   const distill = Boolean(data.pro && ask)
   if (recent && !(distill && due(data.islands, data.tracks, now).length)) return { userId, skipped: 'recent' }
@@ -94,11 +97,12 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
       heavyText = got.tracks.filter(heavy).map((t) => [t.id, awayOf(t)])
       const next = { ...data, tracks: got.tracks.map(strip), places, islands: got.islands }
       // Distillations that would take the account past its size limit wait.
-      if (JSON.stringify(next).length <= MAX_BYTES) { tracks = next.tracks; islands = got.islands } else { heavyText = []; distilled = [...distilled, { skipped: 'too big' }] }
+      if (accountBytes(next) <= BACKGROUND_BYTES) { tracks = next.tracks; islands = got.islands } else { heavyText = []; distilled = [...distilled, { skipped: 'too big' }] }
     }
   }
   if (read.size || placed || regrouped || heavyText.length || distilled.length) {
     const next = { ...data, version: (data.version ?? 0) + 1, tracks, places, ...(islands && { islands }) }
+    if (accountBytes(next) > BACKGROUND_BYTES) return { userId, skipped: 'too big' }
     if (!(await store.swapIfVersion(`data:${userId}`, data.version ?? 0, next))) return { userId, skipped: 'changed' }
     for (const [id, away] of heavyText) await store.set(awayKey(userId, id), { away, at: now })
   }
