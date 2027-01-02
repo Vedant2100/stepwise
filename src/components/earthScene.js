@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
-import { Water } from 'three/examples/jsm/objects/Water.js'
 import { FOG, OUTLINE, SUMMIT } from '../lib/earth.js'
 import { landColor, makeTerrain } from '../lib/terrain.js'
 
@@ -11,6 +10,163 @@ const ROCKS = [0, 0, 0, 0.12, 0.2]
 function rand(seed) {
   let s = seed >>> 0
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
+}
+
+function makeWater(waves, sunDir, dark) {
+  const uniforms = THREE.UniformsUtils.merge([
+    THREE.UniformsLib.fog,
+    {
+      uTime: { value: 0 },
+      uNormals: { value: waves },
+      uSunDir: { value: sunDir.clone().normalize() },
+      uSunColor: { value: new THREE.Color(dark ? '#ffc08a' : '#ffffff') },
+      uWaterColor: { value: new THREE.Color(dark ? '#082236' : '#124e68') },
+      uSkyHorizon: { value: new THREE.Color(dark ? '#5a5f78' : '#ddeaf4') },
+      uSkyZenith: { value: new THREE.Color(dark ? '#1c2944' : '#7ba6cc') },
+      uSize: { value: 0.3 },
+    },
+  ])
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    fog: true,
+    vertexShader: `
+      #include <fog_pars_vertex>
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vec4 mvPosition = viewMatrix * worldPos;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      uniform float uTime;
+      uniform sampler2D uNormals;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uWaterColor;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uSkyZenith;
+      uniform float uSize;
+      varying vec3 vWorldPos;
+
+      vec3 sampleNormal(vec2 uv) {
+        vec2 uv0 = uv / 103.0 + vec2(uTime / 17.0, uTime / 29.0);
+        vec2 uv1 = uv / 107.0 - vec2(uTime / -19.0, uTime / 31.0);
+        vec2 uv2 = uv / vec2(890.7, 980.3) + vec2(uTime / 101.0, uTime / 97.0);
+        vec2 uv3 = uv / vec2(1091.0, 1027.0) - vec2(uTime / 109.0, uTime / -113.0);
+        vec4 n = texture2D(uNormals, uv0) + texture2D(uNormals, uv1) + texture2D(uNormals, uv2) + texture2D(uNormals, uv3);
+        vec3 s = (n.xyz * 0.5 - 1.0);
+        return normalize(vec3(s.x * 1.4, 2.2, s.y * 1.4));
+      }
+
+      void main() {
+        vec3 N = sampleNormal(vWorldPos.xz * uSize * 2.5);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float theta = max(dot(V, N), 0.0);
+        float rf0 = 0.28;
+        float reflectance = rf0 + (1.0 - rf0) * pow(1.0 - theta, 4.0);
+        vec3 R = reflect(-V, N);
+        float skyMix = clamp(pow(max(R.y, 0.0), 0.55), 0.0, 1.0);
+        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, skyMix);
+        float diffuse = max(dot(uSunDir, N), 0.0);
+        vec3 scatter = (uWaterColor * (0.45 + 0.55 * diffuse)) * (0.7 + 0.3 * skyRefl);
+        float spec = pow(max(dot(R, uSunDir), 0.0), 120.0) * 0.85;
+        vec3 col = mix(scatter, skyRefl * 1.45, reflectance) + uSunColor * spec;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+  })
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), mat)
+  mesh.rotation.x = -Math.PI / 2
+  return { mesh, uniforms }
+}
+
+function makeClouds(items, puff, dark) {
+  const base = new THREE.PlaneGeometry(1, 1)
+  const geo = new THREE.InstancedBufferGeometry()
+  geo.index = base.index
+  geo.attributes.position = base.attributes.position
+  geo.attributes.uv = base.attributes.uv
+  const n = items.length
+  const centers = new Float32Array(n * 3)
+  const scales = new Float32Array(n * 2)
+  const motion = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    const c = items[i]
+    centers[i * 3] = c.x
+    centers[i * 3 + 1] = c.y
+    centers[i * 3 + 2] = c.z
+    scales[i * 2] = c.size
+    scales[i * 2 + 1] = c.size * 0.62
+    motion[i * 3] = c.speed
+    motion[i * 3 + 1] = c.phase
+    motion[i * 3 + 2] = c.opacity
+  }
+  geo.setAttribute('aCenter', new THREE.InstancedBufferAttribute(centers, 3))
+  geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(scales, 2))
+  geo.setAttribute('aMotion', new THREE.InstancedBufferAttribute(motion, 3))
+  geo.instanceCount = n
+
+  const uniforms = THREE.UniformsUtils.merge([
+    THREE.UniformsLib.fog,
+    {
+      uTime: { value: 0 },
+      uMap: { value: puff },
+      uColor: { value: new THREE.Color(dark ? '#b8b4c8' : '#ffffff') },
+    },
+  ])
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    fog: true,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      #include <fog_pars_vertex>
+      attribute vec3 aCenter;
+      attribute vec2 aScale;
+      attribute vec3 aMotion;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vOpacity;
+      void main() {
+        vUv = uv;
+        vOpacity = aMotion.z;
+        vec3 center = aCenter;
+        center.x += sin(uTime * aMotion.x * 0.2 + aMotion.y) * 0.8;
+        center.z += cos(uTime * aMotion.x * 0.15 + aMotion.y) * 0.5;
+        vec4 mvPosition = modelViewMatrix * vec4(center, 1.0);
+        mvPosition.xy += position.xy * aScale;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      uniform sampler2D uMap;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      varying float vOpacity;
+      void main() {
+        vec4 tex = texture2D(uMap, vUv);
+        float alpha = tex.a * vOpacity;
+        if (alpha < 0.01) discard;
+        gl_FragColor = vec4(tex.rgb * uColor, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 2
+  return { mesh, uniforms }
 }
 
 export function buildScene(world, dark, renderer, wake = () => {}) {
@@ -46,7 +202,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   sun.position.copy(sunDir).multiplyScalar(span + 40).add(mid)
   sun.target.position.copy(mid)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(1024, 1024)
   const sc = sun.shadow.camera
   sc.left = sc.bottom = -(span / 2 + 14)
   sc.right = sc.top = span / 2 + 14
@@ -58,7 +214,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
 
   const terrain = makeTerrain(world)
   const extent = span + 30
-  const segs = Math.min(400, Math.ceil(extent / 0.14))
+  const segs = Math.min(200, Math.ceil(extent / 0.28))
   const geo = new THREE.PlaneGeometry(extent, extent, segs, segs)
   geo.rotateX(-Math.PI / 2)
   const pos = geo.attributes.position
@@ -78,14 +234,16 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   for (let k = 0; k < pos.count; k++) {
     const [r, g, b] = landColor(pos.getY(k), levels[k], nrm.getY(k), pos.getX(k), pos.getZ(k))
     tint.setRGB(r, g, b, THREE.SRGBColorSpace)
-    colors.set([tint.r, tint.g, tint.b], k * 3)
+    colors[k * 3] = tint.r
+    colors[k * 3 + 1] = tint.g
+    colors[k * 3 + 2] = tint.b
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   geo.setAttribute('sharp', new THREE.BufferAttribute(sharpness, 1))
   const loader = new THREE.TextureLoader()
   const detail = loader.load('/earth/detail.jpg', wake)
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping
-  detail.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  detail.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
   const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 })
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.detailMap = { value: detail }
@@ -105,23 +263,17 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   land.castShadow = true
   scene.add(land)
 
-  const waves = new THREE.TextureLoader().load('/earth/waternormals.jpg', wake)
+  const waves = loader.load('/earth/waternormals.jpg', wake)
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping
-  const water = new Water(new THREE.PlaneGeometry(6000, 6000), {
-    textureWidth: 512, textureHeight: 512, waterNormals: waves, sunDirection: sunDir.clone(),
-    sunColor: dark ? 0xffc08a : 0xffffff, waterColor: dark ? 0x061826 : 0x0b3a4f, distortionScale: 1.4, fog: true,
-  })
-  // Larger, softer ripples: the default fine normal tiling shimmers into grain when seen from above on a phone.
-  water.material.uniforms.size.value = 0.3
-  water.rotation.x = -Math.PI / 2
-  water.position.y = terrain.sea
-  scene.add(water)
+  const water = makeWater(waves, sunDir, dark)
+  water.mesh.position.y = terrain.sea
+  scene.add(water.mesh)
 
   const r = rand(world.ideas.length * 97 + 13)
   const trees = [], rocks = []
   const row = segs + 1
   const cellSize = extent / segs
-  for (let k = 0; k < pos.count; k += 1 + Math.floor(r() * 5)) {
+  for (let k = 0; k < pos.count; k += 1 + Math.floor(r() * 3)) {
     const h = pos.getY(k)
     if (h < 0.22) continue
     const level = levels[k], up = nrm.getY(k)
@@ -190,30 +342,39 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   brush.fillRect(0, 0, 128, 128)
   const puff = new THREE.CanvasTexture(puffCanvas)
   puff.colorSpace = THREE.SRGBColorSpace
-  const clouds = []
-  const cloud = (x, y, z, size, opacity) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: dark ? '#b8b4c8' : '#ffffff', transparent: true, opacity, depthWrite: false, fog: true }))
-    sp.position.set(x, y, z)
-    sp.scale.set(size, size * 0.62, 1)
-    scene.add(sp)
-    clouds.push({ sp, x, z, speed: 0.15 + r() * 0.2, phase: r() * 6.28 })
+
+  // Deduplicate nearby fog puffs on a coarse cell grid and batch every cloud
+  // into a single instanced billboard mesh so hundreds of foggy ideas cost 1 draw call.
+  const cloudItems = []
+  const occupied = new Set()
+  const addCloud = (x, y, z, size, opacity, dedupe = false) => {
+    if (dedupe) {
+      const key = (Math.floor(x / 1.1) + 4096) * 8192 + (Math.floor(z / 1.1) + 4096)
+      if (occupied.has(key)) return
+      occupied.add(key)
+    }
+    cloudItems.push({ x, y, z, size, opacity, speed: 0.15 + r() * 0.2, phase: r() * 6.28 })
   }
   for (const x of world.ideas) {
     if (x.level !== FOG || x.revealed) continue
     const h = top.get(x.id)
-    for (let k = 0; k < 7; k++) cloud(x.x + (r() - 0.5) * 2.6, h + 0.6 + r() * 1.1, x.z + (r() - 0.5) * 2.6, 2 + r() * 1.8, 0.75)
+    for (let k = 0; k < 4; k++) addCloud(x.x + (r() - 0.5) * 2.6, h + 0.6 + r() * 1.1, x.z + (r() - 0.5) * 2.6, 2.4 + r() * 1.9, 0.72, true)
   }
-  for (let k = 0; k < 14; k++) cloud(mid.x + (r() - 0.5) * (span + 30), 9 + r() * 5, mid.z + (r() - 0.5) * (span + 30), 7 + r() * 6, 0.45)
+  for (let k = 0; k < 14; k++) addCloud(mid.x + (r() - 0.5) * (span + 30), 9 + r() * 5, mid.z + (r() - 0.5) * (span + 30), 7 + r() * 6, 0.45)
+  const cloudMesh = cloudItems.length ? makeClouds(cloudItems, puff, dark) : null
+  if (cloudMesh) scene.add(cloudMesh.mesh)
 
   const flagMat = new THREE.MeshStandardMaterial({ color: GOLD, side: THREE.DoubleSide, roughness: 0.6 })
   const poleMat = new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.5 })
+  const poleGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.0)
+  const flagGeo = new THREE.PlaneGeometry(0.55, 0.34, 8, 1)
   const flags = []
   for (const x of world.ideas) {
     if (x.level !== SUMMIT) continue
     const h = top.get(x.id)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0), poleMat)
+    const pole = new THREE.Mesh(poleGeo, poleMat)
     pole.position.set(x.x, h + 0.45, x.z)
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.34, 8, 1), flagMat)
+    const flag = new THREE.Mesh(flagGeo, flagMat)
     flag.position.set(x.x + 0.28, h + 0.78, x.z)
     pole.castShadow = flag.castShadow = true
     scene.add(pole, flag)
@@ -234,11 +395,8 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   }
 
   const animate = (t) => {
-    water.material.uniforms.time.value = t * 0.8
-    for (const c of clouds) {
-      c.sp.position.x = c.x + Math.sin(t * c.speed * 0.2 + c.phase) * 0.8
-      c.sp.position.z = c.z + Math.cos(t * c.speed * 0.15 + c.phase) * 0.5
-    }
+    water.uniforms.uTime.value = t * 0.8
+    if (cloudMesh) cloudMesh.uniforms.uTime.value = t
     for (const f of flags) f.rotation.y = Math.sin(t * 2.2) * 0.25
   }
 

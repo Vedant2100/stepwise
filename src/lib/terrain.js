@@ -27,12 +27,40 @@ const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1
 
 export function makeTerrain(world) {
   const ideas = world.ideas
+  // Bucket ideas on a 9-unit grid (the widest influence radius) so each vertex
+  // only visits nearby ideas instead of scanning the whole world.
+  const BUCKET = 9
+  const buckets = new Map()
+  const bKey = (bx, bz) => (bx + 2048) * 4096 + (bz + 2048)
+  for (const idea of ideas) {
+    const k = bKey(Math.floor(idea.x / BUCKET), Math.floor(idea.z / BUCKET))
+    let list = buckets.get(k)
+    if (!list) buckets.set(k, (list = []))
+    list.push(idea)
+  }
+  const nearby = (x, z, out) => {
+    out.length = 0
+    const bx = Math.floor(x / BUCKET), bz = Math.floor(z / BUCKET)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const list = buckets.get(bKey(bx + dx, bz + dz))
+        if (!list) continue
+        for (let m = 0; m < list.length; m++) out.push(list[m])
+      }
+    }
+    return out
+  }
+  const scratch = []
 
   const sharpness = (x, z) => {
+    const near = nearby(x, z, scratch)
+    if (!near.length) return FOG
     let w = 0, s = 0
-    for (const i of ideas) {
-      if (Math.abs(x - i.x) > 9 || Math.abs(z - i.z) > 9) continue
-      const k = Math.exp(-((x - i.x) ** 2 + (z - i.z) ** 2) / 6)
+    for (let m = 0; m < near.length; m++) {
+      const i = near[m]
+      const dx = x - i.x, dz = z - i.z
+      if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue
+      const k = Math.exp(-(dx * dx + dz * dz) / 6)
       w += k
       s += k * i.level
     }
@@ -40,37 +68,48 @@ export function makeTerrain(world) {
   }
 
   const raw = (x, z, level) => {
+    const near = nearby(x, z, scratch)
+    if (!near.length) return -1.2
     let land = -1.2
-    const wobble = 0.3 * fbm(x * 0.22, z * 0.22, 3)
-    for (const i of ideas) {
-      if (Math.abs(x - i.x) > 5 || Math.abs(z - i.z) > 5) continue
-      const coast = 1 - smooth(0.5, 1.05, Math.hypot(x - i.x, z - i.z) / 3.3 + wobble)
-      land = Math.max(land, -1.2 + 1.5 * coast)
-    }
     let hills = 0
     let ridge = 0
-    for (const i of ideas) {
-      if (Math.abs(x - i.x) > 6 || Math.abs(z - i.z) > 6) continue
-      const d2 = (x - i.x) ** 2 + (z - i.z) ** 2
-      const k = PEAK[i.level] * Math.exp(-d2 / (i.level === SUMMIT ? 2.4 : 3.2))
-      if (k > hills) { hills = k; ridge = i.level / SUMMIT }
+    let wobble = NaN
+    for (let m = 0; m < near.length; m++) {
+      const i = near[m]
+      const dx = x - i.x, dz = z - i.z
+      const adx = Math.abs(dx), adz = Math.abs(dz)
+      if (adx <= 5 && adz <= 5) {
+        if (wobble !== wobble) wobble = 0.3 * fbm(x * 0.22, z * 0.22, 3)
+        const coast = 1 - smooth(0.5, 1.05, Math.hypot(dx, dz) / 3.3 + wobble)
+        const candidate = -1.2 + 1.5 * coast
+        if (candidate > land) land = candidate
+      }
+      if (adx <= 6 && adz <= 6) {
+        const d2 = dx * dx + dz * dz
+        const k = PEAK[i.level] * Math.exp(-d2 / (i.level === SUMMIT ? 2.4 : 3.2))
+        if (k > hills) { hills = k; ridge = i.level / SUMMIT }
+      }
     }
-    const ridged = 1 - Math.abs(fbm(x * 0.55 + 31, z * 0.55 - 17, 4))
-    hills *= 0.7 + 0.65 * ridge * ridged * ridged
+    if (hills > 0) {
+      const ridged = 1 - Math.abs(fbm(x * 0.55 + 31, z * 0.55 - 17, 4))
+      hills *= 0.7 + 0.65 * ridge * ridged * ridged
+    }
     const rough = land > 0 ? (0.12 + 0.1 * level) * fbm(x * 0.9, z * 0.9, 2 + level) : 0
     return land + hills * smooth(-0.2, 0.3, land) + rough
   }
 
-  const grid = new Map()
+  const grids = Array.from({ length: SUMMIT + 1 }, () => new Map())
   const sample = (x, z, level) => {
     const cell = CELL[level]
     if (!cell) return raw(x, z, level)
     const gx = Math.floor(x / cell), gz = Math.floor(z / cell)
     const fx = x / cell - gx, fz = z / cell - gz
+    const g = grids[level]
     const at = (i, j) => {
-      const key = `${level}:${gx + i}:${gz + j}`
-      if (!grid.has(key)) grid.set(key, raw((gx + i) * cell, (gz + j) * cell, level))
-      return grid.get(key)
+      const key = (gx + i + 8192) * 16384 + (gz + j + 8192)
+      let v = g.get(key)
+      if (v === undefined) { v = raw((gx + i) * cell, (gz + j) * cell, level); g.set(key, v) }
+      return v
     }
     return at(0, 0) * (1 - fx) * (1 - fz) + at(1, 0) * fx * (1 - fz) + at(0, 1) * (1 - fx) * fz + at(1, 1) * fx * fz
   }
@@ -90,15 +129,32 @@ const C = {
   deep: [0.16, 0.32, 0.42], sand: [0.84, 0.78, 0.6], lush: [0.33, 0.52, 0.22], dry: [0.6, 0.62, 0.36], forest: [0.2, 0.36, 0.18],
   rock: [0.55, 0.52, 0.47], snow: [0.96, 0.97, 0.98], fog: [0.62, 0.67, 0.56],
 }
-const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
+const lerp = (a, b, t) => a + (b - a) * t
 
 export function landColor(h, level, up = 1, x = 0, z = 0) {
   const patch = smooth(-0.35, 0.35, fbm(x * 0.35 + 7, z * 0.35 - 3, 3))
-  const meadow = mix(C.lush, C.dry, patch * 0.7)
-  const ground = h < 0.03 ? C.deep : h < 0.16 ? C.sand : mix(meadow, C.forest, smooth(0.5, 1.3, h) * (1 - patch * 0.5))
+  let r, g, b
+  if (h < 0.03) {
+    [r, g, b] = C.deep
+  } else if (h < 0.16) {
+    [r, g, b] = C.sand
+  } else {
+    const pt = patch * 0.7
+    const ft = smooth(0.5, 1.3, h) * (1 - patch * 0.5)
+    r = lerp(lerp(C.lush[0], C.dry[0], pt), C.forest[0], ft)
+    g = lerp(lerp(C.lush[1], C.dry[1], pt), C.forest[1], ft)
+    b = lerp(lerp(C.lush[2], C.dry[2], pt), C.forest[2], ft)
+  }
   const steep = h > 0.25 ? smooth(0.9, 0.62, up) : 0
   const high = smooth(1.4, 2.0, h)
+  const rt = Math.max(steep * 0.85, high * 0.6)
+  r = lerp(r, C.rock[0], rt)
+  g = lerp(g, C.rock[1], rt)
+  b = lerp(b, C.rock[2], rt)
   const snow = level >= SUMMIT - 1 ? smooth(1.85, 2.2, h) * smooth(0.55, 0.8, up) : 0
+  r = lerp(r, C.snow[0], snow)
+  g = lerp(g, C.snow[1], snow)
+  b = lerp(b, C.snow[2], snow)
   const grey = [0.55, 0.35, 0.15, 0.04, 0][level]
-  return mix(mix(mix(ground, C.rock, Math.max(steep * 0.85, high * 0.6)), C.snow, snow), C.fog, grey)
+  return [lerp(r, C.fog[0], grey), lerp(g, C.fog[1], grey), lerp(b, C.fog[2], grey)]
 }
