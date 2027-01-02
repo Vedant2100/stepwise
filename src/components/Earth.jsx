@@ -744,7 +744,23 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
     <div className="earth" role="dialog" aria-modal="true" aria-label="Your world" aria-hidden={covered || undefined} onKeyDown={(e) => { if (e.key !== 'Escape') return; if (lesson) setLearning(null); else if (street) mode.current?.leave(); else if (idea) setPicked(null); else if (isle) setIsleId(null); else onClose() }}>
       <div className="earth-stage" ref={host}>
         {world.regions.map((r) => (
-          <button key={r.id} ref={label(r.id, 'region')} className="earth-label region isle-bubble" style={{ visibility: 'hidden' }} onClick={() => { setPicked(null); setIsleId(r.id); fly.current?.(r.x, r.z, false) }}>
+          <button
+            key={r.id}
+            ref={label(r.id, 'region')}
+            className="earth-label region isle-bubble"
+            style={{ visibility: 'hidden' }}
+            onClick={() => {
+              setPicked(null)
+              const hasReading = r.ideas.some((x) => x.link || x.ideaId)
+              if (hasReading) {
+                setIsleId(r.id)
+                fly.current?.(r.x, r.z, false)
+              } else {
+                setIsleId(null)
+                fly.current?.(r.x, r.z, true)
+              }
+            }}
+          >
             <span className="isle-name"><Md inline>{r.name}</Md></span>
           </button>
         ))}
@@ -754,7 +770,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         {!ready && !glError && <p className="earth-loading" role="status">Loading the map</p>}
       </div>
 
-      {!street && !idea && !isle && !lesson && <section className="earth-head" aria-label="Map controls">
+      {!street && !lesson && <section className="earth-head" aria-label="Map controls">
         <span className="sr-only" aria-live="polite">{here || 'Open sea'}</span>
         {keyOpen && (
           <ul className="earth-key-bubble" aria-label="Key">

@@ -1,9 +1,9 @@
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 export const NEAR = 0.42
-export const RELATED = 0.3
-const STRAIT = 6.5
-const SPACING = 1.7
-const ISLAND_GAP = 18
+export const RELATED = 0.31
+const STRAIT = 11.5
+const SPACING = 1.85
+const ISLAND_GAP = 28
 const TOUCH = 4.6
 
 export const cosine = (a, b) => {
@@ -33,10 +33,9 @@ export function islandForItem(isleOf) {
 // Every item belongs to a group known before placing: a saved link or read
 // post to its island (see islands.js), a goal's idea to its goal. Land of one
 // group gathers near its most alike points; land of different groups never
-// comes closer than APART, so touching land is always one island. A new group
-// starts across a strait from the land most like it, or out in open water.
-// Spots already given stay, unless their item has since moved to another island.
-export const APART = TOUCH + 1.4
+// comes closer than APART, so coastlines always keep clear water between them.
+// A new group starts across a strait scaled to its relatedness, or in open sea.
+export const APART = 10.5
 
 export function place(items, vectors, cache = {}, isleOf = new Map()) {
   const island = islandForItem(isleOf)
@@ -52,11 +51,11 @@ export function place(items, vectors, cache = {}, isleOf = new Map()) {
       if (free(x, z, g)) return [x, z]
     }
   }
-  // A goal's idea placed by older rules can sit on another goal's land; it is
-  // placed again, so each goal is land of its own.
+  // Ideas placed under older tighter spacing that crowd another island are
+  // re-placed so every island keeps open sea around its coast.
   const kept = items.map((it, i) => ({ it, i, had: cache[it.id] })).filter(({ it, had }) => had && (!it.post || had.isle === group(it)))
   for (const k of kept) {
-    const crowded = !k.it.post && kept.some((o) => group(o.it) !== group(k.it) && Math.hypot(o.had.x - k.had.x, o.had.z - k.had.z) < APART)
+    const crowded = placed.some((o) => o.g !== group(k.it) && Math.hypot(o.x - k.had.x, o.z - k.had.z) < APART)
     if (crowded) continue
     out[k.it.id] = k.had
     placed.push({ x: k.had.x, z: k.had.z, i: k.i, g: group(k.it) })
@@ -76,15 +75,28 @@ export function place(items, vectors, cache = {}, isleOf = new Map()) {
       const w = anchors.reduce((n, a) => n + a.w, 0)
       ;[x, z] = near(anchors.reduce((n, a) => n + a.p.x * a.w, 0) / w, anchors.reduce((n, a) => n + a.p.z * a.w, 0) / w, g)
     } else {
-      const kin = placed.map((p) => ({ p, s: sim(i, p) })).filter((x) => x.s >= RELATED).sort((a, b) => b.s - a.s).slice(0, 3)
+      // Compare against each existing island as a whole (average similarity) so
+      // large islands don't magnetically attract unrelated topics.
+      const byGroup = new Map()
+      for (const p of placed) {
+        let entry = byGroup.get(p.g)
+        if (!entry) byGroup.set(p.g, (entry = { sx: 0, sz: 0, ss: 0, n: 0 }))
+        entry.sx += p.x; entry.sz += p.z; entry.ss += sim(i, p); entry.n++
+      }
+      const kin = [...byGroup.values()]
+        .map((e) => ({ x: e.sx / e.n, z: e.sz / e.n, s: e.ss / e.n }))
+        .filter((e) => e.s >= RELATED)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 2)
       if (kin.length) {
         const w = kin.reduce((n, k) => n + k.s, 0)
-        const ax = kin.reduce((n, k) => n + k.p.x * k.s, 0) / w, az = kin.reduce((n, k) => n + k.p.z * k.s, 0) / w
+        const ax = kin.reduce((n, k) => n + k.x * k.s, 0) / w, az = kin.reduce((n, k) => n + k.z * k.s, 0) / w
+        const gap = STRAIT + Math.max(0, 0.7 - kin[0].s) * 16
         for (let k = 0; ; k++) {
-          const r = STRAIT + 0.6 * Math.sqrt(k)
+          const r = gap + 0.9 * Math.sqrt(k)
           x = ax + r * Math.cos(k * GOLDEN)
           z = az + r * Math.sin(k * GOLDEN)
-          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= STRAIT)) break
+          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= gap)) break
         }
       } else {
         for (;;) {
@@ -92,7 +104,7 @@ export function place(items, vectors, cache = {}, isleOf = new Map()) {
           const r = k === 0 ? 0 : ISLAND_GAP * Math.sqrt(k)
           x = r * Math.cos(k * GOLDEN)
           z = r * Math.sin(k * GOLDEN)
-          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.7)) break
+          if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= ISLAND_GAP * 0.82)) break
         }
       }
     }
