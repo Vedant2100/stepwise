@@ -1,0 +1,41 @@
+nav.reader-map {
+  --branch: color-mix(in srgb, var(--ink) 28%, transparent);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  gap: 26px 32px;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 40px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.reader-map-topic { break-inside: avoid; }
+.reader-map-topic h3 { margin: 0 0 5px; font: 500 16px/1.4 var(--body); color: var(--ink); }
+.reader-map-topic ol { padding: 0; margin: 0; list-style: none; }
+.reader-map-topic li { position: relative; padding: 5px 0; }
+.reader-map-topic h3 + ol li { margin-left: 8px; padding-left: 20px; }
+.reader-map-topic h3 + ol li::before {
+  content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 50%; box-sizing: border-box;
+  border-bottom: 1px solid var(--branch); border-left: 1px solid var(--branch); border-bottom-left-radius: 9px;
+}
+.reader-map-topic h3 + ol li:not(:last-child)::after {
+  content: ''; position: absolute; left: 0; top: calc(50% - 10px); bottom: 0; border-left: 1px solid var(--branch);
+}
+.reader-map .reader-map-node {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; max-width: 100%; padding: 10px 16px;
+  border: 0; border-radius: 14px; box-shadow: none; background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+  color: var(--ink); font: 400 16px/1.35 var(--body); text-align: left; white-space: normal; cursor: pointer;
+}
+.reader-map-node span:first-child { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.reader-map-node span:last-child { min-width: 0; }
+.reader-map .reader-map-node:hover { background: color-mix(in srgb, var(--ink) 11%, var(--bg)); }
+.reader-map .reader-map-node[aria-current] { background: color-mix(in srgb, var(--ink) 15%, var(--bg)); }
+.reader-map-node[aria-current] span:first-child { color: var(--ink); font-weight: 600; }
+.reader-map .reader-map-more { display: block; min-height: 44px; border: 0; background: none; cursor: pointer; font: 400 14px/1.4 var(--body); padding: 0 8px; margin-left: 20px; color: var(--ink-2); }
+.reader-map-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.reader-map button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 600px) {
+  nav.reader-map { gap: 18px; margin-bottom: 28px; }
+  .reader-map-topic li { padding-block: 3px; }
+}

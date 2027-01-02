@@ -1,3 +1,4 @@
+import { ReaderTools } from './Reader.jsx'
 import LoadProgress from './LoadProgress.jsx'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '../lib/llm.js'
@@ -8,7 +9,7 @@ import { FIGURE_LINE, MIN_IDEAS, cleanGloss, findExcerpt, glossPrompt, normalize
 import { claimsFromIdeas, distill } from '../lib/distill.js'
 import Md from './Md.jsx'
 import { plain } from '../lib/plain.js'
-import AskPanel, { ASK_KEYS, useAskShortcut } from './AskPanel.jsx'
+import AskPanel, { useAskShortcut } from './AskPanel.jsx'
 import SkimView from './SkimView.jsx'
 
 const ASK_POST = ['Explain this more simply', 'Why does this matter?', 'Give me an example']
@@ -208,9 +209,8 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
           {(ideas ?? Array(5).fill(null)).map((x, k) => <li key={k} className={ideas ? stepState(k) : ''} data-tip={x ? `${k + 1}. ${plain(x.name)}: ${STATE_WORDS[stepState(k)] ?? 'Not yet'}  (${Math.round(((phase === 'read' ? gate : phase === 'done' ? all : i) / all) * 100)}% through)` : undefined} />)}
         </ol>
         {label && <span className="ingest-phase">{label}</span>}
-        {ideas && phase === 'read' && <button className="btn ghost sm" onClick={() => (mode === 'skim' ? study() : setMode('skim'))}>{mode === 'skim' ? 'Remember it' : 'Skim'}</button>}
-        {ideas && <button className="btn ghost sm" onClick={toggleAsk} aria-pressed={asking} title={`Ask (${ASK_KEYS})`}>Ask</button>}
-        <span className="hide-phone"><TypeMenu /></span>
+        {ideas ? <ReaderTools paginated onStudy={phase === 'read' ? (mode === 'skim' ? study : () => setMode('skim')) : null}
+          studyLabel={mode === 'skim' ? 'Remember it' : 'Skim'} asking={asking} toggleAsk={toggleAsk} /> : <span className="hide-phone"><TypeMenu /></span>}
       </header>
 
       <div className="ingest-body">

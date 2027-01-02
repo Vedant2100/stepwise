@@ -1123,11 +1123,13 @@ export default function App() {
     readFrom.current = cameFrom()
     setSideOpen(false)
     if (isMany(item)) return setMany({ saved: item, focus })
-    if (isTaken(item) && !single) {
+    // A chapter can also contain an article with its own saved annotations.
+    const needsArticle = isTaken(item) && !(item.reading.ideas?.length && item.source?.trim())
+    if (needsArticle && !single) {
       const session = dataRef.current.tracks.find((t) => t.id === item.reading.manyId)
       if (session) return setMany({ saved: session })
     }
-    if (isUnread(item) || isTaken(item)) {
+    if (isUnread(item) || needsArticle) {
       return withText([item]).then(({ pages, failed }) => {
         sayFailed(failed)
         if (!pages.length) return
@@ -1138,7 +1140,7 @@ export default function App() {
       })
     }
     ingestRun.current = { ids: [item.id], read: 0, remembered: 0, added: 0 }
-    setIngesting({ pages: [{ ...asPage(item), ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), ...(!isUnread(item) && !isTaken(item) && { saved: item.reading }) }], at: 0 })
+    setIngesting({ pages: [{ ...asPage(item), ...(FEATURED[item.reading.url] && { keyLinesOnly: true }), saved: item.reading }], at: 0 })
   }
   const ingestId = () => ingestRun.current?.ids[ingesting?.at]
   function ingestReady(post) {

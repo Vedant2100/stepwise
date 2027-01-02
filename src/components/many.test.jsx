@@ -26,7 +26,7 @@ describe('MultiIngest', () => {
     const saved = manyItem({ posts, theme: 'agent memory', ideas, mode: 'cards' })
     expect(renderToStaticMarkup(<MultiIngest saved={saved} tracks={[saved]} onClose={() => {}} />)).toContain('Comics or video')
     const video = manyItem({ posts, theme: 'agent memory', ideas, mode: 'watch' })
-    expect(renderToStaticMarkup(<MultiIngest saved={video} tracks={[video]} onClose={() => {}} />)).not.toContain('Comics or video')
+    expect(renderToStaticMarkup(<MultiIngest saved={video} tracks={[video]} onClose={() => {}} />)).toContain('Ideas by topic')
   })
 
   it('starts reading fresh posts right away, with one post at a time still on offer', () => {
@@ -45,11 +45,17 @@ describe('MultiIngest', () => {
     expect(html).toContain('<td>Confidence bets</td>')
   })
 
-  it('opens a saved session on its recall check when one is due, and on its summary otherwise', () => {
+  it('opens a saved session on its recall check when one is due, and on its chapter otherwise', () => {
     const item = manyItem({ posts, theme: 'memory', ideas, mode: 'cards' }, Date.now() - 2 * DAY)
     const unread = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
     expect(unread).toContain('Agents forget when context fills.')
     expect(unread).not.toContain('Recall check')
+    expect(unread).toContain('chapter-idea')
+    expect(unread).toContain('Remember it')
+    expect(unread).toContain('Reading settings')
+    expect(unread).toContain('<summary>Post A</summary><blockquote>Agents forget.</blockquote>')
+    expect(unread).toContain('<summary>Post B</summary><blockquote>They forget.</blockquote>')
+    expect(item.reading.many.checks[0].due).toEqual([])
     item.reading.many = introduceIdeas(item.reading.many, ['k0'], Date.now() - 2 * DAY)
     const due = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
     expect(due).toContain('Recall check 1 of 1')
@@ -75,5 +81,29 @@ describe('MultiIngest', () => {
     expect(video).toContain('<h2>How agents <strong>keep</strong> context</h2>')
     expect(video).not.toContain('<img')
     expect(video).not.toContain('1 of 3')
+  })
+
+  it('keeps per-section spines clean, preserves vague claims beside quotes, and marks cross-links as buttons', () => {
+    const q0 = 'Compaction keeps the agent working past the context limit.'
+    const q1 = 'External planners require a domain PDDL specification.'
+    const q2 = 'Max reasoning effort lifted DeepSWE from 54.2% to 68.4%.'
+    const item = manyItem({
+      posts,
+      theme: 'agents',
+      threads: [{ name: 'Memory', link: 'First topic.' }, { name: 'Planning', link: 'Second topic.' }],
+      ideas: [
+        { id: 'k0', claim: 'Context compaction extends memory.', thread: 0, status: 'new', sources: [{ post: 0, quote: q0 }], check },
+        { id: 'k1', claim: 'LLM+P delegates planning to PDDL.', thread: 1, status: 'new', sources: [{ post: 1, quote: q1 }], check },
+        { id: 'k2', claim: 'One RL run trains several efforts, and max effort improved a lot on DeepSWE.', thread: 1, status: 'new', sources: [{ post: 0, quote: q2 }], check },
+      ],
+      tensions: [{ on: 'Internal vs external planning.', sources: [{ post: 0, quote: q0 }, { post: 1, quote: q1 }] }],
+      mode: 'cards',
+    })
+    const html = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
+    const gutters = [...html.matchAll(/class="(skim-gutter[^"]*)"/g)].map((m) => m[1]).filter((_, i) => [1, 3, 4].includes(i))
+    expect(gutters).toEqual(['skim-gutter', 'skim-gutter spine top', 'skim-gutter spine bottom'])
+    expect(html).toContain('One RL run trains several efforts, and max effort improved a lot on DeepSWE.')
+    expect(html).toContain(`<blockquote>${q2}<cite>Post A</cite></blockquote>`)
+    expect(html).toContain('<button type="button" class="chapter-cross">Contrasts with · Context compaction extends memory</button>')
   })
 })
