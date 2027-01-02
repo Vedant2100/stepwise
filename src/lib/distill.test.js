@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ONE_CALL_MAX, claimsFromIdeas, distill, fitClaims, normalizeClaims, resolveClaims, sections } from './distill.js'
+import { ONE_CALL_MAX, claimsFromIdeas, distill, fitClaims, normalizeClaims, postClaims, resolveClaims, sections } from './distill.js'
 import { findExcerpt, normalizeIngest } from './ingestion.js'
 import { keptText, readingItem } from './reading.js'
 
@@ -121,4 +121,13 @@ describe('saved readings', () => {
     expect(item.reading.claims).toEqual([{ id: 'c0.0', quote: 'e' }])
     expect(item.reading.ideas[0].src).toBeUndefined()
   })
+})
+
+it('leaves a post retryable if a later section fails during consolidation', async () => {
+  const text = longPost(8)
+  const ask = async (_, prompt) => {
+    if (!prompt.includes('SECTION 1 OF')) throw new Error('busy')
+    return { claims: [{ claim: 'Memory', quote: sentence(0, 0) }] }
+  }
+  await expect(postClaims({ title: 'Memory', text }, ask, { strict: true })).rejects.toThrow('busy')
 })

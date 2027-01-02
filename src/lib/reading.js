@@ -134,13 +134,27 @@ export const isUnread = (t) => isReading(t) && t.reading.status === 'unread'
 export const isStuck = (t) => isUnread(t) && Boolean(t.reading.stuck) && !t.source
 export const stuckOn = (t, reason, now = Date.now()) => ({ ...t, reading: { ...t.reading, stuck: { reason, at: now } } })
 export function filledIn(t, { title, text }) {
-  const { stuck, ...reading } = t.reading // eslint-disable-line no-unused-vars
+  const { stuck, processing, ...reading } = t.reading // eslint-disable-line no-unused-vars
   return { ...t, title: title && t.title === t.reading.url ? tidyTitle(title, t.reading.url) : t.title, source: text.slice(0, READING_TEXT_MAX), reading }
 }
 // A saved post taken in with others: it stays in Library, whole, beside the
 // session made from it (reading.manyId), which only adds to it.
 export const isTaken = (t) => isReading(t) && t.reading.status === 'taken'
-export const takenInto = (item, manyId) => ({ ...item, reading: { ...item.reading, status: 'taken', manyId } })
+export const takenInto = (item, manyId, at = Date.now()) => ({ ...item, reading: { ...item.reading, status: 'taken', manyId, processing: { status: 'processed', at } } })
+
+export function processingFailed(item, at = Date.now()) {
+  if (!isUnread(item)) return item
+  return { ...item, reading: { ...item.reading, processing: { status: 'failed', at, reason: 'Open the post to try again.' } } }
+}
+
+// Removing a distillation leaves its original posts available for another read.
+export function removeReading(tracks, id) {
+  return tracks.filter(t => t.id !== id).map(t => {
+    if (t.reading?.manyId !== id) return t
+    const { manyId, processing, ...reading } = t.reading // eslint-disable-line no-unused-vars
+    return { ...t, reading: { ...reading, status: 'unread' } }
+  })
+}
 export function unreadItem({ title, url, text }, now = Date.now()) {
   return {
     id: crypto.randomUUID(),

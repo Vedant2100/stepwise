@@ -31,6 +31,7 @@
     "src/lib/reading.js",
     "src/lib/ingestion.js",
     "src/lib/many.js",
+    "src/lib/knowledge.js",
     "src/lib/prompts.js",
     "src/lib/reps.js",
     "src/lib/schemas.js",

@@ -1,4 +1,6 @@
 import { fitClaims } from './distill.js'
+import { consolidate, inheritLearning, introduced } from './knowledge.js'
+export { introduced, knowledgeId, mergeLearning, syncLearning } from './knowledge.js'
 import { buildTrackFromSteps } from './schemas.js'
 
 // Taking in many posts at once, without reading them. Every session starts the
@@ -48,7 +50,13 @@ export const okQ = (q) => q && str(q.ask) && Array.isArray(q.options) && q.optio
 export function knownFrom(tracks, max = 60) {
   const out = []
   for (const t of tracks) {
-    if (t.kind === 'reading') for (const x of t.reading?.ideas ?? []) if (x.takeaway) out.push(x.takeaway)
+    // Extracting a takeaway is not evidence the learner remembers it.
+    // Studied single posts already contribute through their climb concepts.
+    const many = t.reading?.many
+    if (many) {
+      const recalled = new Set((many.checks ?? []).filter((c) => c.results.at(-1)?.ok).map((c) => c.idea))
+      for (const x of many.ideas) if (recalled.has(x.id)) out.push(x.claim)
+    }
     for (const c of t.concepts ?? []) if (c.pL >= 0.7) out.push(c.summary ? `${c.name}: ${c.summary}` : c.name)
   }
   return [...new Set(out)].slice(-max).map((s) => s.slice(0, 200))
@@ -302,11 +310,25 @@ export function crossing(a, b, n = 60) {
 // The recall check: every taught idea is asked again a day and a week later,
 // whichever way it was taught, so the ways can be compared on the same test.
 export function checksFor(ideas, mode, now = Date.now()) {
-  return ideas.map((x) => ({ idea: x.id, mode, due: CHECK_AFTER.map((d) => now + d), results: [] }))
+  return ideas.map((x) => ({ idea: x.id, mode, introducedAt: now, due: CHECK_AFTER.map((d) => now + d), results: [] }))
+}
+
+export function pendingIdeas(many) {
+  const seen = new Set((many.checks ?? []).filter(introduced).map((c) => c.idea))
+  return teachable(many.ideas).filter((x) => !seen.has(x.id))
+}
+
+export function introduceIdeas(many, ids, now = Date.now()) {
+  const selected = new Set(ids)
+  const first = pendingIdeas(many).filter((x) => selected.has(x.id))
+  if (!first.length) return many
+  const checks = new Map((many.checks ?? []).map((c) => [c.idea, c]))
+  for (const c of checksFor(first, many.mode, now)) checks.set(c.idea, c)
+  return { ...many, checks: [...checks.values()] }
 }
 
 export function dueChecks(session, now = Date.now()) {
-  return (session?.checks ?? []).filter((c) => c.results.length < c.due.length && c.due[c.results.length] <= now)
+  return (session?.checks ?? []).filter((c) => introduced(c) && c.results.length < c.due.length && c.due[c.results.length] <= now)
 }
 
 // Confident misses come first: those are the errors most worth fixing, and
@@ -319,7 +341,7 @@ export function orderChecks(session, due) {
 }
 
 export function recordCheck(session, idea, ok, now = Date.now()) {
-  return { ...session, checks: session.checks.map((c) => (c.idea === idea && c.results.length < c.due.length ? { ...c, results: [...c.results, { at: now, ok }] } : c)) }
+  return { ...session, checks: session.checks.map((c) => (c.idea === idea && introduced(c) && c.due[c.results.length] <= now ? { ...c, results: [...c.results, { at: now, ok }] } : c)) }
 }
 
 // How well each way's ideas were recalled at one day and one week, across
@@ -339,19 +361,23 @@ export function modeStats(sessions) {
 
 export const pct = ([ok, n]) => (n ? Math.round((100 * ok) / n) : null)
 
-export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [], tensions = [] }, now = Date.now()) {
-  const taught = teachable(ideas)
-  return {
-    id: crypto.randomUUID(),
+export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [], tensions = [], previous = null, tracks = [], retainedUrls }, now = Date.now()) {
+  const many = consolidate({ posts, ideas, mode, work, background, threads, aside, tensions, generatedAt: now }, previous, tracks, retainedUrls)
+  many.checks = teachable(many.ideas).map((x) => ({ idea: x.id, mode, due: [], results: [] }))
+  const item = {
+    id: previous?.id ?? crypto.randomUUID(),
     kind: 'reading',
-    objective: posts.map((p) => p.url || p.title).join(' '),
-    title: theme ? `${postsLabel(posts)}: ${theme}` : postsLabel(posts),
-    source: ideas.map((x) => `- ${x.claim}\n${x.sources.map((s) => `  > ${s.quote} (${posts[s.post]?.title ?? ''})`).join('\n')}`).join('\n').slice(0, 40000),
+    objective: many.posts.map((p) => p.url || p.title).join(' '),
+    title: theme ? `${postsLabel(many.posts)}: ${theme}` : postsLabel(many.posts),
+    source: many.ideas.map((x) => `- ${x.claim}\n${x.sources.map((s) => `  > ${s.quote} (${many.posts[s.post]?.title ?? ''})`).join('\n')}`).join('\n').slice(0, 40000),
     concepts: [],
     log: [],
-    createdAt: now,
-    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, ...(posts.some(p => p.pdf) && { private: true }), posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, tensions, work, background, checks: checksFor(taught, mode, now) } },
+    createdAt: previous?.createdAt ?? now,
+    ...(previous && { updatedAt: now }),
+    ...(previous?.island && { island: previous.island }),
+    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many },
   }
+  return inheritLearning(item, tracks, previous)
 }
 
 // "3 posts", or "3 posts and your notes" when notes typed beside the links

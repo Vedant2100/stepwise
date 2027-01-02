@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dueChecks } from '../lib/many.js'
+import { dueChecks, pendingIdeas } from '../lib/many.js'
 import { shelves } from '../lib/grands.js'
 import { isMastered } from '../lib/learner.js'
 import { plain } from '../lib/plain.js'
@@ -143,8 +143,8 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
                 <button className="side-read-open" onClick={() => onOpenReading(r)} title={linkTitle(r)}>
                   <span>{linkTitle(r)}</span>
                   {r.reading.many
-                    ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : 'Distilled'}</span></small>
-                    : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}{isStuck(r) ? <span title={r.reading.stuck.reason}>Needs its page</span> : r.reading.status === 'unread' ? (!r.reading.opened && <span className="unread-dot" role="img" aria-label="Unread" title="Unread" />) : <span>{STATUS[r.reading.status] ?? 'Read'}</span>}</small>}
+                    ? <small className="side-read-meta pair"><span>{r.reading.many.ideas.length} ideas</span><span>{dueChecks(r.reading.many).length ? 'Check due' : pendingIdeas(r.reading.many).length ? 'Ready to learn' : 'Distilled'}</span></small>
+                    : <small className="side-read-meta pair">{r.reading.ideas.length > 0 && <span>{r.reading.ideas.length} ideas</span>}{isStuck(r) ? <span title={r.reading.stuck.reason}>Needs its page</span> : r.reading.processing?.status === 'failed' ? <span title={r.reading.processing.reason}>Retry</span> : r.reading.status === 'unread' ? (!r.reading.opened && <span className="unread-dot" role="img" aria-label="Unread" title="Unread" />) : <span>{STATUS[r.reading.status] ?? 'Read'}</span>}</small>}
                 </button>
                 {r.reading.pdf && <a className="accent" href={`/api/data?pdf=${encodeURIComponent(r.reading.pdf)}`} download aria-label={`Download PDF of ${linkTitle(r)}`}>PDF</a>}
                 <button className="icon-btn side-read-x" onClick={() => onRemoveReading(r.id)} aria-label={`Remove ${linkTitle(r)} from Library`} title="Remove">

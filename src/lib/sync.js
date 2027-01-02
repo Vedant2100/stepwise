@@ -1,5 +1,14 @@
+import { mergeLearning, syncLearning } from './knowledge.js'
 import { validPlaces, validPrefs } from './storage.js'
 import { islandOf, newerIslands } from './islands.js'
+
+// A review recorded offline can be newer than an expanded session. Keep the
+// newest set of sources and questions, then carry over answers by idea identity.
+export function mergeSession(current, incoming) {
+  const a = current.reading.many.generatedAt ?? 0
+  const b = incoming.reading.many.generatedAt ?? 0
+  return a > b ? mergeLearning(current, incoming) : mergeLearning(incoming, current)
+}
 
 export function merge(a, b) {
   const deleted = new Map()
@@ -7,7 +16,11 @@ export function merge(a, b) {
   const tracks = new Map()
   for (const t of [...a.tracks, ...b.tracks]) {
     const have = tracks.get(t.id)
-    if (!have || (t.updatedAt ?? 0) > (have.updatedAt ?? 0)) tracks.set(t.id, t)
+    const newer = !have || (t.updatedAt ?? 0) > (have.updatedAt ?? 0)
+    if (have?.reading?.many && t.reading?.many) {
+      const combined = newer ? mergeSession(have, t) : mergeSession(t, have)
+      tracks.set(t.id, { ...combined, updatedAt: Math.max(t.updatedAt ?? 0, have.updatedAt ?? 0) })
+    } else if (newer) tracks.set(t.id, t)
   }
   const kept = [...tracks.values()].filter((t) => !(deleted.has(t.id) && deleted.get(t.id) >= (t.updatedAt ?? 0)))
   kept.sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0))
@@ -23,7 +36,7 @@ export function merge(a, b) {
     const want = of.get(id.split(':')[0])?.id
     if (want && pB[id] && pB[id].isle !== want && spot.isle === want) places[id] = spot
   }
-  return { tracks: kept, deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places, islands }
+  return { tracks: syncLearning(kept), deleted: [...deleted].map(([id, at]) => ({ id, at })).slice(-500), prefs: pb.at > pa.at ? pb : pa, places, islands }
 }
 
 // Big text goes to the account under its own key (see api/data.js), and the
@@ -54,7 +67,7 @@ export function restoreAway(merged, local) {
     // A copy that came back with its text (written on the server) keeps it.
     if (t.source) return withAway(t, awayOf(t))
     const l = mine.get(t.id)
-    if (l && !l.away) {
+    if (l && !l.away && l.reading?.many?.generatedAt === t.reading?.many?.generatedAt) {
       const { away, ...rest } = t // eslint-disable-line no-unused-vars
       return { ...rest, source: l.source, ...(l.pages && { pages: l.pages }) }
     }

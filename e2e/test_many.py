@@ -73,8 +73,9 @@ def ingest(route):
     url = json.loads(route.request.post_data)['url']
     t, text = POSTS[url]; route.fulfill(json={'title': t, 'text': text})
 
-SEED = {"tracks": [{"id": "known1", "kind": "reading", "objective": "u", "title": "Old post", "source": "x", "concepts": [], "log": [], "createdAt": 1,
-                    "reading": {"url": "", "ideas": [{"name": "r", "takeaway": "Retrieval beats rereading", "excerpt": "e"}], "flow": [], "highlights": [], "glosses": {}, "status": "read", "goalId": None}}],
+SEED = {"tracks": [{"id": "known1", "objective": "u", "title": "Old post", "source": "x", "concepts": [
+                        {"id": "retrieval", "name": "Retrieval", "summary": "Retrieval beats rereading", "type": "absorb", "prereqs": [], "pL": 0.9, "attempts": 2, "review": None}], "log": [], "createdAt": 1,
+                    "reading": {"url": "", "ideas": [{"name": "r", "takeaway": "Retrieval beats rereading", "excerpt": "e"}], "flow": [], "highlights": [], "glosses": {}, "status": "remembered", "goalId": None}}],
         "deleted": [], "prefs": {"at": 0}, "sync": {"version": 0, "username": None}}
 
 def close_world(p):
@@ -127,6 +128,9 @@ with sync_playwright() as pw:
     eta = json.loads(p.evaluate("localStorage.getItem('stepwise.eta')") or '{}')
     assert {'read', 'merge', 'watch'} <= set(eta) and all(len(v) == 1 and v[0] > 0 for v in eta.values()), eta
     print('1b. each step of making the video is timed, so the next run can say how long is left')
+    generated = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+    pending = next(t['reading']['many'] for t in generated['tracks'] if t.get('reading', {}).get('many'))
+    assert all(not c['due'] for c in pending['checks']), 'generation does not schedule recall'
     nodes = d.locator('.watch-doc svg g.node')
     d.get_by_role('button', name='Play').click()
     expect(d.locator('.watch-doc').first).to_contain_text('An agent only sees what fits in its context window.', timeout=8000)

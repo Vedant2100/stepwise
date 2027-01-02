@@ -1,6 +1,6 @@
 import { MAX_BYTES, accountBytes, USERS, awayKey, load } from './sync.js'
 import { awayOf, heavy, strip } from '../src/lib/sync.js'
-import { distillIslands, due } from './distill-isles.js'
+import { distillIslands, due, processing, retryable } from './distill-isles.js'
 import { islandDocs, worldItems } from '../src/lib/earth.js'
 import { islandOf, makeIslands, stale } from '../src/lib/islands.js'
 import { ideaText, place } from '../src/lib/semantic.js'
@@ -30,20 +30,20 @@ export const SOURCE_MAX = 600_000
 const lastKey = (userId) => `dream:${userId}`
 const sourceKey = (userId, id) => `source:${userId}:${id}`
 
-const bare = (t) => t.kind === 'reading' && t.reading?.status === 'unread' && !t.source && !t.away && /^https?:\/\//.test(t.reading.url ?? '')
+const bare = (t) => !t.reading?.pdf && t.kind === 'reading' && t.reading?.status === 'unread' && !t.source && !t.away && /^https?:\/\//.test(t.reading.url ?? '')
 
 const sameIslands = (a, b) => JSON.stringify(a?.list ?? null) === JSON.stringify(b?.list ?? null)
 
 // A link's whole text: kept under its own key when it came in whole, else the
-// copy on the item, else read again from its address.
-const textFor = (store, userId, readLink) => async (t) => {
+// copy on the item. Only the bounded fetch queue visits public addresses.
+const textFor = (store, userId) => async (t) => {
   const kept = t.reading?.pdf ? null : (await store.get(sourceKey(userId, t.id)))?.text
   if (kept?.trim()) return kept
-  const away = (await store.get(awayKey(userId, t.id)))?.away?.source
-  if (away?.trim()) return away
+  const away = t.away && (await store.get(awayKey(userId, t.id)))?.away?.source
+  if (away && away.trim()) return away
   if (t.source?.trim()) return t.source
   if (t.reading?.pdf) throw new Error('The saved PDF text is missing.')
-  return t.reading?.url ? (await readLink(t.reading.url))?.text ?? '' : ''
+  return ''
 }
 
 export async function dreamFor(store, userId, { now = Date.now(), embed, readLink, ask = null, deadline = Infinity }) {
@@ -56,21 +56,30 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
   let tracks = data.tracks
   let places = validPlaces(data.places)
   let islands = data.islands ?? null
-  let read = new Map(), placed = 0, regrouped = false
+  const read = new Map()
+  let placed = 0, regrouped = false, changed = false
   if (!recent) {
-    for (const t of tracks.filter(bare).slice(0, FETCH_MAX)) {
+    // The oldest untried links go first. Repeated failures cannot monopolize the queue.
+    const queue = tracks.filter((t) => bare(t) && retryable(t, now))
+      .sort((a, b) => (a.reading.processing?.at ?? a.createdAt) - (b.reading.processing?.at ?? b.createdAt))
+    const failed = new Set()
+    for (const t of queue.slice(0, FETCH_MAX)) {
       if (Date.now() > deadline - 60_000) break
-      const page = await readLink(t.reading.url)
+      let page
+      try { page = await readLink(t.reading.url) } catch { /* Retry this link on a later pass. */ }
       if (page?.text?.trim()) read.set(t.id, page)
+      else failed.add(t.id)
     }
     for (const [id, page] of read) {
       const had = await store.get(sourceKey(userId, id))
       if ((had?.text?.length ?? 0) < Math.min(page.text.length, SOURCE_MAX)) await store.set(sourceKey(userId, id), { text: page.text.slice(0, SOURCE_MAX), at: now })
     }
+    changed = Boolean(read.size || failed.size)
     tracks = tracks.map((t) => {
+      if (failed.has(t.id)) return processing(t, 'failed', now, 'Couldn’t open this page.')
       const page = read.get(t.id)
       if (!page) return t
-      return { ...t, title: t.title === t.reading.url && page.title ? page.title.slice(0, 300) : t.title, source: page.text.slice(0, PREVIEW), updatedAt: now }
+      return processing({ ...t, title: t.title === t.reading.url && page.title ? page.title.slice(0, 300) : t.title, source: page.text.slice(0, PREVIEW) }, 'pending', now)
     })
     // Every pass groups the saved links again, so islands follow what has come in since.
     const items = worldItems(tracks, now)
@@ -89,19 +98,24 @@ export async function dreamFor(store, userId, { now = Date.now(), embed, readLin
   let distilled = []
   let heavyText = []
   if (distill && islands) {
-    const got = await distillIslands({ tracks, islands }, { ask: (sys, prompt, opts) => ask(sys, prompt, { ...opts, account: userId }), textOf: textFor(store, userId, readLink), now, deadline })
+    const got = await distillIslands({ tracks, islands }, {
+      ask: (sys, prompt, opts) => ask(sys, prompt, { ...opts, account: userId }),
+      textOf: textFor(store, userId),
+      canRead: (t) => !bare(t),
+      now, deadline,
+    })
     distilled = got.done
-    if (got.done.length) {
+    if (got.done.length || got.tracks.some((t, i) => t !== tracks[i])) {
       // A session's merged text goes to its own key, as the app's saves do, so
       // the synced data stays small. It is written only once the save below has
       // gone through, so a save that loses to the learner's own leaves no trace.
       heavyText = got.tracks.filter(heavy).map((t) => [t.id, awayOf(t)])
       const next = { ...data, tracks: got.tracks.map(strip), places, islands: got.islands }
       // Distillations that would take the account past its size limit wait.
-      if (accountBytes(next) <= BACKGROUND_BYTES) { tracks = next.tracks; islands = got.islands } else { heavyText = []; distilled = [...distilled, { skipped: 'too big' }] }
+      if (accountBytes(next) <= BACKGROUND_BYTES) { tracks = next.tracks; islands = got.islands; changed = true } else { heavyText = []; distilled = [...distilled, { skipped: 'too big' }] }
     }
   }
-  if (read.size || placed || regrouped || heavyText.length || distilled.length) {
+  if (changed || placed || regrouped) {
     const next = { ...data, version: (data.version ?? 0) + 1, tracks, places, ...(islands && { islands }) }
     if (accountBytes(next) > BACKGROUND_BYTES) return { userId, skipped: 'too big' }
     if (!(await store.swapIfVersion(`data:${userId}`, data.version ?? 0, next))) return { userId, skipped: 'changed' }

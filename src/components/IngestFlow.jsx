@@ -37,7 +37,7 @@ function ReadingProgress({ words, since, step, title }) {
   return <LoadProgress title={title} line={phase} pct={pct} label="Reading the post" />
 }
 
-export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onReady, onGlosses, onProgress, onClose, onDone }) {
+export default function IngestFlow({ page, label, more, goals = [], onRemember, onAdd, onFailure, onReady, onGlosses, onProgress, onClose, onDone }) {
   const [paras, setParas] = useState([])
   const [ideas, setIdeas] = useState(null)
   const toggleAsk = useCallback(() => setAsking((a) => !a), [])
@@ -103,7 +103,11 @@ export default function IngestFlow({ page, label, more, goals = [], onRemember, 
         const claims = found ?? claimsFromIdeas(out)
         onReady?.({ title: out.title || page.title, url: page.url, text: page.text, ideas: placed.ideas, flow: out.flow, highlights: out.highlights, glosses: out.glosses, claims })
       })
-      .catch((e) => { if (!e.stopped) setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete.' : e.message) })
+      .catch((e) => {
+        if (e.stopped) return
+        onFailure?.([page])
+        setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete.' : e.message)
+      })
   }
 
   const all = ideas?.length ?? 0

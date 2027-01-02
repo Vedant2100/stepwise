@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import MultiIngest, { Cards, Pick, Progress, Watch } from './MultiIngest.jsx'
-import { DAY, manyItem } from '../lib/many.js'
+import { DAY, introduceIdeas, manyItem } from '../lib/many.js'
 
 const check = { setup: 's', ask: 'Which one?', options: ['a', 'b'], answer: 0 }
 const ideas = [
@@ -47,10 +47,15 @@ describe('MultiIngest', () => {
 
   it('opens a saved session on its recall check when one is due, and on its summary otherwise', () => {
     const item = manyItem({ posts, theme: 'memory', ideas, mode: 'cards' }, Date.now() - 2 * DAY)
+    const unread = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
+    expect(unread).toContain('Agents forget when context fills.')
+    expect(unread).not.toContain('Recall check')
+    item.reading.many = introduceIdeas(item.reading.many, ['k0'], Date.now() - 2 * DAY)
     const due = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
     expect(due).toContain('Recall check 1 of 1')
     expect(due).toContain('Which one?')
     const fresh = manyItem({ posts, theme: 'memory', ideas, mode: 'cards' })
+    fresh.reading.many = introduceIdeas(fresh.reading.many, ['k0'])
     const sum = renderToStaticMarkup(<MultiIngest saved={fresh} tracks={[fresh]} onClose={() => {}} />)
     expect(sum).toContain('1 new idea')
     expect(sum).toContain('Skipped 1 you already knew.')
