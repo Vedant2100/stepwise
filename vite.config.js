@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { callLLM } from './api/llm.js'
-import { handleIngest } from './api/ingest.js'
+import { handleIngest, handleSave } from './api/ingest.js'
 import { handleAuth } from './api/auth.js'
 import { handleData } from './api/data.js'
 import { handleMcpHttp } from './api/mcp.js'
@@ -36,7 +36,7 @@ function devApi(env) {
         })
       }
       server.middlewares.use('/api/llm', async (req, res) => {
-        const { status, data } = await callLLM(await readJSON(req), req.headers['x-access-code'], env)
+        const { status, data } = await callLLM(await readJSON(req), req.headers['x-access-code'], env, undefined, { cookie: req.headers.cookie })
         respond(res, { status, data })
       })
       server.middlewares.use('/api/voice', async (req, res) => {
@@ -48,7 +48,8 @@ function devApi(env) {
         res.end(out.audio)
       })
       server.middlewares.use('/api/ingest', async (req, res) => {
-        respond(res, await handleIngest(await readJSON(req), req.headers['x-access-code'], env, sharedStore()), false)
+        const body = await readJSON(req)
+        respond(res, body?.save === true ? await handleSave(body, req.headers.cookie, sharedStore()) : await handleIngest(body, req.headers['x-access-code'], env, sharedStore()), false)
       })
       const share = (r) => handleShare(r, sharedStore())
       for (const [path, handle] of [['/api/auth', handleAuth], ['/api/data', handleData], ['/api/share', share]]) {

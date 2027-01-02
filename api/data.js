@@ -1,3 +1,4 @@
+import { attachment } from '../server/pdf.js'
 import { sharedStore } from '../server/store.js'
 import { getSession } from '../server/auth.js'
 import { vercel } from '../server/http.js'
@@ -56,6 +57,11 @@ async function handleAway({ method, body, id }, userId, db) {
 export async function handleData({ method, body, cookie, query = {}, accessCode = '' }, db = store, env = process.env) {
   const s = await getSession(db, cookie)
   if (!s) return { status: 401, data: { error: 'Sign in to sync your progress.' } }
+  if (method === 'GET' && query.capture === 'pdf') return { status: 200, data: { capture: 'pdf' } }
+  if (method === 'GET' && query.pdf !== undefined) {
+    const pdf = await attachment(db, s.userId, query.pdf)
+    return pdf ? { status: 200, pdf } : { status: 404, data: { error: 'PDF unavailable.' } }
+  }
   if (query.source !== undefined) return handleSource({ method, body, id: String(query.source) }, s.userId, db)
   if (query.away !== undefined) return handleAway({ method, body, id: String(query.away) }, s.userId, db)
   if (method === 'GET') return { status: 200, data: await load(db, s.userId) }

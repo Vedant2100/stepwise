@@ -87,7 +87,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
   // only this screen's model calls, never another screen's.
   const cancelled = useRef(false)
   const abort = useRef(new AbortController())
-  const ask = (sys, prompt, share, history) => askModel(sys, prompt, { ...share, signal: abort.current.signal }, history)
+  const ask = (sys, prompt, share, history) => askModel(sys, prompt, { ...share, private: Boolean(pages?.some(p => p.pdf) || saved?.reading?.many?.private), signal: abort.current.signal }, history)
   const cancelErr = () => Object.assign(new Error('Cancelled'), { stopped: true })
   // The latest session, so work saved while a picture or a reply was on its
   // way is not lost to an older copy.
@@ -112,7 +112,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       // The ideas themselves need no step of their own after the merge.
       setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, ...(first === 'cards' ? [] : [{ stage: first, units: 1 }])], at: 0, startedAt: Date.now(), done: 0 })
       const got = await mapLimit(pages, READ_AT_ONCE, (p) => (cancelled.current ? Promise.reject(cancelErr()) : postClaims(p, ask, { system: system() })).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
-      const stopped = got.find((r) => r.status === 'rejected' && r.reason?.stopped)
+      const stopped = got.find((r, i) => r.status === 'rejected' && (r.reason?.stopped || pages[i].pdf))
       if (stopped) throw stopped.reason
       const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
       if (!perPost.some((c) => c.length)) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('Couldn’t find clear ideas in these posts.')

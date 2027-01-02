@@ -1,10 +1,15 @@
 import { sessionCookie } from './auth.js'
 
-export function respond(res, { status, data, token }, secure = true) {
+export function respond(res, { status, data, token, pdf }, secure = true) {
   if (token !== undefined) res.setHeader('Set-Cookie', sessionCookie(token, secure))
   res.statusCode = status
   res.setHeader('content-type', 'application/json')
   res.setHeader('cache-control', 'no-store')
+  if (pdf) {
+    res.setHeader('content-type', 'application/pdf')
+    res.setHeader('content-disposition', 'attachment; filename="article.pdf"')
+    return res.end(Buffer.from(pdf, 'base64'))
+  }
   res.end(JSON.stringify(data))
 }
 

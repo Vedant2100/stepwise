@@ -350,7 +350,7 @@ export function manyItem({ posts, theme, ideas, mode, work = {}, background = nu
     concepts: [],
     log: [],
     createdAt: now,
-    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, tensions, work, background, checks: checksFor(taught, mode, now) } },
+    reading: { url: '', ideas: [], flow: [], highlights: [], glosses: {}, status: 'read', goalId: null, many: { mode, ...(posts.some(p => p.pdf) && { private: true }), posts: posts.map((p) => ({ title: p.title, url: p.url ?? '' })), ideas, threads, aside, tensions, work, background, checks: checksFor(taught, mode, now) } },
   }
 }
 

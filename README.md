@@ -162,6 +162,11 @@ npx vite --port 5179 &
 e2e/run.sh
 ```
 
+CI runs `e2e/run.sh first` and `e2e/run.sh second` in parallel, including the no-WebGL fallback.
+World changes, dependency updates and changes to the shared browser test setup also run
+`e2e/run.sh world` for the 3D map and island interactions. See `e2e/suites.sh` for the filters.
+Nightly runs, manual runs and local `e2e/run.sh` run the full suite.
+
 ## Deploy
 
 Vercel deploys every push to `main`. GitHub Actions runs lint, tests, `npm audit` and the build on every push and pull request.
