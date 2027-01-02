@@ -3,8 +3,8 @@ import { ask as askModel } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, introduceIdeas, pendingIdeas, knownFrom, manyItem, manySessions, mergePrompt,
-  modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, practiceTrack, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
+  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, nextCheckAt, introduceIdeas, pendingIdeas, knownFrom, manyItem, manySessions, mergePrompt,
+  referencePosts, attachReferences, modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, practiceTrack, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
 import ComicFigure from './ComicFigure.jsx'
@@ -16,7 +16,7 @@ import { READ_AT_ONCE, overdue, record, remaining, sayLeft } from '../lib/eta.js
 function Quote({ idea, posts }) {
   const seen = new Set()
   const each = idea.sources.filter((s) => !seen.has(s.post) && seen.add(s.post))
-  return each.map((s, i) => {
+  const quotes = each.map((s, i) => {
     const post = posts[s.post]
     return (
       <blockquote key={i} className="many-quote">
@@ -25,6 +25,7 @@ function Quote({ idea, posts }) {
       </blockquote>
     )
   })
+  return <>{idea.connection && <p className="why">{idea.connection}</p>}{quotes}</>
 }
 
 function Options({ q, picked, onPick }) {
@@ -147,12 +148,16 @@ export default function MultiIngest({ pages, saved, focus, first = 'watch', trac
       if (!readPosts.length) throw got.find(r => r.status === 'rejected').reason
       if (failed.length) onFailure?.(failed)
       if (failed.length) setInstead(`Couldn’t read ${postsLabel(failed)}. Retry in Library.`)
-      const claims = pooledClaims(perPost)
+      const current = new Set(pages.map(p => p.url))
+      const urls = new Set(tracks.map(t => t.reading?.url).filter(url => url && !current.has(url)))
+      const refs = referencePosts(sessions.filter(s => !s.private), urls, perPost.flat())
+      const inputs = [...readPosts, ...refs.map(r => r.post)]
+      const claims = pooledClaims([...perPost, ...refs.map(r => r.claims)])
       advance(1)
-      const merged = normalizeMerge(await ask(system(), mergePrompt(readPosts, claims, knownFrom(tracks)), { private: true, long: true }), claims, readPosts.length)
+      const merged = normalizeMerge(await ask(system(), mergePrompt(inputs, claims, knownFrom(tracks), sessions), { private: true, long: true }), claims, inputs.length)
       if (cancelled.current) throw cancelErr()
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
-      merged.posts = readPosts
+      merged.posts = attachReferences(merged, readPosts, refs)
       setDraft(merged)
       if (!teachable(merged.ideas).length) return finish(merged, 'cards', {})
       begin(first, merged, true)
@@ -572,7 +577,7 @@ function Ideas({ many, taught, posts }) {
     <section key={i} className="many-thread">
       {g.name && <h3><Md inline>{g.name}</Md></h3>}
       {g.link && <p className="why">{namePosts(g.link, posts)}</p>}
-      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> <span className="many-src">{sourcesOf(x, posts).join(', ')}</span></li>)}</ul>
+      <ul className="ingest-notes">{g.ideas.map((x) => <li key={x.id}><Md inline>{x.claim}</Md> {x.connection} <span className="many-src">{sourcesOf(x, posts).join(', ')}</span></li>)}</ul>
     </section>
   ))
 }
@@ -581,7 +586,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
   const known = many.ideas.filter((x) => x.status === 'known')
   const taught = teachable(many.ideas)
   const pending = pendingIdeas(many).length
-  const next = many.checks.map((c) => c.due[c.results.length]).filter(Boolean).sort((a, b) => a - b)[0]
+  const next = many.checks.map(nextCheckAt).filter(Boolean).sort((a, b) => a - b)[0]
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
     <div className="reps-stage"><div className="reps-card reps-end">
@@ -600,7 +605,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
         </section>
       )}
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
-      {pending ? <p className="why">{pending} still to learn. Reopen from Library to continue.</p> : next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
+      {pending ? <p className="why">{pending} still to learn. Reopen from Library to continue.</p> : next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Recall checks complete.</p> : null}
       <ModeStats stats={stats} />
       <div className="row">
         {onPractice && <button className="btn" onClick={onPractice}>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}
@@ -628,7 +633,7 @@ function Check({ item, posts, byId, focus, onSave, onDone }) {
   }
   return (
     <div className="reps-stage"><div className={`reps-card${picked !== undefined ? (picked === q.answer ? ' right' : ' wrong') : ''}`}>
-      <p className="reps-kind"><span>Recall check {k + 1} of {due.length}</span><span>{c.results.length ? 'One week on' : 'One day on'}</span></p>
+      <p className="reps-kind"><span>Recall check {k + 1} of {due.length}</span><span>{c.results.length >= 2 ? 'Retry' : c.results.length ? 'One week on' : 'One day on'}</span></p>
       {q.setup && <p className="q-setup">{q.setup}</p>}
       <div className="reps-prompt"><Md>{q.ask}</Md></div>
       <Options q={q} picked={picked} onPick={pick} />

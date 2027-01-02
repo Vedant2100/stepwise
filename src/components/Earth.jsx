@@ -162,6 +162,7 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
           {idea.due && ` Next check on ${day(idea.due)}.`}
         </p>
       )}
+      {!idea.reviewDue && idea.connection && <p className="earth-links">{idea.connection}</p>}
       {idea.revealed && <p>Next to <Md inline>{idea.headStart}</Md>, which you’ve mastered, so you start a step ahead.</p>}
       {linked && into.length > 0 && <p className="earth-links">Builds on {joined(into)}</p>}
       {linked && out.length > 0 && <p className="earth-links">Leads to {joined(out)}</p>}

@@ -1,6 +1,6 @@
 import { fitClaims } from './distill.js'
-import { consolidate, inheritLearning, introduced } from './knowledge.js'
-export { introduced, knowledgeId, mergeLearning, syncLearning } from './knowledge.js'
+import { consolidate, inheritLearning, introduced, nextCheckAt } from './knowledge.js'
+export { introduced, nextCheckAt, knowledgeId, mergeLearning, syncLearning } from './knowledge.js'
 import { buildTrackFromSteps } from './schemas.js'
 
 // Taking in many posts at once, without reading them. Every session starts the
@@ -62,23 +62,93 @@ export function knownFrom(tracks, max = 60) {
   return [...new Set(out)].slice(-max).map((s) => s.slice(0, 200))
 }
 
-export const mergePrompt = (posts, claims, known) => `A learner wants to take in ${posts.length} posts without reading them.
+// Compare a new batch with relevant, cited passages. Prior evidence is context,
+// never evidence that the learner remembers it. Bound both posts and quotes.
+const terms = text => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w => !/^(that|this|with|when|from|their|they|into|more|than|which|have|does|about|these|only|will|what)$/.test(w)))
+export function referencePosts(sessions, urls, incoming, { fallback = false } = {}) {
+  const query = terms(incoming.map(c => c.claim).join(' '))
+  const candidates = []
+  for (const s of sessions) {
+    for (const idea of s.ideas) {
+      const overlap = [...terms(idea.claim)].filter(w => query.has(w)).length
+      if (!fallback && overlap < 2) continue
+      for (const source of idea.sources) {
+        const post = s.posts[source.post]
+        if (post?.url && urls.has(post.url) && source.quote) candidates.push({ post, idea, source, overlap })
+      }
+    }
+  }
+  const refs = new Map()
+  for (const { post, idea, source } of candidates.sort((a, b) => b.overlap - a.overlap)) {
+    if (!refs.has(post.url) && refs.size < 3) refs.set(post.url, { post: { ...post, referenceOnly: true }, claims: [] })
+    const claims = refs.get(post.url)?.claims
+    if (!claims || claims.length === 3 || claims.some(c => c.quote === source.quote)) continue
+    claims.push({ id: 'c0.' + claims.length, claim: idea.claim, quote: source.quote, weight: 3, scope: source.scope || '', prior: true })
+  }
+  return [...refs.values()]
+}
+
+// Only retain prior articles actually cited in this session. Keep the new
+// posts in their original order so article and media indices remain stable.
+export function attachReferences(merged, posts, refs) {
+  const kept = [...posts]
+  const inputs = [...posts, ...refs.map(r => r.post)]
+  // Resolve labels while they still refer to the prompt order.
+  for (const t of merged.threads) t.link = namePosts(t.link, inputs)
+  for (const t of merged.tensions) t.on = namePosts(t.on, inputs)
+  const index = new Map()
+  for (const item of [...merged.ideas, ...merged.tensions]) {
+    if (item.connection) item.connection = namePosts(item.connection, inputs)
+    for (const source of item.sources) {
+      if (source.post < posts.length) continue
+      if (!index.has(source.post)) index.set(source.post, kept.push(refs[source.post - posts.length].post) - 1)
+      source.post = index.get(source.post)
+    }
+  }
+  return kept
+}
+
+// Give the model the existing wording only when the exact evidence recurs.
+// The candidate is not itself a citation or a sign of learner mastery.
+function priorWording(posts, claims, sessions) {
+  const key = (url, quote) => JSON.stringify([url, quote.trim().replace(/\s+/g, ' ')])
+  const passages = new Map(claims.filter(c => !c.prior && posts[c.post]?.url).map(c => [key(posts[c.post].url, c.quote), c.id]))
+  const matches = new Set()
+  for (const s of sessions) {
+    if (s.private) continue
+    for (const idea of s.ideas) {
+      for (const source of idea.sources) {
+        const id = passages.get(key(s.posts[source.post]?.url, source.quote))
+        if (id) matches.add(id + ' — ' + idea.claim)
+        if (matches.size === 12) return [...matches]
+      }
+    }
+  }
+  return [...matches]
+}
+
+export const mergePrompt = (posts, claims, known, sessions = []) => `A learner wants to take in ${posts.length} posts without reading them.
 POSTS:
-${posts.map((p, i) => `P${i}. ${p.title}`).join('\n')}
+${posts.map((p, i) => `P${i}. ${p.title}${p.referenceOnly ? ' (earlier evidence)' : ''}`).join('\n')}
 
 CLAIMS (id, post, claim, then the exact quote):
 ${claims.map((c) => `[${c.id}] P${c.post} (weight ${c.weight}${c.scope ? `, holds ${c.scope}` : ''}) ${c.claim}\n    QUOTE: ${c.quote}`).join('\n')}
 
+EARLIER WORDING FOR THE SAME PASSAGE (reuse exactly only if meaning, scope, numbers and direction are unchanged, even when the new extraction paraphrases it):
+${priorWording(posts, claims, sessions).join('\n') || '(none)'}
+
 WHAT THE LEARNER ALREADY KNOWS:
 ${known.length ? known.map((k) => `- ${k}`).join('\n') : '- (nothing recorded yet)'}
 
+Compare each new claim with other posts and earlier evidence first. Use earlier evidence only in a comparison with new material. Never count it as learned or select it on its own.
+For independent corroboration reuse the earlier claim verbatim if it still holds, set "relation" to "supports", and cite both passages. If a source adds a condition, mechanism or application, keep the extension as a distinct idea with "relation" set to "extends". For both relations give a short "connection" naming what each article contributes, using titles instead of post numbers. Cite at least two distinct posts and verify each against its own quote. If they disagree, use tensions. Omit the relation when the only connection is topic.
 Merge claims that say the same thing across posts into ideas, and pick the ${MAX_IDEAS} or fewer ideas most worth knowing across ALL the posts. Keep disagreements between posts as separate ideas; never smooth them into one stronger claim, and keep each claim's stated scope.
 Organize them so they are easy to hold in mind together:
 - Group the ideas into 2–6 "threads" (clusters), each a question or theme the posts speak to. Posts on different topics go in different threads; one post can feed several. Notes the learner wrote count as a source like any post. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. In the link, name posts by a short form of their title or site ("the Dreaming post"), never as P0 or P1. Call a source titled "Your notes" "your notes", and say what it records, not whose post it is.
 - Prefer an idea that two or more posts support, or that they disagree on, over one more fact from the same post.
 - Make a thread a question that two or more sources answer when the posts allow it, rather than one thread per post.
 - Find the "tensions": up to 3 places where sources disagree, or where one source's result undercuts another's claim (including across threads). For each give "on", one plain sentence of 25 words or fewer saying what they disagree on and who holds which side, and "from", claim ids from BOTH sides. A learner remembers ideas best through these contrasts, so look hard for them, but list only real ones.
-- Every post that is about the theme gives at least one idea. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
+- Every new post that is about the theme gives at least one idea. Do not include earlier evidence in aside. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
 For each idea:
 - "claim": ONE idea in one plain sentence of 25 words or fewer, no stronger than its quotes support. Leave numbers and detail to the check.
 - "thread": the index of its thread.
@@ -86,25 +156,27 @@ For each idea:
 - "status": "known" if the learner already knows it, "contradicts" if it contradicts something they believe, else "new".
 - "check": a multiple-choice question that tests the idea later, applied rather than word matching, with a "setup" of 1–2 sentences so it stands alone; 3–4 short options; "answer" is the index of the right one.
 Also list up to 4 terms or ideas the posts ASSUME the reader knows but never explain, and that the ideas above depend on (skip any the learner already knows). For each: "term"; "primer", 2–3 plain sentences that explain it from scratch with a concrete example; and "check", a multiple-choice question someone who knows the term answers in seconds, with 3 short options.
-Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"tensions":[{"on":"","from":["c0.0","c1.0"]}],"ideas":[{"claim":"","thread":0,"from":["c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
+Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"tensions":[{"on":"","from":["p0.c0.0","p1.c0.0"]}],"ideas":[{"claim":"","relation":"","connection":"","thread":0,"from":["p0.c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
 
 export function normalizeMerge(raw, claims, posts = Infinity) {
   const byId = new Map(claims.map((c) => [c.id, c]))
   const threads = (Array.isArray(raw?.threads) ? raw.threads : []).filter((t) => str(t?.name)).slice(0, 6).map((t) => ({ name: str(t.name, 80), link: str(t.link, 300) }))
   const count = Number.isFinite(posts) ? posts : Math.max(0, ...claims.map((c) => c.post + 1))
-  const aside = (Array.isArray(raw?.aside) ? raw.aside : []).filter((a) => Number.isInteger(a?.post) && a.post >= 0 && a.post < count).map((a) => ({ post: a.post, why: str(a.why, 120) }))
+  const aside = (Array.isArray(raw?.aside) ? raw.aside : []).filter((a) => Number.isInteger(a?.post) && a.post >= 0 && a.post < count && !claims.some(c => c.post === a.post && c.prior)).map((a) => ({ post: a.post, why: str(a.why, 120) }))
   const off = new Set(aside.map((a) => a.post))
   const ideas = (Array.isArray(raw?.ideas) ? raw.ideas : [])
     .map((x) => ({ x, from: (Array.isArray(x?.from) ? x.from : [x?.from]).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter(Boolean) }))
     .map(({ x, from }) => ({ x, from: from.filter((c) => !off.has(c.post)) }))
-    .filter(({ x, from }) => str(x?.claim) && from.length && okQ(x.check))
+    .filter(({ x, from }) => str(x?.claim) && from.some(c => !c.prior) && okQ(x.check))
     .slice(0, MAX_IDEAS)
     .map(({ x, from }, i) => ({
       id: `k${i}`,
       claim: str(x.claim, 400),
       thread: Number.isInteger(x.thread) && x.thread >= 0 && x.thread < threads.length ? x.thread : null,
       status: ['known', 'contradicts', 'new'].includes(x.status) ? x.status : 'new',
-      sources: from.map((c) => ({ post: c.post, quote: c.quote })),
+      ...(new Set(from.map(c => c.post)).size > 1 && ['supports', 'extends'].includes(x.relation) && str(x.connection)
+        ? { relation: x.relation, connection: str(x.connection, 300) } : {}),
+      sources: from.map((c) => ({ post: c.post, quote: c.quote, ...(c.scope && { scope: c.scope }) })),
       check: { setup: str(x.check.setup, 400), ask: str(x.check.ask, 300), options: x.check.options.map((o) => str(o, 200)), answer: x.check.answer },
     }))
   const assumes = (Array.isArray(raw?.assumes) ? raw.assumes : [])
@@ -113,7 +185,7 @@ export function normalizeMerge(raw, claims, posts = Infinity) {
     .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
   const tensions = (Array.isArray(raw?.tensions) ? raw.tensions : [])
     .map((t) => ({ on: str(t?.on, 300), from: (Array.isArray(t?.from) ? t.from : []).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter((c) => c && !off.has(c.post)) }))
-    .filter((t) => t.on && new Set(t.from.map((c) => c.post)).size >= 2)
+    .filter((t) => t.on && t.from.some(c => !c.prior) && new Set(t.from.map((c) => c.post)).size >= 2)
     .slice(0, 3)
     .map((t) => ({ on: t.on, sources: t.from.map((c) => ({ post: c.post, quote: c.quote })) }))
   return { theme: str(raw?.theme, 80), tensions, threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
@@ -328,7 +400,7 @@ export function introduceIdeas(many, ids, now = Date.now()) {
 }
 
 export function dueChecks(session, now = Date.now()) {
-  return (session?.checks ?? []).filter((c) => introduced(c) && c.results.length < c.due.length && c.due[c.results.length] <= now)
+  return (session?.checks ?? []).filter((c) => (nextCheckAt(c) ?? Infinity) <= now)
 }
 
 // Confident misses come first: those are the errors most worth fixing, and
@@ -341,7 +413,7 @@ export function orderChecks(session, due) {
 }
 
 export function recordCheck(session, idea, ok, now = Date.now()) {
-  return { ...session, checks: session.checks.map((c) => (c.idea === idea && introduced(c) && c.due[c.results.length] <= now ? { ...c, results: [...c.results, { at: now, ok }] } : c)) }
+  return { ...session, checks: session.checks.map((c) => (c.idea === idea && (nextCheckAt(c) ?? Infinity) <= now ? { ...c, results: [...c.results, { at: now, ok }] } : c)) }
 }
 
 // How well each way's ideas were recalled at one day and one week, across
@@ -353,7 +425,7 @@ export function modeStats(sessions) {
     if (!st) continue
     st.sessions += 1
     for (const c of s.checks ?? []) {
-      c.results.forEach((r, i) => { const slot = i === 0 ? st.day : st.week; slot[0] += r.ok ? 1 : 0; slot[1] += 1 })
+      c.results.slice(0, 2).forEach((r, i) => { const slot = i === 0 ? st.day : st.week; slot[0] += r.ok ? 1 : 0; slot[1] += 1 })
     }
   }
   return stats

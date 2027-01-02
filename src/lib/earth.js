@@ -1,8 +1,8 @@
 import { BKT, MASTERED, PASS } from './learner.js'
 import { isReading, isTaken, isUnread, linkTitle, postKey } from './reading.js'
-import { islandOf } from './islands.js'
+import { islandOf, topicProfile } from './islands.js'
 import { islandForItem } from './semantic.js'
-import { introduced, knowledgeId, syncLearning } from './knowledge.js'
+import { introduced, nextCheckAt, knowledgeId, syncLearning } from './knowledge.js'
 import { slug } from './ingestion.js'
 
 const DAY = 86_400_000
@@ -62,8 +62,8 @@ const byAge = (a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)
 export function islandDocs(tracks) {
   return tracks.filter(onWorld).sort(byAge).map((t) => ({
     trackId: t.id,
-    title: (SAVED(t) ? linkTitle(t) : t.title) || t.objective || '',
-    text: (t.source?.trim() ? t.source : t.reading.ideas.map((x) => [x.name, x.takeaway].filter(Boolean).join(': ')).join('. ')).slice(0, LINK_TEXT),
+    title: ((SAVED(t) ? linkTitle(t) : t.title) || t.objective || '').replace(/^.*?on X: "(.+)" \/ X$/, '$1'),
+    ...topicProfile(t.source, t.reading.ideas),
   }))
 }
 
@@ -94,19 +94,20 @@ function consolidatedItems(tracks, now) {
           point.sources.push({ title: post.title, url: post.url, quote: s.quote })
         }
       }
+      if (idea.connection) point.connection = idea.connection
       // Prefer a session that actually teaches it over a duplicate marked known.
       if (point.trackId && (!point.skipped || idea.status === 'known')) continue
       const check = checks.get(idea.id)
       const attempts = check?.results ?? []
       const last = attempts.at(-1)
       const started = introduced(check)
-      const due = started ? check.due?.[attempts.length] ?? null : null
+      const due = nextCheckAt(check)
       const fading = due != null && due <= now
       const earned = !started ? FOG : !last?.ok ? OUTLINE : attempts.filter((r) => r.ok).length > 1 ? DETAIL : GIST
       Object.assign(point, {
         trackId: t.id, trackName: t.title, ideaId: idea.id, claim: idea.claim, post: true, prereqs: [],
         name: fading ? `Recall check ${i + 1}` : idea.claim, ready: !started && idea.status !== 'known',
-        attempts: attempts.length, skipped: idea.status === 'known', reviewDue: fading, earned, level: fading ? Math.max(OUTLINE, earned - 1) : earned,
+        introducedAt: check?.introducedAt, attempts: attempts.length, skipped: idea.status === 'known', reviewDue: fading, earned, level: fading ? Math.max(OUTLINE, earned - 1) : earned,
         due, fading, since: fading ? due : null, missed: last?.ok === false,
       })
     }
@@ -148,7 +149,7 @@ export function worldItems(tracks, now = Date.now()) {
 
 const REVEAL = 5
 
-function finish(regions, ideas) {
+function finish(regions, ideas, now) {
   const known = ideas.filter((x) => x.level >= DETAIL)
   for (const x of ideas) {
     if (x.level !== FOG || x.link || x.ideaId) continue
@@ -158,10 +159,18 @@ function finish(regions, ideas) {
   const byId = new Map(ideas.map((x) => [x.id, x]))
   const roads = ideas.flatMap((x) => x.prereqs.filter((p) => byId.has(p)).map((p) => ({ from: byId.get(p), to: x })))
   const frontier = (x) => (known.length ? Math.min(...known.map((k) => Math.hypot(k.x - x.x, k.z - x.z))) : 0)
+  // Reserve the first few stops each day for reading without burying climbs.
+  // A learner can always open more ideas directly from an island.
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  const started = ideas.filter(x => x.ideaId && x.introducedAt >= midnight).length
+  const daily = ideas.filter(x => x.ready && x.level === FOG)
+    .sort((a, b) => Number(b.sourceIds.length > 1) - Number(a.sourceIds.length > 1))
+    .slice(0, Math.max(0, 3 - started))
+  const priority = x => x.fading ? 0 : daily.includes(x) ? 1 : 2
   const fuzzy = ideas
     .filter((x) => !x.link && (x.fading || (x.ideaId ? x.ready && x.level === FOG : x.level < GIST)))
     .map((x) => ({ x, d: frontier(x) }))
-    .sort((a, b) => b.x.fading - a.x.fading || (a.x.due ?? Infinity) - (b.x.due ?? Infinity) || Boolean(b.x.revealed) - Boolean(a.x.revealed) || a.d - b.d || b.x.level - a.x.level)
+    .sort((a, b) => priority(a.x) - priority(b.x) || (a.x.due ?? Infinity) - (b.x.due ?? Infinity) || Boolean(b.x.revealed) - Boolean(a.x.revealed) || a.d - b.d || b.x.level - a.x.level)
     .map(({ x }) => x)
   return { regions, roads, ideas, fuzzy }
 }
@@ -193,5 +202,5 @@ export function buildWorld(tracks, places, now = Date.now(), { summit = false, i
     for (const p of ideas) { p.island = id; p.islandName = name }
     return { id, name, x, z, radius, ...(session && { session }), ideas, known: ideas.reduce((n, p) => n + p.level, 0) / (ideas.length * SUMMIT), tracks: new Set(ideas.map((p) => p.trackId)).size }
   })
-  return finish(regions, placed)
+  return finish(regions, placed, now)
 }

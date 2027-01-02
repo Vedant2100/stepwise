@@ -1,13 +1,13 @@
 
 // Islands are the learner's saved links grouped by what they are about. The
 // same small sentence model World uses gives each link a vector from its title
-// and opening text; links are then joined bottom-up, always the two groups
+// and recurring terms from the article; links are then joined bottom-up, always the two groups
 // whose links are most alike on average, until no two groups are alike enough
 // (SAME). Average likeness, not the single closest pair, so one link that
 // shares a word with two subjects can't chain them into one island.
 // The result is stored with the learner's data, so every device and the
 // scheduled pass see the same islands, and World draws them as they are.
-export const ISLE_V = 1
+export const ISLE_V = 2
 export const SAME = 0.42
 export const ISLES_MAX = 2000
 const cosine = (a, b) => {
@@ -16,11 +16,19 @@ const cosine = (a, b) => {
   return s
 }
 
-export function cluster(vectors, same = SAME) {
+// A recurring subject can break a near tie between otherwise similar posts.
+// Never group unrelated pages solely on keyword overlap.
+function similarity(vectors, docs, i, j) {
+  const score = cosine(vectors[i], vectors[j])
+  const shared = docs[i]?.topics?.some(word => docs[j]?.topics?.includes(word))
+  return shared ? score + 0.08 * (1 - score) : score
+}
+
+export function cluster(vectors, same = SAME, docs = []) {
   const groups = vectors.map((_, i) => [i])
   const alive = new Set(groups.keys())
   // sim[a][b] is the average likeness between groups a and b.
-  const sim = vectors.map((a) => vectors.map((b) => cosine(a, b)))
+  const sim = vectors.map((_, i) => vectors.map((_, j) => similarity(vectors, docs, i, j)))
   for (;;) {
     let best = -Infinity, ba = -1, bb = -1
     for (const a of alive) for (const b of alive) if (a < b && sim[a][b] > best) { best = sim[a][b]; ba = a; bb = b }
@@ -43,6 +51,19 @@ const STOP = new Set(`
 a about above after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its itself just let me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours
 across along among another anyone around away back become becomes best better big come comes even ever every first get gets getting give given go going good got great keep know last like little long look made make makes making many may might much must need needs never new next old one ones part people put really right said say says see seem set show since still take takes taking tell thing things think three today two use used uses using want way ways well work works year years yet
 et al etc blog post posts article introducing introduction guide read reading thread notes note page via http https www com html part beginners basics overview update`.split(/\s+/).filter(Boolean))
+
+// Put recurring terms ahead of the introduction so long articles still fit
+// MiniLM's token limit. Strip image URLs and social wrappers from the input.
+export function topicProfile(source, ideas = []) {
+  const body = (source || '').replace(/!\[.*?\]\(.*?\)/g, '').replace(/\s+/g, ' ').trim()
+  const counts = new Map()
+  for (const term of body.toLowerCase().match(/[a-z][a-z-]{3,}/g) ?? []) {
+    if (!STOP.has(term)) counts.set(term, (counts.get(term) ?? 0) + 1)
+  }
+  const terms = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([word]) => word)
+  const text = [...terms, ...ideas.map(x => x.name), body || ideas.map(x => x.takeaway).join('. ')].filter(Boolean).join(' ').slice(0, 500)
+  return { text, topics: terms.slice(0, 3).map(stem) }
+}
 
 const stem = (w) => (w.length > 4 && /[^s]s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w)
 // Content words of a text, each marked with whether it directly follows the
@@ -129,10 +150,12 @@ const lower = (show) => show.split(' ').map((w) => ((/^[A-Z0-9-]+$/.test(w) && w
 // distillation and the name it took from it: the distillation is redone only
 // when its links change (server/distill-isles.js), and its name with it.
 export function makeIslands(docs, vectors, now = Date.now(), before = null) {
-  const groups = cluster(vectors)
+  const groups = cluster(vectors, SAME, docs)
   const names = nameIslands(groups, docs)
-  // An island keeps the distillation of the earlier island it shares the most links with.
-  const old = (links) => (before?.list ?? []).filter((s) => s.session).map((s) => ({ s, n: s.links.filter((id) => links.includes(id)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.s
+  // A split must not let one fragment overwrite a session spanning both.
+  // Deleted sources, unlike sources moved to a sibling, can still be pruned.
+  const live = new Set(docs.map(d => d.trackId))
+  const old = (links) => (before?.list ?? []).filter(s => s.session && s.links.every(id => !live.has(id) || links.includes(id))).map((s) => ({ s, n: s.links.filter((id) => links.includes(id)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.s
   const taken = new Set()
   const list = groups.map((g, k) => {
     const id = `isle-${docs[g[0]].trackId}`
@@ -152,7 +175,7 @@ export function makeIslands(docs, vectors, now = Date.now(), before = null) {
 // save. An island that changed is named again, unless it took its name from
 // its distillation.
 export function addToIslands(islands, docs, vectors, now = Date.now()) {
-  if (!islands?.list?.length) return makeIslands(docs, vectors, now)
+  if (!islands?.list?.length || islands.v !== ISLE_V) return makeIslands(docs, vectors, now, islands)
   const at = new Map(docs.map((d, i) => [d.trackId, i]))
   const changed = new Set()
   let list = islands.list.map((s) => {
@@ -163,7 +186,7 @@ export function addToIslands(islands, docs, vectors, now = Date.now()) {
   const on = new Set(list.flatMap((s) => s.links))
   for (const [i, d] of docs.entries()) {
     if (on.has(d.trackId)) continue
-    const best = list.map((s) => ({ s, sim: s.links.reduce((n, id) => n + cosine(vectors[i], vectors[at.get(id)]), 0) / s.links.length })).sort((a, b) => b.sim - a.sim)[0]
+    const best = list.map((s) => ({ s, sim: s.links.reduce((n, id) => n + similarity(vectors, docs, i, at.get(id)), 0) / s.links.length })).sort((a, b) => b.sim - a.sim)[0]
     if (best && best.sim >= SAME) {
       list = list.map((s) => (s === best.s ? { ...s, links: [...s.links, d.trackId] } : s))
       changed.add(best.s.id)
@@ -191,7 +214,7 @@ export function stale(islands, trackIds) {
 }
 
 export function validIslands(s) {
-  if (!s || typeof s !== 'object' || s.v !== ISLE_V || !Array.isArray(s.list)) return null
+  if (!s || typeof s !== 'object' || ![1, ISLE_V].includes(s.v) || !Array.isArray(s.list)) return null
   const list = s.list.slice(0, ISLES_MAX).filter((x) => typeof x?.id === 'string' && x.id.length <= 220 && typeof x.name === 'string' && Array.isArray(x.links))
     .map((x) => ({
       id: x.id, name: x.name.slice(0, 160), links: x.links.filter((id) => typeof id === 'string' && id.length <= 200).slice(0, ISLES_MAX),
@@ -202,7 +225,7 @@ export function validIslands(s) {
       ...(Number.isFinite(x.failedAt) && { failedAt: x.failedAt }),
     }))
     .filter((x) => x.links.length)
-  return { v: ISLE_V, at: Number.isFinite(s.at) ? s.at : 0, list }
+  return { v: s.v, at: Number.isFinite(s.at) ? s.at : 0, list }
 }
 
 // Of two stored copies (two devices, or a device and the scheduled pass), the
