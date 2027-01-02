@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
+import { processingFailed, removeReading, takenInto, filledIn, findPost, isStuck, isUnread, linkTitle, postKey, readingItem, stuckOn, tidyTitle, unreadItem } from './reading.js'
 import { validTracks } from './storage.js'
 
 describe('Posts in Reading', () => {
@@ -105,4 +105,15 @@ describe('tidyTitle', () => {
     expect(tidyTitle('Self-attention, step by step')).toBe('Self-attention, step by step')
     expect(tidyTitle('elvis on X: "quoted"', 'https://blog.example/x')).toBe('elvis on X: "quoted"')
   })
+})
+
+it('can retry a failed page and unlink a deleted session without losing the post', () => {
+  const post = unreadItem({ title: 'Interest', url: 'https://example.org/interest', text: '' })
+  const failed = processingFailed(post)
+  expect(failed.reading.processing.status).toBe('failed')
+  const ready = filledIn(failed, { text: 'A complete post.' })
+  expect(ready.reading.processing).toBeUndefined()
+  const taken = takenInto(ready, 'session')
+  expect(taken.reading.processing.status).toBe('processed')
+  expect(removeReading([taken, { id: 'session' }], 'session')).toEqual([ready])
 })

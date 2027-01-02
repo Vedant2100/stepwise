@@ -3,7 +3,7 @@ import { ask as askModel } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import { mapLimit, postClaims } from '../lib/distill.js'
 import {
-  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, knownFrom, manyItem, manySessions, mergePrompt,
+  MODES, MODE_KEYS, RETIRED, modeName, byThread, namePosts, postsLabel, sourcesOf, dueChecks, introduceIdeas, pendingIdeas, knownFrom, manyItem, manySessions, mergePrompt,
   modeStats, normalizeMerge, pct, pooledClaims, normalizeWorked, orderChecks, practiceTrack, recordCheck, teachable, workedPrompt, comicPrompt, normalizeComic, watchPrompt, normalizeWatch,
 } from '../lib/many.js'
 import Md from './Md.jsx'
@@ -60,11 +60,29 @@ export function ModeStats({ stats }) {
 // examples follow as a practice climb in the workspace, with the chat beside.
 // `first` is the way a fresh session opens on: the illustrated video for pasted
 // links, one distillation (the ideas themselves) for an island taken in from World.
-export default function MultiIngest({ pages, saved, first = 'watch', tracks, onSave, onUpdate, onOneByOne, onPractice, onClose }) {
+function startPhase(saved, focus) {
+  if (!saved) return 'prep'
+  const m = saved.reading.many
+  if (dueChecks(m).some(c => !focus || c.idea === focus)) return 'check'
+  if (focus && m.ideas.some(x => x.id === focus)) return 'focus'
+  const pending = pendingIdeas(m)
+  if (!pending.length) return 'review'
+  // A mixed deck can include old animation offsets or an unfinished comic.
+  // Present only the remaining ideas and never advance a review on reopen.
+  if (pending.length < teachable(m.ideas).length && m.mode !== 'cards') return 'resume'
+  if (m.mode === 'watch' && m.work?.scenes?.length) return 'run'
+  if (m.mode === 'comic' && m.work?.strips?.length) return 'run'
+  return m.mode === 'cards' ? 'run' : 'resume'
+}
+
+export default function MultiIngest({ pages, saved, focus, first = 'watch', tracks, onSave, onUpdate, onFailure, onOneByOne, onPractice, onClose }) {
   const sessions = manySessions(tracks)
-  const [phase, setPhase] = useState(saved ? (dueChecks(saved.reading.many).length ? 'check' : 'review') : 'prep')
+  const [phase, setPhase] = useState(() => startPhase(saved, focus))
   const [error, setError] = useState('')
   const [item, setItem] = useState(saved ?? null)
+  // Keep the order fixed while answers and introductions are saved. Reopening
+  // a partially completed deck resumes at its first unacknowledged idea.
+  const [pendingIds] = useState(() => saved && pendingIdeas(saved.reading.many).map(x => x.id))
   const [draft, setDraft] = useState(null)
   const [chosen, setChosen] = useState(null)
   const [instead, setInstead] = useState('')
@@ -79,15 +97,16 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     setStep({ ...cur, ...patch, at, startedAt: Date.now(), done: 0 })
   }
   const many = item?.reading.many
-  const posts = many?.posts ?? pages?.map((p) => ({ title: p.title, url: p.url })) ?? []
+  const posts = many?.posts ?? draft?.posts ?? pages?.map((p) => ({ title: p.title, url: p.url })) ?? []
   const taught = many ? teachable(many.ideas) : []
+  const deck = pendingIds?.length ? taught.filter(x => pendingIds.includes(x.id)) : taught
   const byId = new Map((many?.ideas ?? []).map((x) => [x.id, x]))
   const started = useRef(false)
   // Set by Cancel: work still on its way is dropped, never saved. Cancel aborts
   // only this screen's model calls, never another screen's.
   const cancelled = useRef(false)
   const abort = useRef(new AbortController())
-  const ask = (sys, prompt, share, history) => askModel(sys, prompt, { ...share, private: Boolean(pages?.some(p => p.pdf) || saved?.reading?.many?.private), signal: abort.current.signal }, history)
+  const ask = (sys, prompt, share, history) => askModel(sys, prompt, { ...share, private: Boolean(share?.private || pages?.some(p => p.pdf) || saved?.reading?.many?.private), signal: abort.current.signal }, history)
   const cancelErr = () => Object.assign(new Error('Cancelled'), { stopped: true })
   // The latest session, so work saved while a picture or a reply was on its
   // way is not lost to an older copy.
@@ -100,31 +119,45 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     onUpdate?.(next)
   }
   const patchMany = (patch) => { const cur = latest.current; save({ ...cur, reading: { ...cur.reading, many: { ...cur.reading.many, ...patch(cur.reading.many) } } }) }
+  function introduce(ids) {
+    if (!ids.length) return
+    const m = latest.current.reading.many
+    const updated = introduceIdeas(m, ids)
+    if (updated !== m) patchMany(() => updated)
+  }
   const setWork = (work) => patchMany((m) => ({ work: { ...m.work, ...work } }))
   const setAfter = (after) => patchMany((m) => ({ after: { ...m.after, ...after } }))
   const fail = (e) => { if (!e.stopped) setError(e.message === 'The model did not return JSON.' ? 'The reply came back incomplete. Try again.' : e.message) }
 
   async function read() {
     setPhase('prep')
+    setInstead('')
     setError('')
     try {
       let done = 0
       // The ideas themselves need no step of their own after the merge.
       setStep({ plan: [{ stage: 'read', units: pages.length }, { stage: 'merge', units: 1 }, ...(first === 'cards' ? [] : [{ stage: first, units: 1 }])], at: 0, startedAt: Date.now(), done: 0 })
-      const got = await mapLimit(pages, READ_AT_ONCE, (p) => (cancelled.current ? Promise.reject(cancelErr()) : postClaims(p, ask, { system: system() })).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
-      const stopped = got.find((r, i) => r.status === 'rejected' && (r.reason?.stopped || pages[i].pdf))
+      const got = await mapLimit(pages, READ_AT_ONCE, (p) => (cancelled.current ? Promise.reject(cancelErr()) : postClaims(p, ask, { system: system(), strict: true })).then((c) => { done += 1; setStep({ ...runRef.current, done }); return c }))
+      if (cancelled.current) return
+      const stopped = got.find(r => r.status === 'rejected' && r.reason?.stopped)
       if (stopped) throw stopped.reason
-      const perPost = got.map((r) => (r.status === 'fulfilled' ? r.value : []))
-      if (!perPost.some((c) => c.length)) throw got.find((r) => r.status === 'rejected')?.reason ?? new Error('Couldn’t find clear ideas in these posts.')
+      const failed = pages.filter((_, i) => got[i].status === 'rejected')
+      const readPosts = pages.filter((_, i) => got[i].status === 'fulfilled')
+      const perPost = got.filter(r => r.status === 'fulfilled').map(r => r.value)
+      if (!readPosts.length) throw got.find(r => r.status === 'rejected').reason
+      if (failed.length) onFailure?.(failed)
+      if (failed.length) setInstead(`Couldn’t read ${postsLabel(failed)}. Retry in Library.`)
       const claims = pooledClaims(perPost)
       advance(1)
-      const merged = normalizeMerge(await ask(system(), mergePrompt(posts, claims, knownFrom(tracks)), { variant: 0, long: true }), claims, posts.length)
+      const merged = normalizeMerge(await ask(system(), mergePrompt(readPosts, claims, knownFrom(tracks)), { private: true, long: true }), claims, readPosts.length)
       if (cancelled.current) throw cancelErr()
       if (!merged.ideas.length) throw new Error('Couldn’t merge these posts into clear ideas. Try again.')
+      merged.posts = readPosts
       setDraft(merged)
       if (!teachable(merged.ideas).length) return finish(merged, 'cards', {})
       begin(first, merged, true)
     } catch (e) {
+      if (!e.stopped && !cancelled.current) onFailure?.(pages)
       fail(e)
     }
   }
@@ -140,7 +173,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       setPhase('run')
       return
     }
-    const next = manyItem({ posts: pages, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work })
+    const next = manyItem({ posts: merged.posts, tracks, theme: merged.theme, ideas: merged.ideas, threads: merged.threads, aside: merged.aside, tensions: merged.tensions, mode, work })
     latest.current = next
     setItem(next)
     onSave?.(next)
@@ -161,6 +194,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     setError('')
     if (!auto) setInstead('')
     const ideas = teachable(d.ideas)
+    const sources = d.posts ?? posts
     // When Stepwise chose the way, this is the last step of the run that read
     // the posts; when the learner picked it, it is a run of its own.
     const plan = auto && runRef.current ? runRef.current.plan.map((x, i) => (i === 2 ? { stage: mode, units: 1 } : x)) : [{ stage: mode, units: 1 }]
@@ -169,10 +203,10 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
     try {
       let work = {}
       if (mode === 'comic') {
-        work = { ...normalizeComic(await ask(system(), comicPrompt(posts, ideas, d.tensions), { variant: 0, long: true }), posts, ideas, d.tensions), picks: [] }
+        work = { ...normalizeComic(await ask(system(), comicPrompt(sources, ideas, d.tensions), { variant: 0, long: true }), sources, ideas, d.tensions), picks: [] }
         if (!work.strips.length) throw new Error('Couldn’t draw comics from these posts.')
       } else if (mode === 'watch') {
-        work = { ...normalizeWatch(await ask(system(), watchPrompt(posts, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0 }
+        work = { ...normalizeWatch(await ask(system(), watchPrompt(sources, ideas, d.threads, d.assumes), { variant: 0, long: true }), ideas), seen: 0 }
         if (!work.scenes.length) throw new Error('Couldn’t make a video from these posts.')
       }
       if (mine !== gen.current || cancelled.current) return
@@ -216,7 +250,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
       fail(e)
     }
   }
-  const afterWay = () => (onPractice ? practice() : setPhase('done'))
+  const afterWay = () => (onPractice && !saved ? practice() : setPhase('done'))
 
   const busy = phase === 'prep' || phase === 'gen'
   // While the posts are being read or a way is being written, Cancel stops that
@@ -261,9 +295,10 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
         )}
         {phase === 'pick' && <Pick posts={posts} stats={modeStats(sessions)} onPick={(m) => begin(m, draft ?? many)} />}
         {phase === 'run' && instead && <p className="many-instead" role="status">{instead}</p>}
-        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} />}
-        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onDone={afterWay} title={themeOf(item?.title)} />}
-        {phase === 'run' && many.mode === 'cards' && <Cards ideas={byThread(taught, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={afterWay} />}
+        {phase === 'focus' && <Cards ideas={[byId.get(focus)]} threads={many.threads} posts={posts} onIntroduce={introduce} onDone={close} />}
+        {phase === 'run' && many.mode === 'comic' && <Comic many={many} posts={posts} byId={byId} setWork={setWork} onIntroduce={introduce} onDone={afterWay} />}
+        {phase === 'run' && many.mode === 'watch' && <Watch many={many} posts={posts} byId={byId} setWork={setWork} onIntroduce={introduce} onDone={afterWay} title={themeOf(item?.title)} />}
+        {(phase === 'resume' || (phase === 'run' && many.mode === 'cards')) && <Cards onIntroduce={introduce} ideas={byThread(deck, many.threads).flatMap((g) => g.ideas)} threads={many.threads} tensions={many.tensions} posts={posts} onDone={afterWay} />}
         {phase === 'worked' && (
           <div className="reps-stage"><div className={`reps-card${error ? '' : ' loading'}`} role="status">
             {error ? (
@@ -278,7 +313,7 @@ export default function MultiIngest({ pages, saved, first = 'watch', tracks, onS
           </div></div>
         )}
         {(phase === 'done' || phase === 'review') && <Summary many={many} posts={posts} stats={modeStats(manySessions(tracks.some((t) => t.id === item.id) ? tracks : [item, ...tracks]))} onPractice={onPractice && taught.length ? practice : null} onClose={close} />}
-        {phase === 'check' && <Check item={item} posts={posts} byId={byId} onSave={save} onDone={() => setPhase('review')} />}
+        {phase === 'check' && <Check focus={focus} item={item} posts={posts} byId={byId} onSave={save} onDone={focus ? close : () => setPhase('review')} />}
       </main></div>
     </div>
   )
@@ -350,11 +385,16 @@ export function Progress({ run, posts, now: fixed }) {
 
 // Each idea as a comic strip, with a guess before the last panel shows. Ideas
 // the model drew no strip for come after, as plain cards, and say so.
-export function Comic({ many, posts, byId, setWork, onDone }) {
+export function Comic({ many, posts, byId, setWork, onIntroduce, onDone }) {
   const { strips, cast, missing = [], picks = [] } = many.work
   const total = strips.length + missing.length
   const [k, setK] = useState(Math.min(picks.length, total - 1))
-  const next = () => (k + 1 < total ? setK(k + 1) : onDone())
+  function next() {
+    const id = missing[k - strips.length]
+    if (byId.has(id)) onIntroduce?.([id])
+    if (k + 1 < total) setK(k + 1)
+    else onDone()
+  }
   const label = k + 1 < total ? 'Next' : 'Finish'
   if (k >= strips.length) {
     const x = byId.get(missing[k - strips.length])
@@ -374,6 +414,7 @@ export function Comic({ many, posts, byId, setWork, onDone }) {
   const picked = picks[k]
   function pick(n) {
     if (picked !== undefined) return
+    if (byId.has(s.idea)) onIntroduce?.([s.idea])
     const p = [...picks]; p[k] = n
     setWork({ picks: p })
   }
@@ -416,7 +457,7 @@ const Icon = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="no
 // narration alone. Pause, back and next stay in reach.
 // A scene at a time: its title, its Markdown diagram building step by step, and
 // the narration under it. One Play control.
-export function Watch({ many, posts, byId, setWork, onDone, title: named = '' }) {
+export function Watch({ many, posts, byId, setWork, onIntroduce, onDone, title: named = '' }) {
   const { scenes, missing = [], seen = 0, open = '', close = '' } = many.work
   const parts = [
     ...(open ? [{ kind: 'open', steps: [{ says: open }] }] : []),
@@ -455,6 +496,7 @@ export function Watch({ many, posts, byId, setWork, onDone, title: named = '' })
   }, [k, step])
 
   function go(nk) {
+    onIntroduce?.(covered.map(x => x.id))
     if (nk >= total) { stopVoice(); setPlaying(false); return onDone() }
     setWork({ seen: Math.max(seen, nk) })
     setK(nk)
@@ -504,10 +546,15 @@ export function Watch({ many, posts, byId, setWork, onDone, title: named = '' })
   )
 }
 
-export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone }) {
+export function Cards({ ideas: only, threads = [], tensions = [], posts, onIntroduce, onDone }) {
   const [k, setK] = useState(0)
   const ideas = [...only, ...tensions.map((t, i) => ({ id: `t${i}`, claim: t.on, sources: t.sources, tension: true }))]
   const x = ideas[k]
+  function advance() {
+    if (!x.tension) onIntroduce?.([x.id])
+    if (k + 1 < ideas.length) setK(k + 1)
+    else onDone()
+  }
   const thread = x.tension ? { name: 'Where they disagree' } : threads[x.thread]
   return (
     <div className="reps-stage"><div className="reps-card">
@@ -515,7 +562,7 @@ export function Cards({ ideas: only, threads = [], tensions = [], posts, onDone 
       {thread?.link && (k === 0 || ideas[k - 1].thread !== x.thread) && <p className="why">{namePosts(thread.link, posts)}</p>}
       <p className="ingest-ask"><Md inline>{x.tension ? namePosts(x.claim, posts) : x.claim}</Md></p>
       <Quote idea={x} posts={posts} />
-      <div className="row"><button className="btn" autoFocus onClick={() => (k + 1 < ideas.length ? setK(k + 1) : onDone())}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
+      <div className="row"><button className="btn" autoFocus onClick={advance}>{k + 1 < ideas.length ? 'Next idea' : 'Finish'}</button></div>
     </div></div>
   )
 }
@@ -533,6 +580,7 @@ function Ideas({ many, taught, posts }) {
 function Summary({ many, posts, stats, onPractice, onClose }) {
   const known = many.ideas.filter((x) => x.status === 'known')
   const taught = teachable(many.ideas)
+  const pending = pendingIdeas(many).length
   const next = many.checks.map((c) => c.due[c.results.length]).filter(Boolean).sort((a, b) => a - b)[0]
   const days = next ? Math.max(1, Math.round((next - Date.now()) / 86400000)) : 0
   return (
@@ -552,7 +600,7 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
         </section>
       )}
       {many.aside?.length > 0 && <p className="why">Set aside as off the theme: {many.aside.map((a) => `${posts[a.post]?.title ?? `Post ${a.post + 1}`}${a.why ? ` (${a.why})` : ''}`).join('; ')}.</p>}
-      {next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
+      {pending ? <p className="why">{pending} still to learn. Reopen from Library to continue.</p> : next ? <p className="why">Your recall check on these is due in {days} day{days === 1 ? '' : 's'}. Open this from Library then.</p> : taught.length ? <p className="why">Both recall checks are done.</p> : null}
       <ModeStats stats={stats} />
       <div className="row">
         {onPractice && <button className="btn" onClick={onPractice}>{many.after?.practice ? 'Open the practice' : 'Practice with worked examples'}</button>}
@@ -562,9 +610,9 @@ function Summary({ many, posts, stats, onPractice, onClose }) {
   )
 }
 
-function Check({ item, posts, byId, onSave, onDone }) {
+function Check({ item, posts, byId, focus, onSave, onDone }) {
   const many = item.reading.many
-  const due = useRef(orderChecks(many, dueChecks(many))).current
+  const due = useRef(orderChecks(many, dueChecks(many).filter(c => !focus || c.idea === focus))).current
   const [k, setK] = useState(0)
   const [picked, setPicked] = useState(undefined)
   const [cur, setCur] = useState(item)
@@ -587,7 +635,7 @@ function Check({ item, posts, byId, onSave, onDone }) {
       {picked !== undefined && (
         <div className="reps-why">
           {picked !== q.answer && <><p><Md inline>{idea.claim}</Md></p><Quote idea={idea} posts={posts} /></>}
-          <button className="btn" autoFocus onClick={() => { setPicked(undefined); if (k + 1 < due.length) setK(k + 1); else onDone() }}>{k + 1 < due.length ? 'Next' : 'See results'}</button>
+          <button className="btn" autoFocus onClick={() => { setPicked(undefined); if (k + 1 < due.length) setK(k + 1); else onDone() }}>{k + 1 < due.length ? 'Next' : focus ? 'Return to World' : 'See results'}</button>
         </div>
       )}
     </div></div>

@@ -4,8 +4,9 @@ import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
 import HomeStart from './components/HomeStart.jsx'
 import { withIngestResults } from './lib/ingestion.js'
-import { dueChecks, isMany, postsLabel } from './lib/many.js'
-import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, linkTitle, postKey, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
+import { mergeSession } from './lib/sync.js'
+import { dueChecks, isMany, postsLabel, syncLearning } from './lib/many.js'
+import { READING_TEXT_MAX, addedTo, dropDuplicateGoals, filledIn, findPost, isGoal, isReading, isTaken, isStuck, isUnread, linkTitle, postKey, processingFailed, removeReading, readingItem, remembered, stuckOn, takenInto, unreadItem } from './lib/reading.js'
 import { keepSource, wholeSource } from './lib/sources.js'
 import NowCard from './components/NowCard.jsx'
 import { ShareIcon, PlayFill, LinkIcon } from './components/Icons.jsx'
@@ -83,7 +84,10 @@ const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short
 
 // What the Home box can take in, shown one at a time as its placeholder.
 export default function App() {
-  const [data, setData] = useState(load)
+  const [data, setData] = useState(() => {
+    const saved = load()
+    return { ...saved, tracks: syncLearning(saved.tracks) }
+  })
   const [feed, setFeed] = useState([])
   const [since, setSince] = useState(0)
   const [adding, setAdding] = useState(false)
@@ -318,7 +322,19 @@ export default function App() {
     })
     if (fresh.length) changeTracks((ts) => [...fresh.map((u) => unreadItem({ title: u, url: u, text: '' })), ...ts])
   }
-  const unreadIdsFor = (pages) => dataRef.current.tracks.filter((t) => isUnread(t) && pages.some((pg) => pg.url && postKey(pg.url) === postKey(t.reading.url))).map((t) => t.id)
+  const withSourceIds = (pages) => pages.map(p => ({ ...p, trackId: findPost(dataRef.current.tracks, p.url)?.id }))
+  function markFailed(pages) {
+    const ids = new Set(withSourceIds(pages).map(p => p.trackId).filter(Boolean))
+    if (ids.size) changeTracks(ts => ts.map(t => ids.has(t.id) ? processingFailed(t) : t))
+  }
+
+  function saveSession(item) {
+    const ids = new Set(item.reading.many.posts.map(p => p.trackId))
+    changeTracks(ts => syncLearning([item, ...ts.map(t => isUnread(t) && ids.has(t.id) ? takenInto(t, item.id) : t)]))
+  }
+  function updateSession(item) {
+    changeTracks(ts => syncLearning(ts.map(t => t.id === item.id ? mergeSession(t, item) : t)))
+  }
   const wantsCapture = useRef(isCaptureHash(location.hash) ? captureLink(location.hash) || true : null)
   useEffect(() => {
     const link = wantsCapture.current
@@ -722,6 +738,7 @@ export default function App() {
     const got = await Promise.allSettled(tried.map((u) => readLink(u).then((pg) => { keepText(u, pg.text); return { title: pg.title, url: u, text: pg.text.slice(0, POST_MAX), partial: Boolean(pg.partial) } })))
     setBusy('')
     if (got.some((r) => r.status === 'rejected' && r.reason?.status === 401)) return needCode(again)
+    markFailed(tried.filter((_, i) => got[i].status === 'rejected').map(url => ({ url })))
     const pages = got.flatMap((r) => (r.status === 'fulfilled' && r.value.text?.trim() ? [r.value] : []))
     if (notes) pages.push({ title: 'Your notes', url: '', text: notes.slice(0, POST_MAX), partial: false })
     const part = pages.filter((pg) => pg.partial).map((pg) => pg.url)
@@ -738,7 +755,7 @@ export default function App() {
     ].filter(Boolean)
     if (!pages.length) return say((said.length ? said.join('.\n\n') + '.' : `${tried.length > 1 ? 'None of those links' : 'That link'} could be opened. ${tried.length > 1 ? 'They' : 'It'} may need a login or block automated access.`) + `\n\n${tried.length > 1 ? 'They’re' : 'It’s'} saved in **Library**.`, { err: !send.length && !short.length })
     if (said.length) say(`Taking in ${postsLabel(pages)}.\n\n${said.join('.\n\n')}.`)
-    if (pages.length > 1) return setMany({ pages, unreadIds: unreadIdsFor(pages) })
+    if (pages.length > 1) return setMany({ pages: withSourceIds(pages) })
     return startIngest(pages)
   }
 
@@ -1099,13 +1116,14 @@ export default function App() {
     const passing = failed.filter((f) => !f.lasting).map((f) => f.id)
     if (passing.length) setResting((r) => new Set([...r, ...passing]))
     if (pages.length === 1) return startIngest(pages)
-    if (pages.length > 1) setMany({ pages, first, unreadIds: items.filter((t) => pages.some((pg) => pg.url === t.reading.url)).map((t) => t.id) })
+    if (pages.length > 1) setMany({ pages: withSourceIds(pages), first })
   }
-  function openReading(item) {
+  function openReading(item, focus, single = false) {
+    if (!item) return
     readFrom.current = cameFrom()
     setSideOpen(false)
-    if (isMany(item)) return setMany({ saved: item })
-    if (isTaken(item)) {
+    if (isMany(item)) return setMany({ saved: item, focus })
+    if (isTaken(item) && !single) {
       const session = dataRef.current.tracks.find((t) => t.id === item.reading.manyId)
       if (session) return setMany({ saved: session })
     }
@@ -1423,16 +1441,18 @@ export default function App() {
         <MultiIngest
           pages={many.pages}
           saved={many.saved}
+          focus={many.focus}
+          onFailure={markFailed}
           first={many.first}
           tracks={data.tracks}
-          onSave={(item) => changeTracks((ts) => [item, ...ts.map((t) => (many.unreadIds?.includes(t.id) ? takenInto(t, item.id) : t))])}
-          onUpdate={(item) => changeTracks((ts) => ts.map((t) => (t.id === item.id ? item : t)))}
+          onSave={saveSession}
+          onUpdate={updateSession}
           onOneByOne={many.pages ? () => { const pages = many.pages; setMany(null); startIngest(pages) } : null}
           onPractice={practiceClimb}
           onClose={() => setMany(null)}
         />
       )}
-      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
+      {ingesting && <IngestFlow key={ingesting.at} page={ingesting.pages[ingesting.at]} goals={goals} onRemember={rememberPost} onAdd={addToGoal} label={ingesting.pages.length > 1 ? `Post ${ingesting.at + 1} of ${ingesting.pages.length}` : ''} more={ingesting.at + 1 < ingesting.pages.length} onFailure={markFailed} onReady={ingestReady} onGlosses={saveGlosses} onProgress={ingestProgress} onDone={ingestDone} onClose={closeIngest} />}
       {summit && data.tracks.find((t) => t.id === summit) && <Summit track={data.tracks.find((t) => t.id === summit)} onClose={closeSummit} onNext={() => { setSummit(null); closeSheets(); setClimbsOpen(true) }} onShare={() => { const t = data.tracks.find((x) => x.id === summit); setSummit(null); setSharing(t) }} />}
       {climbsOpen && <ClimbsSheet started={startedAs} mine={Object.fromEntries(goals.filter((t) => t.sharedId).map((t) => [t.sharedId, t.id]))} busy={Boolean(busy)} onClose={closeClimbs} onFeatured={(s) => { setClimbsOpen(false); startStarter(s) }} onLearner={startListed} onContinue={(id) => { setClimbsOpen(false); continueClimb(id) }} />}
       {historyOpen && <HistorySheet feed={feed} data={data} actions={actions} busy={Boolean(busy)} openWs={openWs} onClose={closeHistory} />}
@@ -1462,7 +1482,7 @@ export default function App() {
             results[idx] = result
             changeTracks((ts) => ts.map((t) => (t.id !== trackId ? t : isReading(t) ? remembered(t, results) : withIngestResults(t, t.reading.ideas, results))))
           }}
-          onRead={(trackId) => openReading(data.tracks.find((t) => t.id === trackId))}
+          onRead={(trackId, focus, single) => openReading(data.tracks.find((t) => t.id === trackId), focus, single)}
           onTakeIn={(ids) => takeInSaved(ids, 'cards')}
           onOpen={(trackId) => { setEarthOpen(false); setAdding(false); setActiveId(trackId) }}
         />
@@ -1485,7 +1505,7 @@ export default function App() {
         tracks={goals}
         readings={readings}
         onOpenReading={openReading}
-        onRemoveReading={(id) => changeTracks((ts) => ts.filter((t) => t.id !== id))}
+        onRemoveReading={(id) => changeTracks((ts) => removeReading(ts, id))}
         activeId={activeId}
         setActiveId={(id) => { setActiveId(id); setAdding(false); setSideOpen(false) }}
         open={sideOpen}

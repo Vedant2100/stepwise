@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, MODE_KEYS, modeName, practiceTrack, byThread, namePosts, postsLabel, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeMerge, orderChecks, pooledClaims, recordCheck, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
+import { introduceIdeas, DAY, MODE_KEYS, modeName, practiceTrack, byThread, namePosts, postsLabel, normalizeWorked, checksFor, dueChecks, knownFrom, manyItem, modeStats, normalizeMerge, orderChecks, pooledClaims, recordCheck, teachable, normalizeComic, comicPrompt, shortName, normalizeWatch, watchPrompt, shapeAt, crossing } from './many.js'
 import { validTracks } from './storage.js'
 
 const claim = (id, post, quote, weight = 2) => ({ id, post, claim: `claim ${id}`, quote, kind: 'mechanism', weight, scope: '' })
@@ -47,9 +47,9 @@ describe('merging posts', () => {
     expect(pooled.filter((c) => c.post === 1).map((c) => c.id)).toEqual(['p1.c0'])
   })
 
-  it('knows what the learner already knows from climbs and posts', () => {
+  it('includes demonstrated concepts and excludes untested post takeaways', () => {
     const tracks = [{ kind: 'reading', reading: { ideas: [{ takeaway: 'Retrieval beats rereading' }] }, concepts: [] }, { concepts: [{ name: 'Softmax', summary: 'turns scores into weights', pL: 0.9 }, { name: 'Unlearned', pL: 0.2 }] }]
-    expect(knownFrom(tracks)).toEqual(['Retrieval beats rereading', 'Softmax: turns scores into weights'])
+    expect(knownFrom(tracks)).toEqual(['Softmax: turns scores into weights'])
   })
 })
 
@@ -107,6 +107,7 @@ describe('recall check', () => {
     expect(validTracks([item])).toBe(true)
     let s = item.reading.many
     expect(s.checks.map((c) => c.idea)).toEqual(['k0', 'k2'])
+    s = introduceIdeas(s, ['k0', 'k2'], now)
     expect(dueChecks(s, now + DAY - 1)).toHaveLength(0)
     expect(dueChecks(s, now + DAY)).toHaveLength(2)
     s = recordCheck(s, 'k0', true, now + DAY)

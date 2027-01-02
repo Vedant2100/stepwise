@@ -100,3 +100,28 @@ describe('the scheduled pass', () => {
     expect((await db.get('data:u3')).places).toEqual({ 'a:link': { x: 1, z: 2 } })
   })
 })
+
+it('retries unreadable pages without letting a full batch of them starve later links', async () => {
+  const db = createStore({})
+  const tracks = Array.from({ length: 13 }, (_, i) => unread(String(i), 'https://blog.example/' + i))
+  await save(db, 'queue', { version: 0, tracks, deleted: [] }, { pro: true })
+  const now = 10 * EVERY
+  const calls = []
+  const readLink = async url => {
+    calls.push(url)
+    if (calls.length < 13) throw Error('temporary failure')
+    return { title: 'Agent memory', text: PAGE }
+  }
+  await dream(db, { now, embed, readLink })
+  const first = await db.get('data:queue')
+  expect(calls).toHaveLength(12)
+  expect(first.tracks[0].reading.processing).toMatchObject({ status: 'failed', at: now })
+  expect(first.tracks[12].reading.processing).toBeUndefined()
+  await dream(db, { now: now + EVERY, embed, readLink })
+  const second = await db.get('data:queue')
+  expect(calls[12]).toBe('https://blog.example/12')
+  expect(second.tracks[12].reading.processing.status).toBe('pending')
+  await dream(db, { now: now + EVERY * 2, embed, readLink })
+  const third = await db.get('data:queue')
+  expect(third.tracks.every(t => t.source && t.reading.processing.status === 'pending')).toBe(true)
+})
