@@ -306,14 +306,21 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         cantDrawMap()
         return
       }
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       renderer.toneMappingExposure = 0.5
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
       el.prepend(renderer.domElement)
       let dirty = true
       const { scene, camera, land, mid, span, top, animate, terrain } = buildScene(world, dark, renderer, () => { dirty = true })
+      const regionsById = new Map(world.regions.map((r) => [r.id, r]))
+      const ideasById = new Map(world.ideas.map((x) => [x.id, x]))
+      const labelSizes = new Map()
+      const visibleLabels = new Set()
+      for (const node of labels.current.values()) node.style.visibility = 'hidden'
 
       const controls = new MapControls(camera, renderer.domElement)
       controls.enableDamping = true
@@ -337,6 +344,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         renderer.setSize(w, h)
         camera.aspect = w / Math.max(1, h)
         camera.updateProjectionMatrix()
+        labelSizes.clear()
         dirty = true
       })
       ro.observe(el)
@@ -346,6 +354,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
       let walk = null
       let saved = null
       const look = new THREE.Vector3()
+      const glideLook = new THREE.Vector3()
       const facing = () => look.set(Math.sin(walk.yaw) * Math.cos(walk.pitch), Math.sin(walk.pitch), Math.cos(walk.yaw) * Math.cos(walk.pitch)).add(camera.position)
       const glide = (toP, toLook, done) => {
         const fromP = camera.position.clone()
@@ -354,7 +363,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         fly.anim = (now) => {
           const k = ease(Math.min(1, (now - t0) / 900))
           camera.position.lerpVectors(fromP, toP, k)
-          camera.lookAt(new THREE.Vector3().lerpVectors(fromLook, toLook, k))
+          camera.lookAt(glideLook.lerpVectors(fromLook, toLook, k))
           if (k === 1) { fly.anim = null; done() }
         }
       }
@@ -435,57 +444,99 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
       window.addEventListener('keyup', onKey)
       const fwd = new THREE.Vector3()
       const side = new THREE.Vector3()
+      const stepVec = new THREE.Vector3()
       let where = null
       const v = new THREE.Vector3()
       const layout = () => {
         const t = walk ? camera.position : controls.target
-        const r = world.regions.reduce((b, x) => (Math.hypot(x.x - t.x, x.z - t.z) < Math.hypot(b.x - t.x, b.z - t.z) ? x : b))
-        const now = Math.hypot(r.x - t.x, r.z - t.z) < r.radius + 4 ? r.name : ''
+        let closest = world.regions[0]
+        let closestDist = Infinity
+        for (const x of world.regions) {
+          const d = Math.hypot(x.x - t.x, x.z - t.z)
+          if (d < closestDist) { closestDist = d; closest = x }
+        }
+        const now = closestDist < closest.radius + 4 ? closest.name : ''
         if (now !== where) { where = now; setHere(now) }
         const near = walk ? true : camera.position.distanceTo(t) < NEAR
         const { clientWidth: w, clientHeight: h } = el
-        // Labels keep clear of the title, the message bar and any open card, and stay whole on screen.
+        // Read all layout geometry up front before any style writes so we never thrash layout.
         const hostBox = el.getBoundingClientRect()
-        const taken = [...el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-sheet, .earth-learn, .rail')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height).map((b) => [b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
-        const free = (x, y, node) => {
-          const box = [x - node.offsetWidth / 2, y - node.offsetHeight, x + node.offsetWidth / 2, y]
-          if (box[0] < 0 || box[1] < 0 || box[2] > w || box[3] > h) return false
-          if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return false
-          taken.push(box)
-          return true
+        const taken = []
+        for (const n of el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-sheet, .earth-learn, .rail')) {
+          const b = n.getBoundingClientRect()
+          if (b.width && b.height) taken.push([b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
         }
-        const away = (id) => {
-          if (id === pickedRef.current) return -1
-          const x = world.ideas.find((i) => i.id === id)
-          return x ? Math.hypot(x.x - t.x, x.z - t.z) : Infinity
+        const sizeOf = (node) => {
+          let s = labelSizes.get(node)
+          if (!s) { s = [node.offsetWidth, node.offsetHeight]; if (s[0] && s[1]) labelSizes.set(node, s) }
+          return s
         }
-        const order = [...labels.current].sort(([a, na], [b, nb]) => (nb.dataset.kind === 'region') - (na.dataset.kind === 'region') || away(a) - away(b))
-        let ideasShown = 0
-        for (const [id, node] of order) {
-          const isRegion = node.dataset.kind === 'region'
-          const r = isRegion ? world.regions.find((x) => x.id === id) : world.ideas.find((x) => x.id === id)
-          v.set(r.x, isRegion ? 2.5 : top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
-          const ax = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
-          // An island's name stays whole on screen even when its land is at the edge.
-          const half = node.offsetWidth / 2 + 8
-          const px = isRegion && w > half * 2 ? Math.min(w - half, Math.max(half, ax)) : ax
-          const close = !walk || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14
-          const room = isRegion || id === pickedRef.current || ideasShown < MAX_LABELS
-          const show = room && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && (isRegion ? !near : near) && close && free(px, py, node)
-          if (show && !isRegion) ideasShown++
-          node.style.visibility = show ? 'visible' : 'hidden'
-          if (show) node.style.transform = `translate(-50%, -100%) translate(${px}px, ${py}px)`
+        const candidates = []
+        const pickedId = pickedRef.current
+        if (!near) {
+          for (const [id, node] of labels.current) {
+            if (node.dataset.kind !== 'region') continue
+            const r = regionsById.get(id)
+            if (!r) continue
+            v.set(r.x, 2.5, r.z).project(camera)
+            if (v.z >= 1 || Math.abs(v.x) >= 1.1 || Math.abs(v.y) >= 1.1) continue
+            const [lw, lh] = sizeOf(node)
+            const ax = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
+            // An island's name stays whole on screen even when its land is at the edge.
+            const half = lw / 2 + 8
+            const px = w > half * 2 ? Math.min(w - half, Math.max(half, ax)) : ax
+            candidates.push({ id, node, isRegion: true, px, py, lw, lh, dist: 0 })
+          }
+        } else {
+          for (const [id, node] of labels.current) {
+            if (node.dataset.kind === 'region') continue
+            const r = ideasById.get(id)
+            if (!r) continue
+            if (walk && Math.hypot(r.x - camera.position.x, r.z - camera.position.z) >= 14) continue
+            v.set(r.x, top.get(id) + (r.level === SUMMIT ? 1.3 : r.level === FOG && !r.revealed ? 1.6 : 0.4), r.z).project(camera)
+            if (v.z >= 1 || Math.abs(v.x) >= 1.1 || Math.abs(v.y) >= 1.1) continue
+            const dist = id === pickedId ? -1 : Math.hypot(r.x - t.x, r.z - t.z)
+            const [lw, lh] = sizeOf(node)
+            candidates.push({ id, node, isRegion: false, px: ((v.x + 1) / 2) * w, py: ((1 - v.y) / 2) * h, lw, lh, dist })
+          }
+          candidates.sort((a, b) => a.dist - b.dist)
         }
         const card = learnNode.current
-        const at = learningRef.current && world.ideas.find((x) => x.id === learningRef.current)
-        if (card && at) {
+        const at = learningRef.current ? ideasById.get(learningRef.current) : null
+        const cardDims = card && at ? [card.offsetWidth, card.offsetHeight] : null
+
+        const nextVisible = new Set()
+        let ideasShown = 0
+        for (const c of candidates) {
+          if (!c.isRegion && c.id !== pickedId && ideasShown >= MAX_LABELS) break
+          const x0 = c.px - c.lw / 2, y0 = c.py - c.lh, x1 = c.px + c.lw / 2, y1 = c.py
+          if (x0 < 0 || y0 < 0 || x1 > w || y1 > h) continue
+          let blocked = false
+          for (let i = 0; i < taken.length; i++) {
+            const b = taken[i]
+            if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) { blocked = true; break }
+          }
+          if (blocked) continue
+          taken.push([x0, y0, x1, y1])
+          if (!c.isRegion) ideasShown++
+          nextVisible.add(c.node)
+          if (!visibleLabels.has(c.node)) c.node.style.visibility = 'visible'
+          c.node.style.transform = `translate(-50%, -100%) translate(${c.px}px, ${c.py}px)`
+        }
+        for (const node of visibleLabels) {
+          if (!nextVisible.has(node)) node.style.visibility = 'hidden'
+        }
+        visibleLabels.clear()
+        for (const node of nextVisible) visibleLabels.add(node)
+
+        if (card && at && cardDims) {
           v.set(at.x, top.get(at.id) + 0.6, at.z).project(camera)
           const px = ((v.x + 1) / 2) * w, py = ((1 - v.y) / 2) * h
-          const left = Math.min(w - card.offsetWidth - 16, Math.max(16, px - card.offsetWidth / 2))
-          const topY = Math.min(h - card.offsetHeight - 16, Math.max(80, py - card.offsetHeight - 20))
+          const left = Math.min(w - cardDims[0] - 16, Math.max(16, px - cardDims[0] / 2))
+          const topY = Math.min(h - cardDims[1] - 16, Math.max(80, py - cardDims[1] - 20))
           card.style.transform = `translate(${left}px, ${topY}px)`
-          card.style.setProperty('--pin', `${Math.max(16, Math.min(card.offsetWidth - 16, px - left))}px`)
-          card.classList.toggle('is-below', py - card.offsetHeight - 20 < 80)
+          card.style.setProperty('--pin', `${Math.max(16, Math.min(cardDims[0] - 16, px - left))}px`)
+          card.classList.toggle('is-below', py - cardDims[1] - 20 < 80)
         }
       }
 
@@ -495,35 +546,39 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         raf = requestAnimationFrame(tick)
         const dt = Math.min(0.05, (now - last) / 1000)
         last = now
-        if (coveredRef.current) return
+        if (coveredRef.current || document.hidden) return
         if (fly.anim) { fly.anim(now); dirty = true }
         if (keys.size && walk?.live) {
-          const f = new THREE.Vector3(Math.sin(walk.yaw), 0, Math.cos(walk.yaw))
-          const r = new THREE.Vector3(-f.z, 0, f.x)
-          const step = new THREE.Vector3()
-          if (keys.has('up')) step.add(f)
-          if (keys.has('down')) step.sub(f)
-          if (keys.has('right')) step.add(r)
-          if (keys.has('left')) step.sub(r)
-          step.setLength(2.4 * dt)
-          camera.position.add(step)
-          camera.position.y = ground(camera.position.x, camera.position.z)
-          camera.lookAt(facing())
-          dirty = true
+          fwd.set(Math.sin(walk.yaw), 0, Math.cos(walk.yaw))
+          side.set(-fwd.z, 0, fwd.x)
+          stepVec.set(0, 0, 0)
+          if (keys.has('up')) stepVec.add(fwd)
+          if (keys.has('down')) stepVec.sub(fwd)
+          if (keys.has('right')) stepVec.add(side)
+          if (keys.has('left')) stepVec.sub(side)
+          if (stepVec.lengthSq() > 0) {
+            stepVec.setLength(2.4 * dt)
+            camera.position.add(stepVec)
+            camera.position.y = ground(camera.position.x, camera.position.z)
+            camera.lookAt(facing())
+            dirty = true
+          }
         } else if (keys.size && !walk) {
           camera.getWorldDirection(fwd)
           fwd.y = 0
           fwd.normalize()
           side.crossVectors(fwd, camera.up).normalize()
-          const move = new THREE.Vector3()
-          if (keys.has('up')) move.add(fwd)
-          if (keys.has('down')) move.sub(fwd)
-          if (keys.has('right')) move.add(side)
-          if (keys.has('left')) move.sub(side)
-          move.setLength(camera.position.distanceTo(controls.target) * 0.9 * dt)
-          controls.target.add(move)
-          camera.position.add(move)
-          dirty = true
+          stepVec.set(0, 0, 0)
+          if (keys.has('up')) stepVec.add(fwd)
+          if (keys.has('down')) stepVec.sub(fwd)
+          if (keys.has('right')) stepVec.add(side)
+          if (keys.has('left')) stepVec.sub(side)
+          if (stepVec.lengthSq() > 0) {
+            stepVec.setLength(camera.position.distanceTo(controls.target) * 0.9 * dt)
+            controls.target.add(stepVec)
+            camera.position.add(stepVec)
+            dirty = true
+          }
         }
         if (!walk && controls.update()) dirty = true
         animate(now / 1000)
@@ -544,6 +599,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         window.removeEventListener('pointerup', onDrop)
         ro.disconnect()
         controls.dispose()
+        scene.environment?.dispose()
         scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
         renderer.dispose()
         renderer.domElement.remove()
