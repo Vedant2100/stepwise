@@ -192,7 +192,7 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
   )
 }
 
-export default function Earth({ tracks, places: stored = {}, islands: storedIslands = null, onIslands, dark, covered, message, composer, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
+export default function Earth({ tracks, places: stored = {}, islands: storedIslands = null, onIslands, dark, covered, message, onClose, onCheck, onLearn, onRead, onOpen, onTakeIn, onPlaces }) {
   const [places, setPlaces] = useState(null)
   // Spots already given (here, on another device or by the server's pass) are kept as they are.
   const storedRef = useRef(stored)
@@ -726,10 +726,9 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         </section>
       )}
 
-      {!street && (
+      {!street && message && (
         <div className={`earth-dock${idea || isle ? ' is-busy' : ''}`}>
-          {message && <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>}
-          {composer}
+          <div className="earth-card earth-message" role="status"><Md>{message}</Md></div>
         </div>
       )}
     </div>

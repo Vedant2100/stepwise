@@ -56,15 +56,8 @@
 .earth-label.idea.on { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @keyframes isle-pop { from { opacity: 0; scale: .92; } }
 
-/* The World message bar's send button is a round arrow, like New goal's. */
-.earth-dock .cbar > .btn:not(.att) { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; justify-content: center; }
-.earth-dock .cbar > .btn:not(.att):disabled { background: var(--fill-2); color: var(--mute); border-color: transparent; }
-
-@media (max-width: 900px) {
-  .earth .earth-head { right: 16px; bottom: 88px; }
-}
 @media (max-width: 760px) {
-  .earth .earth-head { right: 12px; bottom: calc(var(--tabbar, 0px) + 74px); }
+  .earth .earth-head { right: 12px; bottom: calc(var(--tabbar, 0px) + 12px); }
   .earth .earth-head .btn.round { width: 38px; height: 38px; min-height: 38px; padding: 0; }
   .earth-label.isle-bubble { max-width: 160px; }
 }
