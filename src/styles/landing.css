@@ -83,7 +83,7 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
 }
 /* The climb title below sits low in its row (the staircase beside it is taller). On a computer the staircase keeps a little room
    under the rule, and the row gets the same room above the rule as the title has below it; on a phone the title follows the rule. */
-@media (min-width: 761px) { .home .saved-posts { margin-bottom: 16px; padding-bottom: 32px; } }
+@media (min-width: 761px) { .home .saved-posts { margin-bottom: 16px; padding-bottom: 14px; } }
 @media (max-width: 760px) { .home .saved-posts { margin-bottom: 0; } }
 /* A climb's page ends with its two quiet housekeeping actions, in the muted style. */
 .land-manage { display: flex; gap: 24px; margin: 8px 0 96px; }

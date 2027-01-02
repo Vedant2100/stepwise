@@ -53,3 +53,88 @@
 }
 /* The current tab uses the accent in both themes (it was a fixed dark grey, unreadable in dark mode). */
 @media (max-width: 760px) { .topbar-glass .bar-btn[data-current] { color: var(--accent); } }
+
+/* World: flush full-height left-edge sheet on computers (matching Goals/Settings), three text sizes,
+   composer shifted clear of the open sheet, and readable dark-mode legend dots. */
+@media (min-width: 761px) {
+  .earth-sheet {
+    top: 0; bottom: 0; left: 0; width: 496px; padding: 22px 22px 40px 98px;
+    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    animation: audit-sheet-in .2s ease-out;
+  }
+  .app.bar-hidden .earth-sheet { left: 0; width: 420px; padding-left: 22px; }
+  .earth-dock.is-busy { left: calc(496px + (100vw - 496px) / 2); width: min(640px, calc(100vw - 496px - 48px)); }
+  .app.bar-hidden .earth-dock.is-busy { left: calc(420px + (100vw - 420px) / 2); width: min(640px, calc(100vw - 420px - 48px)); }
+}
+.earth-sheet p, .earth-sheet .earth-isle-links li { font: 400 16px/1.45 var(--body); }
+.earth-sheet .earth-links { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+@media (max-width: 760px) { .earth-sheet h2 { font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; } }
+.earth-key-bubble { font: 400 14px/1.35 var(--body); }
+.earth .lv1 { background: color-mix(in srgb, var(--accent) 42%, var(--surface)); }
+.earth .lv2 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); }
+.earth .lv3 { background: var(--accent); }
+
+/* Keyboard shortcuts: standard 16px row ink and 46px row height inside the shared sheet. */
+.settings-card.keys-card .keys { gap: 0; margin-top: 4px; }
+.settings-card.keys-card .keys > div { min-height: 46px; padding: 6px 0; border-top: 0.5px solid var(--edge); }
+.settings-card.keys-card .keys dd { font: var(--row-font); color: var(--ink); }
+
+/* Home + import menu opens upward on desktop so it never clips off the bottom of the viewport. */
+@media (min-width: 761px) {
+  .composer.centered .add-menu { top: auto; bottom: calc(100% + 8px); }
+}
+
+/* Command palette send button matches the capsule button standard. */
+.composer.palette .cbar .btn { border-radius: 999px; }
+
+/* PrepSheet: hairline divider between every row, including the Add action wrapped in an <li>. */
+.settings-card.prep-card ul.list > li { position: relative; }
+.settings-card.prep-card ul.list > li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--edge); }
+.settings-card.prep-card ul.list > li.li + li.li::before { content: ''; }
+
+/* Sign-in sheet: flat hairline inputs (no rounded card box), accent submit row, left-aligned footer. */
+.settings-card.account-card .auth-fields { background: none; border-radius: 0; box-shadow: none; margin: 0 0 8px; }
+.settings-card.account-card .auth-fields:focus-within { box-shadow: none; }
+.settings-card.account-card .auth-fields input { padding: 0; border-bottom: 0.5px solid var(--edge); }
+.settings-card.account-card .auth-fields .auth-field + .auth-field { border-top: 0; }
+.settings-card.account-card .auth-fields input:focus { border-bottom-color: var(--focus); }
+.settings-card.account-card form > .btn.wide { border-top: 0; color: var(--accent); }
+.settings-card.account-card .info-links { justify-content: flex-start; }
+
+/* Settings: back button sits flush with the sheet text edge; row notes align on the same left edge. */
+.settings-card .card-head > .icon-btn:first-child { margin-left: -8px; }
+.settings-card .li-note { padding: 0 0 12px; }
+
+/* Climbs sheet: bare play icon without a shadowed white circle. */
+.settings-card .climbs-list em.play { width: 28px; height: 28px; background: none; box-shadow: none; color: var(--ink-2); }
+@media (hover: hover) { .settings-card .climbs-list button:hover em.play { color: var(--ink); } }
+
+/* Reading map: flat hairline rows, muted metadata, and plain header action instead of legacy boxed cards. */
+.head-actions .btn.ghost.sm { border: 0; background: none; padding: 6px 4px; font: 400 14px/1.35 var(--body); color: var(--accent); }
+.head-actions .btn.ghost.sm:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.rmap-themes { gap: 4px 12px; margin-bottom: 10px; }
+.rmap-themes span { padding: 0; background: none; border-radius: 0; color: var(--ink-2); font: 400 14px/1.35 var(--body); }
+.rmap-themes span + span::before { content: "·"; margin-right: 12px; color: var(--mute); }
+.rmap-flow > li { padding-bottom: 0; border-top: 1px solid var(--edge); }
+.rmap-flow > li:last-child { border-bottom: 1px solid var(--edge); }
+.rmap-flow > li:not(:last-child)::before, .rmap-flow > li:not(:last-child)::after { display: none; }
+.rmap-node { background: none; border: 0; border-radius: 0; padding: 12px 0; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+.rmap-num { width: 22px; height: 22px; background: none; color: var(--ink-2); font: 400 14px/1.35 var(--body); }
+.rmap-node a { font: 400 16px/1.35 var(--body); }
+.rmap-link { background: none; border-radius: 0; padding: 0; color: var(--ink-2); }
+
+/* OAuth consent (/connect): standalone single-column page matching /mcp, no modal card or grey void. */
+.oauth-page { max-width: 560px; margin: 0 auto; padding: 40px 24px 64px; color: var(--ink); }
+.oauth-page .oauth-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font: 400 16px var(--body); text-decoration: none; }
+.oauth-page .oauth-consent { display: flex; flex-direction: column; gap: 14px; overflow-wrap: anywhere; }
+.oauth-page h1 { font: 600 26px/1.2 var(--display); letter-spacing: -0.015em; margin: 12px 0 0; color: var(--ink); }
+.oauth-page p { margin: 0; font: 400 16px/1.45 var(--body); color: var(--ink); }
+.oauth-page p.why { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+.oauth-page p.why .link { color: var(--accent); font: inherit; }
+.oauth-page ul { margin: 0; padding-left: 20px; font: 400 16px/1.45 var(--body); color: var(--ink); }
+.oauth-page li + li { margin-top: 6px; }
+.oauth-page .oauth-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.oauth-page .oauth-actions .btn { min-height: 44px; padding: 0 22px; justify-content: center; text-align: center; font: 400 16px/1.35 var(--body); }
+.oauth-page .info-links { justify-content: flex-start; margin-top: 16px; font: 400 14px/1.35 var(--body); color: var(--ink-2); }
+.oauth-page .info-links a { font: inherit; color: var(--ink-2); }
+

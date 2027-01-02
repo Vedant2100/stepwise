@@ -14,11 +14,12 @@
 /* The other bars. */
 .watch-bar, .read-progress-bar, .reading-bar, .gain .bar, .stair-tip-bar { background: var(--bar-track) !important; }
 .watch-bar i, .skim-progress i, .read-progress-bar i, .reading-bar i, .gain .bar i, .stair-tip-bar i, .iv-clock .bar i { background: var(--bar-fill) !important; }
-.reps-progress li { background: var(--bar-track); }
-.reps-progress li.cur { background: var(--gold); }
-.reps-progress li.ok { background: var(--bar-fill); }
-.reps-progress li.read { background: color-mix(in srgb, var(--ink-2) 45%, var(--bar-track)); }
-.reps-progress li.miss { background: var(--brick); }
+.reps-progress li { background-color: var(--bar-track); }
+.reps-progress li[data-tip] { box-sizing: content-box; height: 4px; background-clip: content-box; }
+.reps-progress li.cur { background-color: var(--gold); }
+.reps-progress li.ok { background-color: var(--bar-fill); }
+.reps-progress li.read { background-color: color-mix(in srgb, var(--ink-2) 45%, var(--bar-track)); }
+.reps-progress li.miss { background-color: var(--brick); }
 .now-line i.here { background: var(--gold); }
 
 /* A workspace that is still being built says so in the muted line style. */

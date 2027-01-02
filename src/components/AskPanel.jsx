@@ -5,7 +5,6 @@ import { ask } from '../lib/llm.js'
 import { system } from '../lib/prompts.js'
 import Md from './Md.jsx'
 
-const SUGGESTED = ['Give me a hint', 'What am I missing?', 'Why is this right?']
 export const ASK_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘E' : 'Ctrl+E'
 
 // On wider screens the panel sits against the right edge and its left edge drags to resize, like Dia's chat.
@@ -25,7 +24,7 @@ export function useAskShortcut(on, toggle) {
   }, [on, toggle])
 }
 
-export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked, suggested = SUGGESTED, placeholder = 'Ask about your work' }) {
+export default function AskPanel({ track, concept, env, exercise, workRoot, onClose, onAsked, placeholder = 'Ask about your work' }) {
   const [thread, setThread] = useState([])
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,7 +35,7 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
 
   function drag(e) {
     e.preventDefault()
-    const move = (ev) => setWidth(clampWidth(window.innerWidth - ev.clientX - 12))
+    const move = (ev) => setWidth(clampWidth(window.innerWidth - ev.clientX))
     const up = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -81,15 +80,10 @@ export default function AskPanel({ track, concept, env, exercise, workRoot, onCl
       <header>
         <b>Ask</b>
         <button className="icon-btn" onClick={onClose} aria-label="Close Ask" title="Close (Esc)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </header>
       <div className="ask-thread">
-        {thread.length === 0 && !busy && (
-          <div className="ask-suggest">
-            {suggested.map((s) => <button key={s} className="pick" onClick={() => send(s)}>{s}</button>)}
-          </div>
-        )}
         {thread.map((t, i) => (
           <div key={i} className="ask-turn">
             <p className="ask-q">{t.q}</p>

@@ -1,6 +1,7 @@
 /* Connect an agent: the same rows as the Settings sheet; the code is plain monospace with no box around it. */
-.mcp-body .mcp-warn { margin: 0; padding: 12px 0; font: 400 16px/1.35 var(--body); color: var(--ink); }
-.mcp-body .mcp-code { margin: 0; padding: 8px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); color: var(--ink); background: none; border: 0; border-radius: 0; }
+.mcp-body .mcp-warn { margin: 0; padding: 12px 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); border-top: 0.5px solid var(--edge); }
+.mcp-body .mcp-code { margin: 0; padding: 12px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); color: var(--ink); background: none; border: 0; border-top: 0.5px solid var(--edge); border-radius: 0; }
+.mcp-body .list:last-child .li:first-child { border-top: 0.5px solid var(--edge); }
 .settings-card .list .acct-rows { margin: 0; }
 /* The /mcp page on its own (linked from docs): one column, the app's title size, no card. */
 .mcp-setup { max-width: 560px; margin: 0 auto; padding: 40px 24px 64px; color: var(--ink); }
@@ -8,7 +9,8 @@
 .mcp-setup h1 { font: 600 26px/1.2 var(--display); margin: 24px 0 12px; }
 .mcp-setup .list { display: flex; flex-direction: column; }
 .mcp-setup .li { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font: 400 16px/1.35 var(--body); color: var(--ink); border-top: 1px solid var(--line); }
-.mcp-setup button.li { cursor: pointer; }
-.mcp-setup .li select { margin-left: auto; font: inherit; color: var(--ink-2); background: none; border: 0; }
+.mcp-setup .li.accent { color: var(--accent); }
+.mcp-setup button.li, .mcp-setup a.li { cursor: pointer; }
+.mcp-setup .li select { flex: 0 1 auto; width: auto; margin-left: auto; font: 400 14px/1.35 var(--body); color: var(--ink-2); background: none; border: 0; text-align: right; cursor: pointer; }
 .mcp-setup .mcp-warn, .mcp-setup .mcp-code { padding-inline: 0; }
 .mcp-body .mcp-code code { font-size: inherit; }
