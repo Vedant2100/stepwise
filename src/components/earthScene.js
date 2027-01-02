@@ -12,15 +12,21 @@ function rand(seed) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
 }
 
-function makeWater(waves, sunDir, dark) {
+function makeWater(waves, sunDir, dark, heightMap, landOrigin, landExtent) {
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
       uTime: { value: 0 },
       uNormals: { value: waves },
+      uHeightMap: { value: heightMap },
+      uLandOrigin: { value: new THREE.Vector2(landOrigin.x, landOrigin.z) },
+      uLandExtent: { value: landExtent },
       uSunDir: { value: sunDir.clone().normalize() },
       uSunColor: { value: new THREE.Color(dark ? '#ffc08a' : '#ffffff') },
-      uWaterColor: { value: new THREE.Color(dark ? '#082236' : '#124e68') },
+      uWaterColor: { value: new THREE.Color(dark ? '#071d2f' : '#0f4763') },
+      uShallowColor: { value: new THREE.Color(dark ? '#0d4a5a' : '#1fa6b0') },
+      uFoamColor: { value: new THREE.Color(dark ? '#8ca6b8' : '#eef7fc') },
+      uFoamStrength: { value: dark ? 0.28 : 0.62 },
       uSkyHorizon: { value: new THREE.Color(dark ? '#5a5f78' : '#ddeaf4') },
       uSkyZenith: { value: new THREE.Color(dark ? '#1c2944' : '#7ba6cc') },
       uSize: { value: 0.3 },
@@ -44,9 +50,15 @@ function makeWater(waves, sunDir, dark) {
       #include <fog_pars_fragment>
       uniform float uTime;
       uniform sampler2D uNormals;
+      uniform sampler2D uHeightMap;
+      uniform vec2 uLandOrigin;
+      uniform float uLandExtent;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uWaterColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uFoamColor;
+      uniform float uFoamStrength;
       uniform vec3 uSkyHorizon;
       uniform vec3 uSkyZenith;
       uniform float uSize;
@@ -66,15 +78,27 @@ function makeWater(waves, sunDir, dark) {
         vec3 N = sampleNormal(vWorldPos.xz * uSize * 2.5);
         vec3 V = normalize(cameraPosition - vWorldPos);
         float theta = max(dot(V, N), 0.0);
-        float rf0 = 0.28;
+        float rf0 = 0.24;
         float reflectance = rf0 + (1.0 - rf0) * pow(1.0 - theta, 4.0);
         vec3 R = reflect(-V, N);
         float skyMix = clamp(pow(max(R.y, 0.0), 0.55), 0.0, 1.0);
         vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, skyMix);
         float diffuse = max(dot(uSunDir, N), 0.0);
-        vec3 scatter = (uWaterColor * (0.45 + 0.55 * diffuse)) * (0.7 + 0.3 * skyRefl);
+
+        vec2 landUv = (vWorldPos.xz - uLandOrigin) / uLandExtent + 0.5;
+        float inBounds = step(0.0, landUv.x) * step(landUv.x, 1.0) * step(0.0, landUv.y) * step(landUv.y, 1.0);
+        float terrainH = mix(-1.2, texture2D(uHeightMap, clamp(landUv, 0.0, 1.0)).r * 4.0 - 1.2, inBounds);
+        float shallow = smoothstep(-0.68, -0.02, terrainH);
+        vec3 seaTint = mix(uWaterColor, uShallowColor, shallow * 0.85);
+
+        vec3 scatter = (seaTint * (0.48 + 0.52 * diffuse)) * (0.72 + 0.28 * skyRefl);
         float spec = pow(max(dot(R, uSunDir), 0.0), 120.0) * 0.85;
-        vec3 col = mix(scatter, skyRefl * 1.45, reflectance) + uSunColor * spec;
+        vec3 col = mix(scatter, skyRefl * 1.4, reflectance * (1.0 - shallow * 0.35)) + uSunColor * spec;
+
+        float shoreBand = smoothstep(-0.15, -0.01, terrainH) * (1.0 - smoothstep(0.01, 0.07, terrainH));
+        float surf = 0.5 + 0.5 * sin(terrainH * 52.0 - uTime * 2.1 + (N.x + N.z) * 4.5);
+        col = mix(col, uFoamColor, shoreBand * (0.42 + 0.58 * surf) * uFoamStrength);
+
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -220,13 +244,21 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   const pos = geo.attributes.position
   const levels = new Uint8Array(pos.count)
   const sharpness = new Float32Array(pos.count)
+  const heightData = new Uint8Array(pos.count)
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k) + mid.x, z = pos.getZ(k) + mid.z
     const { h, level, sharp } = terrain.height(x, z)
     pos.setXYZ(k, x, h, z)
     levels[k] = level
     sharpness[k] = sharp
+    heightData[k] = Math.max(0, Math.min(255, Math.round(((h + 1.2) / 4.0) * 255)))
   }
+  const heightMap = new THREE.DataTexture(heightData, segs + 1, segs + 1, THREE.RedFormat)
+  heightMap.magFilter = THREE.LinearFilter
+  heightMap.minFilter = THREE.LinearFilter
+  heightMap.wrapS = THREE.ClampToEdgeWrapping
+  heightMap.wrapT = THREE.ClampToEdgeWrapping
+  heightMap.needsUpdate = true
   geo.computeVertexNormals()
   const nrm = geo.attributes.normal
   const colors = new Float32Array(pos.count * 3)
@@ -265,7 +297,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
 
   const waves = loader.load('/earth/waternormals.jpg', wake)
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping
-  const water = makeWater(waves, sunDir, dark)
+  const water = makeWater(waves, sunDir, dark, heightMap, mid, extent)
   water.mesh.position.y = terrain.sea
   scene.add(water.mesh)
 
@@ -399,6 +431,7 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
     if (cloudMesh) cloudMesh.uniforms.uTime.value = t
     for (const f of flags) f.rotation.y = Math.sin(t * 2.2) * 0.25
   }
+  const dispose = () => { heightMap.dispose(); detail.dispose(); waves.dispose(); puff.dispose() }
 
-  return { scene, camera, land, mid, span, top, animate, terrain }
+  return { scene, camera, land, mid, span, top, animate, terrain, dispose }
 }
