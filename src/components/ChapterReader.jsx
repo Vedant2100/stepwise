@@ -28,23 +28,24 @@ function Evidence({ sources, posts, preview }) {
   </aside>
 }
 
-function ChapterIdea({ idea, index, posts, active, jump, last, flow, ideas }) {
+function ChapterIdea({ idea, index, posts, active, jump, first, last, flow, ideas }) {
   const { explanation, explanationIsQuote, explanationSource } = idea
   const vague = explanationIsQuote && /\b(a lot|significantly|substantially|much more)\b/i.test(idea.takeaway) && /\d/.test(explanation)
   const repeated = idea.takeaway.toLowerCase().startsWith(idea.name.toLowerCase())
   const preview = !vague && explanationIsQuote && explanation.length < 350 ? explanationSource : null
   const incoming = flow.filter(l => l.to === idea.name)
+  const spine = first && last ? '' : ` spine${first ? ' top' : ''}${last ? ' bottom' : ''}`
   return <div className={`skim-row chapter-idea${active === index ? ' active' : ''}`} data-idea={index}>
-    <div className={`skim-gutter spine${index === 0 ? ' top' : ''}${last ? ' bottom' : ''}`}>
+    <div className={`skim-gutter${spine}`}>
       <IdeaMarker idea={idea} index={index} jump={jump} />
     </div>
     <div className="skim-text">
       {(!repeated || vague) && <h3><Md inline>{idea.name}</Md></h3>}
-      {vague ? <blockquote>{explanation}<cite>{posts[explanationSource.post]?.title}</cite></blockquote>
-        : <p><Md inline>{idea.takeaway}</Md></p>}
+      <p><Md inline>{idea.takeaway}</Md></p>
+      {vague && <blockquote>{explanation}<cite>{posts[explanationSource.post]?.title}</cite></blockquote>}
       {explanation && !explanationIsQuote && <p><Md inline>{explanation}</Md></p>}
       {idea.connection && <p className="chapter-link">{idea.connection}</p>}
-      {incoming.map(l => <button key={l.from} className="chapter-cross" onClick={() => jump(ideas.findIndex(x => x.name === l.from))}>{l.label} · {l.from}</button>)}
+      {incoming.map(l => <button key={l.from} type="button" className="chapter-cross" onClick={() => jump(ideas.findIndex(x => x.name === l.from))}>{l.label} · {l.from}</button>)}
     </div>
     <Evidence sources={idea.sources} posts={posts} preview={preview} />
   </div>
@@ -104,7 +105,7 @@ export default function ChapterReader({ item, title, onClose, onStudy, onMedia, 
                   {section.link && <p>{section.link}</p>}
                 </div>
               </div>}
-              {section.indices.map(k => <ChapterIdea key={ideas[k].id} idea={ideas[k]} index={k} posts={posts} active={active} jump={jump} last={k === section.indices.at(-1)} flow={flow} ideas={ideas} />)}
+              {section.indices.map(k => <ChapterIdea key={ideas[k].id} idea={ideas[k]} index={k} posts={posts} active={active} jump={jump} first={k === section.indices[0]} last={k === section.indices.at(-1)} flow={flow} ideas={ideas} />)}
             </section>)}
             {many.tensions?.length > 0 && <section className="chapter-section">
               <div className="skim-row"><div className="skim-text"><h2>Where the sources disagree</h2></div></div>

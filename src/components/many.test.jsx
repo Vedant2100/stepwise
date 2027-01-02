@@ -82,4 +82,28 @@ describe('MultiIngest', () => {
     expect(video).not.toContain('<img')
     expect(video).not.toContain('1 of 3')
   })
+
+  it('keeps per-section spines clean, preserves vague claims beside quotes, and marks cross-links as buttons', () => {
+    const q0 = 'Compaction keeps the agent working past the context limit.'
+    const q1 = 'External planners require a domain PDDL specification.'
+    const q2 = 'Max reasoning effort lifted DeepSWE from 54.2% to 68.4%.'
+    const item = manyItem({
+      posts,
+      theme: 'agents',
+      threads: [{ name: 'Memory', link: 'First topic.' }, { name: 'Planning', link: 'Second topic.' }],
+      ideas: [
+        { id: 'k0', claim: 'Context compaction extends memory.', thread: 0, status: 'new', sources: [{ post: 0, quote: q0 }], check },
+        { id: 'k1', claim: 'LLM+P delegates planning to PDDL.', thread: 1, status: 'new', sources: [{ post: 1, quote: q1 }], check },
+        { id: 'k2', claim: 'One RL run trains several efforts, and max effort improved a lot on DeepSWE.', thread: 1, status: 'new', sources: [{ post: 0, quote: q2 }], check },
+      ],
+      tensions: [{ on: 'Internal vs external planning.', sources: [{ post: 0, quote: q0 }, { post: 1, quote: q1 }] }],
+      mode: 'cards',
+    })
+    const html = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
+    const gutters = [...html.matchAll(/class="(skim-gutter[^"]*)"/g)].map((m) => m[1]).filter((_, i) => [1, 3, 4].includes(i))
+    expect(gutters).toEqual(['skim-gutter', 'skim-gutter spine top', 'skim-gutter spine bottom'])
+    expect(html).toContain('One RL run trains several efforts, and max effort improved a lot on DeepSWE.')
+    expect(html).toContain(`<blockquote>${q2}<cite>Post A</cite></blockquote>`)
+    expect(html).toContain('<button type="button" class="chapter-cross">Contrasts with · Context compaction extends memory</button>')
+  })
 })
