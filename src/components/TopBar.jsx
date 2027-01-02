@@ -44,10 +44,12 @@ export const KEYS = [['H', 'Home'], ['N', 'New goal'], ['G', 'Goals'], ['E', 'Yo
 export function KeysSheet({ onClose }) {
   return (
     <div className="auth settings" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div className="auth-card keys-card">
+      <div className="auth-card settings-card keys-card">
         <div className="card-head">
           <h1 id="keys-title">Keyboard shortcuts</h1>
-          <button className="icon-btn" onClick={onClose} aria-label="Close shortcuts" autoFocus>×</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close shortcuts" title="Close (Esc)" autoFocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
         <dl className="keys">
           {KEYS.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}

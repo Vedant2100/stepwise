@@ -1,32 +1,44 @@
-/* Ask: a frosted glass panel, not a box. On wider screens it sits against the right edge at full height and its
-   left edge drags to resize (the width is kept between visits), like Dia's chat. Your question is a soft bubble,
-   the answer is plain formatted text, and the message field is a capsule with a round send arrow. */
-.ask-panel {
-  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8);
-  box-shadow: 0 20px 60px rgb(0 0 0 / .16), inset 0 1px 0 rgb(255 255 255 / .25);
+/* Ask: standard full-height flush right-edge sheet on computers (matching Goals/Settings), with
+   a resizable left edge, 26/600 display title, and capsule message input. */
+.ask-panel,
+:root[data-theme='dark'] .ask-panel,
+:root:not([data-theme]) .ask-panel {
+  border: 0;
+  background: var(--bg);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
 }
-.ask-panel > header { border-bottom: 0; padding: 12px 10px 4px 18px; }
-.ask-panel > header b { font: 400 14px var(--body); color: var(--ink-2); }
-.ask-thread { padding: 8px 18px 16px; gap: 18px; }
-.ask-q { padding: 8px 13px; border-radius: 16px; background: var(--fill-2); }
-.ask-a { font-size: 14px; line-height: 1.6; }
-.ask-suggest .pick { border: 0; border-radius: 999px; background: var(--fill); padding: 6px 12px; font-size: 14px; }
-.ask-suggest .pick:hover:not(:disabled) { background: var(--fill-2); }
-.ask-input { border-top: 0; padding: 10px 12px 12px; align-items: center; position: relative; }
-.ask-input input { height: 40px; padding: 0 46px 0 16px; border: 0; border-radius: 999px; background: var(--fill); box-shadow: none; font-size: 14px; }
+.ask-panel > header { border-bottom: 0; padding: 22px 16px 14px 22px; }
+.ask-panel > header b { font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; color: var(--ink); }
+.ask-thread { padding: 4px 22px 18px; gap: 18px; }
+.ask-q { padding: 10px 14px; border-radius: 14px; background: var(--fill); font: 400 16px/1.45 var(--body); color: var(--ink); }
+.ask-a { font: 400 16px/1.55 var(--body); color: var(--ink); }
+.ask-input { border-top: 0.5px solid var(--edge); padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); align-items: center; position: relative; }
+.ask-input input { height: 42px; padding: 0 46px 0 16px; border: 0; border-radius: 999px; background: var(--fill); box-shadow: none; font: 400 16px/1.35 var(--body); color: var(--ink); }
 .ask-input input:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
-.ask-send { position: absolute; right: 18px; top: 50%; translate: 0 -50%; margin-top: 1px; width: 30px; height: 30px; display: grid; place-items: center;
+.ask-send { position: absolute; right: 22px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer; }
 .ask-send:disabled { background: var(--fill-2); color: var(--mute); cursor: default; }
 .ask-resize { display: none; }
 @media (min-width: 901px) {
-  .ask-panel { top: 12px; bottom: 12px; right: 12px; left: auto; translate: none; width: var(--ask-w, 420px); max-height: none; border-radius: 18px; animation: ask-side .18s ease-out; }
+  .ask-panel,
+  :root[data-theme='dark'] .ask-panel,
+  :root:not([data-theme]) .ask-panel {
+    top: 0; bottom: 0; right: 0; left: auto; translate: none; width: var(--ask-w, 420px); max-height: none;
+    border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    animation: ask-side .18s ease-out;
+  }
   .ask-resize { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
-  .ask-resize::after { content: ""; position: absolute; left: 3px; top: 50%; height: 36px; width: 3px; translate: 0 -50%; border-radius: 2px; background: var(--fill-2); opacity: 0; transition: opacity .15s; }
+  .ask-resize::after { content: ""; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; translate: 0 -50%; border-radius: 2px; background: var(--fill-2); opacity: 0; transition: opacity .15s; }
   .ask-panel:hover .ask-resize::after, .ask-resize:focus-visible::after { opacity: 1; }
 }
-@keyframes ask-side { from { opacity: 0; transform: translateX(12px); } }
-@media (max-width: 900px) { .ask-panel { border-width: 1px 0 0; } }
+@keyframes ask-side { from { opacity: 0; } }
+@media (max-width: 900px) {
+  .ask-panel,
+  :root[data-theme='dark'] .ask-panel,
+  :root:not([data-theme]) .ask-panel {
+    border: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / .16);
+  }
+}
 @media (prefers-reduced-motion: reduce) { .ask-panel { animation: none; } }

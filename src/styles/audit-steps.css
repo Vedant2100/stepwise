@@ -81,5 +81,6 @@
    a step they sit on the page in light and are turned to light-on-dark in dark,
    instead of showing as a white card. */
 .ws .md-fig img[src^="/figures/gd/"] { background: none; padding: 0; }
+.ws .ide { grid-template-rows: minmax(0, 1fr) auto minmax(185px, 38%); }
 :root[data-theme='dark'] .ws .md-fig img[src^="/figures/gd/"] { filter: invert(1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .ws .md-fig img[src^="/figures/gd/"] { filter: invert(1); } }

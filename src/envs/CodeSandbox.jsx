@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import CodeMirror from '@uiw/react-codemirror'
+import CodeMirror, { EditorView } from '@uiw/react-codemirror'
 import { vscodeDark } from '@uiw/codemirror-theme-vscode'
 import { tokyoNight } from '@uiw/codemirror-theme-tokyo-night'
 import { githubDark, githubLight } from '@uiw/codemirror-theme-github'
@@ -14,7 +14,7 @@ import { EDITOR_MATCH, EDITOR_THEME_KEY } from '../lib/editorTheme.js'
 import { Check } from '../components/Act.jsx'
 import { yourCode } from '../lib/yourcode.js'
 
-const extensions = [python()]
+const extensions = [python(), EditorView.lineWrapping]
 const THEMES = {
   'Tokyo Night': { ext: tokyoNight, bg: '#1a1b26', ink: '#c0caf5', mute: '#737aa2', line: '#292e42' },
   'One Dark': { ext: oneDark, bg: '#282c34', ink: '#abb2bf', mute: '#7f848e', line: '#3a3f4b' },

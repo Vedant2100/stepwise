@@ -63,15 +63,15 @@ with sync_playwright() as pw:
     p.keyboard.press('Control+e')
     pop = p.get_by_role('dialog', name='Ask about this exercise')
     expect(pop).to_be_visible(); expect(pop).to_have_css('position', 'fixed')
-    expect(pop).to_have_css('right', '12px'); p.wait_for_timeout(300)  # it slides in from the right edge
-    box = pop.bounding_box(); assert abs(box['x'] + box['width'] - (p.viewport_size['width'] - 12)) < 2 and box['height'] > p.viewport_size['height'] - 40, box
+    expect(pop).to_have_css('right', '0px'); p.wait_for_timeout(300)  # flush with the right edge
+    box = pop.bounding_box(); assert abs(box['x'] + box['width'] - p.viewport_size['width']) < 2 and abs(box['height'] - p.viewport_size['height']) < 2, box
     sep = pop.get_by_role('separator', name='Resize'); sb = sep.bounding_box()
     p.mouse.move(sb['x'] + 4, sb['y'] + sb['height'] / 2); p.mouse.down(); p.mouse.move(sb['x'] - 96, sb['y'] + sb['height'] / 2); p.mouse.up()
     assert pop.bounding_box()['width'] > box['width'] + 80, pop.bounding_box()
     expect(p.get_by_label('Your question')).to_be_focused()
     p.keyboard.press('Escape'); expect(pop).to_have_count(0)
     ws.get_by_role('button', name='Ask', exact=True).click()
-    p.locator('.ask-panel').get_by_role('button', name='Give me a hint').click()
+    p.get_by_label('Your question').fill('Give me a hint'); p.get_by_label('Your question').press('Enter')
     expect(p.locator('.ask-a').last).to_contain_text('sum to one')
     prompt = asked[-1]['prompt']
     assert 'Each value gets a weight and we add them up.' in prompt and 'Why is attention a weighted sum?' in prompt, prompt[:600]
