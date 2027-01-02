@@ -54,21 +54,7 @@
 /* The current tab uses the accent in both themes (it was a fixed dark grey, unreadable in dark mode). */
 @media (max-width: 760px) { .topbar-glass .bar-btn[data-current] { color: var(--accent); } }
 
-/* World: flush full-height left-edge sheet on computers (matching Goals/Settings), three text sizes,
-   composer shifted clear of the open sheet, and readable dark-mode legend dots. */
-@media (min-width: 761px) {
-  .earth-sheet {
-    top: 0; bottom: 0; left: 0; width: 496px; padding: 22px 22px 40px 98px;
-    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none;
-    animation: audit-sheet-in .2s ease-out;
-  }
-  .app.bar-hidden .earth-sheet { left: 0; width: 420px; padding-left: 22px; }
-  .earth-dock.is-busy { left: calc(496px + (100vw - 496px) / 2); width: min(640px, calc(100vw - 496px - 48px)); }
-  .app.bar-hidden .earth-dock.is-busy { left: calc(420px + (100vw - 420px) / 2); width: min(640px, calc(100vw - 420px - 48px)); }
-}
-.earth-sheet p, .earth-sheet .earth-isle-links li { font: 400 16px/1.45 var(--body); }
-.earth-sheet .earth-links { font: 400 14px/1.45 var(--body); color: var(--ink-2); }
-@media (max-width: 760px) { .earth-sheet h2 { font: 600 26px/1.15 var(--display); letter-spacing: -0.015em; } }
+/* World: compact floating glass popovers, readable dark-mode legend dots. */
 .earth-key-bubble { font: 400 14px/1.35 var(--body); }
 .earth .lv1 { background: color-mix(in srgb, var(--accent) 42%, var(--surface)); }
 .earth .lv2 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); }

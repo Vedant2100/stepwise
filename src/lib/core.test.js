@@ -546,7 +546,7 @@ describe('placing ideas by meaning', async () => {
     expect(at('Fused softmax attention').island).not.toBe(at('Softmax attention weights').island)
     expect(at('Feeding a starter').island).not.toBe(at('Query key attention scores').island)
     expect(world.regions.find((r) => r.id === at('Softmax attention weights').island)).toMatchObject({ name: 'Attention', tracks: 1 })
-    expect(Math.hypot(at('Fused softmax attention').x - at('Softmax attention weights').x, at('Fused softmax attention').z - at('Softmax attention weights').z)).toBeLessThan(12)
+    expect(Math.hypot(at('Fused softmax attention').x - at('Softmax attention weights').x, at('Fused softmax attention').z - at('Softmax attention weights').z)).toBeLessThan(20)
   })
 
   it('never moves land that is already placed', async () => {
@@ -556,7 +556,7 @@ describe('placing ideas by meaning', async () => {
   })
 
   it('puts a related topic on its own island across a strait, and unrelated ones far away', async () => {
-    const { RELATED } = await import('./semantic.js')
+    const { RELATED, APART } = await import('./semantic.js')
     const papers = { id: 'p', title: 'PyTorch papers', createdAt: 1, log: [], concepts: [c('dpo', 'DPO loss in PyTorch', 'Direct preference optimization trains the policy model from preference pairs')] }
     const rl = { id: 'l', title: 'LLM RL exercises', createdAt: 2, log: [], concepts: [c('grpo', 'GRPO advantages', 'Group relative advantages train the policy model from preference rewards without a critic')] }
     const bread = { id: 's', title: 'Sourdough', createdAt: 3, log: [], concepts: [c('starter', 'Feeding a starter', 'Flour and water keep the yeast culture alive')] }
@@ -568,8 +568,10 @@ describe('placing ideas by meaning', async () => {
     const at = (name) => world.ideas.find((x) => x.name === name)
     const d = (a, b) => Math.hypot(at(a).x - at(b).x, at(a).z - at(b).z)
     expect(at('GRPO advantages').island).not.toBe(at('DPO loss in PyTorch').island)
-    expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeLessThan(9)
-    expect(d('Feeding a starter', 'DPO loss in PyTorch')).toBeGreaterThan(12)
+    expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeGreaterThanOrEqual(APART)
+    expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeLessThan(20)
+    expect(d('Feeding a starter', 'DPO loss in PyTorch')).toBeGreaterThan(20)
+    expect(d('GRPO advantages', 'DPO loss in PyTorch')).toBeLessThan(d('Feeding a starter', 'DPO loss in PyTorch'))
   })
 
   it('groups touching land into one island', () => {

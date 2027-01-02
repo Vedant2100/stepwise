@@ -85,11 +85,13 @@ with sync_playwright() as pw:
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-idea.png')
         print('2. Next stop flies to the most urgent idea: the fading one')
 
-        expect(w.locator('.earth-head')).to_have_count(0)
+        expect(w.locator('.earth-head')).to_be_visible()
         expect(w.get_by_role('list', name='Next stops')).to_have_count(0)
+        card_box = card.bounding_box()
+        assert card_box['height'] < p.viewport_size['height'] * 0.5, card_box
         visible = w.locator('.earth-label.idea').evaluate_all("els => els.filter(e => e.style.visibility === 'visible').length")
         assert visible <= 10, visible
-        print('2b. with an idea open, the world card shrinks to its title, and at most 10 idea labels show')
+        print('2b. with an idea open, a compact floating glass popover opens while map controls stay live, and at most 10 idea labels show')
         card.get_by_role('button', name='Close', exact=True).click()
         w.locator('.earth-label.idea', has_text='Write vs forget').dispatch_event('click')
         card.get_by_role('button', name='Learn it here').click()
