@@ -55,6 +55,21 @@ with sync_playwright() as pw:
         p.wait_for_timeout(800)
         print('1a. island names are plain words: no bubble, dots or counts, none under the title or message bar, none overlapping')
 
+        tilt = w.get_by_role('button', name='Tilt to 3D view')
+        tilt.click()
+        expect(w.get_by_role('button', name='Top-down 2D view')).to_have_attribute('aria-pressed', 'true', timeout=5000)
+        compass = w.locator('.earth-compass')
+        cb = compass.bounding_box()
+        p.mouse.move(cb['x'] + cb['width'] / 2, cb['y'] + cb['height'] / 2)
+        p.mouse.down()
+        p.mouse.move(cb['x'] + cb['width'] / 2 + 50, cb['y'] + cb['height'] / 2, steps=6)
+        p.mouse.up()
+        p.wait_for_timeout(200)
+        assert w.locator('.earth-compass-needle').evaluate('n => n.style.transform') not in ('', 'rotate(0deg)', 'rotate(0.0deg)'), 'dragging compass rotates the map'
+        compass.click()
+        expect(w.get_by_role('button', name='Tilt to 3D view')).to_have_attribute('aria-pressed', 'false', timeout=5000)
+        print('1a2. 3D/2D tilt toggles perspective; dragging the compass orbits and clicking resets north')
+
         w.get_by_role('button', name='See it mastered').click()
         expect(w.get_by_role('button', name='Next stop')).to_have_count(0)
         expect(w.locator('.earth-sheet')).to_have_count(0)

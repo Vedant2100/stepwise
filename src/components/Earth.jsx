@@ -217,6 +217,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
   const [keyOpen, setKeyOpen] = useState(false)
   const [preview, setPreview] = useState(false)
   const [here, setHere] = useState('')
+  const [tilted, setTilted] = useState(false)
   const [learning, setLearning] = useState(null)
   const [street, setStreet] = useState(false)
   const learnNode = useRef(null)
@@ -226,6 +227,9 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
   const labels = useRef(new Map())
   const fly = useRef(null)
   const mode = useRef(null)
+  const cam = useRef(null)
+  const compassRef = useRef(null)
+  const compassDrag = useRef(null)
   const view = useRef(null)
   const coveredRef = useRef(covered)
   coveredRef.current = covered
@@ -315,7 +319,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
       renderer.shadowMap.needsUpdate = true
       el.prepend(renderer.domElement)
       let dirty = true
-      const { scene, camera, land, mid, span, top, animate, terrain } = buildScene(world, dark, renderer, () => { dirty = true })
+      const { scene, camera, land, mid, span, top, animate, terrain, dispose } = buildScene(world, dark, renderer, () => { dirty = true })
       const regionsById = new Map(world.regions.map((r) => [r.id, r]))
       const ideasById = new Map(world.ideas.map((x) => [x.id, x]))
       const labelSizes = new Map()
@@ -324,7 +328,8 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
 
       const controls = new MapControls(camera, renderer.domElement)
       controls.enableDamping = true
-      controls.maxPolarAngle = 1.15
+      controls.minPolarAngle = 0.08
+      controls.maxPolarAngle = 1.42
       controls.minDistance = 6
       // A tall phone screen sees less across, so it starts further back to fit the same land.
       const back = Math.max(1, Math.min(2, (0.85 * el.clientHeight) / Math.max(1, el.clientWidth)))
@@ -336,8 +341,10 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         controls.target.copy(mid)
         camera.position.set(mid.x, (span * 0.6 + 8) * back, mid.z + (span * 0.55 + 8) * back)
       }
+      const clampSea = () => { if (camera.position.y < terrain.sea + 0.85) camera.position.y = terrain.sea + 0.85 }
       controls.update()
-      controls.addEventListener('change', () => { dirty = true })
+      clampSea()
+      controls.addEventListener('change', () => { if (!walk) clampSea(); dirty = true })
 
       const ro = new ResizeObserver(() => {
         const { clientWidth: w, clientHeight: h } = el
@@ -367,6 +374,54 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           if (k === 1) { fly.anim = null; done() }
         }
       }
+      const sph = new THREE.Spherical()
+      const off = new THREE.Vector3()
+      const animateAngle = (toPhi, toTheta = null) => {
+        if (walk) return
+        off.copy(camera.position).sub(controls.target)
+        sph.setFromVector3(off)
+        const fromPhi = sph.phi
+        const fromTheta = sph.theta
+        const radius = sph.radius
+        let dTheta = 0
+        if (toTheta !== null) {
+          dTheta = ((toTheta - fromTheta + Math.PI) % (Math.PI * 2)) - Math.PI
+          if (dTheta < -Math.PI) dTheta += Math.PI * 2
+        }
+        const t0 = performance.now()
+        fly.anim = (now) => {
+          const k = ease(Math.min(1, (now - t0) / 480))
+          sph.set(radius, fromPhi + (toPhi - fromPhi) * k, fromTheta + dTheta * k)
+          off.setFromSpherical(sph)
+          camera.position.copy(controls.target).add(off)
+          clampSea()
+          camera.lookAt(controls.target)
+          if (k === 1) { fly.anim = null; controls.update() }
+        }
+        dirty = true
+      }
+      cam.current = {
+        orbit: (dTheta, dPhi) => {
+          if (walk) return
+          fly.anim = null
+          off.copy(camera.position).sub(controls.target)
+          sph.setFromVector3(off)
+          sph.theta += dTheta
+          sph.phi = Math.max(controls.minPolarAngle, Math.min(controls.maxPolarAngle, sph.phi + dPhi))
+          off.setFromSpherical(sph)
+          camera.position.copy(controls.target).add(off)
+          clampSea()
+          controls.update()
+          dirty = true
+        },
+        toggleTilt: () => {
+          if (walk) return
+          off.copy(camera.position).sub(controls.target)
+          sph.setFromVector3(off)
+          animateAngle(sph.phi > 1.05 ? 0.2 : 1.24)
+        },
+        resetNorth: () => animateAngle(0.82, 0),
+      }
       mode.current = {
         street: (x, z, id) => {
           if (walk) return
@@ -392,7 +447,13 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         },
       }
       let dragging = null
+      let altDrag = null
       const onLook = (e) => {
+        if (altDrag && !walk) {
+          cam.current?.orbit(-(e.clientX - altDrag[0]) * 0.007, -(e.clientY - altDrag[1]) * 0.005)
+          altDrag = [e.clientX, e.clientY]
+          return
+        }
         if (!walk?.live || !dragging) return
         walk.yaw -= (e.clientX - dragging[0]) * 0.004
         walk.pitch = Math.max(-0.6, Math.min(0.8, walk.pitch - (e.clientY - dragging[1]) * 0.004))
@@ -400,8 +461,17 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         camera.lookAt(facing())
         dirty = true
       }
-      const onDrop = () => { dragging = null }
-      renderer.domElement.addEventListener('pointerdown', (e) => { if (walk?.live) dragging = [e.clientX, e.clientY] })
+      const onDrop = () => {
+        dragging = null
+        if (altDrag) { altDrag = null; controls.enabled = !walk }
+      }
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (walk?.live) dragging = [e.clientX, e.clientY]
+        else if (e.altKey && e.button === 0) {
+          altDrag = [e.clientX, e.clientY]
+          controls.enabled = false
+        }
+      })
       window.addEventListener('pointermove', onLook)
       window.addEventListener('pointerup', onDrop)
 
@@ -462,7 +532,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         // Read all layout geometry up front before any style writes so we never thrash layout.
         const hostBox = el.getBoundingClientRect()
         const taken = []
-        for (const n of el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-sheet, .earth-learn, .rail')) {
+        for (const n of [...el.parentElement.querySelectorAll('.earth-head, .earth-dock, .earth-card, .earth-sheet, .earth-learn'), ...document.querySelectorAll('.topbar-glass')]) {
           const b = n.getBoundingClientRect()
           if (b.width && b.height) taken.push([b.left - hostBox.left - 6, b.top - hostBox.top - 6, b.right - hostBox.left + 6, b.bottom - hostBox.top + 6])
         }
@@ -538,8 +608,16 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           card.style.setProperty('--pin', `${Math.max(16, Math.min(cardDims[0] - 16, px - left))}px`)
           card.classList.toggle('is-below', py - cardDims[1] - 20 < 80)
         }
+        if (!walk) {
+          off.copy(camera.position).sub(controls.target)
+          sph.setFromVector3(off)
+          if (compassRef.current) compassRef.current.style.transform = `rotate(${((-sph.theta * 180) / Math.PI).toFixed(1)}deg)`
+          const low = sph.phi > 1.05
+          if (low !== lastTilted) { lastTilted = low; setTilted(low) }
+        }
       }
 
+      let lastTilted = null
       let raf
       let last = performance.now()
       const tick = (now) => {
@@ -580,7 +658,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
             dirty = true
           }
         }
-        if (!walk && controls.update()) dirty = true
+        if (!walk && controls.update()) { clampSea(); dirty = true }
         animate(now / 1000)
         renderer.render(scene, camera)
         if (!dirty && !learningRef.current) return
@@ -599,11 +677,13 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         window.removeEventListener('pointerup', onDrop)
         ro.disconnect()
         controls.dispose()
+        dispose()
         scene.environment?.dispose()
         scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
         renderer.dispose()
         renderer.domElement.remove()
         fly.current = null
+        cam.current = null
       }
     }
     const timer = setTimeout(build, 40)
@@ -682,6 +762,38 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           </ul>
         )}
         <div className="earth-tools">
+          <button
+            className="btn round ghost earth-compass"
+            aria-label="Compass — drag to rotate and tilt, click to reset north"
+            title="Drag to rotate & tilt · Click to reset north"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              compassDrag.current = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false }
+            }}
+            onPointerMove={(e) => {
+              const d = compassDrag.current
+              if (!d) return
+              if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 4) d.moved = true
+              cam.current?.orbit(-(e.clientX - d.x) * 0.009, -(e.clientY - d.y) * 0.007)
+              d.x = e.clientX
+              d.y = e.clientY
+            }}
+            onPointerUp={() => {
+              const d = compassDrag.current
+              compassDrag.current = null
+              if (d && !d.moved) cam.current?.resetNorth()
+            }}
+            onPointerCancel={() => { compassDrag.current = null }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cam.current?.resetNorth() } }}
+          >
+            <span className="earth-compass-needle" ref={compassRef}>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,3 15.2,12 12,10.5 8.8,12" fill="var(--brick)" />
+                <polygon points="12,21 8.8,12 12,13.5 15.2,12" fill="currentColor" opacity="0.45" />
+              </svg>
+            </span>
+          </button>
+          <button className="btn round ghost earth-tilt" aria-pressed={tilted} onClick={() => cam.current?.toggleTilt()} aria-label={tilted ? 'Top-down 2D view' : 'Tilt to 3D view'} title={tilted ? 'Top-down 2D view' : 'Tilt to 3D view'}>{tilted ? '2D' : '3D'}</button>
           {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
           <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>
           <button className="btn round ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)} aria-label={keyOpen ? 'Hide the key' : 'Key'} title={keyOpen ? 'Hide the key' : 'Key'}>{KEY}</button>

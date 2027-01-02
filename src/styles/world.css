@@ -29,8 +29,12 @@
 .earth-tools .btn.round[aria-pressed="true"], .earth-tools .btn.round[aria-expanded="true"] {
   background: var(--ink); color: var(--bg); border-color: var(--ink);
 }
+.earth-tools .earth-tilt { font: 600 12px/1 var(--body); letter-spacing: .03em; }
+.earth-tools .earth-compass { cursor: grab; touch-action: none; }
+.earth-tools .earth-compass:active { cursor: grabbing; }
+.earth-compass-needle { display: grid; place-items: center; will-change: transform; }
 
-/* The key pops out cleanly above the bottom-right controls, clear of the composer. */
+/* The key pops out cleanly above the bottom-right controls. */
 .earth-key-bubble {
   position: absolute; right: 0; bottom: calc(100% + 10px);
   display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 10px 14px;
@@ -43,14 +47,14 @@
 }
 .earth-key-bubble li { display: flex; align-items: center; gap: 6px; cursor: help; }
 
-/* Island and idea names are plain words on the map, with a soft halo so they
-   read over land and sea. No bubbles, dots, counts or cut-off titles. */
+/* Island and idea names are plain words on the map, with a tight cartographic halo so they
+   read sharply over land, shallows and deep sea. No bubbles, dots, counts or cut-off titles. */
 .earth-label, .earth-label.region, .earth-label.isle-bubble { background: none; border: 0; box-shadow: none; padding: 2px 4px; border-radius: 4px; color: var(--ink);
-  text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg); white-space: normal; text-align: center; transition: transform 0s; }
+  text-shadow: 0 0 2px var(--bg), 0 1px 3px var(--bg), 0 0 8px color-mix(in srgb, var(--bg) 82%, transparent); white-space: normal; text-align: center; transition: transform 0s; }
 .earth-label.isle-bubble { display: block; max-width: 220px; margin-top: 0; }
 .earth-label.isle-bubble::after { content: none; }
 .earth-label.isle-bubble:focus-visible, .earth-label:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.isle-name { display: block; font: 400 16px/1.3 var(--body); }
+.isle-name { display: block; font: 500 15.5px/1.28 var(--body); letter-spacing: -0.005em; }
 .earth-label.idea { font: 400 14px/1.3 var(--body); max-width: 180px; }
 .earth-label.idea.is-fog { color: var(--ink-2); }
 .earth-label.idea.on { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

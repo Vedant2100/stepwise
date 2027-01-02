@@ -1,6 +1,6 @@
 import { FOG, SUMMIT } from './earth.js'
 
-const PEAK = [0.45, 0.8, 1.2, 1.7, 2.5]
+const PEAK = [0.62, 0.98, 1.38, 1.88, 2.65]
 const CELL = [2.2, 1.4, 0.8, 0.35, 0]
 const SEA = 0
 
@@ -126,8 +126,8 @@ export function makeTerrain(world) {
 }
 
 const C = {
-  deep: [0.16, 0.32, 0.42], sand: [0.84, 0.78, 0.6], lush: [0.33, 0.52, 0.22], dry: [0.6, 0.62, 0.36], forest: [0.2, 0.36, 0.18],
-  rock: [0.55, 0.52, 0.47], snow: [0.96, 0.97, 0.98], fog: [0.62, 0.67, 0.56],
+  deep: [0.14, 0.34, 0.44], sand: [0.89, 0.83, 0.64], lush: [0.27, 0.54, 0.24], dry: [0.56, 0.61, 0.33], forest: [0.16, 0.35, 0.19],
+  rock: [0.54, 0.51, 0.46], snow: [0.97, 0.98, 1.0], fog: [0.64, 0.70, 0.60],
 }
 const lerp = (a, b, t) => a + (b - a) * t
 
@@ -136,7 +136,7 @@ export function landColor(h, level, up = 1, x = 0, z = 0) {
   let r, g, b
   if (h < 0.03) {
     [r, g, b] = C.deep
-  } else if (h < 0.16) {
+  } else if (h < 0.18) {
     [r, g, b] = C.sand
   } else {
     const pt = patch * 0.7
@@ -155,6 +155,6 @@ export function landColor(h, level, up = 1, x = 0, z = 0) {
   r = lerp(r, C.snow[0], snow)
   g = lerp(g, C.snow[1], snow)
   b = lerp(b, C.snow[2], snow)
-  const grey = [0.55, 0.35, 0.15, 0.04, 0][level]
+  const grey = [0.40, 0.26, 0.12, 0.03, 0][level]
   return [lerp(r, C.fog[0], grey), lerp(g, C.fog[1], grey), lerp(b, C.fog[2], grey)]
 }
