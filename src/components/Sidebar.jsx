@@ -9,13 +9,12 @@ import { isStuck, linkTitle } from '../lib/reading.js'
 const SHOWN = 4
 const SHELF = 5 // climbs shown on a long shelf
 const LONG_SHELF = 8
-const SYNC_LABEL = { saving: 'Saving…', synced: 'Synced', offline: 'Offline', error: 'Not saved yet', refused: 'Not saved' }
 
 const Chevron = ({ down }) => (
   <svg className={`chev${down ? ' down' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
 )
 
-export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, account, onAccount, readings = [], onOpenReading, onRemoveReading, onClimbs }) {
+export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, readings = [], onOpenReading, onRemoveReading, onClimbs }) {
   const [allGoals, setAllGoals] = useState(false)
   const [q, setQ] = useState('')
   const panel = useRef(null)
@@ -156,14 +155,13 @@ export default function Sidebar({ tracks, activeId, setActiveId, open, onClose, 
           </div>
         </section>
       )}
-      <section>
-        <div className="list side-links">
-          {onClimbs && <button className="li go" onClick={onClimbs}>Browse climbs<Chevron /></button>}
-          {account.username
-            ? <button className="li go who" onClick={onAccount} title={SYNC_LABEL[account.status]}><span>Account</span><small className={`pair sync-${account.status}`}><span>{account.username}</span>{SYNC_LABEL[account.status] && <span>{SYNC_LABEL[account.status]}</span>}</small><Chevron /></button>
-            : <button className="li go sync-signin" onClick={onAccount}>Sign in to sync<Chevron /></button>}
-        </div>
-      </section>
+      {onClimbs && (
+        <section>
+          <div className="list side-links">
+            <button className="li go" onClick={onClimbs}>Browse climbs<Chevron /></button>
+          </div>
+        </section>
+      )}
     </aside>
     </>
   )

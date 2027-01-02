@@ -1510,8 +1510,6 @@ export default function App() {
         setActiveId={(id) => { setActiveId(id); setAdding(false); setSideOpen(false) }}
         open={sideOpen}
         onClose={() => setSideOpen(false)}
-        account={account}
-        onAccount={() => { setSideOpen(false); account.username ? setSettingsOpen('top') : setAuthOpen(true) }}
         onClimbs={() => { closeSheets(); setClimbsOpen(true) }}
       />
       <div className="main">
@@ -1539,14 +1537,14 @@ export default function App() {
                   return (
                     <h1>
                       <span><Md inline>{active.title}</Md></span>
-                      {src && <a className="land-source" href={src.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${src.label}`} title={src.label}><LinkIcon /></a>}
+                      {src && <a className="btn round land-source" href={src.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${src.label}`} title={src.label}><LinkIcon /></a>}
                     </h1>
                   )
                 })()}
               </div>
               <div className="head-actions">
                 {active?.map && <button className="btn ghost sm" onClick={() => { mark(); push(item('map', { map: active.map })) }}>Reading map</button>}
-                {active && !planning && <button className="icon-btn share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
+                {active && !planning && <button className="btn round share-btn" onClick={() => setSharing(active)} aria-label="Share" title="Share"><ShareIcon /></button>}
               </div>
             </header>
             <div className="wrap now">
@@ -1633,8 +1631,8 @@ export default function App() {
               })()}
               {active && !planning && (
                 <div className="land-manage">
-                  <button onClick={() => confirm(`Reset your progress on "${plain(active.title)}"? Every step starts over.`) && reset(active.id)} disabled={Boolean(busy)}>Reset progress</button>
-                  <button onClick={() => confirm(`Delete "${plain(active.title)}" and its progress?`) && remove(active.id)} disabled={Boolean(busy)}>Delete climb</button>
+                  <button className="btn ghost sm" onClick={() => confirm(`Reset your progress on "${plain(active.title)}"? Every step starts over.`) && reset(active.id)} disabled={Boolean(busy)}>Reset progress</button>
+                  <button className="btn ghost sm danger" onClick={() => confirm(`Delete "${plain(active.title)}" and its progress?`) && remove(active.id)} disabled={Boolean(busy)}>Delete climb</button>
                 </div>
               )}
             </div>

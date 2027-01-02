@@ -62,7 +62,21 @@
 .settings-card .info-links, .settings-card .info-links a { font: var(--muted-font) !important; color: var(--ink-2) !important; }
 /* A climb's meter inside a grand climb is indented with its row. */
 .side.settings-card .goal.in-grand .meter { left: 16px; }
-/* Climbs search: magnifier and input on one row, like the Goals search. */
-.settings-card .climbs-search-row { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left; gap: 10px; color: var(--ink-2); border-bottom: 0.5px solid var(--edge); margin-bottom: 8px; cursor: text; }
+/* Search bars in Climbs and Goals: clearly defined pill bars that stand out from the sheet background. */
+.settings-card .climbs-search-row {
+  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left;
+  gap: 10px; min-height: 40px; padding: 0 14px; margin: 0 0 12px;
+  border-radius: 999px; background: var(--fill);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink-2); cursor: text;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.settings-card .climbs-search-row:hover { border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.settings-card .climbs-search-row:focus-within {
+  background: var(--surface); border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
+  color: var(--ink);
+}
 .settings-card .climbs-search-row svg { flex: none; }
-.settings-card .climbs-search-row .climbs-search { flex: 1; min-width: 0; height: 44px; margin: 0 !important; outline: none; color: var(--ink); }
+.settings-card .climbs-search-row .climbs-search { flex: 1; min-width: 0; height: 38px; margin: 0 !important; padding: 0 !important; outline: none; color: var(--ink); }
+.settings-card .list .li.side-search-row { padding: 0 14px !important; border-radius: 999px !important; }

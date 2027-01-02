@@ -2,13 +2,12 @@
    Every right-hand mark (share, bar end, chevrons) sits on the content's right edge. */
 .main-head { align-items: flex-start !important; }
 .main-head h1 { font-size: 26px !important; line-height: 1.2; }
-/* The source icon stays beside the title's first line, even when a long title wraps. */
-.main-head h1:has(> .land-source) { display: flex; align-items: flex-start; gap: 4px; }
-.main-head h1 .land-source { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: calc((1.2em - 32px) / 2); border-radius: 50%; color: var(--ink-2); }
-@media (hover: hover) { .main-head h1 .land-source:hover { background: var(--hover); color: var(--ink); } }
-.main-head h1 .land-source:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.main-head .share-btn.icon-btn { flex: none; width: 40px; height: 40px; margin: -3px -11px 0 0; border-radius: 50%; color: var(--ink-2); }
-@media (hover: hover) { .main-head .share-btn.icon-btn:hover { background: var(--hover); color: var(--ink); } }
+/* The source button stays beside the title's first line, even when a long title wraps. */
+.main-head h1:has(> .land-source) { display: flex; align-items: flex-start; gap: 10px; }
+.main-head h1 .land-source { flex: none; display: inline-flex; align-items: center; justify-content: center; margin-top: -4px; text-decoration: none; color: var(--ink); }
+.main-head h1 .land-source svg { width: 17px; height: 17px; }
+.main-head h1 .land-source:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.main-head .share-btn.btn.round { display: inline-flex; margin-top: -4px; }
 
 /* Past a few dozen steps the climb bar is one solid track with a fill. */
 .now-line.solid { display: block; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
@@ -85,11 +84,29 @@ aside.nudge.saved-note { width: max-content; max-width: min(92vw, 520px); z-inde
    under the rule, and the row gets the same room above the rule as the title has below it; on a phone the title follows the rule. */
 @media (min-width: 761px) { .home .saved-posts { margin-bottom: 16px; padding-bottom: 14px; } }
 @media (max-width: 760px) { .home .saved-posts { margin-bottom: 0; } }
-/* A climb's page ends with its two quiet housekeeping actions, in the muted style. */
-.land-manage { display: flex; gap: 24px; margin: 8px 0 96px; }
+/* A climb's page ends with its two housekeeping actions styled as standard pill buttons. */
+.land-manage { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 96px; }
 /* The list no longer ends the page, so its bottom space moves below the actions. */
 .wrap.now .ws-ahead:has(+ .land-manage) { margin-bottom: 0 !important; }
-.land-manage button { all: unset; cursor: pointer; font: 400 14px/1.35 var(--body); color: var(--ink-2); min-height: 32px; display: inline-flex; align-items: center; }
-.land-manage button:disabled { opacity: .5; cursor: default; }
-.land-manage button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-@media (hover: hover) { .land-manage button:hover:not(:disabled) { color: var(--ink); } }
+.land-manage .btn.ghost {
+  min-height: 36px; padding: 0 16px; border-radius: 999px;
+  font: 500 14px/1 var(--body);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+}
+.land-manage .btn.ghost.danger {
+  color: var(--brick);
+  border-color: color-mix(in srgb, var(--brick) 34%, transparent);
+}
+@media (hover: hover) {
+  .land-manage .btn.ghost:hover:not(:disabled) {
+    background: var(--fill); color: var(--ink);
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .land-manage .btn.ghost.danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--brick) 10%, var(--surface));
+    color: var(--brick);
+    border-color: color-mix(in srgb, var(--brick) 50%, transparent);
+  }
+}

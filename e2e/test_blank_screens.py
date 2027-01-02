@@ -56,9 +56,8 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(**LAUNCH)
     p = page(b, SIZES[0][1], True)
     p.goto(BASE + '/')
-    p.get_by_role('button', name='Goals').click()
-    p.get_by_role('button', name='Sign in to sync').click()
-    p.get_by_role('button', name='Create an account').click()
+    p.get_by_role('button', name='Settings').click()
+    p.get_by_role('dialog').get_by_role('button', name='Create account').click()
     name = 'auto_' + secrets.token_hex(4)
     p.evaluate("""([u, pw]) => {
       const set = (el, v) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v)
