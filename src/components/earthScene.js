@@ -1,35 +1,41 @@
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
-import { FOG, OUTLINE, SUMMIT } from '../lib/earth.js'
-import { landColor, makeTerrain } from '../lib/terrain.js'
-
-const GOLD = '#e0a930'
-const TREES = [0, 0, 0.22, 0.5, 0.72]
-const ROCKS = [0, 0, 0, 0.12, 0.2]
+import { DETAIL, FOG, GIST, OUTLINE, SUMMIT } from '../lib/earth.js'
+import { makeTerrain } from '../lib/terrain.js'
 
 function rand(seed) {
   let s = seed >>> 0
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
 }
+function hashStr(str) {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619)
+  return h >>> 0
+}
 
-function makeWater(waves, sunDir, dark, heightMap, landOrigin, landExtent) {
+// Per-district architectural palettes (Monument Valley / Mediterranean scholarly campus)
+const DISTRICTS = [
+  { name: 'terracotta', stone: '#eee7da', plinth: '#dfd5c3', accent: '#c96b4b', dome: '#d49a3a', garden: '#527853' },
+  { name: 'pine', stone: '#ebeae3', plinth: '#d6dbd4', accent: '#2f6b57', dome: '#c89b3c', garden: '#3f6e52' },
+  { name: 'cobalt', stone: '#eaeef2', plinth: '#d5dde6', accent: '#3d638a', dome: '#d8a648', garden: '#4e7768' },
+  { name: 'ochre', stone: '#f2eadb', plinth: '#e3d5bc', accent: '#c98a38', dome: '#b56c3b', garden: '#677c48' },
+  { name: 'rose', stone: '#f0e7e5', plinth: '#e0d1ce', accent: '#a85f6b', dome: '#d4a149', garden: '#4c7258' },
+  { name: 'verdigris', stone: '#e9eee9', plinth: '#d3ded6', accent: '#3c7a78', dome: '#cfa045', garden: '#477255' },
+]
+
+function makeCampusPool(sunDir, dark, heightMap, landOrigin, landExtent) {
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
       uTime: { value: 0 },
-      uNormals: { value: waves },
       uHeightMap: { value: heightMap },
       uLandOrigin: { value: new THREE.Vector2(landOrigin.x, landOrigin.z) },
       uLandExtent: { value: landExtent },
       uSunDir: { value: sunDir.clone().normalize() },
-      uSunColor: { value: new THREE.Color(dark ? '#ffc08a' : '#ffffff') },
-      uWaterColor: { value: new THREE.Color(dark ? '#071d2f' : '#0f4763') },
-      uShallowColor: { value: new THREE.Color(dark ? '#0d4a5a' : '#1fa6b0') },
-      uFoamColor: { value: new THREE.Color(dark ? '#8ca6b8' : '#eef7fc') },
-      uFoamStrength: { value: dark ? 0.28 : 0.62 },
-      uSkyHorizon: { value: new THREE.Color(dark ? '#5a5f78' : '#ddeaf4') },
-      uSkyZenith: { value: new THREE.Color(dark ? '#1c2944' : '#7ba6cc') },
-      uSize: { value: 0.3 },
+      uGround: { value: new THREE.Color(dark ? '#171c28' : '#d7e3e4') },
+      uPool: { value: new THREE.Color(dark ? '#1d3247' : '#86b5bd') },
+      uRim: { value: new THREE.Color(dark ? '#41556c' : '#efe9dd') },
+      uSky: { value: new THREE.Color(dark ? '#2d354f' : '#e6eff5') },
     },
   ])
   const mat = new THREE.ShaderMaterial({
@@ -49,55 +55,36 @@ function makeWater(waves, sunDir, dark, heightMap, landOrigin, landExtent) {
     fragmentShader: `
       #include <fog_pars_fragment>
       uniform float uTime;
-      uniform sampler2D uNormals;
       uniform sampler2D uHeightMap;
       uniform vec2 uLandOrigin;
       uniform float uLandExtent;
       uniform vec3 uSunDir;
-      uniform vec3 uSunColor;
-      uniform vec3 uWaterColor;
-      uniform vec3 uShallowColor;
-      uniform vec3 uFoamColor;
-      uniform float uFoamStrength;
-      uniform vec3 uSkyHorizon;
-      uniform vec3 uSkyZenith;
-      uniform float uSize;
+      uniform vec3 uGround;
+      uniform vec3 uPool;
+      uniform vec3 uRim;
+      uniform vec3 uSky;
       varying vec3 vWorldPos;
 
-      vec3 sampleNormal(vec2 uv) {
-        vec2 uv0 = uv / 103.0 + vec2(uTime / 17.0, uTime / 29.0);
-        vec2 uv1 = uv / 107.0 - vec2(uTime / -19.0, uTime / 31.0);
-        vec2 uv2 = uv / vec2(890.7, 980.3) + vec2(uTime / 101.0, uTime / 97.0);
-        vec2 uv3 = uv / vec2(1091.0, 1027.0) - vec2(uTime / 109.0, uTime / -113.0);
-        vec4 n = texture2D(uNormals, uv0) + texture2D(uNormals, uv1) + texture2D(uNormals, uv2) + texture2D(uNormals, uv3);
-        vec3 s = (n.xyz * 0.5 - 1.0);
-        return normalize(vec3(s.x * 1.4, 2.2, s.y * 1.4));
-      }
-
       void main() {
-        vec3 N = sampleNormal(vWorldPos.xz * uSize * 2.5);
-        vec3 V = normalize(cameraPosition - vWorldPos);
-        float theta = max(dot(V, N), 0.0);
-        float rf0 = 0.24;
-        float reflectance = rf0 + (1.0 - rf0) * pow(1.0 - theta, 4.0);
-        vec3 R = reflect(-V, N);
-        float skyMix = clamp(pow(max(R.y, 0.0), 0.55), 0.0, 1.0);
-        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, skyMix);
-        float diffuse = max(dot(uSunDir, N), 0.0);
+        // Subtle architectural stone-grid reflection across calm reflecting pools
+        vec2 g = abs(fract(vWorldPos.xz * 0.25) - 0.5);
+        float tile = smoothstep(0.47, 0.5, max(g.x, g.y));
+        float ripple = sin(vWorldPos.x * 1.4 + uTime * 0.9) * cos(vWorldPos.z * 1.3 - uTime * 0.7) * 0.03;
 
         vec2 landUv = (vWorldPos.xz - uLandOrigin) / uLandExtent + 0.5;
         float inBounds = step(0.0, landUv.x) * step(landUv.x, 1.0) * step(0.0, landUv.y) * step(landUv.y, 1.0);
         float terrainH = mix(-1.2, texture2D(uHeightMap, clamp(landUv, 0.0, 1.0)).r * 4.0 - 1.2, inBounds);
-        float shallow = smoothstep(-0.68, -0.02, terrainH);
-        vec3 seaTint = mix(uWaterColor, uShallowColor, shallow * 0.85);
+        float nearCourtyard = smoothstep(-0.85, -0.05, terrainH);
 
-        vec3 scatter = (seaTint * (0.48 + 0.52 * diffuse)) * (0.72 + 0.28 * skyRefl);
-        float spec = pow(max(dot(R, uSunDir), 0.0), 120.0) * 0.85;
-        vec3 col = mix(scatter, skyRefl * 1.4, reflectance * (1.0 - shallow * 0.35)) + uSunColor * spec;
+        vec3 base = mix(uGround, uPool, nearCourtyard * 0.75) + ripple;
+        base = mix(base, uRim, tile * 0.14);
 
-        float shoreBand = smoothstep(-0.15, -0.01, terrainH) * (1.0 - smoothstep(0.01, 0.07, terrainH));
-        float surf = 0.5 + 0.5 * sin(terrainH * 52.0 - uTime * 2.1 + (N.x + N.z) * 4.5);
-        col = mix(col, uFoamColor, shoreBand * (0.42 + 0.58 * surf) * uFoamStrength);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - max(V.y, 0.0), 3.0) * 0.45;
+        vec3 col = mix(base, uSky, fresnel);
+
+        float edgeHalo = smoothstep(-0.14, -0.01, terrainH) * (1.0 - smoothstep(0.01, 0.09, terrainH));
+        col = mix(col, uRim, edgeHalo * 0.55);
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -111,88 +98,6 @@ function makeWater(waves, sunDir, dark, heightMap, landOrigin, landExtent) {
   return { mesh, uniforms }
 }
 
-function makeClouds(items, puff, dark) {
-  const base = new THREE.PlaneGeometry(1, 1)
-  const geo = new THREE.InstancedBufferGeometry()
-  geo.index = base.index
-  geo.attributes.position = base.attributes.position
-  geo.attributes.uv = base.attributes.uv
-  const n = items.length
-  const centers = new Float32Array(n * 3)
-  const scales = new Float32Array(n * 2)
-  const motion = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) {
-    const c = items[i]
-    centers[i * 3] = c.x
-    centers[i * 3 + 1] = c.y
-    centers[i * 3 + 2] = c.z
-    scales[i * 2] = c.size
-    scales[i * 2 + 1] = c.size * 0.62
-    motion[i * 3] = c.speed
-    motion[i * 3 + 1] = c.phase
-    motion[i * 3 + 2] = c.opacity
-  }
-  geo.setAttribute('aCenter', new THREE.InstancedBufferAttribute(centers, 3))
-  geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(scales, 2))
-  geo.setAttribute('aMotion', new THREE.InstancedBufferAttribute(motion, 3))
-  geo.instanceCount = n
-
-  const uniforms = THREE.UniformsUtils.merge([
-    THREE.UniformsLib.fog,
-    {
-      uTime: { value: 0 },
-      uMap: { value: puff },
-      uColor: { value: new THREE.Color(dark ? '#b8b4c8' : '#ffffff') },
-    },
-  ])
-  const mat = new THREE.ShaderMaterial({
-    uniforms,
-    fog: true,
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `
-      #include <fog_pars_vertex>
-      attribute vec3 aCenter;
-      attribute vec2 aScale;
-      attribute vec3 aMotion;
-      uniform float uTime;
-      varying vec2 vUv;
-      varying float vOpacity;
-      void main() {
-        vUv = uv;
-        vOpacity = aMotion.z;
-        vec3 center = aCenter;
-        center.x += sin(uTime * aMotion.x * 0.2 + aMotion.y) * 0.8;
-        center.z += cos(uTime * aMotion.x * 0.15 + aMotion.y) * 0.5;
-        vec4 mvPosition = modelViewMatrix * vec4(center, 1.0);
-        mvPosition.xy += position.xy * aScale;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <fog_pars_fragment>
-      uniform sampler2D uMap;
-      uniform vec3 uColor;
-      varying vec2 vUv;
-      varying float vOpacity;
-      void main() {
-        vec4 tex = texture2D(uMap, vUv);
-        float alpha = tex.a * vOpacity;
-        if (alpha < 0.01) discard;
-        gl_FragColor = vec4(tex.rgb * uColor, alpha);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }
-    `,
-  })
-  const mesh = new THREE.Mesh(geo, mat)
-  mesh.frustumCulled = false
-  mesh.renderOrder = 2
-  return { mesh, uniforms }
-}
-
 export function buildScene(world, dark, renderer, wake = () => {}) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 3000)
@@ -202,34 +107,34 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
   const mid = new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0, (Math.min(...zs) + Math.max(...zs)) / 2)
   const span = Math.max(16, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
 
-  const elevation = dark ? 4 : 32
-  const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(215))
+  const elevation = dark ? 7 : 26
+  const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(210))
   const sky = new Sky()
   sky.scale.setScalar(2500)
-  sky.material.uniforms.turbidity.value = dark ? 6 : 4
-  sky.material.uniforms.rayleigh.value = dark ? 2.6 : 1.4
+  sky.material.uniforms.turbidity.value = dark ? 6 : 3.5
+  sky.material.uniforms.rayleigh.value = dark ? 2.5 : 1.2
   sky.material.uniforms.mieCoefficient.value = 0.004
-  sky.material.uniforms.mieDirectionalG.value = 0.82
+  sky.material.uniforms.mieDirectionalG.value = 0.8
   sky.material.uniforms.sunPosition.value.copy(sunDir)
   scene.add(sky)
+
   const pmrem = new THREE.PMREMGenerator(renderer)
   const skyScene = new THREE.Scene()
   skyScene.add(sky.clone())
-  const env = pmrem.fromScene(skyScene, 0, 0.1, 3000).texture
-  scene.environment = env
-  scene.environmentIntensity = dark ? 0.2 : 0.3
+  scene.environment = pmrem.fromScene(skyScene, 0, 0.1, 3000).texture
+  scene.environmentIntensity = dark ? 0.28 : 0.42
   pmrem.dispose()
-  scene.fog = new THREE.FogExp2(dark ? '#3a3f55' : '#bfd3e2', dark ? 0.008 : 0.0055)
+  scene.fog = new THREE.FogExp2(dark ? '#1c2233' : '#dce6eb', dark ? 0.005 : 0.0038)
 
-  scene.add(new THREE.HemisphereLight(dark ? '#9aa6d6' : '#e4f0ff', dark ? '#1c1a24' : '#6b7a58', dark ? 0.8 : 1.25))
-  const sun = new THREE.DirectionalLight(dark ? '#ffb27a' : '#fff0d4', dark ? 1.6 : 3.2)
+  scene.add(new THREE.HemisphereLight(dark ? '#99a8d8' : '#fff7eb', dark ? '#1f1d28' : '#8d8374', dark ? 0.95 : 1.35))
+  const sun = new THREE.DirectionalLight(dark ? '#ffba84' : '#fff0d6', dark ? 1.8 : 2.9)
   sun.position.copy(sunDir).multiplyScalar(span + 40).add(mid)
   sun.target.position.copy(mid)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
   const sc = sun.shadow.camera
-  sc.left = sc.bottom = -(span / 2 + 14)
-  sc.right = sc.top = span / 2 + 14
+  sc.left = sc.bottom = -(span / 2 + 16)
+  sc.right = sc.top = span / 2 + 16
   sc.near = 1
   sc.far = span * 2 + 120
   sun.shadow.bias = -0.0004
@@ -238,200 +143,228 @@ export function buildScene(world, dark, renderer, wake = () => {}) {
 
   const terrain = makeTerrain(world)
   const extent = span + 30
-  const segs = Math.min(200, Math.ceil(extent / 0.28))
-  const geo = new THREE.PlaneGeometry(extent, extent, segs, segs)
-  geo.rotateX(-Math.PI / 2)
-  const pos = geo.attributes.position
-  const levels = new Uint8Array(pos.count)
-  const sharpness = new Float32Array(pos.count)
-  const heightData = new Uint8Array(pos.count)
-  for (let k = 0; k < pos.count; k++) {
-    const x = pos.getX(k) + mid.x, z = pos.getZ(k) + mid.z
-    const { h, level, sharp } = terrain.height(x, z)
-    pos.setXYZ(k, x, h, z)
-    levels[k] = level
-    sharpness[k] = sharp
-    heightData[k] = Math.max(0, Math.min(255, Math.round(((h + 1.2) / 4.0) * 255)))
+  const rng = rand(world.ideas.length * 131 + 7)
+
+  const regionPalette = new Map(world.regions.map((r) => [r.id, DISTRICTS[hashStr(r.id) % DISTRICTS.length]]))
+
+  // Heightmap texture for reflecting pools around courtyards
+  const hmSegs = Math.min(180, Math.ceil(extent / 0.45))
+  const heightData = new Uint8Array((hmSegs + 1) * (hmSegs + 1))
+  for (let iz = 0; iz <= hmSegs; iz++) {
+    const z = mid.z - extent / 2 + (iz / hmSegs) * extent
+    for (let ix = 0; ix <= hmSegs; ix++) {
+      const x = mid.x - extent / 2 + (ix / hmSegs) * extent
+      const { h } = terrain.height(x, z)
+      heightData[iz * (hmSegs + 1) + ix] = Math.max(0, Math.min(255, Math.round(((h + 1.2) / 4.0) * 255)))
+    }
   }
-  const heightMap = new THREE.DataTexture(heightData, segs + 1, segs + 1, THREE.RedFormat)
+  const heightMap = new THREE.DataTexture(heightData, hmSegs + 1, hmSegs + 1, THREE.RedFormat)
   heightMap.magFilter = THREE.LinearFilter
   heightMap.minFilter = THREE.LinearFilter
   heightMap.wrapS = THREE.ClampToEdgeWrapping
   heightMap.wrapT = THREE.ClampToEdgeWrapping
   heightMap.needsUpdate = true
-  geo.computeVertexNormals()
-  const nrm = geo.attributes.normal
-  const colors = new Float32Array(pos.count * 3)
-  const tint = new THREE.Color()
-  for (let k = 0; k < pos.count; k++) {
-    const [r, g, b] = landColor(pos.getY(k), levels[k], nrm.getY(k), pos.getX(k), pos.getZ(k))
-    tint.setRGB(r, g, b, THREE.SRGBColorSpace)
-    colors[k * 3] = tint.r
-    colors[k * 3 + 1] = tint.g
-    colors[k * 3 + 2] = tint.b
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geo.setAttribute('sharp', new THREE.BufferAttribute(sharpness, 1))
-  const loader = new THREE.TextureLoader()
-  const detail = loader.load('/earth/detail.jpg', wake)
-  detail.wrapS = detail.wrapT = THREE.RepeatWrapping
-  detail.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
-  const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 })
-  ground.onBeforeCompile = (shader) => {
-    shader.uniforms.detailMap = { value: detail }
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float sharp;\nvarying float vSharp;\nvarying vec2 vGround;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSharp = sharp;\nvGround = (modelMatrix * vec4(position, 1.0)).xz;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;\nvarying float vSharp;\nvarying vec2 vGround;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float fine = texture2D(detailMap, vGround * 0.42).g;
-        float broad = texture2D(detailMap, vGround * 0.07 + 0.31).g;
-        float detail = mix(fine, broad, 0.45);
-        diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * detail, smoothstep(0.15, 0.9, vSharp));`)
-  }
-  const land = new THREE.Mesh(geo, ground)
-  land.receiveShadow = true
-  land.castShadow = true
-  scene.add(land)
 
-  const waves = loader.load('/earth/waternormals.jpg', wake)
-  waves.wrapS = waves.wrapT = THREE.RepeatWrapping
-  const water = makeWater(waves, sunDir, dark, heightMap, mid, extent)
-  water.mesh.position.y = terrain.sea
-  scene.add(water.mesh)
+  // Stepped travertine plaza terraces for every region + individual concept plazas
+  const boxes = [] // [x, y, z, sx, sy, sz, rotY, color]
+  const cyls = []  // [x, y, z, rx, sy, rz, color]
+  const cones = [] // [x, y, z, r, h, color]
+  const domes = [] // [x, y, z, r, sy, color]
+  const lanterns = [] // [x, y, z, r, color]
 
-  const r = rand(world.ideas.length * 97 + 13)
-  const trees = [], rocks = []
-  const row = segs + 1
-  const cellSize = extent / segs
-  for (let k = 0; k < pos.count; k += 1 + Math.floor(r() * 3)) {
-    const h = pos.getY(k)
-    if (h < 0.22) continue
-    const level = levels[k], up = nrm.getY(k)
-    const jx = pos.getX(k) + (r() - 0.5) * cellSize, jz = pos.getZ(k) + (r() - 0.5) * cellSize
-    const scale = (k % row) % 2 ? 1 : 0.85
-    if (h < 1.6 && up > 0.84 && r() < TREES[level] * 0.55) trees.push([jx, h, jz, (0.55 + r() * 0.55) * scale, r(), h < 0.75 && r() < 0.45])
-    else if (h > 0.6 && up < 0.82 && r() < ROCKS[level] * 0.6) rocks.push([jx, h, jz, 0.06 + r() * 0.1, r()])
-  }
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3()
-  if (trees.length) {
-    const pines = trees.filter((t) => !t[5]), oaks = trees.filter((t) => t[5])
-    const leaf = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true })
-    const lower = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 0.42, 7), leaf, pines.length)
-    const upper = new THREE.InstancedMesh(new THREE.ConeGeometry(0.14, 0.36, 7), leaf, pines.length)
-    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }), oaks.length)
-    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.032, 0.22, 5), new THREE.MeshStandardMaterial({ color: '#5a4330', roughness: 1 }), trees.length)
-    const shade = new THREE.Color()
-    const up = new THREE.Vector3(0, 1, 0)
-    trees.forEach(([x, h, z, k, c], i) => {
-      q.setFromAxisAngle(up, c * 6.28)
-      m.compose(p.set(x, h + 0.08 * k, z), q, s.set(k, k, k))
-      trunk.setMatrixAt(i, m)
-    })
-    pines.forEach(([x, h, z, k, c], i) => {
-      q.setFromAxisAngle(up, c * 6.28)
-      const tall = 0.9 + c * 0.35
-      m.compose(p.set(x, h + 0.36 * k * tall, z), q, s.set(k, k * tall, k))
-      lower.setMatrixAt(i, m)
-      m.compose(p.set(x, h + 0.62 * k * tall, z), q, s.set(k, k * tall, k))
-      upper.setMatrixAt(i, m)
-      shade.setRGB(0.12 + c * 0.08, 0.3 + c * 0.1, 0.16 + c * 0.04, THREE.SRGBColorSpace)
-      lower.setColorAt(i, shade)
-      upper.setColorAt(i, shade)
-    })
-    oaks.forEach(([x, h, z, k, c], i) => {
-      q.setFromAxisAngle(up, c * 6.28)
-      m.compose(p.set(x, h + 0.34 * k, z), q, s.set(k * (1 + c * 0.3), k * 0.85, k * (1 + (1 - c) * 0.3)))
-      crowns.setMatrixAt(i, m)
-      crowns.setColorAt(i, shade.setRGB(0.3 + c * 0.15, 0.48 + c * 0.12, 0.18 + c * 0.05, THREE.SRGBColorSpace))
-    })
-    for (const mesh of [lower, upper, crowns, trunk]) {
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      scene.add(mesh)
+  // Build stepped octagonal/circular campus courtyards under each island's ideas
+  for (const reg of world.regions) {
+    const pal = regionPalette.get(reg.id)
+    // Main district foundation plinth spanning the ideas
+    for (const idea of reg.ideas) {
+      cyls.push([idea.x, 0.14, idea.z, 2.35, 0.34, 2.35, pal.plinth])
+      cyls.push([idea.x, 0.32, idea.z, 2.02, 0.22, 2.02, pal.stone])
+      // Ring of garden cypresses & hedge planters along the courtyard rim
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2 + rng() * 1.4
+        const gx = idea.x + Math.cos(a) * 1.72
+        const gz = idea.z + Math.sin(a) * 1.72
+        // Don't plant on top of another idea
+        if (reg.ideas.some((o) => o !== idea && Math.hypot(o.x - gx, o.z - gz) < 1.3)) continue
+        const ch = 0.65 + rng() * 0.45
+        cyls.push([gx, 0.46, gz, 0.16, 0.12, 0.16, pal.accent])
+        cones.push([gx, 0.52 + ch / 2, gz, 0.16, ch, pal.garden])
+      }
     }
   }
-  if (rocks.length) {
-    const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8d877d', roughness: 1, flatShading: true }), rocks.length)
-    rocks.forEach(([x, h, z, k, c], i) => {
-      q.setFromEuler(new THREE.Euler(c * 3, c * 5, c * 2))
-      m.compose(p.set(x, h - k * 0.15, z), q, s.set(k * 1.2, k * 0.6, k))
-      stones.setMatrixAt(i, m)
-    })
-    stones.castShadow = true
-    scene.add(stones)
-  }
 
-  const top = new Map(world.ideas.map((x) => [x.id, Math.max(0.3, terrain.peak(x))]))
-  const puffCanvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
-  const brush = puffCanvas.getContext('2d')
-  const grad = brush.createRadialGradient(64, 64, 4, 64, 64, 62)
-  grad.addColorStop(0, 'rgba(255,255,255,0.95)')
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  brush.fillStyle = grad
-  brush.fillRect(0, 0, 128, 128)
-  const puff = new THREE.CanvasTexture(puffCanvas)
-  puff.colorSpace = THREE.SRGBColorSpace
-
-  // Deduplicate nearby fog puffs on a coarse cell grid and batch every cloud
-  // into a single instanced billboard mesh so hundreds of foggy ideas cost 1 draw call.
-  const cloudItems = []
-  const occupied = new Set()
-  const addCloud = (x, y, z, size, opacity, dedupe = false) => {
-    if (dedupe) {
-      const key = (Math.floor(x / 1.1) + 4096) * 8192 + (Math.floor(z / 1.1) + 4096)
-      if (occupied.has(key)) return
-      occupied.add(key)
+  // Architectural Memory Palace monuments at each concept (Method of Loci landmarks!)
+  const top = new Map()
+  const baseY = 0.43
+  for (const idea of world.ideas) {
+    const pal = regionPalette.get(idea.island) ?? DISTRICTS[0]
+    let peakY = baseY + 0.3
+    if (idea.level === FOG) {
+      // Quiet veiled stone foundation slab
+      boxes.push([idea.x, baseY + 0.08, idea.z, 1.1, 0.16, 1.1, 0, pal.plinth])
+      peakY = baseY + 0.28
+    } else if (idea.level === OUTLINE) {
+      // Stepped pedestal + single obelisk/column stub
+      boxes.push([idea.x, baseY + 0.12, idea.z, 1.25, 0.24, 1.25, 0, pal.stone])
+      cyls.push([idea.x, baseY + 0.48, idea.z, 0.22, 0.5, 0.22, pal.plinth])
+      peakY = baseY + 0.8
+    } else if (idea.level === GIST) {
+      // Classical open-air colonnade pavilion (4 columns + entablature roof)
+      boxes.push([idea.x, baseY + 0.14, idea.z, 1.5, 0.28, 1.5, 0, pal.stone])
+      for (const [ox, oz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+        cyls.push([idea.x + ox, baseY + 0.68, idea.z + oz, 0.09, 0.84, 0.09, '#f6f2ea'])
+      }
+      boxes.push([idea.x, baseY + 1.16, idea.z, 1.55, 0.18, 1.55, 0, pal.accent])
+      peakY = baseY + 1.32
+    } else if (idea.level === DETAIL) {
+      // Two-story classical library hall with colonnade + pitched pediment roof + warm lantern
+      boxes.push([idea.x, baseY + 0.16, idea.z, 1.8, 0.32, 1.5, 0, pal.plinth])
+      boxes.push([idea.x, baseY + 0.72, idea.z, 1.35, 0.82, 1.08, 0, pal.stone])
+      for (const [ox, oz] of [[-0.74, -0.56], [0, -0.56], [0.74, -0.56], [-0.74, 0.56], [0, 0.56], [0.74, 0.56]]) {
+        cyls.push([idea.x + ox, baseY + 0.74, idea.z + oz, 0.075, 0.86, 0.075, '#f8f4ec'])
+      }
+      boxes.push([idea.x, baseY + 1.24, idea.z, 1.86, 0.16, 1.56, 0, pal.accent])
+      cones.push([idea.x, baseY + 1.58, idea.z, 1.12, 0.55, pal.accent])
+      lanterns.push([idea.x, baseY + 1.9, idea.z, 0.12, '#ffd87a'])
+      peakY = baseY + 2.05
+    } else if (idea.level === SUMMIT) {
+      // Grand Domed Rotunda / Observatory with 8-column ring, copper/gold dome, and glowing finial
+      cyls.push([idea.x, baseY + 0.14, idea.z, 1.32, 0.28, 1.32, pal.plinth])
+      cyls.push([idea.x, baseY + 0.34, idea.z, 1.14, 0.18, 1.14, pal.stone])
+      cyls.push([idea.x, baseY + 0.94, idea.z, 0.78, 1.06, 0.78, pal.stone])
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2
+        cyls.push([idea.x + Math.cos(a) * 0.96, baseY + 0.94, idea.z + Math.sin(a) * 0.96, 0.07, 1.06, 0.07, '#faf6ee'])
+      }
+      cyls.push([idea.x, baseY + 1.54, idea.z, 1.12, 0.16, 1.12, pal.accent])
+      domes.push([idea.x, baseY + 1.62, idea.z, 0.92, 0.78, pal.dome])
+      cyls.push([idea.x, baseY + 2.48, idea.z, 0.18, 0.22, 0.18, '#faf6ee'])
+      lanterns.push([idea.x, baseY + 2.68, idea.z, 0.16, '#ffe07d'])
+      peakY = baseY + 2.88
     }
-    cloudItems.push({ x, y, z, size, opacity, speed: 0.15 + r() * 0.2, phase: r() * 6.28 })
-  }
-  for (const x of world.ideas) {
-    if (x.level !== FOG || x.revealed) continue
-    const h = top.get(x.id)
-    for (let k = 0; k < 4; k++) addCloud(x.x + (r() - 0.5) * 2.6, h + 0.6 + r() * 1.1, x.z + (r() - 0.5) * 2.6, 2.4 + r() * 1.9, 0.72, true)
-  }
-  for (let k = 0; k < 14; k++) addCloud(mid.x + (r() - 0.5) * (span + 30), 9 + r() * 5, mid.z + (r() - 0.5) * (span + 30), 7 + r() * 6, 0.45)
-  const cloudMesh = cloudItems.length ? makeClouds(cloudItems, puff, dark) : null
-  if (cloudMesh) scene.add(cloudMesh.mesh)
-
-  const flagMat = new THREE.MeshStandardMaterial({ color: GOLD, side: THREE.DoubleSide, roughness: 0.6 })
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.5 })
-  const poleGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.0)
-  const flagGeo = new THREE.PlaneGeometry(0.55, 0.34, 8, 1)
-  const flags = []
-  for (const x of world.ideas) {
-    if (x.level !== SUMMIT) continue
-    const h = top.get(x.id)
-    const pole = new THREE.Mesh(poleGeo, poleMat)
-    pole.position.set(x.x, h + 0.45, x.z)
-    const flag = new THREE.Mesh(flagGeo, flagMat)
-    flag.position.set(x.x + 0.28, h + 0.78, x.z)
-    pole.castShadow = flag.castShadow = true
-    scene.add(pole, flag)
-    flags.push(flag)
+    top.set(idea.id, peakY)
   }
 
-  const trail = new THREE.LineDashedMaterial({ color: dark ? '#f1e2c2' : '#f4ead2', dashSize: 0.22, gapSize: 0.14, transparent: true, opacity: 0.9 })
+  // Stone colonnade walkways / bridges linking prerequisites
   for (const rd of world.roads) {
     if (rd.from.level < OUTLINE || rd.to.level < OUTLINE) continue
-    const pts = Array.from({ length: 40 }, (_, k) => {
-      const t = k / 39
-      const x = rd.from.x + (rd.to.x - rd.from.x) * t, z = rd.from.z + (rd.to.z - rd.from.z) * t
-      return new THREE.Vector3(x, Math.max(terrain.sea + 0.02, terrain.height(x, z).h) + 0.06, z)
+    const dx = rd.to.x - rd.from.x, dz = rd.to.z - rd.from.z
+    const dist = Math.hypot(dx, dz)
+    const ang = Math.atan2(dx, dz)
+    const pal = regionPalette.get(rd.from.island) ?? DISTRICTS[0]
+    boxes.push([(rd.from.x + rd.to.x) / 2, 0.34, (rd.from.z + rd.to.z) / 2, 0.44, 0.14, dist, ang, pal.stone])
+    // Delicate walkway bollards along the bridge
+    const steps = Math.max(2, Math.floor(dist / 1.4))
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps
+      const bx = rd.from.x + dx * t, bz = rd.from.z + dz * t
+      const nx = -dz / dist * 0.2, nz = dx / dist * 0.2
+      cyls.push([bx + nx, 0.48, bz + nz, 0.04, 0.18, 0.04, pal.accent])
+      cyls.push([bx - nx, 0.48, bz - nz, 0.04, 0.18, 0.04, pal.accent])
+    }
+  }
+
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color()
+  const upAxis = new THREE.Vector3(0, 1, 0)
+  const archMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.78, metalness: 0.04 })
+  const domeMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.35 })
+
+  const cylMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 16), archMat, Math.max(1, cyls.length))
+  cyls.forEach(([x, y, z, rx, sy, rz, hex], i) => {
+    m.compose(p.set(x, y, z), q.identity(), s.set(rx, sy, rz))
+    cylMesh.setMatrixAt(i, m)
+    cylMesh.setColorAt(i, c.set(hex))
+  })
+  cylMesh.castShadow = cylMesh.receiveShadow = true
+  scene.add(cylMesh)
+
+  if (boxes.length) {
+    const boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), archMat, boxes.length)
+    boxes.forEach(([x, y, z, sx, sy, sz, rotY, hex], i) => {
+      q.setFromAxisAngle(upAxis, rotY)
+      m.compose(p.set(x, y, z), q, s.set(sx, sy, sz))
+      boxMesh.setMatrixAt(i, m)
+      boxMesh.setColorAt(i, c.set(hex))
     })
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), trail)
-    line.computeLineDistances()
-    scene.add(line)
+    boxMesh.castShadow = boxMesh.receiveShadow = true
+    scene.add(boxMesh)
+  }
+
+  if (cones.length) {
+    const coneMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 8), archMat, cones.length)
+    cones.forEach(([x, y, z, r, h, hex], i) => {
+      m.compose(p.set(x, y, z), q.identity(), s.set(r, h, r))
+      coneMesh.setMatrixAt(i, m)
+      coneMesh.setColorAt(i, c.set(hex))
+    })
+    coneMesh.castShadow = coneMesh.receiveShadow = true
+    scene.add(coneMesh)
+  }
+
+  if (domes.length) {
+    const domeGeo = new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2)
+    const domeMesh = new THREE.InstancedMesh(domeGeo, domeMat, domes.length)
+    domes.forEach(([x, y, z, r, sy, hex], i) => {
+      m.compose(p.set(x, y, z), q.identity(), s.set(r, sy, r))
+      domeMesh.setMatrixAt(i, m)
+      domeMesh.setColorAt(i, c.set(hex))
+    })
+    domeMesh.castShadow = domeMesh.receiveShadow = true
+    scene.add(domeMesh)
+  }
+
+  const lanternMeshes = []
+  if (lanterns.length) {
+    const lGeo = new THREE.OctahedronGeometry(1, 1)
+    const lMat = new THREE.MeshStandardMaterial({ color: '#ffea9c', emissive: '#f0a629', emissiveIntensity: dark ? 1.6 : 0.7, roughness: 0.2 })
+    for (const [lx, ly, lz, r] of lanterns) {
+      const lm = new THREE.Mesh(lGeo, lMat)
+      lm.position.set(lx, ly, lz)
+      lm.scale.setScalar(r)
+      scene.add(lm)
+      lanternMeshes.push([lm, ly])
+    }
+  }
+
+  // Soft translucent mist veil over FOG concepts
+  const fogItems = world.ideas.filter((x) => x.level === FOG && !x.revealed)
+  let mistMesh = null
+  if (fogItems.length) {
+    const mGeo = new THREE.SphereGeometry(1, 12, 8)
+    const mMat = new THREE.MeshStandardMaterial({ color: dark ? '#7e88a8' : '#ffffff', transparent: true, opacity: dark ? 0.34 : 0.56, roughness: 1, depthWrite: false })
+    mistMesh = new THREE.InstancedMesh(mGeo, mMat, fogItems.length * 2)
+    fogItems.forEach((idea, i) => {
+      m.compose(p.set(idea.x, baseY + 0.55, idea.z), q.identity(), s.set(1.5, 0.45, 1.5))
+      mistMesh.setMatrixAt(i * 2, m)
+      m.compose(p.set(idea.x + 0.4, baseY + 0.85, idea.z - 0.3), q.identity(), s.set(1.05, 0.35, 1.05))
+      mistMesh.setMatrixAt(i * 2 + 1, m)
+    })
+    scene.add(mistMesh)
+  }
+
+  const pool = makeCampusPool(sunDir, dark, heightMap, mid, extent)
+  pool.mesh.position.y = terrain.sea
+  scene.add(pool.mesh)
+  wake()
+
+  const campusTerrain = {
+    sea: terrain.sea,
+    height: (x, z) => {
+      const base = terrain.height(x, z)
+      return { ...base, h: base.h > -0.05 ? baseY : -0.4 }
+    },
+    peak: (i) => top.get(i.id) ?? baseY,
   }
 
   const animate = (t) => {
-    water.uniforms.uTime.value = t * 0.8
-    if (cloudMesh) cloudMesh.uniforms.uTime.value = t
-    for (const f of flags) f.rotation.y = Math.sin(t * 2.2) * 0.25
+    pool.uniforms.uTime.value = t
+    for (let i = 0; i < lanternMeshes.length; i++) {
+      const [lm, ly] = lanternMeshes[i]
+      lm.rotation.y = t * 0.9 + i
+      lm.position.y = ly + Math.sin(t * 2 + i) * 0.05
+    }
   }
-  const dispose = () => { heightMap.dispose(); detail.dispose(); waves.dispose(); puff.dispose() }
+  const dispose = () => { heightMap.dispose() }
 
-  return { scene, camera, land, mid, span, top, animate, terrain, dispose }
+  return { scene, camera, land: cylMesh, mid, span, top, animate, terrain: campusTerrain, dispose }
 }
