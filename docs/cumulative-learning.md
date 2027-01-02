@@ -17,3 +17,9 @@ A refresh retains prior ideas and remaps their citations and checks. During sync
 ## Verification
 
 Run `npm test` for the model, sync, scheduled passes and UI tests. With the app on port 5179 and Playwright installed, run `python3 e2e/test_many.py` for media and recall.
+
+## World
+
+World places one point per knowledgeId near the source island and combines citations from matching sessions. Next stop prioritizes overdue checks and can open one specific idea. During recall, the location hides the claim and passages until the learner answers. The first and second successful recalls raise the location's level. A missed check remains visible.
+
+Run `python3 e2e/test_island_dive.py` to exercise island distillation, focused learning, recall and the return to source evidence.

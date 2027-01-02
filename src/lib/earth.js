@@ -1,6 +1,8 @@
 import { BKT, MASTERED, PASS } from './learner.js'
-import { isReading, isTaken, isUnread, linkTitle } from './reading.js'
+import { isReading, isTaken, isUnread, linkTitle, postKey } from './reading.js'
 import { islandOf } from './islands.js'
+import { islandForItem } from './semantic.js'
+import { introduced, knowledgeId, syncLearning } from './knowledge.js'
 import { slug } from './ingestion.js'
 
 const DAY = 86_400_000
@@ -51,7 +53,7 @@ function cardOf(x, idx) {
 const SAVED = (t) => (isUnread(t) || isTaken(t)) && Boolean(t.reading.url)
 const ADDRESS = /^(https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i
 const placeable = (t) => Boolean(t.source?.trim()) || (Boolean(linkTitle(t)?.trim()) && !/^X post by /.test(linkTitle(t)) && !ADDRESS.test(linkTitle(t).trim()))
-const onWorld = (t) => isReading(t) && (t.reading.ideas.length > 0 || (SAVED(t) && placeable(t)))
+const onWorld = (t) => isReading(t) && !t.reading.many && (t.reading.ideas.length > 0 || (SAVED(t) && placeable(t)))
 const LINK_TEXT = 600
 const byAge = (a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)
 
@@ -65,8 +67,55 @@ export function islandDocs(tracks) {
   }))
 }
 
+// Keep one point per idea, even when different distillations use different
+// local ids. Share recall progress and keep the evidence from every session.
+function consolidatedItems(tracks, now) {
+  const sessions = tracks.filter((t) => t.reading?.many).sort(byAge)
+  if (!sessions.length) return []
+  const byUrl = new Map()
+  for (const t of tracks.filter(onWorld)) {
+    const key = postKey(t.reading.url)
+    if (key) byUrl.set(key, t.id)
+  }
+  const points = new Map()
+  for (const t of syncLearning(sessions)) {
+    const many = t.reading.many
+    const checks = new Map((many.checks ?? []).map((c) => [c.idea, c]))
+    for (const [i, idea] of many.ideas.entries()) {
+      const id = `knowledge:${knowledgeId(idea)}`
+      if (!points.has(id)) points.set(id, { id, sourceIds: [], sources: [], sourceIsland: t.island })
+      const point = points.get(id)
+      for (const s of idea.sources ?? []) {
+        const post = many.posts?.[s.post]
+        if (!post) continue
+        const sourceId = byUrl.get(postKey(post.url)) ?? post.trackId
+        if (sourceId && !point.sourceIds.includes(sourceId)) point.sourceIds.push(sourceId)
+        if (!point.sources.some((x) => x.url === post.url && x.quote === s.quote)) {
+          point.sources.push({ title: post.title, url: post.url, quote: s.quote })
+        }
+      }
+      // Prefer a session that actually teaches it over a duplicate marked known.
+      if (point.trackId && (!point.skipped || idea.status === 'known')) continue
+      const check = checks.get(idea.id)
+      const attempts = check?.results ?? []
+      const last = attempts.at(-1)
+      const started = introduced(check)
+      const due = started ? check.due?.[attempts.length] ?? null : null
+      const fading = due != null && due <= now
+      const earned = !started ? FOG : !last?.ok ? OUTLINE : attempts.filter((r) => r.ok).length > 1 ? DETAIL : GIST
+      Object.assign(point, {
+        trackId: t.id, trackName: t.title, ideaId: idea.id, claim: idea.claim, post: true, prereqs: [],
+        name: fading ? `Recall check ${i + 1}` : idea.claim, ready: !started && idea.status !== 'known',
+        attempts: attempts.length, skipped: idea.status === 'known', reviewDue: fading, earned, level: fading ? Math.max(OUTLINE, earned - 1) : earned,
+        due, fading, since: fading ? due : null, missed: last?.ok === false,
+      })
+    }
+  }
+  return [...points.values()]
+}
+
 export function worldItems(tracks, now = Date.now()) {
-  return tracks
+  const items = tracks
     .filter((t) => (isReading(t) ? onWorld(t) : t.concepts.length))
     .sort(byAge)
     .flatMap((t) => {
@@ -94,6 +143,7 @@ export function worldItems(tracks, now = Date.now()) {
         after: j ? ideas[j - 1].id : null,
       }))
     })
+  return items.concat(consolidatedItems(tracks, now))
 }
 
 const REVEAL = 5
@@ -101,7 +151,7 @@ const REVEAL = 5
 function finish(regions, ideas) {
   const known = ideas.filter((x) => x.level >= DETAIL)
   for (const x of ideas) {
-    if (x.level !== FOG || x.link) continue
+    if (x.level !== FOG || x.link || x.ideaId) continue
     const near = known.map((k) => ({ k, d: Math.hypot(k.x - x.x, k.z - x.z) })).filter((n) => n.d < REVEAL).sort((a, b) => a.d - b.d)[0]
     if (near) { x.revealed = true; x.headStart = near.k.name }
   }
@@ -109,7 +159,7 @@ function finish(regions, ideas) {
   const roads = ideas.flatMap((x) => x.prereqs.filter((p) => byId.has(p)).map((p) => ({ from: byId.get(p), to: x })))
   const frontier = (x) => (known.length ? Math.min(...known.map((k) => Math.hypot(k.x - x.x, k.z - x.z))) : 0)
   const fuzzy = ideas
-    .filter((x) => !x.link && (x.fading || x.level < GIST))
+    .filter((x) => !x.link && (x.fading || (x.ideaId ? x.ready && x.level === FOG : x.level < GIST)))
     .map((x) => ({ x, d: frontier(x) }))
     .sort((a, b) => b.x.fading - a.x.fading || (a.x.due ?? Infinity) - (b.x.due ?? Infinity) || Boolean(b.x.revealed) - Boolean(a.x.revealed) || a.d - b.d || b.x.level - a.x.level)
     .map(({ x }) => x)
@@ -125,12 +175,12 @@ export function buildWorld(tracks, places, now = Date.now(), { summit = false, i
   const placed = items.map((x) => ({ ...x, ...(summit && !x.link && { earned: SUMMIT, level: SUMMIT, fading: false, due: null }), x: places[x.id].x, z: places[x.id].z }))
   // Each stored island of saved links is one island on the map, under its own
   // name; each goal is one island, under the goal's name.
-  const of = islandOf(islands)
+  const island = islandForItem(islandOf(islands))
   // An island's distillation counts only while its session is still there.
   const have = new Set(tracks.map((t) => t.id))
   const groups = new Map()
   for (const p of placed) {
-    const s = of.get(p.trackId)
+    const s = island(p)
     const key = s?.id ?? (p.post ? `post:${p.trackId}` : `goal:${p.trackId}`)
     if (!groups.has(key)) groups.set(key, { key, name: s?.name ?? p.trackName, session: have.has(s?.session) ? s.session : undefined, ideas: [] })
     groups.get(key).ideas.push(p)

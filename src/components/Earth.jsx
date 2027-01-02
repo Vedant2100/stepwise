@@ -97,6 +97,7 @@ function LearnCard({ idea, cardRef, onDone, onClose }) {
 }
 
 function Primary({ idea, onLearn, onCheck, onRead }) {
+  if (idea.ideaId) return <button className="btn" onClick={() => onRead(idea.trackId, idea.ideaId)}>{idea.reviewDue ? 'Review this idea' : idea.ready ? 'Learn this idea' : 'Revisit this idea'}</button>
   if (idea.card && idea.level < GIST) return <button className="btn" onClick={onLearn}>Learn it here</button>
   if (idea.conceptId) return <button className="btn" onClick={() => onCheck(idea.trackId, idea.conceptId, Boolean(idea.revealed))}>{idea.fading ? 'Review it' : idea.level < GIST ? 'Quick check' : 'Practise it'}</button>
   return <button className="btn" onClick={() => onRead(idea.trackId)}>{idea.taken ? 'Open the distillation' : 'Read this post'}</button>
@@ -107,13 +108,27 @@ function Primary({ idea, onLearn, onCheck, onRead }) {
 // time by the scheduled pass (server/distill-isles.js); an island not distilled
 // yet can be distilled now.
 const ISLE_LINKS = 5
-function IsleCard({ isle, onTakeIn, onRead, onClose }) {
+function IsleCard({ isle, onTakeIn, onRead, onChoose, onClose }) {
   const all = isle.ideas.filter((x) => x.link)
   const links = all.filter((x) => !x.taken)
   const taken = all.filter((x) => x.taken)
-  const session = isle.session ?? taken[0]?.trackId
+  const ideas = isle.ideas.filter((x) => x.ideaId).sort((a, b) => b.reviewDue - a.reviewDue || b.ready - a.ready)
+  const session = isle.session ?? taken[0]?.trackId ?? ideas[0]?.trackId
   return (
     <Sheet title={isle.name} onClose={onClose}>
+      {ideas.length > 0 && (
+        <ul className="earth-ideas" aria-label="Distilled ideas">
+          {ideas.map((idea) => (
+            <li key={idea.id}>
+              <button onClick={() => onChoose(idea.id)}>
+                <i className={`lv lv${idea.level}${idea.fading ? ' fading' : ''}`} />
+                <span><Md inline>{idea.name}</Md></span>
+                <small>{idea.reviewDue ? 'Due' : idea.ready ? 'Ready' : idea.missed ? 'Missed' : idea.attempts ? 'Recalled' : 'Revisit'}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {all.length > 0 && (
         <ul className="earth-isle-links">
           {all.slice(0, ISLE_LINKS).map((x) => <li key={x.id}><Md inline>{x.name}</Md></li>)}
@@ -141,6 +156,12 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
     <Sheet title={idea.name} onClose={onClose}>
       {change && <p className="earth-change">{change}</p>}
       {idea.fading && <p>Due for review since {day(idea.since)}.</p>}
+      {idea.ideaId && !idea.reviewDue && (idea.ready || idea.attempts > 0 || idea.due != null) && (
+        <p className="earth-links">
+          {idea.ready ? 'Ready to learn.' : idea.missed ? 'You missed the last check.' : idea.attempts ? 'You recalled this idea.' : ''}
+          {idea.due && ` Next check on ${day(idea.due)}.`}
+        </p>
+      )}
       {idea.revealed && <p>Next to <Md inline>{idea.headStart}</Md>, which you’ve mastered, so you start a step ahead.</p>}
       {linked && into.length > 0 && <p className="earth-links">Builds on {joined(into)}</p>}
       {linked && out.length > 0 && <p className="earth-links">Leads to {joined(out)}</p>}
@@ -148,13 +169,24 @@ function IdeaCard({ idea, world, change, onLearn, onStreet, onCheck, onRead, onO
       {idea.level >= SUMMIT - 1 && idea.quote && <blockquote>{idea.quote}</blockquote>}
       <div className="earth-actions">
         {session
-          ? <><button className="btn" onClick={() => onRead(session)}>Open the distillation</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read just this post</button></>
+          ? <><button className="btn" onClick={() => onRead(session)}>Open the distillation</button><button className="btn ghost" onClick={() => onRead(idea.trackId, null, true)}>Read just this post</button></>
           : isleLinks.length > 1
-          ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Distill {isleLinks.length} links now</button><button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read just this post</button></>
+          ? <><button className="btn" onClick={() => onTakeIn(isleLinks.map((x) => x.trackId))}>Distill {isleLinks.length} links now</button><button className="btn ghost" onClick={() => onRead(idea.trackId, null, true)}>Read just this post</button></>
           : <Primary idea={idea} onLearn={onLearn} onCheck={onCheck} onRead={onRead} />}
         <button className="btn ghost" onClick={onStreet}>Street view</button>
         {idea.card ? <button className="btn ghost" onClick={() => onRead(idea.trackId)}>Read the whole post</button> : idea.conceptId && <button className="btn ghost" onClick={() => onOpen(idea.trackId)}>Open the climb</button>}
       </div>
+      {idea.ideaId && !idea.reviewDue && idea.sources.length > 0 && (
+        <details className="earth-evidence">
+          <summary>Source passages</summary>
+          {idea.sources.map((source, i) => (
+            <blockquote key={i}>
+              {source.quote}
+              <cite>{/^https?:\/\//i.test(source.url) ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> : source.title}</cite>
+            </blockquote>
+          ))}
+        </details>
+      )}
     </Sheet>
   )
 }
@@ -228,7 +260,16 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
     return () => { live = false }
   }, [tracks, attempt])
 
-  const world = useMemo(() => (places ? buildWorld(tracks, places, Date.now(), { summit: preview, islands: isles }) : null), [tracks, places, preview, isles])
+  const [asOf, setAsOf] = useState(Date.now)
+  const world = useMemo(() => (places ? buildWorld(tracks, places, asOf, { summit: preview, islands: isles }) : null), [tracks, places, preview, isles, asOf])
+  // A tab left open across a review deadline must hide the answer too.
+  useEffect(() => {
+    if (!world) return
+    const next = world.ideas.reduce((at, x) => x.ideaId && x.due > asOf ? Math.min(at, x.due) : at, Infinity)
+    if (!Number.isFinite(next)) return
+    const timer = setTimeout(() => setAsOf(Date.now()), Math.max(1, Math.min(next - Date.now(), 2_000_000_000)))
+    return () => clearTimeout(timer)
+  }, [world, asOf])
   const idea = picked && world?.ideas.find((x) => x.id === picked)
   const isle = !idea && isleId && world?.regions.find((r) => r.id === isleId)
   const lesson = learning && world?.ideas.find((x) => x.id === learning)
@@ -609,7 +650,7 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
           onClose={() => setPicked(null)}
         />
       )}
-      {isle && !lesson && !street && onTakeIn && <IsleCard isle={isle} onTakeIn={onTakeIn} onRead={onRead} onClose={() => setIsleId(null)} />}
+      {isle && !lesson && !street && onTakeIn && <IsleCard isle={isle} onTakeIn={onTakeIn} onRead={onRead} onChoose={choose} onClose={() => setIsleId(null)} />}
       {lesson?.card && (
         <LearnCard
           key={lesson.id}
