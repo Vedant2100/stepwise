@@ -55,10 +55,24 @@
 @media (hover: hover) { .side.settings-card .side-grand:hover { color: var(--ink-2); } }
 .side.settings-card section.side-shelf:has(.side-grand[aria-expanded="false"]) { margin-bottom: 8px; }
 
-/* Search: a row with a magnifier, no field box. */
-.side.settings-card .side-search-row { gap: 10px; color: var(--mute); cursor: text; flex-direction: row; margin: 0; }
-.side.settings-card .side-search { flex: 1; min-width: 0; height: 44px; border: 0; background: none; box-shadow: none; padding: 0; outline: none; font: inherit; color: var(--ink); }
-.side.settings-card .side-search::-webkit-search-cancel-button { opacity: .5; }
+/* Search: a clearly defined pill bar with magnifier, surface tint, border, and focus ring. */
+.side.settings-card .side-search-row {
+  display: flex; align-items: center; flex-direction: row; gap: 10px;
+  min-height: 40px; margin: 0 0 8px; padding: 0 14px;
+  border-radius: 999px; background: var(--fill);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink-2); cursor: text;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.side.settings-card .side-search-row:hover { border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.side.settings-card .side-search-row:focus-within {
+  background: var(--surface); border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
+  color: var(--ink);
+}
+.side.settings-card .side-search-row svg { flex: none; }
+.side.settings-card .side-search { flex: 1; min-width: 0; height: 38px; border: 0; background: none; box-shadow: none; padding: 0; outline: none; font: inherit; color: var(--ink); }
+.side.settings-card .side-search::-webkit-search-cancel-button { opacity: .6; cursor: pointer; }
 .side.settings-card .side-none { color: var(--mute); }
 
 /* Reading rows: title, then its count and state on the right; remove shows on hover or focus. */
