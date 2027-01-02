@@ -123,8 +123,9 @@ with sync_playwright() as pw:
         p.wait_for_timeout(900); p.screenshot(path=f'{OUT}/earth-sharpened.png')
         print('6. a quick check opens over the map; a passed explanation brings you back to the idea, sharpened to Detail, with its gist unlocked')
 
-        expect(w.locator('.earth-dock').get_by_label('Message')).to_be_visible()
-        print('7. the composer sits on the map, so new goals and links start here')
+        expect(w.locator('.earth-dock').get_by_label('Message')).to_have_count(0)
+        expect(p.get_by_role('button', name='Quick add')).to_have_count(0)
+        print('7. the map stays clean without a composer bar or Quick add rail button')
         p.close()
     b.close()
 check_errors(errors)

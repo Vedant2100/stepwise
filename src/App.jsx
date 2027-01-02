@@ -1,4 +1,4 @@
-import { Suspense, cloneElement, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Composer from './components/Composer.jsx'
 import FeedItem, { Avatar } from './components/FeedItem.jsx'
 import { applyReadFont, applyTextSize } from './components/TypeMenu.jsx'
@@ -1468,7 +1468,6 @@ export default function App() {
           dark={dark}
           covered={Boolean(openWs || ingesting || many || repsFor || watching || summit || settingsOpen || historyOpen || climbsOpen || authOpen)}
           message={notice.findLast((x) => x.kind === 't')?.text}
-          composer={cloneElement(composer, { palette: false, round: true })}
           onClose={() => setEarthOpen(false)}
           onCheck={(trackId, conceptId, headStart) => {
             const track = data.tracks.find((t) => t.id === trackId)
@@ -1501,7 +1500,6 @@ export default function App() {
         hasWorld={data.tracks.length > 0}
         onSettings={() => { const open = !settingsOpen; closeSheets(); setSettingsOpen(open && 'top') }}
         current={settingsOpen ? 'Settings' : climbsOpen ? 'Climbs' : earthOpen ? 'Your world' : sideOpen ? 'Goals' : hero && adding ? 'New goal' : 'Home'}
-        onQuick={hero ? undefined : () => window.dispatchEvent(new CustomEvent('stepwise:palette'))}
       />
       <Sidebar
         tracks={goals}
