@@ -104,6 +104,44 @@ with sync_playwright() as pw:
         assert len(sessions(p)) == 1 and sessions(p)[0]['reading']['many']['mode'] == 'comic', 'the way is replaced on the same session'
         p.screenshot(path=f'{OUT}/island-comics-{width}.png')
         print(f'3. at {width}px, comics come only when asked for, on the same session')
+        if width >= 761:
+            # Return to the same island with just the second idea still to learn.
+            data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+            many = next(t['reading']['many'] for t in data['tracks'] if t.get('reading', {}).get('many'))
+            assert len(set(x['knowledgeId'] for x in many['ideas'])) == 2
+            many['checks'][0].update(introducedAt=now, due=[now + 86400000, now + 7 * 86400000])
+            assert not many['checks'][1]['due'], 'an unseen idea is not scheduled'
+            p.evaluate("(d) => localStorage.setItem('stepwise.v1', d)", json.dumps(data))
+            p.reload()
+            expect(w.locator('canvas')).to_have_count(1, timeout=20000)
+            expect(w.locator('.earth-label.region')).to_have_count(1)
+            expect(w.locator('.earth-label.idea')).to_have_count(4)
+            w.get_by_role('button', name='Next stop').click()
+            expect(isle.locator('h2')).to_have_text('Editable memory works best.')
+            isle.get_by_role('button', name='Learn this idea').click()
+            expect(d.locator('.ingest-ask')).to_have_text('Editable memory works best.')
+            d.get_by_role('button', name='Finish').click()
+            expect(d).to_have_count(0)
+            data = json.loads(p.evaluate("localStorage.getItem('stepwise.v1')"))
+            many = next(t['reading']['many'] for t in data['tracks'] if t.get('reading', {}).get('many'))
+            assert len(many['checks'][1]['due']) == 2
+            # The due location offers its check without showing the answer first.
+            many['checks'][1]['due'][0] = 1
+            p.evaluate("(d) => localStorage.setItem('stepwise.v1', d)", json.dumps(data))
+            p.reload()
+            expect(w.locator('canvas')).to_have_count(1, timeout=20000)
+            w.get_by_role('button', name='Next stop').click()
+            expect(w.get_by_text('Editable memory works best.')).to_have_count(0)
+            expect(isle.locator('blockquote')).to_have_count(0)
+            isle.get_by_role('button', name='Review this idea').click()
+            expect(d.locator('.reps-prompt')).to_have_text('Check 1?')
+            d.locator('.reps-option', has_text='right 1').click()
+            d.get_by_role('button', name='Return to World').click()
+            expect(isle.locator('h2')).to_have_text('Editable memory works best.')
+            expect(isle).to_contain_text('You recalled this idea.')
+            isle.get_by_text('Source passages').click()
+            expect(isle.locator('blockquote')).to_contain_text('Agent memory works best when agents can edit memory notes.')
+            print('4. Next stop opens the selected idea, schedules it after learning, then returns from recall with its sources')
         p.close()
 
     check_errors(errors)

@@ -12,7 +12,23 @@ export const cosine = (a, b) => {
   return s
 }
 
-export const ideaText = (x) => [x.name, x.name, x.summary, x.quote].filter(Boolean).join('. ')
+export const ideaText = (x) => x.claim || [x.name, x.name, x.summary, x.quote].filter(Boolean).join('. ')
+
+// A distillation isn't itself a document to cluster. Its ideas live on the
+// island of the session, or beside a cited post for a manually made session.
+// Placement and rendering must use the same grouping, even after regrouping.
+export function islandForItem(isleOf) {
+  const byId = new Map()
+  const bySession = new Map()
+  for (const island of isleOf.values()) {
+    byId.set(island.id, island)
+    if (island.session) bySession.set(island.session, island)
+  }
+  return (item) => {
+    if (!item.sourceIds) return isleOf.get(item.trackId)
+    return bySession.get(item.trackId) ?? byId.get(item.sourceIsland) ?? isleOf.get(item.sourceIds.find((id) => isleOf.has(id)))
+  }
+}
 
 // Every item belongs to a group known before placing: a saved link or read
 // post to its island (see islands.js), a goal's idea to its goal. Land of one
@@ -23,7 +39,8 @@ export const ideaText = (x) => [x.name, x.name, x.summary, x.quote].filter(Boole
 export const APART = TOUCH + 1.4
 
 export function place(items, vectors, cache = {}, isleOf = new Map()) {
-  const group = (it) => isleOf.get(it.trackId)?.id ?? (it.post ? `post:${it.trackId}` : it.trackId)
+  const island = islandForItem(isleOf)
+  const group = (it) => island(it)?.id ?? (it.post ? `post:${it.trackId}` : it.trackId)
   const out = {}
   const placed = []
   const free = (x, z, g) => placed.every((p) => Math.hypot(p.x - x, p.z - z) >= (p.g === g ? SPACING : APART))
