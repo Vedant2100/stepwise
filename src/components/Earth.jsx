@@ -674,23 +674,19 @@ export default function Earth({ tracks, places: stored = {}, islands: storedIsla
         {!ready && !glError && <p className="earth-loading" role="status">Loading the map</p>}
       </div>
 
-      {!street && !idea && !isle && <section className={`earth-head${lesson ? ' is-compact' : ''}`} aria-label="Where you are">
-        <div className="earth-title">
-          <h1>{here || 'Open sea'}</h1>
-          <button className="icon-btn" onClick={onClose} aria-label="Close your world" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-        </div>
-        {!(idea || lesson || isle) && <>
-        <div className="earth-tools">
-          {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
-          <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>
-          <button className="btn round ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)} aria-label={keyOpen ? 'Hide the key' : 'Key'} title={keyOpen ? 'Hide the key' : 'Key'}>{KEY}</button>
-        </div>
+      {!street && !idea && !isle && !lesson && <section className="earth-head" aria-label="Map controls">
+        <span className="sr-only" aria-live="polite">{here || 'Open sea'}</span>
         {keyOpen && (
           <ul className="earth-key-bubble" aria-label="Key">
             {LEVELS.map((l, k) => <li key={l.name} title={`${LOOK[k]}. ${l.earn}.`}><i className={`lv lv${k}`} />{l.name}</li>)}
           </ul>
         )}
-        </>}
+        <div className="earth-tools">
+          {stop && !preview && <button className="btn round" onClick={() => choose(stop.id)} aria-label="Next stop" title="Next stop">{NEXT}</button>}
+          <button className="btn round ghost" aria-pressed={preview} onClick={() => { setPreview((p) => !p); setPicked(null) }} aria-label={preview ? 'Back to now' : 'See it mastered'} title={preview ? 'Back to now' : 'See it mastered'}>{FLAG}</button>
+          <button className="btn round ghost" aria-expanded={keyOpen} onClick={() => setKeyOpen((o) => !o)} aria-label={keyOpen ? 'Hide the key' : 'Key'} title={keyOpen ? 'Hide the key' : 'Key'}>{KEY}</button>
+          <button className="btn round ghost" onClick={onClose} aria-label="Close your world" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+        </div>
       </section>}
 
       {idea && !lesson && !street && (

@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         del prompts[:]
         p.goto(BASE + '/earth')
         w = p.get_by_role('dialog', name='Your world')
-        expect(w.locator('.earth-head h1')).to_be_visible(timeout=20000)
+        expect(w.locator('.earth-head')).to_be_visible(timeout=20000)
         expect(w.locator('.earth-meta')).to_have_count(0)
         expect(w.locator('canvas')).to_have_count(1, timeout=20000)
         box = w.locator('canvas').bounding_box()
