@@ -25,14 +25,6 @@ const ENV_COMPONENTS = {
   readcode: ReadCodeWorkspace, sort: SortWorkspace, notebook: NotebookWorkspace, trace: TracerWorkspace, interview: InterviewRoom, absorb: ReadRetain,
 }
 
-const IDLE_MS = 75_000
-
-const NUDGE = {
-  stuck: 'Not clicking yet? Try another angle.',
-  idle: 'Stuck? Try it another way.',
-  bored: 'On a roll! Mix it up?',
-}
-
 export default function Workspace({ it, track, open, busy, onClose, onSwitch, onPickStep, onDone, onNext, onAsked, inline = false, onFocus }) {
   const concept = track.concepts.find((c) => c.id === it.conceptId)
   const Env = ENV_COMPONENTS[it.env]
@@ -53,11 +45,8 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
   const shown = suggested.includes(it.env) ? suggested : [...suggested, it.env]
   const rest = Object.keys(ENVIRONMENTS).filter((k) => !shown.includes(k))
   const [more, setMore] = useState(false)
-  const [nudge, setNudge] = useState(null)
   const [pending, setPending] = useState(null)
   const [switchErr, setSwitchErr] = useState('')
-  const seen = useRef(false)
-  const idle = useRef(null)
   const stepMenu = useRef(null)
   const body = useRef(null)
   const [asking, setAsking] = useState(false)
@@ -75,24 +64,9 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     return () => cancelAnimationFrame(f)
   }, [inline, open, it.id])
 
-  const show = (why) => { if (!seen.current) { seen.current = true; setNudge(why) } }
-
-  useEffect(() => {
-    if (!open) return
-    const last = track.log.slice(-3)
-    const why = concept.misses > 0 ? 'stuck' : last.length === 3 && last.every((l) => l.env === last[0].env && l.score >= 85) ? 'bored' : null
-    const t = why && setTimeout(() => show(why), 1500)
-    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(() => show('idle'), IDLE_MS) }
-    reset()
-    window.addEventListener('keydown', reset)
-    window.addEventListener('pointerdown', reset)
-    return () => { clearTimeout(t); clearTimeout(idle.current); window.removeEventListener('keydown', reset); window.removeEventListener('pointerdown', reset) }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-
   function pick(env) {
     if (env === it.env || busy) return
     setPending({ env })
-    setNudge(null)
     setSwitchErr('')
     Promise.resolve(onSwitch(env)).then((err) => { if (err) { setSwitchErr(err); setPending(null) } })
   }
@@ -100,13 +74,11 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
     if (stepMenu.current) stepMenu.current.open = false
     if (c.id === concept.id || busy) return
     setPending({ concept: c, env: envForConcept(c, track) })
-    setNudge(null)
     onPickStep(c)
   }
 
   const loading = pending && busy
   const LoadingIcon = loading && EnvIcon[pending.env]
-  const suggestions = alternativesFor(it.env, [track]).slice(0, 2)
   const railButton = (k) => {
     const Icon = EnvIcon[k]
     const label = ENVIRONMENTS[k].label
@@ -213,21 +185,6 @@ export default function Workspace({ it, track, open, busy, onClose, onSwitch, on
           <AskPanel key={it.id} track={track} concept={concept} env={ENVIRONMENTS[it.env].label} exercise={it.exercise} workRoot={body} onClose={() => setAsking(false)} onAsked={onAsked} />
         )}
       </div>
-      {nudge && open && !loading && (
-        <aside className="nudge stuck-bubble" role="status">
-          <button className="bubble-x" onClick={() => setNudge(null)} aria-label="Keep going" title="Keep going">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-          <p>{NUDGE[nudge]}</p>
-          <div className="row">
-            {suggestions.map((k) => {
-              const Icon = EnvIcon[k]
-              return <button key={k} className="bubble-pick" disabled={busy} onClick={() => pick(k)}><Icon />{ENVIRONMENTS[k].label}</button>
-            })}
-            {nudge !== 'bored' && <button className="bubble-pick" onClick={() => { setNudge(null); setAsking(true) }}>Ask for a hint</button>}
-          </div>
-        </aside>
-      )}
     </div>
   )
 }

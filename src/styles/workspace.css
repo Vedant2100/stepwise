@@ -99,27 +99,6 @@
 :root[data-theme='dark'] .ws.inline { box-shadow: 0 8px 28px rgb(0 0 0 / .45); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .ws.inline { box-shadow: 0 8px 28px rgb(0 0 0 / .45); } }
 
-/* Stuck? is a speech bubble that pops in from the corner: a soft gold bubble with a tail, a short playful line,
-   and the other ways to practice as little pills with their icons. The × keeps you going. */
-aside.nudge.stuck-bubble { position: fixed; right: 24px; bottom: 24px; inset-inline-start: auto; top: auto; z-index: 45; width: auto; max-width: min(300px, calc(100vw - 32px)); margin: 0; padding: 12px 14px;
-  border: 0; border-radius: 20px 20px 6px 20px; background: color-mix(in srgb, var(--gold) 22%, var(--surface)); color: var(--ink);
-  box-shadow: 0 10px 30px rgb(0 0 0 / .16); animation: bubble-pop .42s cubic-bezier(.2, 1.4, .4, 1) both; }
-aside.nudge.stuck-bubble::before { content: none; }
-aside.nudge.stuck-bubble::after { content: ""; position: absolute; right: 18px; bottom: -9px; top: auto; left: auto; width: 18px; height: 18px; border-radius: 0 0 6px 0;
-  background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-aside.nudge.stuck-bubble p { margin: 0 26px 8px 2px; padding: 0; font: 400 16px/1.3 var(--body); }
-aside.nudge.stuck-bubble .row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
-.stuck-bubble .bubble-pick { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 999px;
-  background: var(--surface); color: var(--ink); font: 400 14px var(--body); cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .08); transition: transform .12s; }
-.stuck-bubble .bubble-pick svg { width: 14px; height: 14px; }
-.stuck-bubble .bubble-pick:hover:not(:disabled) { transform: translateY(-1px) rotate(-1deg); }
-.stuck-bubble .bubble-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%;
-  background: none; color: var(--ink-2); cursor: pointer; }
-.stuck-bubble .bubble-x:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.ws.inline aside.nudge.stuck-bubble { position: absolute; right: 20px; bottom: 20px; }
-@keyframes bubble-pop { from { opacity: 0; transform: translateY(10px) scale(.85); transform-origin: 90% 100%; } }
-@media (prefers-reduced-motion: reduce) { aside.nudge.stuck-bubble { animation: none; } }
-
 /* Settings: the code editor colors row, a label and a menu on one line. */
 .settings-card label.li, .auth-card.settings-card label.li { flex-direction: row; align-items: center; margin: 0; font-weight: 400; font-size: 16px; gap: 10px; }
 .settings-card label.li > span { flex: 1; min-width: 0; }
