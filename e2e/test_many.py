@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright, expect
 from _env import BASE, LAUNCH, OUT, check_errors, route_reply, message
 
 # Several posts at once: read in full, merged and checked against what you
-# know, then played as an illustrated video (a Markdown diagram that draws
+# know, then opened as a chapter with optional video (a Markdown diagram that draws
 # itself per group of ideas, no generated photos). If no video can be made, comics come instead,
 # and if those fail too, the ideas themselves. A worked example follows on its
 # own page, and a recall check a day later scores the way.
@@ -101,12 +101,11 @@ with sync_playwright() as pw:
         p.wait_for_timeout(100)
     assert held, 'the merge was asked for'
     steps = d.locator('.many-progress li')
-    expect(steps).to_have_count(3)
+    expect(steps).to_have_count(2)
     expect(steps.nth(0)).to_have_class('done')
     expect(steps.nth(0)).to_have_text('Read 3 posts (3 of 3)')
     expect(steps.nth(1)).to_have_class('now')
     expect(steps.nth(1)).to_have_attribute('aria-current', 'step')
-    expect(steps.nth(2)).to_have_text('Write the video: a diagram for each group of ideas')
     expect(d.locator('.many-eta')).to_have_text(re.compile(r'^About \d+ (seconds|minutes?) left$'))
     p.set_viewport_size({'width': 390, 'height': 844})
     p.wait_for_timeout(400)  # the dialog fades in again when the layout switches to the phone's
@@ -116,7 +115,17 @@ with sync_playwright() as pw:
     p.screenshot(path=f'{OUT}/many-progress-computer.png')
     route, out = held.pop()
     route.fulfill(json={'text': json.dumps(out)})
-    print('0. while the video is made, each step shows with the one under way and about how long is left')
+    def play_video():
+        expect(d.locator('.skim-head h1')).to_have_text('Agent memory')
+        expect(d.locator('.chapter-idea')).to_have_count(2)
+        d.get_by_role('button', name='Comics or video').click()
+        d.locator('.many-mode', has_text='Illustrated video').click()
+    expect(d.locator('.reader-map-node')).to_have_count(2)
+    d.locator('.reader-map-node').last.click()
+    d.locator('.chapter-idea').last.locator('summary').first.click()
+    expect(d.locator('.chapter-idea').last.locator('blockquote').last).to_be_visible()
+    play_video()
+    print('0. the chapter opens first, with a topic map and source passages')
     expect(d.locator('.watch-doc h2')).to_have_text('Agent memory')
     expect(d.locator('.watch-doc').first).to_contain_text('When an agent forgets, what should it keep, and where?')
     expect(d.locator('.reps-option')).to_have_count(0)
@@ -124,7 +133,7 @@ with sync_playwright() as pw:
     expect(d.locator('img')).to_have_count(0)
     expect(d.get_by_role('button', name=re.compile('^Play'))).to_have_count(1)
     assert sum('SECTION 1 OF 1' in x for x in prompts) == 3
-    print('1. three links go straight to a video titled by its theme: no questions first, every post read in full, one Play, no photos')
+    print('1. three links open an optional video titled by its theme: no questions first, every post read in full, one Play, no photos')
     eta = json.loads(p.evaluate("localStorage.getItem('stepwise.eta')") or '{}')
     assert {'read', 'merge', 'watch'} <= set(eta) and all(len(v) == 1 and v[0] > 0 for v in eta.values()), eta
     print('1b. each step of making the video is timed, so the next run can say how long is left')
@@ -189,8 +198,9 @@ with sync_playwright() as pw:
     if not side.is_visible(): p.get_by_role('button', name='Goals', exact=True).click()
     side.locator('.side-read-open').click()
     d = p.locator('.many')
-    expect(d.locator('.reps-score')).to_have_text('2 new ideas')
+    expect(d.locator('.chapter-count')).to_have_text('2 new ideas')
     expect(d.get_by_text('Skipped 1 you already knew.')).to_be_visible()
+    d.get_by_text('Illustrated diagrams').click()
     expect(d.locator('.many-scenes .watch-doc')).to_have_count(1)
     expect(d.locator('.many-scenes img')).to_have_count(0)
     expect(d.locator('.many-scenes svg g.node')).to_have_count(3)
@@ -232,6 +242,7 @@ with sync_playwright() as pw:
     mode['watch'] = False
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
+    play_video()
     expect(d.locator('.many-instead')).to_have_text('Couldn’t make a video from these posts, so here they are as comic strips.')
     expect(d.locator('.comic-title')).to_have_text('Why the agent forgot')
     expect(d.locator('.comic-panel')).to_have_count(2)
@@ -255,13 +266,14 @@ with sync_playwright() as pw:
     mode['comic'] = False; mode['worked'] = False
     message(p).fill(' '.join(POSTS)); message(p).press('Enter')
     d = p.locator('.many')
+    play_video()
     expect(d.locator('.many-instead')).to_have_text('Couldn’t make a video or comics from these posts, so here are the ideas themselves.')
     expect(d.locator('.reps-kind')).to_contain_text('Idea 1 of 2')
     d.get_by_role('button', name='Next idea').click()
     d.get_by_role('button', name='Finish').click()
     expect(d.get_by_text('Couldn’t write a worked example from these posts.')).to_be_visible()
     d.get_by_role('button', name='Skip to the summary').click()
-    expect(d.locator('.reps-score')).to_have_text('2 new ideas')
+    expect(d.locator('.chapter-count')).to_have_text('2 new ideas')
     d.get_by_role('button', name='Done').click()
     print('7. when comics fail too, the plain ideas come instead; a worked example that can’t be written says so and can be skipped')
 

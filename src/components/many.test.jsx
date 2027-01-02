@@ -26,7 +26,7 @@ describe('MultiIngest', () => {
     const saved = manyItem({ posts, theme: 'agent memory', ideas, mode: 'cards' })
     expect(renderToStaticMarkup(<MultiIngest saved={saved} tracks={[saved]} onClose={() => {}} />)).toContain('Comics or video')
     const video = manyItem({ posts, theme: 'agent memory', ideas, mode: 'watch' })
-    expect(renderToStaticMarkup(<MultiIngest saved={video} tracks={[video]} onClose={() => {}} />)).not.toContain('Comics or video')
+    expect(renderToStaticMarkup(<MultiIngest saved={video} tracks={[video]} onClose={() => {}} />)).toContain('Ideas by topic')
   })
 
   it('starts reading fresh posts right away, with one post at a time still on offer', () => {
@@ -45,11 +45,17 @@ describe('MultiIngest', () => {
     expect(html).toContain('<td>Confidence bets</td>')
   })
 
-  it('opens a saved session on its recall check when one is due, and on its summary otherwise', () => {
+  it('opens a saved session on its recall check when one is due, and on its chapter otherwise', () => {
     const item = manyItem({ posts, theme: 'memory', ideas, mode: 'cards' }, Date.now() - 2 * DAY)
     const unread = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
     expect(unread).toContain('Agents forget when context fills.')
     expect(unread).not.toContain('Recall check')
+    expect(unread).toContain('chapter-idea')
+    expect(unread).toContain('Remember it')
+    expect(unread).toContain('Reading settings')
+    expect(unread).toContain('<summary>Post A</summary><blockquote>Agents forget.</blockquote>')
+    expect(unread).toContain('<summary>Post B</summary><blockquote>They forget.</blockquote>')
+    expect(item.reading.many.checks[0].due).toEqual([])
     item.reading.many = introduceIdeas(item.reading.many, ['k0'], Date.now() - 2 * DAY)
     const due = renderToStaticMarkup(<MultiIngest saved={item} tracks={[item]} onClose={() => {}} />)
     expect(due).toContain('Recall check 1 of 1')

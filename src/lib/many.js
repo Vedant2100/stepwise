@@ -6,12 +6,12 @@ import { buildTrackFromSteps } from './schemas.js'
 // Taking in many posts at once, without reading them. Every session starts the
 // same way: claims are pulled from each whole post, merged across posts into a
 // handful of ideas, and checked against what the learner already knows (the
-// knowledge diff), so known ideas are skipped. Then one of three ways teaches
+// knowledge diff), so known ideas are skipped. The chapter opens first. One of three ways teaches
 // the new ideas, a worked example follows on its own page, and a recall check
 // a day and a week later shows which way actually sticks for this learner.
 //
 // The ways, and the research each rests on:
-// - watch, the illustrated video and the default: each group of ideas as a
+// - watch, the optional illustrated video: each group of ideas as a
 //   diagram that draws itself one step at a time while the step
 //   is read aloud. Narrated pictures beat pictures with printed words
 //   (modality; Berney & Bétrancourt 2016, g = 0.34 with narration, 0.88
@@ -141,22 +141,55 @@ WHAT THE LEARNER ALREADY KNOWS:
 ${known.length ? known.map((k) => `- ${k}`).join('\n') : '- (nothing recorded yet)'}
 
 Compare each new claim with other posts and earlier evidence first. Use earlier evidence only in a comparison with new material. Never count it as learned or select it on its own.
-For independent corroboration reuse the earlier claim verbatim if it still holds, set "relation" to "supports", and cite both passages. If a source adds a condition, mechanism or application, keep the extension as a distinct idea with "relation" set to "extends". For both relations give a short "connection" naming what each article contributes, using titles instead of post numbers. Cite at least two distinct posts and verify each against its own quote. If they disagree, use tensions. Omit the relation when the only connection is topic.
+For independent corroboration reuse the earlier claim verbatim if it still holds, set "relation" to "supports", and cite both passages. If a source adds a condition, mechanism or application, keep the extension as a distinct idea with "relation" set to "extends". For both relations give a short "connection" explaining which finding corroborates or extends which. Describe the evidence itself. The UI supplies source labels, so omit titles, author names and post numbers. Cite at least two distinct posts and verify each against its own quote. If they disagree, use tensions. Omit the relation when the only connection is topic.
 Merge claims that say the same thing across posts into ideas, and pick the ${MAX_IDEAS} or fewer ideas most worth knowing across ALL the posts. Keep disagreements between posts as separate ideas; never smooth them into one stronger claim, and keep each claim's stated scope.
 Organize them so they are easy to hold in mind together:
-- Group the ideas into 2–6 "threads" (clusters), each a question or theme the posts speak to. Posts on different topics go in different threads; one post can feed several. Notes the learner wrote count as a source like any post. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. In the link, name posts by a short form of their title or site ("the Dreaming post"), never as P0 or P1. Call a source titled "Your notes" "your notes", and say what it records, not whose post it is.
+- Group the ideas into 2–6 "threads" (clusters), each a question or theme the posts speak to. Posts on different topics go in different threads; one post can feed several. Notes the learner wrote count as a source like any post. For each thread give a "name" (3–6 words) and a "link": one sentence on how the posts relate on it (they agree, one builds on another, or they disagree, and on what). A thread with one post says what that post adds. Describe the actual point of agreement or difference, without repeating the source labels.
 - Prefer an idea that two or more posts support, or that they disagree on, over one more fact from the same post.
 - Make a thread a question that two or more sources answer when the posts allow it, rather than one thread per post.
 - Find the "tensions": up to 3 places where sources disagree, or where one source's result undercuts another's claim (including across threads). For each give "on", one plain sentence of 25 words or fewer saying what they disagree on and who holds which side, and "from", claim ids from BOTH sides. A learner remembers ideas best through these contrasts, so look hard for them, but list only real ones.
 - Every new post that is about the theme gives at least one idea. Do not include earlier evidence in aside. List posts that are off the theme (a job page, an admissions page, an unrelated post) in "aside", with the reason in a few words, and take no ideas from them.
 For each idea:
-- "claim": ONE idea in one plain sentence of 25 words or fewer, no stronger than its quotes support. Leave numbers and detail to the check.
+- "name": a specific two-to-six-word heading naming the mechanism, decision or tradeoff. Avoid generic headings like "Key insight".
+- "claim": ONE precise idea in one plain sentence of 25 words or fewer, no stronger than its quotes support. Preserve conditions and direction.
+- "explanation": teach this to someone who has not read the posts. In two or three short sentences explain how it works and why it matters. Use a concrete observation, example or constraint from the cited passages and a consequence the learner can apply. Spell out unfamiliar terms. Do not restate the claim, invent outcomes or assert causality from correlation. Keep any limits on when it applies.
+- In all prose, use numbers and units only if present verbatim in the cited quotes. Omit article labels, titles, attribution, claim IDs, boilerplate and filler. Evidence and citations appear separately. If the evidence cannot support an explanation, omit that field.
 - "thread": the index of its thread.
 - "from": the ids of the claims it merges (the first is the best quote).
 - "status": "known" if the learner already knows it, "contradicts" if it contradicts something they believe, else "new".
 - "check": a multiple-choice question that tests the idea later, applied rather than word matching, with a "setup" of 1–2 sentences so it stands alone; 3–4 short options; "answer" is the index of the right one.
 Also list up to 4 terms or ideas the posts ASSUME the reader knows but never explain, and that the ideas above depend on (skip any the learner already knows). For each: "term"; "primer", 2–3 plain sentences that explain it from scratch with a concrete example; and "check", a multiple-choice question someone who knows the term answers in seconds, with 3 short options.
-Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"tensions":[{"on":"","from":["p0.c0.0","p1.c0.0"]}],"ideas":[{"claim":"","relation":"","connection":"","thread":0,"from":["p0.c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
+Return JSON only: {"theme":"what these posts are about, 3–6 words","threads":[{"name":"","link":""}],"aside":[{"post":0,"why":""}],"tensions":[{"on":"","from":["p0.c0.0","p1.c0.0"]}],"ideas":[{"name":"","claim":"","explanation":"","relation":"","connection":"","thread":0,"from":["p0.c0.0"],"status":"new","check":{"setup":"","ask":"","options":[""],"answer":0}}],"assumes":[{"term":"","primer":"","check":{"ask":"","options":[""],"answer":0}}]}`
+
+// Only the verified passage may supply a quantity. Keep signs, percentages
+// and multipliers distinct. The model's own extraction is not corroboration.
+const quantities = text => text.replace(/\bP\d+\b/g, '').match(/[+−-]?\d+(?:[.,]\d+)*(?:%|×|x\b)?/gu) ?? []
+function supportedNumbers(text, from) {
+  const numbers = quantities(text)
+  if (!numbers.length) return true
+  const evidence = new Set(from.flatMap(c => quantities(c.quote)))
+  return numbers.every(n => evidence.has(n))
+}
+
+const sourceLabel = /\b(?:p\d+(?:\.c\d+\.\d+)?|(?:post|article|source)\s+(?:\d+|[A-Z])\b)|^(?:according to|(?:this|the|both) (?:articles?|posts?|sources?)\b)/i
+const filler = /^(?:(?:the )?(?:key|main|core|important|essential) (?:ideas?|insights?|takeaways?|points?|concepts?)|overview|summary|introduction|why (?:this|it) matters|what you need to know)\W*$/i
+const sameText = (a, b) => a.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]+$/u, '')
+
+// Optional teaching copy can be discarded independently of a valid claim
+// and its question. Avoid storing a clipped sentence or a duplicated quote.
+function teachingCopy(x, from) {
+  const name = str(x.name, 81)
+  const text = str(x.explanation, 601)
+  const clean = s => s && !sourceLabel.test(s) && !sameText(s, x.claim) && supportedNumbers(s, from)
+  const out = {}
+  if (clean(name) && name.length <= 80 && name.split(/\s+/).length <= 8 && !filler.test(name)) out.name = name
+  if (!clean(text) || text.length > 600 || text.split(/\s+/).length < 9 || from.some(c => sameText(text, c.quote))) return out
+  const evidence = terms(from.map(c => c.quote).join(' '))
+  const words = [...terms(text)]
+  const claim = terms(x.claim)
+  if (words.filter(w => evidence.has(w)).length >= 2 && words.some(w => !claim.has(w))) out.explanation = text
+  return out
+}
 
 export function normalizeMerge(raw, claims, posts = Infinity) {
   const byId = new Map(claims.map((c) => [c.id, c]))
@@ -167,14 +200,15 @@ export function normalizeMerge(raw, claims, posts = Infinity) {
   const ideas = (Array.isArray(raw?.ideas) ? raw.ideas : [])
     .map((x) => ({ x, from: (Array.isArray(x?.from) ? x.from : [x?.from]).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter(Boolean) }))
     .map(({ x, from }) => ({ x, from: from.filter((c) => !off.has(c.post)) }))
-    .filter(({ x, from }) => str(x?.claim) && from.some(c => !c.prior) && okQ(x.check))
+    .filter(({ x, from }) => str(x?.claim) && from.some(c => !c.prior) && okQ(x.check) && supportedNumbers(x.claim, from))
     .slice(0, MAX_IDEAS)
     .map(({ x, from }, i) => ({
       id: `k${i}`,
       claim: str(x.claim, 400),
+      ...teachingCopy(x, from),
       thread: Number.isInteger(x.thread) && x.thread >= 0 && x.thread < threads.length ? x.thread : null,
       status: ['known', 'contradicts', 'new'].includes(x.status) ? x.status : 'new',
-      ...(new Set(from.map(c => c.post)).size > 1 && ['supports', 'extends'].includes(x.relation) && str(x.connection)
+      ...(new Set(from.map(c => c.post)).size > 1 && ['supports', 'extends'].includes(x.relation) && str(x.connection) && supportedNumbers(x.connection, from)
         ? { relation: x.relation, connection: str(x.connection, 300) } : {}),
       sources: from.map((c) => ({ post: c.post, quote: c.quote, ...(c.scope && { scope: c.scope }) })),
       check: { setup: str(x.check.setup, 400), ask: str(x.check.ask, 300), options: x.check.options.map((o) => str(o, 200)), answer: x.check.answer },
@@ -185,9 +219,9 @@ export function normalizeMerge(raw, claims, posts = Infinity) {
     .map((a) => ({ term: str(a.term, 80), primer: str(a.primer, 600), check: { setup: str(a.check.setup, 300), ask: str(a.check.ask, 300), options: a.check.options.map((o) => str(o, 200)), answer: a.check.answer } }))
   const tensions = (Array.isArray(raw?.tensions) ? raw.tensions : [])
     .map((t) => ({ on: str(t?.on, 300), from: (Array.isArray(t?.from) ? t.from : []).map((id) => byId.get(str(id).replace(/^\[|\]$/g, ''))).filter((c) => c && !off.has(c.post)) }))
-    .filter((t) => t.on && t.from.some(c => !c.prior) && new Set(t.from.map((c) => c.post)).size >= 2)
+    .filter((t) => t.on && supportedNumbers(t.on, t.from) && t.from.some(c => !c.prior) && new Set(t.from.map((c) => c.post)).size >= 2)
     .slice(0, 3)
-    .map((t) => ({ on: t.on, sources: t.from.map((c) => ({ post: c.post, quote: c.quote })) }))
+    .map((t) => ({ on: t.on, sources: t.from.map((c) => ({ post: c.post, quote: c.quote, ...(c.scope && { scope: c.scope }) })) }))
   return { theme: str(raw?.theme, 80), tensions, threads: ideas.some((x) => x.thread !== null) ? threads : [], aside, ideas, assumes }
 }
 
@@ -433,8 +467,8 @@ export function modeStats(sessions) {
 
 export const pct = ([ok, n]) => (n ? Math.round((100 * ok) / n) : null)
 
-export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, threads = [], aside = [], tensions = [], previous = null, tracks = [], retainedUrls }, now = Date.now()) {
-  const many = consolidate({ posts, ideas, mode, work, background, threads, aside, tensions, generatedAt: now }, previous, tracks, retainedUrls)
+export function manyItem({ posts, theme, ideas, mode, work = {}, background = null, assumes = [], threads = [], aside = [], tensions = [], previous = null, tracks = [], retainedUrls }, now = Date.now()) {
+  const many = consolidate({ posts, ideas, mode, work, background, assumes, threads, aside, tensions, generatedAt: now }, previous, tracks, retainedUrls)
   many.checks = teachable(many.ideas).map((x) => ({ idea: x.id, mode, due: [], results: [] }))
   const item = {
     id: previous?.id ?? crypto.randomUUID(),

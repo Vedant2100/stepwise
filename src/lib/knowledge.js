@@ -115,6 +115,17 @@ function unionQuotes(a, b) {
   return [...quotes.values()]
 }
 
+// Keep earlier teaching copy when a refresh only supplies a claim. It must
+// still have its original evidence, including both sides of a comparison.
+function retainTeaching(match, prior, renumber = s => s) {
+  if (!match.name && prior.name) match.name = prior.name
+  if (!match.explanation && prior.explanation) match.explanation = prior.explanation
+  if (!match.connection && prior.connection && prior.relation) {
+    match.connection = renumber(prior.connection)
+    match.relation = prior.relation
+  }
+}
+
 // Media is generated before the item is saved. A repeated claim may already
 // have two local ids in a script or its list of fallback cards.
 function renameMedia(work, aliases) {
@@ -140,6 +151,7 @@ export function consolidate(fresh, previous, tracks, retainedUrls) {
     const match = byKey.get(key)
     if (match) {
       aliases.set(x.id, match.id)
+      retainTeaching(match, x)
       match.sources = unionQuotes(match.sources, x.sources)
       if (match.status === 'known') match.status = x.status
     } else byKey.set(key, { ...x, knowledgeId: key })
@@ -177,6 +189,10 @@ export function consolidate(fresh, previous, tracks, retainedUrls) {
     const sources = sourcesOf(x)
     if (match) {
       match.sources = unionQuotes(match.sources, sources)
+      if (sources.length === x.sources.length) {
+        retainTeaching(match, x, renumber)
+        if (match.thread == null) match.thread = threadFor(x.thread)
+      }
       // A new suggestion to skip a claim cannot cancel its pending review.
       if (match.status === 'known' && x.status !== 'known') match.status = x.status
     } else if (sources.length) {
@@ -184,7 +200,10 @@ export function consolidate(fresh, previous, tracks, retainedUrls) {
       while (used.has(id)) id = 'k' + next++
       used.add(id)
       const kept = { ...x, id, knowledgeId: key, sources, thread: threadFor(x.thread) }
+      if (kept.connection) kept.connection = renumber(kept.connection)
       if (sources.length !== x.sources.length) {
+        delete kept.explanation
+        delete kept.name
         delete kept.connection
         delete kept.relation
       }
