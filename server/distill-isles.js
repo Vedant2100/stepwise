@@ -1,5 +1,5 @@
 import { fitClaims, mapLimit, postClaims } from '../src/lib/distill.js'
-import { knownFrom, manyItem, mergePrompt, normalizeMerge, pooledClaims, teachable } from '../src/lib/many.js'
+import { referencePosts, manySessions, knownFrom, manyItem, mergePrompt, normalizeMerge, pooledClaims, teachable } from '../src/lib/many.js'
 import { system } from '../src/lib/prompts.js'
 import { linkTitle, takenInto } from '../src/lib/reading.js'
 
@@ -62,22 +62,6 @@ export function due(islands, tracks = null, now = Date.now()) {
   })
 }
 
-// Supply a small amount of verified prior evidence to compare a new batch
-// against, including when the final batch is a single article.
-function referencePosts(previous, urls) {
-  const many = previous?.reading?.many
-  const refs = new Map()
-  for (const idea of many?.ideas ?? []) {
-    for (const s of idea.sources) {
-      const post = many.posts[s.post]
-      if (!urls.has(post?.url) || refs.has(post.url)) continue
-      refs.set(post.url, { post, claims: [{ id: 'c0.0', claim: idea.claim, quote: s.quote, weight: 3, scope: '' }] })
-      if (refs.size === 3) return [...refs.values()]
-    }
-  }
-  return [...refs.values()]
-}
-
 const outOfTime = () => Object.assign(new Error('out of time'), { outOfTime: true })
 
 export async function distillIslands({ tracks, islands }, { ask, textOf, canRead = () => true, now = Date.now(), deadline = Infinity, max = PER_PASS, log = console }) {
@@ -136,7 +120,8 @@ export async function distillIslands({ tracks, islands }, { ask, textOf, canRead
       tried += 1
       const got = await mapLimit(pages, 3, (page) => postClaims(page, timedAsk, { system: system(), strict: true }))
       if (got.some((r) => r.reason?.outOfTime)) throw outOfTime()
-      const refs = referencePosts(previous, urls)
+      const refs = referencePosts(previous ? [previous.reading.many] : [], new Set(covered.map(t => t.reading.url)),
+        got.flatMap(r => r.value ?? []), { fallback: true })
       // Reserve room for every source. An oversized quote from one post
       // should only send that post back to the queue.
       const share = Math.floor(36_000 / (pages.length + refs.length))
@@ -152,7 +137,8 @@ export async function distillIslands({ tracks, islands }, { ask, textOf, canRead
       if (covered.length + read.length < MIN_LINKS) continue
       const posts = [...read, ...refs.map((r) => r.post)]
       const claims = pooledClaims([...batches, ...refs.map((r) => r.claims)])
-      const prompt = mergePrompt(posts, claims, knownFrom([...byId.values()]))
+      const library = [...byId.values()]
+      const prompt = mergePrompt(posts, claims, knownFrom(library), manySessions(library))
       const merged = normalizeMerge(await timedAsk(system(), prompt, { private: true, long: true }), claims, posts.length)
       if (!merged.ideas.length) throw new Error('The merge returned no ideas.')
       const usedNew = merged.ideas.some((x) => x.sources.some((s) => s.post < read.length))

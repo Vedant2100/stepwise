@@ -12,7 +12,11 @@ export function knowledgeId(idea) {
 // Only tolerate minor wording changes when the same passage of the same
 // article supports both versions. A shared quote alone can support two claims.
 function anchors(idea, posts) {
-  const words = normalize(idea.claim).split(' ').filter((word) => !['a', 'an', 'the'].includes(word))
+  const words = normalize(idea.claim)
+    .replace(/\breutiliz(e|es|ed|ing)\b/g, (_, end) => 'reus' + end)
+    .replace(/\b(make|makes|made) use of\b/g, (_, verb) => ({ make: 'use', makes: 'uses', made: 'used' })[verb])
+    .replace(/\b(in order to)\b/g, 'to')
+    .split(' ').filter((word) => !['a', 'an', 'the'].includes(word))
   if (words.length < 3) return []
   return (idea.sources ?? []).flatMap(({ post, quote }) => {
     const url = posts[post]?.url
@@ -29,19 +33,33 @@ function identities(sessions) {
       for (const key of anchors(x, s.posts)) byPassage.set(key, id)
     }
   }
-  return (x, posts) => byClaim.get(normalize(x.claim)) ?? anchors(x, posts).map((a) => byPassage.get(a)).find(Boolean) ?? knowledgeId(x)
+  return (x, posts) => {
+    const keys = anchors(x, posts)
+    const id = byClaim.get(normalize(x.claim)) ?? keys.map(key => byPassage.get(key)).find(Boolean) ?? knowledgeId(x)
+    byClaim.set(normalize(x.claim), id)
+    for (const key of keys) byPassage.set(key, id)
+    return id
+  }
 }
 
 // Old sessions scheduled a quiz at generation, even if the learner never
 // opened it. Only a real answer proves exposure in those sessions.
 export const introduced = (check) => Boolean(check?.introducedAt != null || check?.results?.length)
 
+// Derive retries from the latest result so older missed checks recover too.
+// Keep the original day/week slots intact for cross-device comparisons.
+export function nextCheckAt(check) {
+  if (!introduced(check)) return null
+  const last = check.results.at(-1)
+  return check.due[check.results.length] ?? (last?.ok === false ? last.at + 86_400_000 : null)
+}
+
 // Two devices may answer the same review. Keep one result per review slot
 // (the latest answer), and the schedule of the first introduction.
 function combine(a, b) {
   if (!a || a === b) return b
   const first = a.due[0] <= b.due[0] ? a : b
-  const results = first.due.map((_, i) => {
+  const results = Array.from({ length: Math.max(a.results.length, b.results.length) }, (_, i) => {
     const x = a.results[i], y = b.results[i]
     if (!x || !y) return x ?? y
     if (x.at === y.at) return !x.ok || y.ok ? x : y
@@ -115,7 +133,7 @@ function renameMedia(work, aliases) {
 export function consolidate(fresh, previous, tracks, retainedUrls) {
   const old = previous?.reading?.many
   const identify = identities([...tracks.map((t) => t.reading?.many).filter(Boolean), ...(old ? [old] : [])])
-  const posts = fresh.posts.map((p) => ({ title: p.title, url: p.url ?? '', ...(p.trackId && { trackId: p.trackId }) }))
+  const posts = fresh.posts.map((p) => ({ title: p.title, url: p.url ?? '', ...(p.trackId && { trackId: p.trackId }), ...(p.referenceOnly && { referenceOnly: true }) }))
   const byKey = new Map(), aliases = new Map()
   for (const x of fresh.ideas) {
     const key = identify(x, posts)
@@ -166,6 +184,10 @@ export function consolidate(fresh, previous, tracks, retainedUrls) {
       while (used.has(id)) id = 'k' + next++
       used.add(id)
       const kept = { ...x, id, knowledgeId: key, sources, thread: threadFor(x.thread) }
+      if (sources.length !== x.sources.length) {
+        delete kept.connection
+        delete kept.relation
+      }
       byKey.set(key, kept)
       ideas.push(kept)
     }

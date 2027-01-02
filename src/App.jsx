@@ -329,7 +329,7 @@ export default function App() {
   }
 
   function saveSession(item) {
-    const ids = new Set(item.reading.many.posts.map(p => p.trackId))
+    const ids = new Set(item.reading.many.posts.filter(p => !p.referenceOnly).map(p => p.trackId))
     changeTracks(ts => syncLearning([item, ...ts.map(t => isUnread(t) && ids.has(t.id) ? takenInto(t, item.id) : t)]))
   }
   function updateSession(item) {
